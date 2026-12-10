@@ -46,7 +46,7 @@ jobs:
       AGE_VERSION: v1.3.1
       AGE_SHA256: bdc69c09cbdd6cf8b1f333d372a1f58247b3a33146406333e30c0f26e8f51377
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Tools (age ${{ env.AGE_VERSION }}, pinned by checksum)
         run: |
           set -euo pipefail
@@ -75,7 +75,7 @@ jobs:
         if: ${{ !inputs.tools_only }}
         run: |
           [ "$SUPABASE_PROJECT_REF" = "fmnmylqxrmxuzmdcvmhs" ] || { echo "::error::Backups run against staging only until production exists (SECURITY-PLAN §7.4)."; exit 1; }
-      - uses: supabase/setup-cli@v2
+      - uses: supabase/setup-cli@v3
         if: ${{ !inputs.tools_only }}
         with:
           version: 2.120.0
@@ -130,7 +130,7 @@ jobs:
           ls -l /tmp/*.age | awk '{print $5, $9}'
       - name: Keep 30 days (encrypted)
         if: steps.keys.outputs.mode == 'real'
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: runlime-staging-backup-${{ env.STAMP }}
           path: /tmp/runlime-staging-${{ env.STAMP }}.tar.gz.age

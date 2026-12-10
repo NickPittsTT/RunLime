@@ -1,0 +1,64 @@
+# Free-plan guard (owner, 2026-12-10; health check 25 Nov). Supabase Free pauses a project after a week without
+# activity, so every 2 days this makes one small public read on staging (anon key, one row of a public table).
+# On the 2nd of each month it also checks that SUPABASE_ACCESS_TOKEN still works against the Management API and
+# fails on 401/403, so an expired or revoked token is caught before deploys, backups and diagnostics need it.
+# A failed scheduled run makes GitHub email the account that last changed this file's schedule (Settings →
+# Notifications → Actions: "Send notifications for failed workflows only").
+# Read-only. Prints status codes only: no keys, no tokens, no data.
+# Note: GitHub turns off scheduled workflows in a public repo after 60 days with no repository activity; this
+# workflow's own runs do not count as activity (re-enable from the Actions tab if that happens).
+name: Staging keep-alive
+
+on:
+  schedule:
+    - cron: '43 10 */2 * *'  # every 2 days, 06:43 Port of Spain
+    - cron: '23 11 2 * *'    # 2nd of each month, 07:23 Port of Spain: also the access-token check
+  workflow_dispatch:
+    inputs:
+      token_check:
+        description: Also check the Supabase access token (Management API)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 5
+    env:
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+    steps:
+      - name: Staging only
+        run: |
+          [ "$SUPABASE_PROJECT_REF" = "fmnmylqxrmxuzmdcvmhs" ] || { echo "::error::Keep-alive runs against staging only."; exit 1; }
+      - name: Public read (keeps the free project active)
+        env:
+          ANON: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "https://${SUPABASE_PROJECT_REF}.supabase.co/rest/v1/events?select=id&limit=1" \
+            -H "apikey: $ANON" -H "Authorization: Bearer $ANON")
+          echo "Staging REST read: HTTP $code"
+          echo "- Staging REST read: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+          [ "$code" = 200 ] || { echo "::error::Staging did not answer 200 (paused, down, or key changed). See docs/operations/SECURITY-PLAN.md."; exit 1; }
+      - name: Supabase access token still valid (Management API)
+        if: github.event.schedule == '23 11 2 * *' || (github.event_name == 'workflow_dispatch' && inputs.token_check)
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          [ -n "$SUPABASE_ACCESS_TOKEN" ] || { echo "::error::SUPABASE_ACCESS_TOKEN is not set in the staging environment."; exit 1; }
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 \
+            "https://api.supabase.com/v1/projects/${SUPABASE_PROJECT_REF}" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN")
+          echo "Management API with SUPABASE_ACCESS_TOKEN: HTTP $code"
+          echo "- Access token check: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
+          case "$code" in
+            200) ;;
+            401|403) echo "::error::SUPABASE_ACCESS_TOKEN is invalid, expired or revoked (HTTP $code). The owner replaces it in GitHub → Settings → Environments → staging."; exit 1;;
+            *) echo "::error::Management API answered HTTP $code (not a token answer; check Supabase status)."; exit 1;;
+          esac

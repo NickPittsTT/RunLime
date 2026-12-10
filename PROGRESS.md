@@ -1,6 +1,6 @@
 # RunLime — Progress
 
-**Last updated:** 2026-10-31 (**Phase 3 approved by owner, 31 Oct 2026**; Phase 4 + 5 built, deploying to staging for the phone test)
+**Last updated:** 2026-12-10 (Phase 4 + 5 phone test 10–11 Dec on a fresh staging APK; **no phase approved since Phase 3**; one full pilot planned for mid-January 2027)
 
 ## Phases
 
@@ -9,10 +9,10 @@
 | 0 | Questions, architecture, data model, screens, brand, costs | Approved by owner (rev 2) | 100% |
 | 1 | Setup, environments, auth + 18+ age gate, roles, RLS, seed, legal drafts | Approved by owner (2026-10-11) | 100% |
 | 2 | Events: organiser portal, admin approval, onboarding, calendar, event page, public web | **Approved by the owner (17 Oct 2026)** after phone checks C1–C5 | 100% |
-| 3 | RSVP, followers, clubs (leaders, approvals, requests, turnout), runner level, profile photos, notifications/broadcasts, attendance dashboard | **Scope approved by the owner (2026-10-18)**; all 6 slices built, deployed to staging; **waiting for the owner's phone test and approval** | 95% |
-| 4 | GPS check-in | **Started 31 Oct** on branch `phase-4-5` (owner decisions recorded below) | 5% |
-| 5 | Run tracker, history, totals | **Started 31 Oct** on branch `phase-4-5` | 0% |
-| 6 | Community times, activity + club leaderboards, verified runners, sharing, reporting/blocking, finisher card → then the real-race pilot | Not started | 0% |
+| 3 | RSVP, followers, clubs (leaders, approvals, requests, turnout), runner level, profile photos, notifications/broadcasts, attendance dashboard | **Scope approved by the owner (2026-10-18)**; all 6 slices built, deployed to staging; **Approved by the owner (31 Oct 2026)** | 100% |
+| 4 | GPS check-in | Built on branch `phase-4-5`, deployed to staging; **owner phone test 10–11 Dec 2026; not approved** | 90% |
+| 5 | Run tracker, history, totals | Built on branch `phase-4-5`, deployed to staging; **owner phone test 10–11 Dec 2026; not approved** | 90% |
+| 6 | Community times, activity + club leaderboards, verified runners, sharing, reporting/blocking, finisher card → then **one full real-race pilot in mid-January 2027** (owner, 10 Dec; no December pilot). Plan: `docs/phase-6/PLAN.md` | Plan only, not started | 0% |
 | 6b | Race photo sharing (C4, owner 31 Oct 2026): check-in required, consent tick, admin approval before photos appear, privacy-based visibility, "photo of me" hides at once, 12-month retention, Supabase Pro storage at launch. Plan: `docs/plans/C4-RACE-PHOTOS.md` (decided; build after the pilot) | Planned, not started | 0% |
 | 7 | Plans/entitlements, store subscriptions, organiser payments, settings, support inbox, audit UI | Not started | 0% |
 | 8 | Hardening, store readiness, TestFlight + Play closed test | Not started | 0% |
@@ -122,9 +122,9 @@ Owner decisions: push = Expo Push + Firebase Cloud Messaging (inbox first, then 
 - **Owner tasks still open (not blocking the approval):**
   - [ ] Switch on Dependabot alerts + security updates (Settings → Advanced Security)
   - [ ] Restrict the Firebase Android API key (Google Cloud console; Android app + SHA-1 restriction)
-  - [ ] Backup keys (SECURITY-PLAN §7.1)
+  - [ ] Backup keys (SECURITY-PLAN §7.1). **Reminder (10 Dec): not redone yet.** The workflow now uses age 1.3.1 (handles `age1pq1` post-quantum keys) and holds real backups (`REAL_BACKUPS_ALLOWED: 'false'`) until the owner confirms the redone keys
   - [ ] Make the repo private in the documented order (SECURITY-PLAN §7.2)
-  - [ ] Renew `SUPABASE_ACCESS_TOKEN` by 21 Jan 2027 (see item 8 below)
+  - [ ] `SUPABASE_ACCESS_TOKEN`: replaced by the owner on 4 Dec 2026 (longest expiry; old one revoked). **Owner: confirm the exact expiry date** (Supabase → Account → Access tokens); renew 2 weeks before it (see item 8 below)
 - [x] Owner decision (2026-10-30): profile photos on Private accounts are **not** visible to non-followers (initials instead); admins see them in Reports
 - Repo stays **public** until the build is done (owner, intentional)
 - Audit entries can now carry a reason (`audit.log.reason`, set by functions through `runlime.audit_reason`). First user: `ops_correct_event_start` (service role only, "Correct event date" workflow), used once for the PSCU date with the owner's permission
@@ -208,7 +208,7 @@ Owner decisions: push = Expo Push + Firebase Cloud Messaging (inbox first, then 
 6. Attorney review of `docs/legal/` before launch. Specific questions flagged in the drafts: no postal address on legal pages; no cookie banner for strictly necessary cookies (TT law and EU visitors); full refund when an organiser cancels; consumer-rights sentence in the Refund Policy.
 6a. **Final logo (owner designs it in Canva), before store submission.** Direction: a running shoe with lime wedges as a motion trail. Staging keeps the current lime-wedge icon. When the files are ready, I'll give the exact sizes and formats needed (app icon, Android adaptive icon layers, splash, store listing, web).
 7. Apple Developer account (paid) — deferred until budget allows; iOS testing and Sign in with Apple wait for it.
-8. **Renew `SUPABASE_ACCESS_TOKEN` (GitHub secret) by 2027-01-21.** The token made on 2026-10-30 has a 90-day expiry, so it stops working about **2027-01-28** (assumption: created 2026-10-30; check the exact date in Supabase → Account → Access tokens). Make the new one, replace the secret, delete the old token. Without it, database deploys and the hosted Security Advisor fail.
+8. **`SUPABASE_ACCESS_TOKEN` (GitHub secret, staging environment).** Replaced by the owner on **2026-12-04** with the longest expiry Supabase offered; the old token was revoked. Confirmed working on 2026-12-10 (backup dump from 4 Dec onwards and the read-only checks in the 10 Dec report). **Expiry: not visible to Claude** (the Management API does not show a token's expiry). Working assumption until the owner confirms the date in Supabase → Account → Access tokens: if it is 90 days, it expires about **2027-03-04** and the **reminder is 2027-02-18** (2 weeks before). If the token has no expiry, there is nothing to renew. The monthly token check in "Staging keep-alive" (2nd of each month) fails on 401/403 and GitHub emails the owner, so an early expiry or revocation is caught. To renew: make the new token, replace the secret, then delete the old token.
 9. **Phase 8:** a separate least-privilege token for production (only the scopes the deploy workflows use: database migrations, secrets, Edge Functions, read-only advisors). Claude lists the exact scopes before Phase 8.
 
 ## Decided (owner, 2026-10-11)

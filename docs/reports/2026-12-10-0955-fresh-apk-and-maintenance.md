@@ -59,7 +59,7 @@
   - **Cause:** the batch bumped `react-native` 0.86.3 → 0.88.1 and `react` → 19.3.1. Expo SDK 57 pins these, so every mobile test suite failed.
   - **Fix:** those packages stay at the SDK's versions. The other updates stay, including Expo patch releases, supabase-js, Playwright and turbo. I also merged main in.
   - **Locally:** lint, typecheck, `pnpm audit` and **164/164 mobile tests** pass.
-  - **History:** Dependabot closed #6 when the new ignore rule landed. I pushed the fix to its branch and reopened it. CI: running at the time of writing; result added when it finishes. It stays open for you; nothing is merged until you say.
+  - **History:** Dependabot closed #6 when the new ignore rule landed. I pushed the fix to its branch and reopened it. CI: **green** (secret scan, lint, typecheck, unit tests; pgTAP + web end-to-end). It stays open for you; nothing is merged until you say.
 
 ## 6. Pilot: one full pilot in mid-January 2027
 - `docs/phase-6/PLAN.md` §1 and PROGRESS.md now say: **one full real-race pilot in mid-January 2027** (e.g. Sat 16 / Sun 17 Jan), **no December pilot**, fallback late January or early February. **High** (recorded)
@@ -67,8 +67,12 @@
 - Before the pilot: real backups running, token valid, keep-alive green.
 
 ## 7. IR-001 (independent review of the graphics submission c67d6d5)
-### 7.1 Recording the review: **blocked, waiting for the file**
-The attachment `IR-001-design-c67d6d5.md` didn't reach my workspace. It isn't in the container, and it isn't on `design/in-app-graphics` (latest commit c67d6d5). So I haven't committed it or commented on Draft PR #7. Please send it again; pasting the full text in chat is fine. I'll commit it byte-for-byte with your exact message and post the comment (design assets **CHANGES REQUIRED**; implementation **NOT AUTHORISED**). I won't edit the review, change any design asset or document, or merge, rebase, approve or close PR #7, and I won't close or answer any finding. **High**
+### 7.1 Recording the review: **done**
+- **Committed unchanged** on `design/in-app-graphics` as `9e5f735` with your message "docs(design): independent review IR-001 of c67d6d5 (reviewer record, unedited)": `docs/design/reviews/IR-001-design-c67d6d5.md`, everything between the BEGIN and END markers. It is the only file in that commit, pushed as a normal fast-forward (no rebase or force). The commit ends with the standard attribution lines naming Claude, which also helps the IR-13 audit trail. **High**
+- **Formatting:** chat formatting didn't alter anything. All tables parsed with consistent column counts and blank lines were intact, so **nothing was restored or changed**. **High**
+- **Comment on Draft PR #7** links the file and states the verdict: design assets **CHANGES REQUIRED**; implementation **NOT AUTHORISED**. **High**
+- **Not done, by your rules:** no edit to the review, no change to any design asset or document, no merge, rebase, approval or close of PR #7, and no finding closed or answered. **High**
+- Note for the record: the review names the commit author (your name, as it appears in git history) in IR-13. That is unchanged, as the review must be. **High**
 
 ### 7.2 Colour decision: recorded, nothing changed
 - Recorded in the CLAUDE.md decisions log and PROGRESS.md as **"palette change pending design review"**. **High**
@@ -117,9 +121,8 @@ Two ways; both work with no access changes:
 - **Recommendation:** use both, plus the designer's own GitHub account (added as a collaborator by you) so the PR shows who did what. Note that the current design commits carry a personal email address in the author field, which is visible in the public repo; option 1's noreply address avoids that for future commits. **High**
 
 ## 8. Still open for you
-1. **Re-send IR-001-design-c67d6d5.md** (§7.1).
-2. **Token expiry date** (§2).
-3. **Backup keys**: redo them, then tell me to release real backups (§3).
-4. IR-15: say when to build it (§7.3).
-5. npm PR #6: your call to merge once CI is green (§5).
-6. Your phone test: install the APK above **today**.
+1. **Token expiry date** (§2).
+2. **Backup keys**: redo them, then tell me to release real backups (§3).
+3. IR-15: say when to build it (§7.3).
+4. npm PR #6: CI is green; merging is your call (§5).
+5. Your phone test: install the APK above **today**.

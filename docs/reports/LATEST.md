@@ -7,7 +7,13 @@
 - EAS build `194bdb62`, staging profile, built from main `da9a4d3`. The app code is **identical** to the expired 4e591520 build: `git diff 2cc5590 da9a4d3` over `apps/mobile`, `packages` and the lockfile shows no changes. **High**
 - **Exact-value secret scan: none found.** It scanned 1457 files against 7 patterns and 5 real secret values, including the service-role key fetched through the Management API with the new token. **High**
 - Signing SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (same project keystore). **High**
-- **Android UI check on this exact APK:** check-in + run flow and report + keyboard flow are **running now**; results will be added here (the APK is the same code that passed both flows on 1 Nov). **Medium** until they finish
+- **Android UI check on this exact APK: both flows PASS.** **High**
+  - **Check-in + run:**
+    - Check-in 2 km away is rejected as "too far"; next to the pin it succeeds ("You're checked in").
+    - Live distance 0.99 km for a 1.00 km route (1.0% off; the limit is 10%).
+    - The run is stopped, "Saved." within 23 s, and uploaded: on staging it shows 996 m, 89 points, linked to the test race.
+    - The first attempt broke before the route replay: the emulator tool's own screenshot call crashed (`io.grpc.StatusRuntimeException`) just after the run had started correctly. I re-ran it once, as the rules allow for a tool fault, and it passed in full.
+  - **Report + keyboard:** "Tell us what happened" and "Send report" both stay above the keyboard (bottom 1476 px, keyboard top 1517 px).
 - **December Expo builds: 1** (this one). The credentials audit's build list shows nothing else since 1 Nov. **High**
 - `docs/phase-4-5/TEST-SCRIPT.md`: the new link is at the top, with a note that Expo links expire and to install at once. **High**
 - **SUPABASE_ACCESS_TOKEN did not block the scan.** It works; see §2. **High**

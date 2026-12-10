@@ -1,6 +1,8 @@
 # Phase 4 + 5 phone test script
 
-**APK: https://expo.dev/artifacts/eas/o2feN0_gAu7V7TR0Ra7UC-aXbPkHKnfH_EJecTYYmMI.apk** (EAS build 4e591520, commit `2cc5590`; no secrets found; emulator checks passed on this exact APK: check-in near/far, 1 km route, save + upload, keyboard). One combined APK covers Phase 4 (GPS check-in) and Phase 5 (run tracker). Install it over the round-4 app.
+**APK (10 Dec 2026): https://expo.dev/artifacts/eas/XsXrpWMMZ_uNx_vnJ2PL_6RtvFqr5etyp0yoMzW-jlk.apk** (EAS build 194bdb62, rebuilt from main with the same app code as 4e591520; no secrets found by the exact-value scan; emulator checks on this exact APK: see `docs/reports/LATEST.md`). One combined APK covers Phase 4 (GPS check-in) and Phase 5 (run tracker). Install it over the app already on your phone.
+
+> **Expo download links expire** (the 1 Nov link for 4e591520 now answers "NoSuchKey"). Install as soon as a link is posted; once installed, the app keeps working. If a link has expired, ask for a fresh build rather than reusing an old link.
 Phase 4/5 is **live on staging** (database + website, deployed 1 Nov 2026 after your R2 pass). The emulator already passed check-in near/far and a 1 km route (1000 m saved); this outing tests what an emulator can't: real GPS, the locked screen, the notification, steps, battery and swipe-away.
 
 Report pass or fail for each step. Add a screenshot for any failure.

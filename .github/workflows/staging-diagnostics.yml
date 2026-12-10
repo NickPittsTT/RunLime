@@ -2,6 +2,7 @@
 #  - api-cache-headers: response headers the app receives for a public calendar query (caching investigation)
 #  - event-history: events matching a name, with status and change history (also finds near-duplicate names)
 #  - security-baseline: confirms the 2026-10-24 hardening migration and grants are live (read-only)
+#  - pg-cron: scheduled database jobs, last run and failures in the last 7 days (read-only; fails on failures)
 #  - security-advisor: Supabase Security Advisor on staging (Management API); fails on ERROR
 #  - push: phone-notification delivery (tokens masked, sent status, cron runs, function responses, Expo credentials);
 #    send_test also sends one test notification to each registered phone and prints the Expo ticket + receipt
@@ -13,7 +14,7 @@ on:
       check:
         description: What to check
         type: choice
-        options: [api-cache-headers, credentials-audit, event-history, photos, push, rest-health, security-advisor, security-baseline]
+        options: [api-cache-headers, credentials-audit, event-history, pg-cron, photos, push, rest-health, security-advisor, security-baseline]
         default: api-cache-headers
       name:
         description: Event name fragment (event-history only)
@@ -59,6 +60,12 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
         run: node scripts/photo-diagnostics.mjs
+      - name: pg_cron jobs and recent runs (read-only; names and statuses)
+        if: inputs.check == 'pg-cron'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: node scripts/pg-cron-check.mjs
       - name: Security Advisor (hosted)
         if: inputs.check == 'security-advisor'
         env:

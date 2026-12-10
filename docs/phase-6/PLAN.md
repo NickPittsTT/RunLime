@@ -2,12 +2,14 @@
 
 **Status: plan only. Nothing is built until the owner approves this plan and answers §6.** Phase 4+5 must pass its phone test first.
 
-## 1. Pilot target
-- **Target: a real race on Saturday 28 or Sunday 29 November 2026** (the owner picks the race; decision D1).
-- **Fallback:** the first race in December if the phone tests or Phase 6 slip.
-- **Pilot group:** about 10 friends who run 5Ks, on **Android only**. iPhone comes in December (`docs/plans/IPHONE-PLAN.md`). They install a staging APK from a link.
+## 1. Pilot target (owner, 10 Dec 2026: one full pilot in mid-January 2027; no December pilot)
+- **Target: one full real-race pilot in mid-January 2027, e.g. Saturday 16 or Sunday 17 January** (the owner picks the race; decision D1). It replaces the earlier late-November target and the December fallback.
+- **No December pilot.** December is for the Phase 4+5 phone test (10–11 Dec), its fixes and approval, then building Phase 6.
+- **Fallback:** the next suitable race in late January or early February if the phone tests or Phase 6 slip.
+- **Pilot group:** about 10 friends who run 5Ks, on **Android**. iPhone joins only if the owner approves the Apple Developer Program in time (`docs/plans/IPHONE-PLAN.md`). They install a staging APK from a link (Expo links expire: post it 1–2 days before the race and install at once).
 - **Terms:** the draft legal documents plus a plain-language **pilot notice** and a recorded `pilot_terms` consent (owner decision, 15 Oct). Attorney review stays required before public launch, not before the pilot.
-- **Working days:** Mon 2 Nov to Fri 27 Nov is about 19 working days. The must-haves in §2 add up to about 14–18 days, plus the Phase 4+5 phone test. That is tight but possible. Confidence 0.6 for 28/29 Nov.
+- **Working days:** from Mon 14 Dec to Fri 8 Jan is about 17 working days (Christmas, Boxing Day and New Year's Day off). The must-haves in §2 add up to about 14–18 days after Phase 4+5 is approved. Confidence 0.7 for mid-January; lower if the phone test needs a fix round.
+- **Before the pilot:** backups running with the owner's keys (SECURITY-PLAN §7.1), a valid `SUPABASE_ACCESS_TOKEN`, and the staging keep-alive green.
 
 ## 2. Must exist for the pilot vs can wait
 | Slice | What | Pilot? | Estimate |
@@ -25,7 +27,7 @@
 
 ## 3. Build order and builds
 1. 6.1 → 6.2 → 6.6 → 6.0 → 6.3 → 6.5, each with CI green before the next. Each slice has pgTAP tests for every new table and RPC, plus app and web tests.
-2. **Expo builds:** Phase 6 needs about 2–3 (one mid-phase APK after 6.2, one pilot APK, one spare). November plan: 1 used + up to 3 for Phase 4+5 + 3 for Phase 6 = **7 of 15**.
+2. **Expo builds:** Phase 6 needs about 2–3 (one mid-phase APK after 6.2, one pilot APK, one spare), spread over December and January (free plan: 15 Android builds a month).
 3. **Emulator checks on GitHub-built APKs** (free, no Expo build) before every Expo build, extending the Phase 4+5 check: share a time, see it on the board, withdraw it.
 4. All new code is shared between Android and iPhone. Any Android-only API goes in PROGRESS.md and `IPHONE-PLAN.md` §2.
 
@@ -42,13 +44,14 @@
 |---|---|---|
 | Phase 4+5 phone test finds tracker problems (swipe-away, battery) | Delays Phase 6 | Fallback plan in the 31 Oct report §3; fixes ride on Phase 6 builds |
 | GPS speed spikes push honest runs into review | Admin load on race day | Splits use filtered points (bad-point rule); verified runners skip review; the owner watches the queue on race day |
-| Late-November race calendar | No suitable race on 28/29 Nov | Pick the race now (D1); fallback first December race |
+| Mid-January race calendar | No suitable race on 16/17 Jan | Pick the race early (D1); fallback late January / early February |
+| Holiday season (Christmas to New Year) | Fewer working days, slower Expo queue | Musts first; pilot APK built 2 days before the race |
 | Expo free queue delays (90 min+ at peak) | Slow pilot APK | Build the pilot APK 2 days before the race |
 
 ## 6. Open decisions (answer in one go)
 | # | Decision | My recommendation |
 |---|---|---|
-| D1 | **Which real race** for the pilot (28/29 Nov, or which fallback)? | The owner picks a 5K with a clear start area |
+| D1 | **Which real race** for the mid-January 2027 pilot (e.g. 16/17 Jan), and which fallback? | The owner picks a 5K with a clear start area |
 | D2 | **Pilot scope:** musts only (6.0, 6.1, 6.2, 6.6), or also 6.3 leaderboards and 6.5 finisher card? | Musts + 6.3 + 6.5 if on schedule; club boards (6.4) after the pilot |
 | D3 | **Typed-in times** allowed in the pilot (they still need a check-in, are labelled "Typed in" and never count on leaderboards)? | Yes, it tests the label and review flow |
 | D4 | **Who can see a race's community board:** everyone signed in, or only people who checked in at that race? | Everyone signed in (as designed); never signed-out visitors |

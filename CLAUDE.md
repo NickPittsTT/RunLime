@@ -102,6 +102,7 @@ Living record of conventions and decisions. Update at the end of every phase.
 | 2026-10-31 | C4 race photos planned for Phase 6b (after the pilot): admin approval before photos appear; "photo of me" hides at once until reviewed; deleted after 12 months (setting); Supabase Pro storage at launch | Owner |
 | 2026-10-31 | **Phase 3 approved** (R2 + R9 passed on round-4 APK 95784967). Phase 4/5 to staging; emulator mock-location check on a GitHub-built APK before any Expo build; iPhone pilot targeted December (plan only; Apple Developer Program needs owner approval); Phase 6 plan with a late-November pilot target | Owner |
 | 2026-10-31 | Satellite layer: none for the pilot; keyless "Open in Google Maps (satellite)" link instead; revisit Esri/Mapbox before launch | Owner |
+| 2026-12-10 | **Palette change pending design review:** move away from the lime accent (`#A3E635`); keep forest `#14532D` and leaf `#3F7D0F`. The Graphics Designer proposes a replacement palette (including a dark-mode action colour) for independent review and owner approval. Until the owner approves a palette, no change to `packages/ui-tokens`, the app icon, splash, or any app/website colour | Owner (pending design review) |
 | 2026-10-11 | Seed prices: Premium US$2.99/mo, US$19.99/yr; Basic TT$100; Featured TT$400; charity free Basic via setting | Owner |
 
 ## Conventions

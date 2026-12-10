@@ -18,6 +18,15 @@ updates:
       # Majors are planned work (framework upgrades), not automatic PRs.
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Pinned by the Expo SDK (expo/bundledNativeModules.json): they move only with a planned SDK upgrade.
+      # react-native 0.88 in a routine batch broke every mobile test (Dec 2026).
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
+      - dependency-name: "@types/react"
+      - dependency-name: "react-native"
+      - dependency-name: "react-native-gesture-handler"
+      - dependency-name: "react-native-safe-area-context"
+      - dependency-name: "react-native-screens"
   - package-ecosystem: github-actions
     directory: /
     schedule:

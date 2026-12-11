@@ -21,9 +21,13 @@ export interface LocalRun {
   calories_basis: 'weight' | 'general' | null;
   route_polyline: string;
   point_count: number;
+  /** null: let the server link it by time (older runs); NOT_LINKED: the runner switched "Link this run" off. */
   event_id: string | null;
   synced: boolean;
 }
+
+/** Stored in `event_id` when the runner switched "Link this run to [race]" off on Start (owner A5.2). */
+export const NOT_LINKED = 'none';
 
 let db: SQLite.SQLiteDatabase | null = null;
 export function runDb(): SQLite.SQLiteDatabase {

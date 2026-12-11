@@ -10,7 +10,8 @@ export default function YourDataScreen() {
   const [error, setError] = useState<string>();
   return (
     <Screen>
-      <T>Download a copy of everything RunLime holds about you: your account, profile, consents, clubs and emergency contact.</T>
+      <T>Download a copy of everything RunLime holds about you: your account, profile, consents, clubs, emergency contact, check-ins and runs.</T>
+      <T variant="muted">Your data downloads as a JSON file (a standard format other apps can read).</T>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       <Button
         label="Download my data"

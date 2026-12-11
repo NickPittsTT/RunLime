@@ -43,7 +43,7 @@ const statusSchema = z.object({
   closes_at: z.string(),
   radius_m: z.number(),
   live: z.boolean(),
-  help_request: z.enum(['pending', 'approved', 'declined']).nullable(),
+  help_request: z.enum(['pending', 'approved', 'declined', 'voided']).nullable(),
 });
 export type CheckinStatus = z.infer<typeof statusSchema>;
 

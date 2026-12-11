@@ -73,3 +73,25 @@ export async function declineCheckinHelpAction(_prev: ActionResult, formData: Fo
   if (error) return { error: friendlyError(error) };
   return { ok: 'Declined. The runner sees your reason.' };
 }
+
+/** Live race, owner test P0.3: an MFA admin confirms a moved start pin with both ticks. */
+export async function confirmNewPinAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const id = String(formData.get('id'));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('confirm_new_event_pin', { p_event: id, p_on_start_line: formData.get('onStartLine') === 'on', p_pin_checked: formData.get('pinChecked') === 'on' });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/admin/events/${id}`);
+  revalidatePath(`/organiser/events/${id}`);
+  return { ok: 'New pin confirmed. Check-in now uses it.' };
+}
+
+/** Keep the old pin: drop a moved pin that is waiting for confirmation. */
+export async function discardNewPinAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const id = String(formData.get('id'));
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('discard_new_event_pin', { p_event: id });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/admin/events/${id}`);
+  revalidatePath(`/organiser/events/${id}`);
+  return { ok: 'The old pin stays.' };
+}

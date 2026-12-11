@@ -1,6 +1,7 @@
 import { STATUS_LABEL, formatEventDate, formatEventTime } from '@runlime/shared/events';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { NewPinPanel } from '@/components/events/NewPinPanel';
 import { AttendancePanel } from '@/components/events/AttendancePanel';
 import { MessagePanel } from '@/components/events/MessagePanel';
 import { loadMessages } from '@/lib/events/messages';
@@ -82,6 +83,7 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
       <div className="grid lg:grid-cols-[1fr_22rem] gap-8">
         <EventForm initial={toFormValues(e)} areas={areas} back="/organiser/events" />
         <aside>
+          <NewPinPanel event={e} admin={false} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/organiser/events/${e.id}`} />
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/organiser/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           <section className="rounded-xl border border-line p-5 mb-6">

@@ -2,7 +2,7 @@ import { SAMPLING, estimateCalories, encodePolyline, summarise, type RunSummary 
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
-import { activePoints, appendPoints, clearActive, getState, saveRun, setState, type LocalRun } from './runDb';
+import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, saveRun, setState, type LocalRun } from './runDb';
 
 /**
  * Run tracking (Phase 5, Phase 0 design): expo-location updates delivered to a TaskManager task through an Android
@@ -20,6 +20,8 @@ interface ActiveRun {
   pauses: [number, number][];
   pausedSince: number | null;
   autoPause: boolean;
+  /** "Link this run to [race]" on Start (owner A5.2): the race, null = switched off, absent = not offered. */
+  link?: { eventId: string; name: string } | null;
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
@@ -33,14 +35,14 @@ export function activeRun(): ActiveRun | null {
 
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };
 
-export async function startRun(autoPause: boolean): Promise<StartResult> {
+export async function startRun(autoPause: boolean, link?: { eventId: string; name: string } | null): Promise<StartResult> {
   // Never wipe a run that hasn't been saved or discarded yet.
   if (activeRun()) return { ok: false, reason: 'unfinished' };
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
   clearActive();
-  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause } satisfies ActiveRun);
+  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
   try {
     await Location.startLocationUpdatesAsync(RUN_TASK, {
       accuracy: Location.Accuracy.High,
@@ -139,7 +141,7 @@ function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps:
     calories_basis: cal.basis,
     route_polyline: encodePolyline(s.route),
     point_count: s.route.length,
-    event_id: null,
+    event_id: a.link === undefined ? null : a.link === null ? NOT_LINKED : a.link.eventId,
   };
 }
 

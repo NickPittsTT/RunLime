@@ -50,3 +50,41 @@ test('GPS check-in (Phase 4): a runner too far away asks for help; an admin appr
   const { data: farNote } = await far.client.from('notifications').select('title').eq('kind', 'checkin_update');
   expect(farNote![0]!.title).toBe(`You're checked in: ${name}`);
 });
+
+test('live race pin move (owner test P0.3): the new pin waits; check-in keeps the old pin until an admin confirms with both ticks', async ({ browser }) => {
+  const db = admin();
+  const { data: area } = await db.from('regions').select('id').eq('kind', 'area').limit(1).single();
+  const name = `E2E Pin Move 5K ${Date.now()}`;
+  const { data: ev } = await db
+    .from('events')
+    .insert({ listing_source: 'runlime', slug: `e2e-pinmove-${Date.now()}`, name, starts_at: new Date(Date.now() + 20 * 60_000).toISOString(), region_id: area!.id, venue_name: 'Savannah', start_lat: 10.67, start_lng: -61.51, registration_url: 'https://example.org/r', status: 'published', published_at: new Date().toISOString(), pin_start_line_at: new Date().toISOString(), pin_checked_at: new Date().toISOString() })
+    .select('id')
+    .single();
+  // The pin is moved about 2 km north on the live race (as the event form does).
+  await db.from('events').update({ start_lat: 10.688 }).eq('id', ev!.id);
+  const { data: held } = await db.from('events').select('start_lat, pending_start_lat, pin_start_line_at, pin_checked_at').eq('id', ev!.id).single();
+  expect(held).toEqual({ start_lat: 10.67, pending_start_lat: 10.688, pin_start_line_at: null, pin_checked_at: null });
+
+  const runner = await signedInUser('Pin Runner');
+  expect((await runner.client.rpc('check_in', { p_event: ev!.id, p_lat: 10.6885, p_lng: -61.51, p_accuracy_m: 8 })).data.result).toBe('too_far');
+
+  const { ctx, page } = await signInAdmin(browser);
+  await page.goto(`/admin/events/${ev!.id}`);
+  const panel = page.getByTestId('new-pin-panel');
+  await expect(panel).toContainText(/The start pin was moved \d+ m/);
+  await expect(panel).toContainText('check-in keeps using the old pin');
+  await panel.getByLabel('The new pin is on the start line').check();
+  await panel.getByRole('button', { name: 'Confirm the new pin' }).click();
+  // Both ticks are required (the browser blocks the form until "Pin checked" is ticked too).
+  await expect(page.getByText('New pin confirmed. Check-in now uses it.')).toHaveCount(0);
+  await panel.getByLabel('Pin checked (I checked the new position on the map)').check();
+  await panel.getByRole('button', { name: 'Confirm the new pin' }).click();
+  await expect(page.getByText('New pin confirmed. Check-in now uses it.')).toBeVisible();
+  await ctx.close();
+
+  const { data: after } = await db.from('events').select('start_lat, pending_start_lat').eq('id', ev!.id).single();
+  expect(after).toEqual({ start_lat: 10.688, pending_start_lat: null });
+  // The runner's failed attempt near the new pin is re-tested and approved.
+  const { data: mine } = await runner.client.from('check_ins').select('status').eq('event_id', ev!.id).single();
+  expect(mine!.status).toBe('approved_after_correction');
+});

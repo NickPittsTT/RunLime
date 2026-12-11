@@ -34,7 +34,8 @@ jest.mock('expo-sensors', () => ({
   },
 }));
 const mockSync = jest.fn();
-jest.mock('@/lib/runSync', () => ({ syncRuns: () => mockSync() }));
+let mockRace: { eventId: string; name: string } | null = null;
+jest.mock('@/lib/runSync', () => ({ syncRuns: () => mockSync(), raceToLink: async () => mockRace }));
 let mockAsked = false;
 jest.mock('@/lib/runPrefs', () => ({
   getAutoPause: async () => true,
@@ -61,6 +62,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockLive = null;
   mockLaunch = 'none';
+  mockRace = null;
   mockUnfinished = null;
   mockAsked = false;
   mockAllowed = true;
@@ -72,7 +74,7 @@ describe('run tracker (Phase 5)', () => {
     render(<RunScreen />);
     expect(mockReqSteps).not.toHaveBeenCalled();
     fireEvent.press(screen.getByRole('button', { name: 'Start' }));
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, undefined));
     expect(mockReqSteps).toHaveBeenCalledTimes(1);
   });
 
@@ -112,7 +114,7 @@ describe('run tracker (Phase 5)', () => {
       mockLive = null;
     });
     expect(await screen.findByTestId('run-summary')).toBeTruthy();
-    expect(screen.getByText(/About 410 kcal \(general estimate/)).toBeTruthy();
+    expect(screen.getByText('About 410 kcal · General estimate')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Save run' }));
     await waitFor(() => expect(mockKeep).toHaveBeenCalledWith(finished));
     expect(mockSync).toHaveBeenCalled();
@@ -187,5 +189,26 @@ describe('run tracker (Phase 5)', () => {
       mockUnfinished = { distanceM: 100, movingS: 30, elapsedS: 30, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false, endedAt: Date.now(), lastFixAt: null, gaps: [] };
     });
     expect(await screen.findByTestId('run-unfinished')).toBeTruthy();
+  });
+
+  it('checked in to a race today: Start offers "Link this run to [race]", on by default (owner A5.2)', async () => {
+    mockRace = { eventId: 'e1', name: 'Savannah 5K' };
+    render(<RunScreen />);
+    const sw = await screen.findByLabelText('Link this run to Savannah 5K');
+    expect(sw.props.value).toBe(true);
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, mockRace));
+  });
+
+  it('switching the link off starts an unlinked run; no race checked in: no switch', async () => {
+    mockRace = { eventId: 'e1', name: 'Savannah 5K' };
+    const { unmount } = render(<RunScreen />);
+    fireEvent(await screen.findByLabelText('Link this run to Savannah 5K'), 'valueChange', false);
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, null));
+    unmount();
+    mockRace = null;
+    render(<RunScreen />);
+    await waitFor(() => expect(screen.queryByText(/Link this run/)).toBeNull());
   });
 });

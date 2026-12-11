@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { deleteLocalRun, localRuns, markSynced, unsyncedRuns, type LocalRun } from './runDb';
+import { NOT_LINKED, deleteLocalRun, localRuns, markSynced, unsyncedRuns, type LocalRun } from './runDb';
 import { supabase } from './supabase';
 
 /** Network calls never wait forever: on a weak race-day signal a lost reply must not freeze the screen or the queue. */
@@ -34,9 +34,11 @@ async function uploadPending(): Promise<SyncResult> {
   let uploaded = 0;
   const pending = unsyncedRuns();
   for (const r of pending) {
-    const { synced: _s, event_id: _e, ...payload } = r;
+    const { synced: _s, event_id: choice, ...payload } = r;
+    // The runner's "Link this run to [race]" choice; nothing sent = the server links by time (older runs).
+    const link = choice === null ? {} : { link_event_id: choice === NOT_LINKED ? null : choice };
     const { error } = await withTimeout<{ error: unknown }>(
-      supabase.rpc('upsert_run', { p_run: { ...payload, device_meta: { app: 'runlime-android' } } }),
+      supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: { app: 'runlime-android' } } }),
       UPLOAD_TIMEOUT_MS,
       { error: { message: 'timeout' } },
     );
@@ -106,4 +108,13 @@ export async function deleteRun(id: string): Promise<boolean> {
   if (error) return false;
   deleteLocalRun(id);
   return true;
+}
+
+const linkSchema = z.object({ event_id: z.string(), name: z.string() }).nullable();
+/** The race a run started now would count for (checked in, inside its window); null if none or offline. */
+export async function raceToLink(): Promise<{ eventId: string; name: string } | null> {
+  const { data, error } = await withTimeout<{ data: unknown; error: unknown }>(supabase.rpc('my_race_to_link'), LOAD_TIMEOUT_MS, { data: null, error: { message: 'timeout' } });
+  if (error) return null;
+  const parsed = linkSchema.safeParse(data ?? null);
+  return parsed.success && parsed.data ? { eventId: parsed.data.event_id, name: parsed.data.name } : null;
 }

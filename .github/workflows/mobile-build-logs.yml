@@ -51,6 +51,13 @@ jobs:
             project=$("$aapt2" dump resources /tmp/app.apk 2>/dev/null | grep -A1 'string/project_id' | grep -o '"[^"]*"' | tr -d '"' | head -1)
             if [ -n "$project" ]; then firebase="yes (project $project)"; else firebase="no (phone notifications off in this build)"; fi
             printf -- '- Firebase config in the APK: %s\n' "$firebase" | tee -a "$GITHUB_STEP_SUMMARY"
+            # Owner test P0.5: location is while-in-use only; "Allow all the time" needs ACCESS_BACKGROUND_LOCATION.
+            perms=$("$aapt2" dump permissions /tmp/app.apk 2>/dev/null | grep -o 'android.permission.[A-Z_]*' | sort -u)
+            echo "$perms" | grep -E 'LOCATION|FOREGROUND_SERVICE' | sed 's/^/  permission: /'
+            loc=$(echo "$perms" | grep -E 'LOCATION|FOREGROUND_SERVICE_LOCATION' | sed 's/android.permission.//' | paste -sd, -)
+            if echo "$perms" | grep -q 'ACCESS_BACKGROUND_LOCATION'; then bg="PRESENT (fix before testing)"; else bg="not in the APK (no \"Allow all the time\")"; fi
+            printf -- '- Location permissions in the APK: %s\n- Background location: %s\n' "$loc" "$bg" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "$perms" | grep -q 'ACCESS_BACKGROUND_LOCATION' && exit 1
             # Secret scan of the APK (service-role JWTs, secret/private keys, staging secrets and EXPO_TOKEN by value).
             # Exact-value check against the project's real secret keys (masked) plus the pattern checks.
             node ../../scripts/fetch-secret-values.mjs /tmp/secret-values.txt

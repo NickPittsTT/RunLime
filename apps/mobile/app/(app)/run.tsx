@@ -1,4 +1,4 @@
-import { decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
+import { caloriesLabel, decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
@@ -7,7 +7,7 @@ import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
 import { getAutoPause, getWeightKg, markStepsPermissionAsked, setAutoPausePref, setWeightKg, stepsPermissionAsked } from '@/lib/runPrefs';
-import { syncRuns } from '@/lib/runSync';
+import { raceToLink, syncRuns } from '@/lib/runSync';
 import {
   activeRun,
   checkRunOnLaunch,
@@ -41,11 +41,15 @@ export default function RunScreen() {
   const [busy, setBusy] = useState(false);
   // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)
   const [launch, setLaunch] = useState<LaunchState | null>(null);
+  // Owner A5.2: checked in to a race today → "Link this run to [race]", on by default.
+  const [race, setRace] = useState<{ eventId: string; name: string } | null>(null);
+  const [linkOn, setLinkOn] = useState(true);
   const steps = useRef<number | null>(null);
   const stepSub = useRef<{ remove: () => void } | null>(null);
 
   useEffect(() => {
     void checkRunOnLaunch().then(setLaunch);
+    if (!activeRun()) void raceToLink().then(setRace);
     void getAutoPause().then(setAutoPauseState);
     void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
@@ -81,7 +85,7 @@ export default function RunScreen() {
     await setWeightKg(kg !== null && kg >= 30 && kg <= 250 ? kg : null);
     await setAutoPausePref(autoPause);
     await watchSteps();
-    const r = await startRun(autoPause);
+    const r = await startRun(autoPause, race ? (linkOn ? race : null) : undefined);
     setBusy(false);
     if (!r.ok) {
       stepSub.current?.remove();
@@ -180,7 +184,7 @@ export default function RunScreen() {
           <T variant="headline">{`${(finished.distance_m / 1000).toFixed(2)} km`}</T>
           <T>{`Moving time ${formatDuration(finished.moving_seconds)} · Pace ${formatPace(finished.avg_pace_sec_per_km)} /km`}</T>
           {finished.steps !== null ? <T variant="muted">{`${finished.steps} steps`}</T> : null}
-          <T variant="muted">{`About ${finished.calories_est} kcal${finished.calories_basis === 'general' ? ' (general estimate: add your weight for a better one)' : ''}`}</T>
+          <T variant="muted">{caloriesLabel(finished.calories_est, finished.calories_basis)}</T>
         </View>
         {finished.point_count > 1 ? (
           <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
@@ -249,6 +253,15 @@ export default function RunScreen() {
         </View>
         <Switch accessibilityLabel="Auto-pause" value={autoPause} onValueChange={setAutoPauseState} />
       </View>
+      {race ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontWeight: '700' }}>{`Link this run to ${race.name}`}</T>
+            <T variant="caption">You&apos;re checked in. The run counts towards this race in your race totals.</T>
+          </View>
+          <Switch accessibilityLabel={`Link this run to ${race.name}`} value={linkOn} onValueChange={setLinkOn} />
+        </View>
+      ) : null}
       <TextField
         label="Body weight in kg (optional)"
         hint="Only for calorie estimates. Stays on this phone; never sent to RunLime."

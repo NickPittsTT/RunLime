@@ -109,7 +109,8 @@ select is((select status from public.check_ins where user_id = :'gus'), 'approve
 select ok(exists (select 1 from audit.log where table_name = 'check_ins' and reason like 'Pin or radius corrected%'), 'audit-logged');
 
 -- ---------- Privacy, access and clean-up ----------
-select tests.authenticate_as(:'ben');
+-- (Ana's and Ben's check-ins were voided when the race was postponed above: test 030. Dan checked in after.)
+select tests.authenticate_as(:'dan');
 select is((select count(*)::int from public.check_ins), 1, 'people see only their own check-ins');
 select throws_ok(format($$select public.event_checkin_count(%L)$$, :'race'), '42501', null, 'runners can''t see check-in counts');
 select tests.authenticate_as(:'admin', 'aal2');

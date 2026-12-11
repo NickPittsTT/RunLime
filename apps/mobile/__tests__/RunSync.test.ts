@@ -10,6 +10,7 @@ jest.mock('@/lib/runDb', () => ({
   localRuns: () => mockLocal,
   markSynced: (id: string) => mockMark(id),
   deleteLocalRun: jest.fn(),
+  NOT_LINKED: 'none',
 }));
 
 // eslint-disable-next-line import/first
@@ -31,6 +32,16 @@ describe('run upload queue (works offline, uploads later)', () => {
     expect(sent.id).toBe('0');
     expect(sent).not.toHaveProperty('weight');
     expect(sent).not.toHaveProperty('synced');
+  });
+  it('sends the "Link this run to [race]" choice: race id, switched off (null), or nothing (server links by time)', async () => {
+    mockLocal = [{ ...run('0'), event_id: 'race-1' }, { ...run('1'), event_id: 'none' }, run('2')];
+    mockRpc.mockResolvedValue({ data: 'x', error: null });
+    await syncRuns();
+    const sent = mockRpc.mock.calls.map((c) => c[1].p_run);
+    expect(sent[0].link_event_id).toBe('race-1');
+    expect(sent[1]).toHaveProperty('link_event_id', null);
+    expect(sent[2]).not.toHaveProperty('link_event_id');
+    expect(sent.every((r: Record<string, unknown>) => !('event_id' in r))).toBe(true);
   });
   it('offline: stops at the first failure and keeps the rest for the next try', async () => {
     mockLocal = [run('0'), run('1')];

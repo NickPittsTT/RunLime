@@ -7,6 +7,7 @@ import { ListingMediaPermission } from '@/components/events/ListingMediaPermissi
 import { MediaUploader, SponsorForm } from '@/components/events/OrganiserTools';
 import { StatusBanner } from '@/components/events/StatusBanner';
 import { AttendancePanel } from '@/components/events/AttendancePanel';
+import { NewPinPanel } from '@/components/events/NewPinPanel';
 import { CheckinPanel } from '@/components/events/CheckinPanel';
 import { MessagePanel } from '@/components/events/MessagePanel';
 import { loadMessages } from '@/lib/events/messages';
@@ -66,6 +67,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
       <div className="grid lg:grid-cols-[1fr_20rem] gap-8">
         <EventForm initial={toFormValues(e)} areas={areas} back="/admin/events" />
         <aside>
+          <NewPinPanel event={e} admin />
           <ReviewPanel id={e.id} status={e.status} pinOnStartLine={Boolean(e.pin_start_line_at)} pinChecked={Boolean(e.pin_checked_at)} pin={{ lat: e.start_lat, lng: e.start_lng }} />
           <CheckinPanel event={e} count={(await supabase.rpc('event_checkin_count', { p_event: e.id })).data ?? 0} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />

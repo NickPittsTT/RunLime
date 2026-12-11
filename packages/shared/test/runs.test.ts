@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_MS, SAMPLING, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -156,5 +156,14 @@ describe('formatting, calories, storage, export, privacy', () => {
     expect((start.lat - pts[0]!.lat) * 111_195).toBeGreaterThanOrEqual(199);
     expect((pts[pts.length - 1]!.lat - end.lat) * 111_195).toBeGreaterThanOrEqual(199);
     expect(privacyTrim(straightRun(300, 5), 200)).toEqual([]); // shorter than 400 m: nothing shown
+  });
+});
+
+describe('calories label (owner test B5.1)', () => {
+  it('is never shown as exact: says whether it is based on the weight or general', () => {
+    expect(caloriesLabel(410, 'weight')).toBe('About 410 kcal · Estimate based on your weight');
+    expect(caloriesLabel(360, 'general')).toBe('About 360 kcal · General estimate');
+    expect(caloriesLabel(360, null)).toBe('About 360 kcal · General estimate');
+    expect(caloriesLabel(null, null)).toBe('');
   });
 });

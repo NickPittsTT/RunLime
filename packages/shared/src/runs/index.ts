@@ -204,6 +204,15 @@ export function estimateCalories(distanceM: number, movingS: number, weightKg: n
   return { kcal: Math.round(metForSpeed(kmh) * (kg ?? GENERAL_ESTIMATE_KG) * (movingS / 3600)), basis: kg ? 'weight' : 'general' };
 }
 
+/**
+ * Owner test B5.1: calories are never shown as exact. With a weight: "Estimate based on your weight"; without:
+ * "General estimate".
+ */
+export function caloriesLabel(kcal: number | null, basis: 'weight' | 'general' | null): string {
+  if (kcal === null) return '';
+  return `About ${kcal} kcal · ${basis === 'weight' ? 'Estimate based on your weight' : 'General estimate'}`;
+}
+
 // Google encoded polyline (precision 5): compact route storage.
 export function encodePolyline(points: { lat: number; lng: number }[]): string {
   let out = '';

@@ -10,6 +10,8 @@ let mockLaunch: 'none' | 'live' | 'unfinished' = 'none';
 let mockUnfinished: unknown = null;
 const mockFinishUnfinished = jest.fn();
 const mockDiscard = jest.fn();
+let mockStalled = false;
+const mockContinue = jest.fn();
 jest.mock('@/lib/tracker', () => ({
   checkRunOnLaunch: async () => mockLaunch,
   unfinishedSummary: () => mockUnfinished,
@@ -18,6 +20,8 @@ jest.mock('@/lib/tracker', () => ({
   stopRun: (...a: unknown[]) => mockStop(...a),
   keepFinishedRun: (...a: unknown[]) => mockKeep(...a),
   discardActiveRun: () => mockDiscard(),
+  runLooksStalled: () => mockStalled,
+  continueRun: () => mockContinue(),
   liveSummary: () => mockLive,
   activeRun: () => (mockLive || mockUnfinished ? { autoPause: true } : null),
   pauseRun: jest.fn(),
@@ -64,6 +68,7 @@ beforeEach(() => {
   mockLaunch = 'none';
   mockRace = null;
   mockUnfinished = null;
+  mockStalled = false;
   mockAsked = false;
   mockAllowed = true;
   mockStart.mockResolvedValue({ ok: true });
@@ -135,6 +140,30 @@ describe('run tracker (Phase 5)', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Save run' }));
     expect(mockKeep).toHaveBeenCalledWith(finished);
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
+  });
+
+  it('watchdog (B5.6 emulator check): a live run with no fix for a minute shows the unfinished prompt; Continue recording restarts it', async () => {
+    jest.useFakeTimers();
+    mockLaunch = 'live';
+    mockLive = { distanceM: 590, movingS: 204, elapsedS: 204, avgPaceSPerKm: 345, splits: [], route: [], autoPaused: false, paused: false };
+    mockUnfinished = { distanceM: 590, movingS: 204, elapsedS: 204, avgPaceSPerKm: 345, splits: [], route: [], endedAt: Date.now() - 61_000 };
+    mockContinue.mockResolvedValue(true);
+    render(<RunScreen />);
+    expect(await screen.findByText('0.59 km')).toBeTruthy();
+    act(() => {
+      mockStalled = true;
+      jest.advanceTimersByTime(1100);
+    });
+    expect(await screen.findByTestId('run-unfinished')).toBeTruthy();
+    expect(screen.getByText(/or the phone lost GPS/)).toBeTruthy();
+    act(() => {
+      mockStalled = false;
+    });
+    fireEvent.press(screen.getByRole('button', { name: 'Continue recording' }));
+    await waitFor(() => expect(mockContinue).toHaveBeenCalled());
+    expect(await screen.findByText('0.59 km')).toBeTruthy();
+    expect(screen.queryByTestId('run-unfinished')).toBeNull();
+    jest.useRealTimers();
   });
 
   it('entitlement check (feature.tracker, Phase 7): no tracker if the plan does not include it', () => {

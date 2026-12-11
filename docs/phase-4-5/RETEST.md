@@ -16,10 +16,12 @@ Only the items below need re-checking. Everything else you passed on 11 Dec stay
 3. Open RunLime again.
 
 Pass if you see **one** of these:
-- **You have an unfinished run**, with distance and time up to where recording stopped, and **Save** / **Discard**. Tap **Save**: the run opens and is saved. Note the distance.
+- **You have an unfinished run**, with distance and time up to where recording stopped, and **Save** / **Continue recording** / **Discard**. Tap **Save**: the run opens and is saved. Note the distance.
 - Or the run is still recording, and its distance includes the walk after the swipe.
 
-Fail if the run is gone, or if Start appears with no prompt.
+The prompt can take up to about a minute to appear if the run screen first shows the old numbers. Fail if the run is gone, if Start appears with no prompt, or if the screen shows numbers that don't change for more than 2 minutes with no prompt.
+
+Optional: repeat, and tap **Continue recording** instead of Save. The run should carry on (the time while it was stopped counts as a pause); stop and save it as usual.
 
 **R2. Swipe-away with the Xiaomi settings**
 On the Start run screen, read the new battery tip and tap **Open RunLime's phone settings**. Set **Battery saver → No restrictions** and turn on **Autostart**, then repeat R1.

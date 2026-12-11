@@ -82,8 +82,15 @@ replay 600 800
 
 # 4. Reopen from the launcher.
 adb shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
-sleep 20
-shot 32-reopened
+# Either the launch check answers at once (no fix for 60 s) or the run screen's watchdog does within about a
+# minute of the last fix (Android can restart the app with the task registered but the service refused).
+waited=0
+while :; do
+  sleep 10; waited=$((waited + 10))
+  shot 32-reopened
+  if grep -q 'unfinished run' /tmp/ui/32-reopened.txt || [ "$waited" -ge 120 ]; then break; fi
+done
+say "INFO  waited ${waited} s after reopening"
 state "after reopening"
 if grep -q 'unfinished run' /tmp/ui/32-reopened.txt; then
   say "PASS  reopening shows the unfinished-run prompt"

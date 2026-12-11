@@ -3,7 +3,8 @@ import { admin, signedInUser } from './helpers';
 
 test('followers: private by default (request → approve → passport), block hides both ways', async () => {
   const db = admin();
-  const ana = await signedInUser(`Follow Ana ${Date.now() % 100000}`);
+  const anaName = `Follow Ana ${Date.now() % 100000}`;
+  const ana = await signedInUser(anaName);
   const ben = await signedInUser('Follow Ben');
   const { data: privacy } = await db.from('profiles').select('account_privacy').eq('id', ana.id).single();
   expect(privacy!.account_privacy).toBe('private');
@@ -25,7 +26,7 @@ test('followers: private by default (request → approve → passport), block hi
 
   // Ana blocks Ben: follow removed, Ben can't find, see or request her.
   expect((await ana.client.rpc('block_user', { p_user: ben.id })).error).toBeNull();
-  expect(((await ben.client.rpc('search_people', { p_query: 'Follow Ana' })).data as unknown[]).length).toBe(0);
+  expect(((await ben.client.rpc('search_people', { p_query: anaName })).data as unknown[]).length).toBe(0);
   expect((await ben.client.rpc('profile_card', { p_user: ana.id })).error?.code).toBe('P0002');
   expect((await ben.client.rpc('follow_user', { p_user: ana.id })).error?.code).toBe('P0002');
   // Profiles stay unreadable directly (DOB etc.).

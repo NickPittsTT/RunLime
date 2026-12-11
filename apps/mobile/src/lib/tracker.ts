@@ -33,6 +33,24 @@ export function activeRun(): ActiveRun | null {
   return getState<ActiveRun>('active');
 }
 
+const UPDATE_OPTIONS: Location.LocationTaskOptions = {
+  accuracy: Location.Accuracy.High,
+  timeInterval: SAMPLING.timeIntervalMs,
+  distanceInterval: SAMPLING.distanceIntervalM,
+  activityType: Location.ActivityType.Fitness,
+  pausesUpdatesAutomatically: false,
+  showsBackgroundLocationIndicator: true,
+  foregroundService: {
+    notificationTitle: 'RunLime is recording your run',
+    notificationBody: 'Tap to see your run. Stop the run in the app to end recording.',
+    notificationColor: '#3F7D0F',
+    killServiceOnDestroy: false,
+  },
+};
+function startUpdates() {
+  return Location.startLocationUpdatesAsync(RUN_TASK, UPDATE_OPTIONS);
+}
+
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };
 
 export async function startRun(autoPause: boolean, link?: { eventId: string; name: string } | null): Promise<StartResult> {
@@ -44,20 +62,7 @@ export async function startRun(autoPause: boolean, link?: { eventId: string; nam
   clearActive();
   setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
   try {
-    await Location.startLocationUpdatesAsync(RUN_TASK, {
-      accuracy: Location.Accuracy.High,
-      timeInterval: SAMPLING.timeIntervalMs,
-      distanceInterval: SAMPLING.distanceIntervalM,
-      activityType: Location.ActivityType.Fitness,
-      pausesUpdatesAutomatically: false,
-      showsBackgroundLocationIndicator: true,
-      foregroundService: {
-        notificationTitle: 'RunLime is recording your run',
-        notificationBody: 'Tap to see your run. Stop the run in the app to end recording.',
-        notificationColor: '#3F7D0F',
-        killServiceOnDestroy: false,
-      },
-    });
+    await startUpdates();
     return { ok: true };
   } catch {
     clearActive();
@@ -94,6 +99,39 @@ export function unfinishedSummary(): (RunSummary & { endedAt: number }) | null {
   const endedAt = points.length ? points[points.length - 1]!.t : a.startedAt;
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, endedAt]] : a.pauses;
   return { ...summarise(points, { startedAt: a.startedAt, now: endedAt, pauses, autoPause: a.autoPause }), endedAt };
+}
+
+/** Time of the last recorded fix (the run's start before the first fix). */
+export function lastFixAt(): number | null {
+  const a = activeRun();
+  if (!a) return null;
+  const points = activePoints();
+  return points.length ? points[points.length - 1]!.t : a.startedAt;
+}
+
+/**
+ * Watchdog for the open run screen (B5.6 emulator check, 11 Dec): after a force-stop, Android can restart the app
+ * with the task still registered but the location service refused, so no fix ever arrives. True when the run has had
+ * no fix for STALE_AFTER_MS (STALE_FIRST_FIX_MS before the first fix, for a slow GPS start). A tunnel can also cause
+ * this: the prompt then offers "Continue recording" and goes away by itself when fixes come back.
+ */
+export const STALE_FIRST_FIX_MS = 180_000;
+export function runLooksStalled(now = Date.now()): boolean {
+  const a = activeRun();
+  if (!a) return false;
+  const hasFix = activePoints().length > 0;
+  return now - (lastFixAt() ?? now) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
+}
+
+/** Restart recording for the same run (the gap counts as a pause). Only from the open app (foreground service rule). */
+export async function continueRun(): Promise<boolean> {
+  if (!activeRun()) return false;
+  try {
+    await startUpdates();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** A run still recording sends a fix about every 2 s; none for this long at app start means recording had stopped. */
@@ -150,6 +188,7 @@ export function finishUnfinishedRun(weightKg: number | null): Omit<LocalRun, 'sy
   const a = activeRun();
   const s = unfinishedSummary();
   if (!a || !s) return null;
+  void stopUpdates();
   return toLocalRun(a, s, s.endedAt, { steps: null, weightKg });
 }
 
@@ -169,4 +208,10 @@ export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
 }
 export function discardActiveRun() {
   clearActive();
+  void stopUpdates();
+}
+
+/** Stop any recording still registered (after Save or Discard on the unfinished-run prompt; a no-op otherwise). */
+export async function stopUpdates(): Promise<void> {
+  if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
 }

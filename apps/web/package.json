@@ -20,7 +20,7 @@
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.117.3",
     "maplibre-gl": "6.11.2",
-    "next": "16.4.3",
+    "next": "16.4.5",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "react-markdown": "10.1.0",
@@ -33,7 +33,7 @@
     "@types/react": "~19.2.18",
     "@types/react-dom": "~19.2.7",
     "eslint": "^9.39.5",
-    "eslint-config-next": "16.4.3",
+    "eslint-config-next": "16.4.5",
     "tailwindcss": "4.3.3",
     "typescript": "~5.9.3",
     "wrangler": "4.152.0"

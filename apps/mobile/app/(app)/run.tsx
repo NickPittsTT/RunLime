@@ -21,6 +21,8 @@ import {
   startRun,
   stopRun,
   unfinishedSummary,
+  runLooksStalled,
+  continueRun,
   type LaunchState,
 } from '@/lib/tracker';
 import type { LocalRun } from '@/lib/runDb';
@@ -41,6 +43,7 @@ export default function RunScreen() {
   const [busy, setBusy] = useState(false);
   // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)
   const [launch, setLaunch] = useState<LaunchState | null>(null);
+  const [stalled, setStalled] = useState(false);
   // Owner A5.2: checked in to a race today → "Link this run to [race]", on by default.
   const [race, setRace] = useState<{ eventId: string; name: string } | null>(null);
   const [linkOn, setLinkOn] = useState(true);
@@ -56,7 +59,11 @@ export default function RunScreen() {
 
   // Live numbers once a second while a run is in progress (also after the app was reopened mid-run).
   useEffect(() => {
-    const t = setInterval(() => setLive(liveSummary()), 1000);
+    const t = setInterval(() => {
+      setLive(liveSummary());
+      // Watchdog: a "live" run with no fix for a minute has stopped recording (or the phone lost GPS).
+      setStalled(runLooksStalled());
+    }, 1000);
     return () => clearInterval(t);
   }, []);
 
@@ -136,7 +143,7 @@ export default function RunScreen() {
     );
   }
 
-  const recover = launch === 'unfinished' && !finished ? unfinishedSummary() : null;
+  const recover = (launch === 'unfinished' || (stalled && launch !== null)) && !finished ? unfinishedSummary() : null;
   if (recover) {
     const ended = new Date(recover.endedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
     const onSaveUnfinished = () => {
@@ -154,12 +161,24 @@ export default function RunScreen() {
         <View testID="run-unfinished" style={{ gap: 6 }}>
           <T variant="headline">You have an unfinished run</T>
           <T>{`${(recover.distanceM / 1000).toFixed(2)} km · ${formatDuration(recover.movingS)}`}</T>
-          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed or your phone's battery saver stopped it. Distance and time are up to that point.`}</T>
+          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed, your phone's battery saver stopped it, or the phone lost GPS. Distance and time are up to that point. Continue recording to carry on with this run (the gap counts as a pause).`}</T>
         </View>
         {recover.route.length > 1 ? (
           <RaceMap label="Your route" height={220} route={recover.route.map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
         ) : null}
         <Button label="Save" onPress={onSaveUnfinished} />
+        <Button
+          label="Continue recording"
+          variant="secondary"
+          onPress={() =>
+            void continueRun().then((ok) => {
+              if (!ok) return setMessage('Recording could not restart. Save the run, then start a new one.');
+              setLaunch('live');
+              setStalled(false);
+            })
+          }
+        />
+        {message ? <Notice tone="danger">{message}</Notice> : null}
         <Button
           label="Discard"
           variant="danger"

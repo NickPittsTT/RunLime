@@ -5,6 +5,7 @@
 #   2. swipe RunLime away from recent apps (real gesture) → is the process / service / notification still there?
 #      replay 300 m more;
 #   3. force-stop the app (what Xiaomi/Redmi battery savers effectively do) → replay 200 m that cannot be recorded;
+#   (owner test B5.3 first: with auto-pause off, standing still for 40 s keeps the timer counting;)
 #   4. reopen RunLime from the launcher: expected "You have an unfinished run" with Save / Discard and the distance up to
 #      the last recorded point; Save → the run (about 600 m) reaches staging.
 # Results in /tmp/ui/result.txt. Staging only; throwaway account from scripts/ui-check-account.mjs.
@@ -46,6 +47,22 @@ for p in gps fused; do
 done
 replay 0 300
 node "$GITHUB_WORKSPACE/scripts/android-run-distance.mjs" 0.3 0.15 30 | sed 's/^/INFO  before swipe: /' | tee -a result.txt || true
+
+# Owner test B5.3: auto-pause off, standing still (same position, one fix about every second) → time keeps counting.
+say "INFO  auto-pause switch: $(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch) before the tap"
+sleep 2
+t0=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" read | cut -d' ' -f1)
+for i in $(seq 1 45); do
+  for p in gps fused; do adb shell cmd location providers set-test-provider-location "$p" --location "10.653198,-61.500000" --accuracy 5 >/dev/null 2>&1 || true; done
+  sleep 0.8
+done
+t1=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" read | cut -d' ' -f1)
+shot 29-standing-still
+if [ -n "$t0" ] && [ -n "$t1" ] && [ "$t0" != "none" ] && [ "$t1" != "none" ] && [ $(( t1 - t0 )) -ge 30 ]; then
+  say "PASS  auto-pause off, standing still: time went from ${t0} s to ${t1} s (B5.3)"
+else
+  say "FAIL  auto-pause off, standing still: time went from ${t0:-?} s to ${t1:-?} s; expected at least 30 s more (B5.3)"; status=1
+fi
 shot 30-before-swipe
 state "before swipe"
 

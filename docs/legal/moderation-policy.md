@@ -1,11 +1,13 @@
 ---
 slug: moderation
 title: Moderation Policy
-version: 2026-10-30-draft3
+version: 2026-12-11-draft4
 ---
 # RunLime Moderation Policy
 
 RunLime is a friendly lime for runners. This policy explains what's allowed and what we do when something isn't.
+
+**How moderation works:** we don't approve content before it appears. Each person is responsible for what they post, and we act on reports, as described below.
 
 ## What can be posted
 Runners can post a display name, a nickname, a profile photo, a runner level and community times, and can ask for a new club to be added. Club leaders approve who joins their club. Organisers post event information and can send short updates about a race to the people going to it (at most the number set by RunLime per race: currently 3 in any 7 days, or 10 in the 7 days before the race; automatic notices that a race is postponed, cancelled or back on are not counted). Everything must be accurate, respectful and lawful.

@@ -71,7 +71,7 @@ Living record of conventions and decisions. Update at the end of every phase.
 | 2026-10-11 | Native maps (Apple/Google), no offline tiles in v1 | **Replaced 2026-10-15** by MapLibre + OpenFreeMap (free, no card) |
 | 2026-10-11 | Sign-in: email OTP + Google + Apple; no phone | Approved |
 | 2026-10-11 | 18+ only for all accounts (hard rule) | Owner rule |
-| 2026-10-11 | Followers (private/public) + clubs; QR check-in and photo sharing removed from v1 | Owner rule |
+| 2026-10-11 | Followers (private/public) + clubs; QR check-in and photo sharing removed from v1 | Owner rule; **photo sharing back 2026-12-11** (slice 6.7, before the pilot) |
 | 2026-10-11 | Brand Direction A, "Fresh Lime" | Approved |
 | 2026-10-11 | Hosting: Vercel Pro | **On hold** (budget: free tiers only). Web host to be chosen in Phase 2 |
 | 2026-10-11 | Emergency contact: app-layer encryption, not pgsodium (F5) | Decided — Phase 1 |
@@ -100,10 +100,15 @@ Living record of conventions and decisions. Update at the end of every phase.
 | 2026-10-17 | Phase 2 review fixes: Publish can't undo postponed/cancelled (root cause of the failed status test); admin Add organisation (verified, audited); listing flyer/logos/sponsors with recorded permission; onboarding preferences saved to the account; Fun walk / under 5K; List/Map switch; refund-after-live share as a setting (`payments.cancel_refund_after_live_percent`, default 100, owner choosing 100 or 50) | Owner |
 | 2026-10-18 | Postponing to a new date keeps the original (`events.original_starts_at`, shown struck through); `starts_at` is the new date; "Back on" restores the original date; a date is accepted only when postponing (owner's final Phase 2 re-test) | Owner |
 | 2026-10-31 | Credentials rule: Claude asks before creating/changing/deleting any credential, key or environment variable (except the documented public build sync); verify before declaring a leak (false-alarm incident 2026-10-31) | Owner |
-| 2026-10-31 | C4 race photos planned for Phase 6b (after the pilot): admin approval before photos appear; "photo of me" hides at once until reviewed; deleted after 12 months (setting); Supabase Pro storage at launch | Owner |
+| 2026-10-31 | C4 race photos planned for Phase 6b (after the pilot) (**superseded 2026-12-11**: slice 6.7 before the pilot, post-moderation): admin approval before photos appear; "photo of me" hides at once until reviewed; deleted after 12 months (setting); Supabase Pro storage at launch | Owner |
 | 2026-10-31 | **Phase 3 approved** (R2 + R9 passed on round-4 APK 95784967). Phase 4/5 to staging; emulator mock-location check on a GitHub-built APK before any Expo build; iPhone pilot targeted December (plan only; Apple Developer Program needs owner approval); Phase 6 plan with a late-November pilot target | Owner |
 | 2026-10-31 | Satellite layer: none for the pilot; keyless "Open in Google Maps (satellite)" link instead; revisit Esri/Mapbox before launch | Owner |
-| 2026-12-10 | **Palette change pending design review:** move away from the lime accent (`#A3E635`); keep forest `#14532D` and leaf `#3F7D0F`. The Graphics Designer proposes a replacement palette (including a dark-mode action colour) for independent review and owner approval. Until the owner approves a palette, no change to `packages/ui-tokens`, the app icon, splash, or any app/website colour | Owner (pending design review) |
+| 2026-12-10 | **Palette unchanged (lime #A3E635 accent kept).** The owner dislikes only the half-lime image in the app icon/logo; it will be replaced with new artwork after design review and owner approval (slice 6.8). The current icon stays until then. (Corrected 2026-12-11, message 2026-12-11-02; the earlier wording "palette change pending design review" was wrong) | Owner |
+| 2026-12-11 | Phase 4+5 phone test (Redmi, APK 194bdb62): **not approved**; fixes B5.6, B5.3, B4.4, P0.3 and the rest of message 2026-12-11-01 on `phase-4-5`; retest list `docs/phase-4-5/RETEST.md` | Owner |
+| 2026-12-11 | Phase 6 scope: everything before the pilot (6.0–6.6, **6.7 Instagram-style photos**: race galleries, profile grid, following feed, likes, comments; **6.8 new logo/icon** after design approval); decisions D1–D14 in `docs/phase-6/PLAN.md` §8; pilot mid to late January 2027 at a race the owner's friend confirms | Owner |
+| 2026-12-11 | **Photos and comments: post-moderation, no admin pre-approval** (replaces the 31 Oct C4 "admin approval"): upload disclaimer tick every time; report + block; "this is a photo of me" and "a child is identifiable" reports hide a photo at once until reviewed; reports within 48 h, child safety first | Owner |
+| 2026-12-11 | Target: everything built and on staging by 31 Dec 2026; owner testing 1–10 Jan 2027; nothing from `phase-6` reaches main or staging before the Phase 4+5 approval | Owner |
+| 2026-12-11 | Sharing out of the app only through the phone's share sheet (no social sign-in, no auto-posting, no pixels/SDKs); Open Graph tags on race pages; "Follow RunLime" links from settings; the owner creates RunLime's social accounts | Owner |
 | 2026-10-11 | Seed prices: Premium US$2.99/mo, US$19.99/yr; Basic TT$100; Featured TT$400; charity free Basic via setting | Owner |
 
 ## Conventions

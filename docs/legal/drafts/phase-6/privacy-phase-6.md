@@ -1,0 +1,28 @@
+# Privacy Policy: Phase 6 additions (draft for legal review)
+
+**DRAFT FOR LEGAL REVIEW. Not legal advice.** Additions to `docs/legal/privacy-policy.md`, published with the features.
+
+## §2 What we collect and why: add
+- **Photos you post** (with the race and the date), **comments** and **likes**. We remove location and other hidden details (EXIF data) before a photo is stored, and we never show where a photo was taken. Each time you post a photo we record that you ticked the upload statement, and which version of it.
+- **Community times** you choose to share to a race board (tracked or typed in), and the result of our speed checks.
+- **Leaderboards:** only if you opt in. We use your counted runs (distance) and GPS check-ins (races attended); we record when you opted in or out.
+- **Reports** you make about photos, comments, times or names, and our review notes. A reported person is never told who reported them.
+- **Finisher card:** made on your phone. We don't keep a copy. If you share it, the app you share to receives it under its own terms.
+
+## §3 Who can see what: add
+- **Photos:** on a Private account, only your approved followers; on a Public account, everyone signed in. Never on the public website. People you've blocked never see them.
+- **Likes:** the photo's owner sees who liked it; others see the count.
+- **Comments:** whoever can see the photo can see its comments.
+- **Community boards:** everyone signed in sees the name you chose (nickname or display name), the time and whether it was tracked or typed in. Never your route.
+- **Leaderboards:** if you opt in, your chosen name, distance and races, to everyone signed in or to your followers, depending on the board.
+- **Administrators** reviewing a reported item see what's needed to decide. For speed checks they see pace and split numbers, never your route.
+
+## §5 How long we keep data: add
+- Photos: until you delete them or your account, or automatically after {{photos_retention_months}} months, whichever comes first. Comments and likes are deleted with the photo.
+- Reports and moderation records: as stated for existing reports.
+
+## §6 Your rights and choices: add
+- Your data download includes your photos (files), comments, likes, community times and leaderboard choices. Deleting your account deletes all of them.
+- Sharing outside RunLime happens only when you choose to share, through your phone's share options. We don't post to any social network for you, and we don't use social media tracking.
+
+_Questions for the lawyers: see `docs/legal/REVIEW-PACK.md` §3._

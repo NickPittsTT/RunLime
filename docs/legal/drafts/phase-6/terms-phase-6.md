@@ -1,0 +1,28 @@
+# Terms of Use: Phase 6 changes (draft for legal review)
+
+**DRAFT FOR LEGAL REVIEW. Not legal advice.** Changes to `docs/legal/terms-of-use.md` (published version 2026-10-18-draft5). They are published with the features as a new version, which users accept before posting photos or comments.
+
+## Replace §3 "Your content" with:
+
+## 3. Your content
+- **What counts as your content:** your nickname, profile photo, photos you post, comments, likes, shared race times, finisher cards you share, club requests and reports.
+- **You're responsible for what you post.** You must have the right to post it. For photos: you took the photo or have the right to share it, everyone shown agreed to be shared, and for any child shown, their parent or guardian agreed. You confirm this each time you post a photo.
+- **You keep ownership.** You give RunLime a non-exclusive, royalty-free, worldwide licence to host, store, resize and display your content inside RunLime. We show it to the people your privacy setting allows, for as long as it stays in RunLime. The licence ends when you delete the content or your account, except for copies we must keep by law or for safety investigations. We don't sell your content or use it in advertising.
+- **Follow the [Community Guidelines](/legal/community-guidelines).** No unlawful, false, harassing, hateful or sexual content; nothing that exploits or endangers children; no impersonation, spam or misuse of the service.
+- **We may remove content and suspend or close accounts** that break these Terms or the Community Guidelines, with or without notice, and we may keep records as the law requires.
+- **We don't check content before it appears.** We act on reports. We aim to review reports within 48 hours, and reports that a child may be at risk come first (see the [Moderation Policy](/legal/moderation)).
+- Community times are self-recorded and unverified (see the [Community Times notice](/legal/community-times)). No prizes, rewards or money are tied to times, leaderboards, likes or anything else in RunLime.
+
+## New §3A "Photos, likes and comments"
+- Photos are shown according to your account's privacy setting: on a Private account, only your approved followers; on a Public account, everyone signed in to RunLime. They are never shown on the public website or to people who aren't signed in.
+- Only runners who checked in at a race with GPS can post photos to that race's gallery.
+- **Photos are shared at your own risk.** Once people have seen a photo, we can't control copies they make, for example screenshots.
+- The person who posted a photo can delete any comment on it and can turn comments off. You can delete your own photos, comments and likes at any time.
+- **Anyone can ask us to remove a photo of themselves,** including people without a RunLime account, through the in-app report ("This is a photo of me") or {{support_email}}. A photo reported as showing the reporter, or as showing an identifiable child, is hidden at once until we review it.
+- Photos are deleted automatically after {{photos_retention_months}} months.
+- You may share your **own** photos and finisher cards outside RunLime with your phone's share options. Don't share other people's photos or content outside RunLime without their permission.
+
+## §9 "Liability": add after the first sentence
+We aren't responsible for content that users post, including photos, comments and times, and we don't endorse it. This doesn't change our duty to act on reports as described in the Moderation Policy, or any liability that cannot be limited by law.
+
+_Questions for the lawyers: see `docs/legal/REVIEW-PACK.md` §3._

@@ -12,7 +12,7 @@ async function main() {
   const publish = process.argv.includes('--publish');
   const { client } = adminClient();
   const dir = join(__dirname, '../docs/legal');
-  const files = readdirSync(dir).filter((f) => f.endsWith('.md') && !['README.md', 'STORE-REQUIREMENTS.md'].includes(f));
+  const files = readdirSync(dir).filter((f) => f.endsWith('.md') && !['README.md', 'STORE-REQUIREMENTS.md', 'REVIEW-PACK.md'].includes(f));
   for (const file of files) {
     const doc = parseLegalDocument(readFileSync(join(dir, file), 'utf8'));
     const { error } = await client.from('legal_documents').upsert(

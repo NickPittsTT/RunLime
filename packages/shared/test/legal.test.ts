@@ -6,7 +6,7 @@ import { LEGAL_TOKEN_SETTINGS, legalValuesFromSettings, parseLegalDocument, rend
 
 const LEGAL_DIR = join(__dirname, '../../../docs/legal');
 const docs = readdirSync(LEGAL_DIR)
-  .filter((f) => f.endsWith('.md') && f !== 'README.md' && f !== 'STORE-REQUIREMENTS.md')
+  .filter((f) => f.endsWith('.md') && f !== 'README.md' && f !== 'STORE-REQUIREMENTS.md' && f !== 'REVIEW-PACK.md')
   .map((f) => ({ file: f, doc: parseLegalDocument(readFileSync(join(LEGAL_DIR, f), 'utf8')) }));
 
 describe('legal documents', () => {

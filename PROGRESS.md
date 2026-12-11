@@ -1,6 +1,6 @@
 # RunLime — Progress
 
-**Last updated:** 2026-12-10 (Phase 4 + 5 phone test 10–11 Dec on a fresh staging APK; **no phase approved since Phase 3**; one full pilot planned for mid-January 2027)
+**Last updated:** 2026-12-11 (Phase 4 + 5 phone test on 11 Dec: **not approved**, fixes on `phase-4-5` and a retest list; Phase 6 re-planned as **everything before the pilot**, built by 31 Dec, owner testing 1–10 Jan, pilot mid to late January 2027; **no phase approved since Phase 3**)
 
 ## Phases
 
@@ -12,8 +12,8 @@
 | 3 | RSVP, followers, clubs (leaders, approvals, requests, turnout), runner level, profile photos, notifications/broadcasts, attendance dashboard | **Scope approved by the owner (2026-10-18)**; all 6 slices built, deployed to staging; **Approved by the owner (31 Oct 2026)** | 100% |
 | 4 | GPS check-in | Built on branch `phase-4-5`, deployed to staging; **owner phone test 10–11 Dec 2026; not approved** | 90% |
 | 5 | Run tracker, history, totals | Built on branch `phase-4-5`, deployed to staging; **owner phone test 10–11 Dec 2026; not approved** | 90% |
-| 6 | Community times, activity + club leaderboards, verified runners, sharing, reporting/blocking, finisher card → then **one full real-race pilot in mid-January 2027** (owner, 10 Dec; no December pilot). Plan: `docs/phase-6/PLAN.md` | Plan only, not started | 0% |
-| 6b | Race photo sharing (C4, owner 31 Oct 2026): check-in required, consent tick, admin approval before photos appear, privacy-based visibility, "photo of me" hides at once, 12-month retention, Supabase Pro storage at launch. Plan: `docs/plans/C4-RACE-PHOTOS.md` (decided; build after the pilot) | Planned, not started | 0% |
+| 6 | Community times, activity + club leaderboards, verified runners, finisher card + sharing, reporting/blocking, **6.7 Instagram-style photos** (galleries, profile grid, following feed, likes, comments; post-moderation), **6.8 new logo/icon** (after design approval) → pilot mid to late January 2027 (owner, 11 Dec). Plan: `docs/phase-6/PLAN.md` | Plan updated 11 Dec; build start waiting on the owner's confirmation (phase gate) | 0% |
+| 6b | ~~Race photo sharing after the pilot~~ → **moved into Phase 6 as slice 6.7** (owner, 11 Dec 2026; post-moderation, no admin pre-approval). `docs/plans/C4-RACE-PHOTOS.md` kept for its decisions on check-in, retention and metadata | Merged into 6 | — |
 | 7 | Plans/entitlements, store subscriptions, organiser payments, settings, support inbox, audit UI | Not started | 0% |
 | 8 | Hardening, store readiness, TestFlight + Play closed test | Not started | 0% |
 
@@ -125,8 +125,8 @@ Owner decisions: push = Expo Push + Firebase Cloud Messaging (inbox first, then 
   - [ ] Backup keys (SECURITY-PLAN §7.1). **Reminder (10 Dec): not redone yet.** The workflow now uses age 1.3.1 (handles `age1pq1` post-quantum keys) and holds real backups (`REAL_BACKUPS_ALLOWED: 'false'`) until the owner confirms the redone keys
   - [ ] Make the repo private in the documented order (SECURITY-PLAN §7.2)
   - [ ] `SUPABASE_ACCESS_TOKEN`: replaced by the owner on 4 Dec 2026 (longest expiry; old one revoked). **Owner: confirm the exact expiry date** (Supabase → Account → Access tokens); renew 2 weeks before it (see item 8 below)
-- [ ] **Palette change pending design review (owner, 2026-12-10):** move away from lime `#A3E635`, keep forest `#14532D` and leaf `#3F7D0F`; the Graphics Designer proposes a replacement palette (incl. a dark-mode action colour) → independent review → owner approval. Nothing changes in tokens, icon, splash, app or website until then. Where lime is used today: `docs/reports/2026-12-10-0955-fresh-apk-and-maintenance.md` §IR-001
-- [ ] **IR-15 (app defect, Claude):** static `headerTintColor: colors.forest` (2.08:1 on the dark background) in the root, `(app)` and `(auth)` stacks; fix planned through `useTheme()`, target before the mid-January pilot; not started until the owner says
+- [x] **Palette unchanged (owner correction, 11 Dec 2026):** lime `#A3E635` stays. Only the half-lime image in the app icon/logo is replaced, with new artwork after design review and owner approval (slice 6.8); the current icon stays until then. Current icon/logo uses: `docs/reports/2026-12-10-0955-fresh-apk-and-maintenance.md` §IR-001
+- [ ] **IR-15 (app defect, Claude):** static `headerTintColor: colors.forest` (2.08:1 on the dark background) in the root, `(app)` and `(auth)` stacks; fix planned through `useTheme()`; now part of the before-pilot list (`docs/phase-6/PLAN.md` §2, rides with 6.0)
 - [x] Owner decision (2026-10-30): profile photos on Private accounts are **not** visible to non-followers (initials instead); admins see them in Reports
 - Repo stays **public** until the build is done (owner, intentional)
 - Audit entries can now carry a reason (`audit.log.reason`, set by functions through `runlime.audit_reason`). First user: `ops_correct_event_start` (service role only, "Correct event date" workflow), used once for the PSCU date with the owner's permission

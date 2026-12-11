@@ -1,0 +1,37 @@
+# Owner tests B4.4 and OBS-01 (message 2026-12-11-01), after the test race was postponed to 2 days later
+# (scripts/ui-check-account.mjs postpone): the race page no longer shows the check-in; it says when check-in opens for
+# the new date; the inbox has "Check in again". Then the side menu: the header is not a button, "View profile" opens
+# the profile, and Leaderboards has a neutral icon (screenshot).
+appId: tt.runlime.app.dev
+---
+- openLink: runlime://race/${CHECKIN_EVENT_ID}
+- extendedWaitUntil:
+    visible: Race-day check-in
+    timeout: 30000
+- scrollUntilVisible:
+    element: ".*Check-in opens at.*"
+    direction: DOWN
+- assertNotVisible: ".*Checked in at.*"
+- takeScreenshot: 40-postponed-race
+- openLink: runlime://inbox
+- extendedWaitUntil:
+    visible: ".*Check in again.*"
+    timeout: 30000
+- takeScreenshot: 41-inbox-check-in-again
+- openLink: runlime://
+- extendedWaitUntil:
+    visible: Start run
+    timeout: 30000
+- tapOn: Open menu
+- extendedWaitUntil:
+    visible: View profile
+    timeout: 10000
+- takeScreenshot: 42-side-menu
+# The header (name) is not a button: tapping it leaves the menu open.
+- tapOn: "UI Check\\..*"
+- assertVisible: View profile
+- tapOn: View profile
+- extendedWaitUntil:
+    visible: Profile
+    timeout: 20000
+- takeScreenshot: 43-profile

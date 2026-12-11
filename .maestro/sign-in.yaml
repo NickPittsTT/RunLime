@@ -1,0 +1,42 @@
+# Emulator check: age gate and sign-in with the throwaway staging account's one-time code (no email sent).
+# Same steps as the start of checkin-run-1.yaml.
+appId: tt.runlime.app.dev
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: Wait
+- extendedWaitUntil:
+    visible:
+      id: dob-day
+    timeout: 60000
+- tapOn:
+    id: dob-day
+- inputText: "15"
+- tapOn:
+    id: dob-month
+- inputText: "06"
+- tapOn:
+    id: dob-year
+- inputText: "1990"
+- hideKeyboard
+- tapOn: Continue
+- extendedWaitUntil:
+    visible: Email me a code
+    timeout: 20000
+- openLink: runlime://code?email=${UI_EMAIL}
+- extendedWaitUntil:
+    visible: 6-digit code
+    timeout: 20000
+- tapOn: 6-digit code
+- inputText: ${UI_OTP}
+- hideKeyboard
+- tapOn: Sign in
+- extendedWaitUntil:
+    visible: Start run
+    timeout: 60000

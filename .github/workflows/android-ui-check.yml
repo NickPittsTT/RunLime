@@ -20,7 +20,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu]
         default: report-keyboard
 
 concurrency:
@@ -83,7 +83,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Throwaway staging account (one-time code, no email sent)
-        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }}
+        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }}
         env:
           # Only the account steps see the service key; it never reaches the emulator, the APK or an app build.
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -106,14 +106,14 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/${{ inputs.flow == 'checkin-run' && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || 'android-ui-check.sh' }}
+          script: bash scripts/${{ inputs.flow == 'checkin-run' && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
       - name: Result
         if: always()
         run: |
           cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"
           { echo '```'; cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Saved run on staging (numbers only)
-        if: always() && inputs.flow != 'report-keyboard'
+        if: always() && (inputs.flow == 'checkin-run' || inputs.flow == 'swipe-away')
         run: |
           set -o pipefail
           node scripts/ui-check-account.mjs report --expect-m ${{ inputs.flow == 'swipe-away' && '600' || '1000' }} | tee -a "$GITHUB_STEP_SUMMARY"

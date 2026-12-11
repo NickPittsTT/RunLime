@@ -5,7 +5,10 @@
 //           every test race it created (slug prefix).
 //   create --with-race: also makes a published test race starting in 20 minutes with its pin at
 //           10.6500, -61.5000 (an open area, staging only) and writes CHECKIN_EVENT_ID to $GITHUB_ENV.
-//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/ui-check-account.mjs create|delete
+//   create --with-race --postponed: also checks the account in to the race and then postpones it (see postpone).
+//   postpone: postpones the test race to 2 days later (owner test B4.4) and prints the check-ins left (expect 0) and the
+//           "Check in again" notices sent (expect 1).
+//   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/ui-check-account.mjs create|delete|postpone
 import { appendFileSync } from 'node:fs';
 
 const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key, GITHUB_ENV, GITHUB_RUN_ID } = process.env;
@@ -51,6 +54,12 @@ async function create() {
     });
     if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `CHECKIN_EVENT_ID=${ev.id}\n`);
     console.log(`created staging test race ${ev.id}`);
+    if (process.argv.includes('--postponed')) {
+      // Owner test B4.4: the account checks in (as the app would), then the race is postponed.
+      await call('/rest/v1/check_ins', { method: 'POST', headers: prefer, body: JSON.stringify({ user_id: user.id, event_id: ev.id, status: 'gps', lat: 10.65, lng: -61.5, accuracy_m: 5, distance_m: 10 }) });
+      process.env.CHECKIN_EVENT_ID = ev.id;
+      await postpone();
+    }
   }
 }
 
@@ -101,8 +110,29 @@ async function report() {
   }
 }
 
+async function postpone() {
+  const id = process.env.CHECKIN_EVENT_ID;
+  if (!id) throw new Error('CHECKIN_EVENT_ID is required');
+  const [ev] = await call(`/rest/v1/events?id=eq.${id}&slug=like.${PREFIX}race-*&select=starts_at`);
+  if (!ev) throw new Error('test race not found');
+  const before = await call(`/rest/v1/check_ins?event_id=eq.${id}&select=id`);
+  await call(`/rest/v1/events?id=eq.${id}`, {
+    method: 'PATCH',
+    headers: { prefer: 'return=minimal' },
+    body: JSON.stringify({ status: 'postponed', status_reason: 'UI check: postponed', original_starts_at: ev.starts_at, starts_at: new Date(Date.now() + 2 * 86_400_000).toISOString() }),
+  });
+  const after = await call(`/rest/v1/check_ins?event_id=eq.${id}&select=id`);
+  const notices = await call(`/rest/v1/notifications?kind=eq.checkin_update&data->>event_id=eq.${id}&title=like.Check%20in%20again*&select=id`);
+  const ok = before.length === 1 && after.length === 0 && notices.length === 1;
+  const line = `${ok ? 'PASS' : 'FAIL'}  postponed: check-ins ${before.length} → ${after.length}; "Check in again" notices ${notices.length}`;
+  console.log(line);
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n\n`);
+  if (!ok) process.exitCode = 1;
+}
+
 const cmd = process.argv[2];
 if (cmd === 'create') await create();
 else if (cmd === 'delete') await remove();
 else if (cmd === 'report') await report();
-else throw new Error('usage: create | delete | report');
+else if (cmd === 'postpone') await postpone();
+else throw new Error('usage: create | delete | report | postpone');

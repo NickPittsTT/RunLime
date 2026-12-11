@@ -1,0 +1,8 @@
+# Owner test B5.6 on the emulator: after a force-stop and reopening, save the unfinished run from the prompt.
+appId: tt.runlime.app.dev
+---
+- tapOn: Save
+- extendedWaitUntil:
+    visible: "Saved\\."
+    timeout: 90000
+- takeScreenshot: 34-recovered-saved

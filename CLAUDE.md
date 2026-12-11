@@ -109,6 +109,7 @@ Living record of conventions and decisions. Update at the end of every phase.
 | 2026-12-11 | **Photos and comments: post-moderation, no admin pre-approval** (replaces the 31 Oct C4 "admin approval"): upload disclaimer tick every time; report + block; "this is a photo of me" and "a child is identifiable" reports hide a photo at once until reviewed; reports within 48 h, child safety first | Owner |
 | 2026-12-11 | Target: everything built and on staging by 31 Dec 2026; owner testing 1–10 Jan 2027; nothing from `phase-6` reaches main or staging before the Phase 4+5 approval | Owner |
 | 2026-12-11 | Sharing out of the app only through the phone's share sheet (no social sign-in, no auto-posting, no pixels/SDKs); Open Graph tags on race pages; "Follow RunLime" links from settings; the owner creates RunLime's social accounts | Owner |
+| 2026-12-11 | **Owner (in chat): start building Phase 6 now on `phase-6`**, in parallel with the Phase 4+5 retest. Gates kept: nothing from `phase-6` reaches main or staging before the Phase 4+5 approval; Phase 6 needs its own approval after testing | Owner |
 | 2026-10-11 | Seed prices: Premium US$2.99/mo, US$19.99/yr; Basic TT$100; Featured TT$400; charity free Basic via setting | Owner |
 
 ## Conventions

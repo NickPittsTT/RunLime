@@ -2,7 +2,7 @@
 
 **Status: plan, updated 11 Dec 2026 for owner messages 2026-12-11-02, -03 and -04 (where they differ, -03 wins).** Phases 4 and 5 are **not approved**.
 
-**Build start: waiting on the owner's answer.** Message -03 §3 authorises starting Phase 6 now on a `phase-6` branch. CLAUDE.md's inbox rule says an inbox message can't override a phase gate, so I've asked the owner to confirm in chat first. Gates that stay either way:
+**Build start: approved by the owner in chat on 11 Dec 2026** (message -03 §3, confirmed because CLAUDE.md's inbox rule says an inbox message can't override a phase gate). Building on branch `phase-6`. Gates that stay:
 - nothing from `phase-6` reaches `main` or staging until the owner approves Phases 4 and 5;
 - Phase 6 itself needs the owner's approval after his testing.
 
@@ -182,6 +182,6 @@ The planning assistant estimated 12–16 days with pre-approval. Post-moderation
 | -03 | Photos and comments appear immediately (post-moderation); "photo of me" and "child identifiable" reports hide at once |
 
 **Open for the owner:**
-1. Confirm Phase 6 may start on `phase-6` before the Phase 4+5 approval (asked in chat).
+1. ~~Confirm Phase 6 may start on `phase-6` before the Phase 4+5 approval~~ **Yes (owner, in chat, 11 Dec).**
 2. A blocked-words filter for comments and captions (recommended, for Apple 1.2).
 3. "Share to Instagram Stories" button (needs a Meta app ID; recommended: skip).

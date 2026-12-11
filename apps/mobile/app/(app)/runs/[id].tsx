@@ -1,4 +1,4 @@
-import { caloriesLabel, decodePolyline, formatDuration, formatPace, toGpx } from '@runlime/shared/runs';
+import { caloriesLabel, decodePolyline, formatDuration, formatPace, speedStatusLabel, toGpx } from '@runlime/shared/runs';
 import { File, Paths } from 'expo-file-system';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
@@ -57,6 +57,7 @@ export default function RunDetail() {
       <T variant="headline">{`${(run.distance_m / 1000).toFixed(2)} km`}</T>
       <T>{`Moving time ${formatDuration(run.moving_seconds)} (total ${formatDuration(run.elapsed_seconds)}) · Pace ${formatPace(run.avg_pace_sec_per_km)} /km`}</T>
       {run.raceName ? <T>{`Race: ${run.raceName}`}</T> : null}
+      {speedStatusLabel(run.speedStatus) ? <T variant="muted" testID="run-speed-status">{speedStatusLabel(run.speedStatus)}</T> : null}
       {run.steps !== null ? <T variant="muted">{`${run.steps} steps`}</T> : null}
       {run.calories_est !== null ? <T variant="muted">{caloriesLabel(run.calories_est, run.calories_basis)}</T> : null}
       {points.length > 1 ? <RaceMap label="Run route" height={260} route={points.map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} /> : null}

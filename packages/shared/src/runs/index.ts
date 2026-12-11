@@ -300,3 +300,18 @@ export interface RunTotals {
 export function totalsOf(runs: { distance_m: number; moving_seconds: number }[]): RunTotals {
   return runs.reduce((t, r) => ({ runs: t.runs + 1, distanceM: t.distanceM + r.distance_m, movingS: t.movingS + r.moving_seconds }), { runs: 0, distanceM: 0, movingS: 0 });
 }
+
+/** Phase 6.1 speed checks: what a run's leaderboard status means, for the runner. Nothing to say when it counts. */
+export type SpeedStatus = 'counted' | 'review' | 'approved' | 'excluded' | 'rejected';
+export function speedStatusLabel(status: SpeedStatus | null | undefined): string | null {
+  switch (status) {
+    case 'review':
+      return 'Leaderboards: waiting for a speed check (some paces were very fast). Your run is saved either way.';
+    case 'excluded':
+      return 'Leaderboards: not counted after a speed check. Your run is still saved.';
+    case 'rejected':
+      return 'Leaderboards: not counted (faster than the speed limit). Your run is still saved.';
+    default:
+      return null;
+  }
+}

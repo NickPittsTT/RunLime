@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, speedStatusLabel, summarise, toGpx, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -165,5 +165,17 @@ describe('calories label (owner test B5.1)', () => {
     expect(caloriesLabel(360, 'general')).toBe('About 360 kcal · General estimate');
     expect(caloriesLabel(360, null)).toBe('About 360 kcal · General estimate');
     expect(caloriesLabel(null, null)).toBe('');
+  });
+});
+
+describe('speedStatusLabel (6.1)', () => {
+  it('says nothing when a run counts', () => {
+    expect(speedStatusLabel('counted')).toBeNull();
+    expect(speedStatusLabel('approved')).toBeNull();
+    expect(speedStatusLabel(undefined)).toBeNull();
+  });
+  it('explains review, excluded and rejected, and that the run is kept', () => {
+    for (const s of ['review', 'excluded', 'rejected'] as const) expect(speedStatusLabel(s)).toMatch(/saved/);
+    expect(speedStatusLabel('review')).toMatch(/waiting/);
   });
 });

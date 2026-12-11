@@ -7,5 +7,6 @@ Do the open messages **in this order**. Each message is in `history/`. Report ag
 | 1 | [2026-12-11-01](history/2026-12-11-01.md) | Phase 4+5 phone test results and fixes; inbox rule for CLAUDE.md | Open |
 | 2 | [2026-12-11-02](history/2026-12-11-02.md) | Phase 6 scope: everything before the pilot, Instagram-style photos, logo; decisions D2–D14 | Open (amended by 03) |
 | 3 | [2026-12-11-03](history/2026-12-11-03.md) | Photos without admin pre-approval; everything built by 31 Dec; Phase 6 starts now on its own branch; lawyer review pack | Open |
+| 4 | [2026-12-11-04](history/2026-12-11-04.md) | Sharing to Facebook, Instagram, X, TikTok, WhatsApp; RunLime's own social accounts | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

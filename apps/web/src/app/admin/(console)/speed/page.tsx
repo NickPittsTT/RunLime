@@ -4,7 +4,8 @@ import { requireAdmin } from '@/lib/auth';
 import { SpeedDecision } from './SpeedDecision';
 
 interface QueueRow {
-  kind: 'run';
+  kind: 'run' | 'time';
+  source: 'tracked' | 'typed';
   id: string;
   user_id: string;
   display_name: string;
@@ -19,7 +20,7 @@ interface QueueRow {
 const when = (iso: string) =>
   new Intl.DateTimeFormat('en-TT', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
 
-/** Phase 6.1: one speed review queue for leaderboards (and community times from 6.2). Numbers only, never routes. */
+/** Phase 6.1/6.2: one speed review queue for leaderboard runs and community times. Numbers only, never routes. */
 export default async function SpeedReview() {
   const { supabase } = await requireAdmin('/admin/speed');
   const [{ data }, { data: settings }] = await Promise.all([
@@ -33,7 +34,7 @@ export default async function SpeedReview() {
   return (
     <>
       <PageTitle
-        lead={`Runs with an average or a 1 km split between ${formatPace(reject)} and ${formatPace(accept)} /km. They don't count on leaderboards until approved. Faster than ${formatPace(reject)} never counts. You see pace and split numbers only, never the route. Verified runners skip this queue (Users page).`}
+        lead={`Runs and community times with an average or a 1 km split between ${formatPace(reject)} and ${formatPace(accept)} /km. They don't count on leaderboards until approved. Faster than ${formatPace(reject)} never counts. You see pace and split numbers only, never the route. Verified runners skip this queue (Users page).`}
       >
         Speed review
       </PageTitle>
@@ -41,25 +42,25 @@ export default async function SpeedReview() {
       {rows.length === 0 && <p className="text-ink-muted">None waiting.</p>}
       <ul className="divide-y divide-line">
         {rows.map((r) => (
-          <li key={r.id} className="py-4" data-testid="speed-review">
+          <li key={`${r.kind}-${r.id}`} className="py-4" data-testid="speed-review">
             <p className="m-0 font-semibold">
-              {r.display_name} · {when(r.started_at)}
+              {r.kind === 'time' ? `Community time (${r.source === 'typed' ? 'Typed in' : 'Tracked'})` : 'Run'} · {r.display_name} · {when(r.started_at)}
               {r.race_name ? ` · ${r.race_name}` : ''}
             </p>
             <p className="m-0 text-sm text-ink-muted">
-              {(r.distance_m / 1000).toFixed(2)} km · {formatDuration(r.moving_seconds)} moving · average {formatPace(r.avg_pace_sec_per_km)} /km
+              {(r.distance_m / 1000).toFixed(2)} km · {formatDuration(r.moving_seconds)} {r.kind === 'time' ? 'time' : 'moving'} · average {formatPace(r.avg_pace_sec_per_km)} /km
             </p>
             <p className="m-0 mt-1 text-sm">
               Splits:{' '}
               {r.splits.length === 0
-                ? 'none (under 1 km)'
+                ? r.source === 'typed' ? 'none (typed in)' : 'none (under 1 km)'
                 : r.splits.map((sp, i) => (
                     <span key={i} className={sp < accept ? 'font-bold' : undefined}>
                       {i > 0 ? ' · ' : ''}km {i + 1} {formatPace(sp)}
                     </span>
                   ))}
             </p>
-            <SpeedDecision runId={r.id} />
+            <SpeedDecision runId={r.id} kind={r.kind} />
           </li>
         ))}
       </ul>

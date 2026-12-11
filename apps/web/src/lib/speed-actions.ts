@@ -4,19 +4,23 @@ import { z } from 'zod';
 import { friendlyError, type ActionResult } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/server';
 
-const Decision = z.object({ run: z.string().uuid(), decision: z.enum(['approve', 'exclude']), note: z.string().trim().min(3).max(500) });
+const Decision = z.object({ kind: z.enum(['run', 'time']).default('run'), run: z.string().uuid(), decision: z.enum(['approve', 'exclude']), note: z.string().trim().min(3).max(500) });
 const Verify = z.object({ user: z.string().uuid(), verified: z.enum(['true', 'false']), note: z.string().trim().min(5).max(500) });
 
-/** Phase 6.1: approve or exclude a run in the speed review queue (note required, audit-logged). */
+/** Phase 6.1/6.2: approve or exclude a run or community time in the speed review queue (note required, audit-logged). */
 export async function reviewRunSpeedAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const parsed = Decision.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: 'Add a short note (3 to 500 characters).' };
-  const { run, decision, note } = parsed.data;
+  const { kind, run, decision, note } = parsed.data;
   const supabase = await createClient();
-  const { error } = await supabase.rpc('review_run_speed', { p_run: run, p_approve: decision === 'approve', p_note: note });
+  const { error } =
+    kind === 'time'
+      ? await supabase.rpc('review_time_speed', { p_time: run, p_approve: decision === 'approve', p_note: note })
+      : await supabase.rpc('review_run_speed', { p_run: run, p_approve: decision === 'approve', p_note: note });
   if (error) return { error: friendlyError(error) };
   // No revalidate here: the confirmation stays on screen; the queue updates on the next page load.
-  return { ok: decision === 'approve' ? 'Approved: this run now counts.' : 'Excluded: this run does not count.' };
+  const what = kind === 'time' ? 'time' : 'run';
+  return { ok: decision === 'approve' ? `Approved: this ${what} now counts.` : `Excluded: this ${what} does not count.` };
 }
 
 /** Verified runner on or off (admin judgement, D8). Verified runners skip the review tier only. */

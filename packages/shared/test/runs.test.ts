@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, speedStatusLabel, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, parseRaceTime, privacyTrim, speedStatusLabel, summarise, toGpx, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -177,5 +177,16 @@ describe('speedStatusLabel (6.1)', () => {
   it('explains review, excluded and rejected, and that the run is kept', () => {
     for (const s of ['review', 'excluded', 'rejected'] as const) expect(speedStatusLabel(s)).toMatch(/saved/);
     expect(speedStatusLabel('review')).toMatch(/waiting/);
+  });
+});
+
+describe('parseRaceTime (6.2)', () => {
+  it('reads mm:ss and h:mm:ss', () => {
+    expect(parseRaceTime('25:30')).toBe(1530);
+    expect(parseRaceTime(' 1:05:30 ')).toBe(3930);
+    expect(parseRaceTime('59:59')).toBe(3599);
+  });
+  it('rejects anything that is not a plausible time', () => {
+    for (const t of ['', '25', '25:3', '25:60', '1:60:00', 'abc', '0:30', '25:00:01']) expect(parseRaceTime(t)).toBeNull();
   });
 });

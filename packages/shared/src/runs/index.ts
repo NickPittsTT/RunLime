@@ -315,3 +315,13 @@ export function speedStatusLabel(status: SpeedStatus | null | undefined): string
       return null;
   }
 }
+
+/** Community times (6.2): "25:30" or "1:05:30" → seconds; null when it isn't a time between 1 minute and 24 hours. */
+export function parseRaceTime(text: string): number | null {
+  const m = /^\s*(?:(\d{1,2}):)?(\d{1,2}):(\d{2})\s*$/.exec(text);
+  if (!m) return null;
+  const [h, min, s] = [Number(m[1] ?? 0), Number(m[2]), Number(m[3])];
+  if (s > 59 || (m[1] !== undefined && min > 59)) return null;
+  const total = h * 3600 + min * 60 + s;
+  return total >= 60 && total <= 86400 ? total : null;
+}

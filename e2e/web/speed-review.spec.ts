@@ -34,3 +34,34 @@ test('speed review (6.1): a fast-split run waits in the queue with numbers only;
   expect((await runner.client.from('runs').select('speed_status').eq('id', id).single()).data!.speed_status).toBe('approved');
   expect((await admin().from('verified_runners').select('note').eq('user_id', runner.id).single()).data!.note).toBe('National squad member');
 });
+
+test('speed review (6.2): a fast typed-in community time joins the same queue and is approved with a note', async ({ browser }) => {
+  const db = admin();
+  const { data: area } = await db.from('regions').select('id').eq('kind', 'area').limit(1).single();
+  const name = `E2E Board 10K ${Date.now()}`;
+  const { data: ev } = await db
+    .from('events')
+    .insert({ listing_source: 'runlime', slug: `e2e-board-${Date.now()}`, name, starts_at: new Date(Date.now() - 60 * 60_000).toISOString(), region_id: area!.id, venue_name: 'Savannah', start_lat: 10.67, start_lng: -61.51, registration_url: 'https://example.org/r', status: 'published', published_at: new Date().toISOString() })
+    .select('id')
+    .single();
+  await db.from('event_distances').insert({ event_id: ev!.id, distance_km: 10, label: '10K' });
+  const who = `Board Runner ${Date.now() % 100000}`;
+  const runner = await signedInUser(who);
+  await db.from('check_ins').insert({ user_id: runner.id, event_id: ev!.id, status: 'manual', reason: 'E2E' });
+  const { data: timeId, error } = await runner.client.rpc('share_community_time', { p_event: ev!.id, p_distance_km: 10, p_source: 'typed', p_run: null, p_time_seconds: 1700 });
+  expect(error).toBeNull();
+  const board = await runner.client.rpc('community_board', { p_event: ev!.id });
+  expect((board.data as { status: string }[])[0]!.status).toBe('review');
+
+  const { ctx, page } = await signInAdmin(browser);
+  await page.goto('/admin/speed');
+  const item = page.getByTestId('speed-review').filter({ hasText: who });
+  await expect(item).toContainText('Community time (Typed in)');
+  await expect(item).toContainText(name);
+  await expect(item).toContainText('none (typed in)');
+  await item.getByLabel('Note (kept in the audit log)').fill('Known club runner');
+  await item.getByRole('button', { name: 'Approve (counts)' }).click();
+  await expect(page.getByText('Approved: this time now counts.')).toBeVisible();
+  await ctx.close();
+  expect((await db.from('community_times').select('speed_status').eq('id', timeId as string).single()).data!.speed_status).toBe('approved');
+});

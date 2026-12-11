@@ -6,13 +6,20 @@ const mockStart = jest.fn();
 const mockStop = jest.fn();
 const mockKeep = jest.fn();
 let mockLive: unknown = null;
+let mockLaunch: 'none' | 'live' | 'unfinished' = 'none';
+let mockUnfinished: unknown = null;
+const mockFinishUnfinished = jest.fn();
+const mockDiscard = jest.fn();
 jest.mock('@/lib/tracker', () => ({
+  checkRunOnLaunch: async () => mockLaunch,
+  unfinishedSummary: () => mockUnfinished,
+  finishUnfinishedRun: (...a: unknown[]) => mockFinishUnfinished(...a),
   startRun: (...a: unknown[]) => mockStart(...a),
   stopRun: (...a: unknown[]) => mockStop(...a),
   keepFinishedRun: (...a: unknown[]) => mockKeep(...a),
-  discardActiveRun: jest.fn(),
+  discardActiveRun: () => mockDiscard(),
   liveSummary: () => mockLive,
-  activeRun: () => (mockLive ? { autoPause: true } : null),
+  activeRun: () => (mockLive || mockUnfinished ? { autoPause: true } : null),
   pauseRun: jest.fn(),
   resumeRun: jest.fn(),
   setAutoPause: jest.fn(),
@@ -53,6 +60,8 @@ const finished = { id: 'r1', started_at: '2026-10-31T10:00:00Z', ended_at: '2026
 beforeEach(() => {
   jest.clearAllMocks();
   mockLive = null;
+  mockLaunch = 'none';
+  mockUnfinished = null;
   mockAsked = false;
   mockAllowed = true;
   mockStart.mockResolvedValue({ ok: true });
@@ -93,8 +102,9 @@ describe('run tracker (Phase 5)', () => {
     mockStop.mockResolvedValue(finished);
     mockSync.mockResolvedValue({ uploaded: 1, waiting: 0 });
     jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Stop')?.onPress?.());
+    mockLaunch = 'live';
     render(<RunScreen />);
-    expect(screen.getByText('1.23 km')).toBeTruthy();
+    expect(await screen.findByText('1.23 km')).toBeTruthy();
     expect(screen.getByText('5:24 /km')).toBeTruthy();
     expect(screen.getByText('6:40')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
@@ -114,8 +124,9 @@ describe('run tracker (Phase 5)', () => {
     mockStop.mockResolvedValue(finished);
     mockSync.mockReturnValue(new Promise(() => undefined)); // the upload never answers
     jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Stop')?.onPress?.());
+    mockLaunch = 'live';
     render(<RunScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
     act(() => {
       mockLive = null;
     });
@@ -129,5 +140,52 @@ describe('run tracker (Phase 5)', () => {
     render(<RunScreen />);
     expect(screen.getByText('The run tracker is not included in your plan.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
+  it('battery tip on the Start screen: lock is fine, no swipe-away, Xiaomi/Redmi settings, and a settings link (B5.6)', () => {
+    render(<RunScreen />);
+    expect(screen.getByText(/Don't swipe RunLime away while recording/)).toBeTruthy();
+    expect(screen.getByText(/Battery saver to "No restrictions" and turn on Autostart/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Open RunLime's phone settings" })).toBeTruthy();
+  });
+
+  it('unfinished run after the app was closed: shows distance and time up to the last point; Save keeps it (B5.6)', async () => {
+    mockLaunch = 'unfinished';
+    mockUnfinished = { distanceM: 2345, movingS: 754, elapsedS: 800, avgPaceSPerKm: 321, splits: [], route: [], autoPaused: false, paused: false, endedAt: Date.parse('2026-12-11T10:15:00Z'), lastFixAt: null, gaps: [] };
+    mockFinishUnfinished.mockReturnValue(finished);
+    mockSync.mockResolvedValue({ uploaded: 1, waiting: 0 });
+    render(<RunScreen />);
+    expect(await screen.findByTestId('run-unfinished')).toBeTruthy();
+    expect(screen.getByText('You have an unfinished run')).toBeTruthy();
+    expect(screen.getByText('2.35 km · 12:34')).toBeTruthy();
+    expect(screen.getByText(/Recording stopped at .*Distance and time are up to that point\./)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(mockKeep).toHaveBeenCalledWith(finished));
+    expect(mockFinishUnfinished).toHaveBeenCalledWith(null);
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
+  });
+
+  it('unfinished run: Discard asks first, then deletes it and shows Start', async () => {
+    mockLaunch = 'unfinished';
+    mockUnfinished = { distanceM: 100, movingS: 30, elapsedS: 30, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false, endedAt: Date.now(), lastFixAt: null, gaps: [] };
+    mockDiscard.mockImplementation(() => {
+      mockUnfinished = null;
+    });
+    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Discard')?.onPress?.());
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Discard' }));
+    expect(mockDiscard).toHaveBeenCalledTimes(1);
+    expect(await screen.findByRole('button', { name: 'Start' })).toBeTruthy();
+    expect(mockKeep).not.toHaveBeenCalled();
+  });
+
+  it('an unsaved run blocks a new start instead of being wiped', async () => {
+    mockStart.mockResolvedValue({ ok: false, reason: 'unfinished' });
+    render(<RunScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    act(() => {
+      mockUnfinished = { distanceM: 100, movingS: 30, elapsedS: 30, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false, endedAt: Date.now(), lastFixAt: null, gaps: [] };
+    });
+    expect(await screen.findByTestId('run-unfinished')).toBeTruthy();
   });
 });

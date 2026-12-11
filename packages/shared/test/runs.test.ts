@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { GAP_MS, SAMPLING, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -54,6 +54,72 @@ describe('run summary', () => {
     const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
     const off = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, autoPause: false });
     expect(off.movingS - on.movingS).toBeGreaterThan(40);
+  });
+});
+
+// Owner phone test 11 Dec 2026 (Redmi): B5.3 timer stuck at 6 s with auto-pause off; B5.6 swipe-away.
+describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () => {
+  const still = (from: TrackPoint, seconds: number, jitterM = 0): TrackPoint[] =>
+    Array.from({ length: seconds / 2 }, (_, i) => ({ ...from, t: from.t + (i + 1) * 2000, lat: from.lat + ((i % 2) * jitterM) / 111_195 }));
+
+  it('the OS sends fixes while standing still (no distance filter), so the app can tell "still" from "not recording"', () => {
+    expect(SAMPLING.distanceIntervalM).toBe(0);
+    expect(SAMPLING.timeIntervalMs).toBeLessThanOrEqual(2000);
+  });
+  it('B5.3: auto-pause off, standing still for 60 s after 6 s of walking: time keeps counting, distance does not grow', () => {
+    const walk = straightRun(8, 1.4); // ~6 s of walking
+    const all = [...walk, ...still(walk[walk.length - 1]!, 60, 1)]; // 1 m GPS jitter while standing
+    const s = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, autoPause: false });
+    expect(s.movingS).toBeGreaterThanOrEqual(64);
+    expect(s.distanceM).toBeLessThan(15);
+    expect(s.gaps).toHaveLength(0);
+  });
+  it('B5.3 live: the timer ticks between fixes (up to 3 s past the last one) and never runs back', () => {
+    const walk = straightRun(20, 1.4);
+    const last = walk[walk.length - 1]!.t;
+    const at = (ms: number) => summarise(walk, { startedAt: 0, now: last + ms, autoPause: false, live: true }).movingS;
+    expect(at(1000)).toBe(at(0) + 1);
+    expect(at(2000)).toBe(at(0) + 2);
+    expect(at(60_000)).toBe(at(0) + 3); // fixes stopped: the timer stops 3 s later
+  });
+  it('auto-pause on: standing still is still auto-paused (no moving time)', () => {
+    const run = straightRun(400, 3);
+    const all = [...run, ...still(run[run.length - 1]!, 60, 1)];
+    const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
+    expect(on.movingS).toBeLessThan(140 + 12);
+  });
+  it('gap rule: 2 min with no fixes (app killed) counts as a pause: no straight line, no time, both modes', () => {
+    const first = straightRun(300, 3);
+    const lastT = first[first.length - 1]!.t;
+    // recording resumes 120 s later, 400 m further on (a plausible running speed, so only the gap rule stops a line)
+    const second = straightRun(300, 3, { startT: lastT + 120_000 }).map((p) => ({ ...p, lat: p.lat + 700 / 111_195 }));
+    const all = [...first, ...second];
+    for (const autoPause of [true, false]) {
+      const s = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, autoPause });
+      expect(Math.abs(s.distanceM - 600)).toBeLessThan(15);
+      expect(s.movingS).toBeLessThan(215);
+      expect(s.gaps).toEqual([[lastT, lastT + 120_000]]);
+      expect(s.elapsedS).toBeLessThan(215);
+    }
+    expect(GAP_MS).toBe(30_000);
+  });
+  it('a recovered run ends at its last fix: distance and time up to the last point', () => {
+    const run = straightRun(600, 3);
+    const lastT = run[run.length - 1]!.t;
+    const s = summarise(run, { startedAt: 0, now: lastT, autoPause: false });
+    expect(s.lastFixAt).toBe(lastT);
+    expect(Math.abs(s.distanceM - 600)).toBeLessThan(10);
+    expect(s.movingS).toBe(Math.round(lastT / 1000));
+  });
+  it('auto-pause off: splits use clock time (2 km at 5:00 /km with a 60 s stop in the first km)', () => {
+    const a = straightRun(500, 1000 / 300);
+    const stop = still(a[a.length - 1]!, 60);
+    const b = straightRun(1600, 1000 / 300, { startT: stop[stop.length - 1]!.t + 2000 }).map((p) => ({ ...p, lat: p.lat + 500 / 111_195 }));
+    const all = [...a, ...stop, ...b];
+    const s = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, autoPause: false });
+    expect(s.splits).toHaveLength(2);
+    expect(Math.abs(s.splits[0]! - 362)).toBeLessThanOrEqual(4); // 300 s running + 60 s standing (+ one fix step)
+    expect(Math.abs(s.splits[1]! - 300)).toBeLessThanOrEqual(4);
   });
 });
 

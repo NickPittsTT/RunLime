@@ -2,13 +2,27 @@ import { decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Switch, View } from 'react-native';
+import { Alert, Linking, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
 import { getAutoPause, getWeightKg, markStepsPermissionAsked, setAutoPausePref, setWeightKg, stepsPermissionAsked } from '@/lib/runPrefs';
 import { syncRuns } from '@/lib/runSync';
-import { activeRun, discardActiveRun, keepFinishedRun, liveSummary, pauseRun, resumeRun, setAutoPause, startRun, stopRun } from '@/lib/tracker';
+import {
+  activeRun,
+  checkRunOnLaunch,
+  discardActiveRun,
+  finishUnfinishedRun,
+  keepFinishedRun,
+  liveSummary,
+  pauseRun,
+  resumeRun,
+  setAutoPause,
+  startRun,
+  stopRun,
+  unfinishedSummary,
+  type LaunchState,
+} from '@/lib/tracker';
 import type { LocalRun } from '@/lib/runDb';
 import { useTheme } from '@/lib/theme';
 
@@ -25,10 +39,13 @@ export default function RunScreen() {
   const [message, setMessage] = useState<string>();
   const [finished, setFinished] = useState<Omit<LocalRun, 'synced'> | null>(null);
   const [busy, setBusy] = useState(false);
+  // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)
+  const [launch, setLaunch] = useState<LaunchState | null>(null);
   const steps = useRef<number | null>(null);
   const stepSub = useRef<{ remove: () => void } | null>(null);
 
   useEffect(() => {
+    void checkRunOnLaunch().then(setLaunch);
     void getAutoPause().then(setAutoPauseState);
     void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
@@ -68,6 +85,8 @@ export default function RunScreen() {
     setBusy(false);
     if (!r.ok) {
       stepSub.current?.remove();
+      // Never start over an unsaved run: show it so it can be saved or discarded first.
+      if (r.reason === 'unfinished') return setLaunch('unfinished');
       return setMessage(
         r.reason === 'denied'
           ? 'Run tracking needs your location while the app is open. Allow it in your phone settings and try again.'
@@ -112,6 +131,46 @@ export default function RunScreen() {
       </Screen>
     );
   }
+
+  const recover = launch === 'unfinished' && !finished ? unfinishedSummary() : null;
+  if (recover) {
+    const ended = new Date(recover.endedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const onSaveUnfinished = () => {
+      void (async () => {
+        const run = finishUnfinishedRun(await getWeightKg());
+        if (!run) return;
+        keepFinishedRun(run);
+        void syncRuns();
+        router.replace({ pathname: '/runs/[id]', params: { id: run.id, saved: '1' } });
+      })();
+    };
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Unfinished run', headerBackVisible: false, gestureEnabled: false }} />
+        <View testID="run-unfinished" style={{ gap: 6 }}>
+          <T variant="headline">You have an unfinished run</T>
+          <T>{`${(recover.distanceM / 1000).toFixed(2)} km · ${formatDuration(recover.movingS)}`}</T>
+          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed or your phone's battery saver stopped it. Distance and time are up to that point.`}</T>
+        </View>
+        {recover.route.length > 1 ? (
+          <RaceMap label="Your route" height={220} route={recover.route.map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
+        ) : null}
+        <Button label="Save" onPress={onSaveUnfinished} />
+        <Button
+          label="Discard"
+          variant="danger"
+          onPress={() =>
+            Alert.alert('Discard this run?', 'It will be deleted from this phone.', [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Discard', style: 'destructive', onPress: () => (discardActiveRun(), setLaunch('none'), setLive(null)) },
+            ])
+          }
+        />
+      </Screen>
+    );
+  }
+  // Until the launch check answers, don't show the live screen for a run that may have stopped recording.
+  if (launch === null && activeRun()) return <Screen>{null}</Screen>;
 
   if (finished) {
     return (
@@ -198,6 +257,11 @@ export default function RunScreen() {
         keyboardType="numeric"
         maxLength={5}
       />
+      <Notice tone="info">
+        Locking the screen is fine. Don&apos;t swipe RunLime away while recording. Xiaomi, Redmi and POCO phones: in Settings → Apps → RunLime, set
+        Battery saver to &quot;No restrictions&quot; and turn on Autostart, or the phone may stop the run.
+      </Notice>
+      <Button label="Open RunLime's phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
       {message ? <Notice tone="danger">{message}</Notice> : null}
       <Button label="Start" onPress={() => void onStart()} busy={busy} />
     </Screen>

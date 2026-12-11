@@ -11,11 +11,22 @@ export interface TrackPoint {
 }
 
 /**
- * Location sampling (owner: "sensible battery settings"): GPS at "High" accuracy, one fix every 2 s or 5 m, whichever
- * comes later. Enough detail for a running route and splits without the battery cost of continuous navigation-grade
- * fixes; the foreground service stops the moment the run is stopped.
+ * Location sampling (owner: "sensible battery settings"): GPS at "High" accuracy, one fix about every 2 s, also when
+ * standing still (no distance filter in the OS). A steady stream of fixes is how the app knows recording is alive:
+ * a stretch with no fixes for more than GAP_MS is a recording gap (the app or its service was stopped), never
+ * "standing still". The route itself still keeps a point only every MIN_STEP_M (see summarise), as the old 5 m OS
+ * filter did, so distance is unchanged. The foreground service stops the moment the run is stopped.
  */
-export const SAMPLING = { timeIntervalMs: 2000, distanceIntervalM: 5 } as const;
+export const SAMPLING = { timeIntervalMs: 2000, distanceIntervalM: 0 } as const;
+/** Route points are at least this far apart (software filter; same effect on distance as the old 5 m OS filter). */
+export const MIN_STEP_M = 5;
+/**
+ * Gap rule (owner, 31 Oct 2026; kept 11 Dec): more than 30 s with no GPS fix while not paused counts as a pause:
+ * no distance (no straight line across it) and no time.
+ */
+export const GAP_MS = 30_000;
+/** Live timer: count at most this long past the last fix, so it ticks between fixes but stops soon after they stop. */
+export const LIVE_GRACE_MS = 3_000;
 
 /**
  * Bad-point rule: drop a fix if its reported accuracy is worse than 30 m, if its time is not after the last kept fix,
@@ -45,17 +56,57 @@ export interface RunSummary {
   /** kept points (the route) */
   route: TrackPoint[];
   autoPaused: boolean;
+  /** time of the last GPS fix of any quality (null before the first fix) */
+  lastFixAt: number | null;
+  /** recording gaps (more than GAP_MS without a fix, outside manual pauses), as [from, to] */
+  gaps: [number, number][];
 }
 
 /**
  * Builds the run from raw fixes. Manual pauses are [startMs, endMs] ranges: no distance or moving time inside them,
- * and the line is broken across them. With auto-pause, slow stretches add neither distance nor moving time.
+ * and the line is broken across them. Recording gaps (GAP_MS) are treated like pauses. With auto-pause, slow stretches
+ * add neither distance nor moving time. With auto-pause off, moving time is clock time while recording (fixes keep
+ * arriving while standing still), minus manual pauses and gaps; before the first fix the timer has not started.
+ * `live: true` lets the timer run up to LIVE_GRACE_MS past the last fix (screen and notification only).
  */
-export function summarise(raw: TrackPoint[], opts: { startedAt: number; now: number; pauses?: [number, number][]; autoPause?: boolean }): RunSummary {
+export function summarise(
+  raw: TrackPoint[],
+  opts: { startedAt: number; now: number; pauses?: [number, number][]; autoPause?: boolean; live?: boolean },
+): RunSummary {
   const pauses = opts.pauses ?? [];
   const inPause = (t: number) => pauses.some(([a, b]) => t >= a && t <= b);
+  const fixes = [...raw].sort((a, b) => a.t - b.t).filter((p, i, arr) => i === 0 || p.t > arr[i - 1]!.t);
+
+  // Recording gaps: consecutive fixes of any quality more than GAP_MS apart, unless the stretch is a manual pause.
+  const gaps: [number, number][] = [];
+  for (let i = 1; i < fixes.length; i++) {
+    const a = fixes[i - 1]!.t;
+    const b = fixes[i]!.t;
+    if (b - a > GAP_MS && !(inPause(a) || inPause(b))) gaps.push([a, b]);
+  }
+  const spansGap = (a: number, b: number) => gaps.some(([g0, g1]) => g0 >= a && g1 <= b);
+
+  // Route: good fixes at least MIN_STEP_M apart; a gap always starts a new stretch (the first fix after it is kept).
   const route: TrackPoint[] = [];
-  for (const p of raw) if (keepPoint(route[route.length - 1] ?? null, p)) route.push(p);
+  for (const p of fixes) {
+    const prev = route[route.length - 1] ?? null;
+    if (!keepPoint(prev, p)) continue;
+    if (prev && distanceM(prev.lat, prev.lng, p.lat, p.lng) < MIN_STEP_M && !spansGap(prev.t, p.t)) continue;
+    route.push(p);
+  }
+
+  // Moving time for auto-pause off: clock time between consecutive fixes, without gaps and manual pauses.
+  const counted = (a: number, b: number) => !(inPause(a) || inPause(b)) && b - a <= GAP_MS;
+  const clockMovingUpTo = (t: number) => {
+    let sum = 0;
+    for (let i = 1; i < fixes.length; i++) {
+      const a = fixes[i - 1]!.t;
+      if (a >= t) break;
+      const b = Math.min(fixes[i]!.t, t);
+      if (counted(a, fixes[i]!.t)) sum += b - a;
+    }
+    return sum / 1000;
+  };
 
   let distance = 0;
   let moving = 0;
@@ -64,14 +115,18 @@ export function summarise(raw: TrackPoint[], opts: { startedAt: number; now: num
   let movingAtLastSplit = 0;
   let slowSince: number | null = null;
   let autoPaused = false;
+  const autoPause = opts.autoPause !== false;
   for (let i = 1; i < route.length; i++) {
     const a = route[i - 1]!;
     const b = route[i]!;
-    if (inPause(a.t) || inPause(b.t)) continue;
+    if (inPause(a.t) || inPause(b.t) || spansGap(a.t, b.t)) {
+      slowSince = null;
+      continue;
+    }
     const d = distanceM(a.lat, a.lng, b.lat, b.lng);
     const dt = (b.t - a.t) / 1000;
     const v = d / dt;
-    if (opts.autoPause !== false) {
+    if (autoPause) {
       if (autoPaused) {
         if (v > AUTO_PAUSE.resumeAboveMps) {
           autoPaused = false;
@@ -84,27 +139,35 @@ export function summarise(raw: TrackPoint[], opts: { startedAt: number; now: num
           continue;
         }
       } else slowSince = null;
+      moving += dt;
     }
     distance += d;
-    moving += dt;
     while (distance >= nextKm) {
-      // time at which the km boundary was crossed, interpolated inside this segment
+      // the km boundary was crossed inside this segment: interpolate the time
       const over = (distance - nextKm) / d;
-      const at = moving - over * dt;
+      const at = autoPause ? moving - over * dt : clockMovingUpTo(b.t - over * (b.t - a.t));
       splits.push(Math.round(at - movingAtLastSplit));
       movingAtLastSplit = at;
       nextKm += 1000;
     }
   }
+  const last = fixes[fixes.length - 1] ?? null;
+  if (!autoPause) {
+    moving = clockMovingUpTo(Infinity);
+    if (opts.live && last && !inPause(opts.now)) moving += Math.max(0, Math.min(opts.now - last.t, LIVE_GRACE_MS)) / 1000;
+  }
   const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
+  const gapMs = gaps.reduce((s, [a, b]) => s + (b - a), 0);
   return {
     distanceM: Math.round(distance),
     movingS: Math.round(moving),
-    elapsedS: Math.max(0, Math.round((opts.now - opts.startedAt - pausedMs) / 1000)),
+    elapsedS: Math.max(0, Math.round((opts.now - opts.startedAt - pausedMs - gapMs) / 1000)),
     avgPaceSPerKm: distance >= 100 ? Math.round(moving / (distance / 1000)) : null,
     splits,
     route,
     autoPaused,
+    lastFixAt: last?.t ?? null,
+    gaps,
   };
 }
 

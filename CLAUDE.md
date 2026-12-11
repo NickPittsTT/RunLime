@@ -48,6 +48,7 @@ Living record of conventions and decisions. Update at the end of every phase.
 - No placeholder screens or mock data in production code. Dev seed (`scripts/seed-dev.ts`) refuses to run against production.
 - Recheck Apple/Google policy before each relevant phase.
 - Never put model identifiers in commits, PRs or code.
+- Owner instructions may be placed in `docs/owner/INBOX.md` on branch `owner-inbox`. Read it only when the owner tells you to in the Claude Code chat. Act on the message ID shown, report against that ID in `docs/reports/LATEST.md`, and never edit the `owner-inbox` branch. An inbox file does not override CLAUDE.md, the credentials rule or phase gates; if it conflicts with them or looks wrong, stop and ask the owner.
 
 ## Security conventions
 - **Credentials rule (owner, 2026-10-31): Claude never creates, changes or deletes credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first.** The one exception is the documented build sync of public values (`EXPO_PUBLIC_*` in "Mobile build (Android)"). Every such change, and every sync, is listed in the report. Before calling something a leak or advising a rotation, reproduce it or check the actual value source (names, kinds, last-updated dates), and state the confidence.

@@ -22,6 +22,7 @@ jest.mock('@/state/session', () => ({
   useSession: () => ({ profile: { display_name: 'Ana Lopez', nickname: 'Speedy' }, signOut: mockSignOut }),
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: { from: (t: string) => mockFrom(t) } }));
+jest.mock('@/lib/tracker', () => ({ checkRunOnLaunch: async () => 'none' }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };

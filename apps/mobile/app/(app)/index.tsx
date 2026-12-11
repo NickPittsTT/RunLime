@@ -22,9 +22,12 @@ import { useRsvpCounts } from '@/lib/rsvp';
 import { fetchUnreadCount } from '@/lib/notifications';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
+import { checkRunOnLaunch } from '@/lib/tracker';
 import { useSession } from '@/state/session';
 
 const TT = 'America/Port_of_Spain';
+
+let launchRouted = false;
 
 /** N1–N4 + M13/M14: Home = race calendar (month view + upcoming list), filters, search, near me, Start run. */
 export default function HomeScreen() {
@@ -56,6 +59,16 @@ export default function HomeScreen() {
       };
     }, [cal.updatedAt]), // eslint-disable-line react-hooks/exhaustive-deps -- re-check after each calendar refresh
   );
+
+  // Owner test B5.6: a run in progress or one stopped by the phone (app swiped away, battery saver) opens the run
+  // screen once per app start, where an unfinished run offers Save / Discard.
+  useEffect(() => {
+    if (launchRouted) return;
+    launchRouted = true;
+    void checkRunOnLaunch().then((state) => {
+      if (state !== 'none') router.push('/run');
+    });
+  }, [router]);
 
   // First run: onboarding (M8/M9). Its answers become the default filters.
   useFocusEffect(
@@ -116,7 +129,7 @@ export default function HomeScreen() {
 
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
-    { key: 'leaderboards', label: 'Leaderboards', icon: 'trophy-outline' },
+    { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline' }, // OBS-02 / IR-02: no prize imagery
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
     { key: 'followers', label: 'Followers', icon: 'people-outline', onPress: () => router.push('/people') },
     { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },

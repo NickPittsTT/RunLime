@@ -49,8 +49,9 @@ if [ $status -eq 0 ]; then
       if [ "${UI_LOCK_SCREEN:-0}" = "1" ]; then
         [ "$i" -eq 60 ] && adb shell input keyevent 26
         if [ "$i" -eq 140 ] || [ "$i" -eq 235 ]; then
-          adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A40 "pkg=tt.runlime.app" | grep -a -m1 -oE "android.text=String \([^)]*\)" | sed 's/android.text=String (//; s/)$//' >> /tmp/ui/lock-text.txt || true
-          echo "" >> /tmp/ui/lock-text.txt
+          # One line per sample, even when nothing is found (empty line), so line 1 and line 2 are the two samples.
+          sample=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A40 "pkg=tt.runlime.app" | grep -a -m1 -oE "android.text=String \([^)]*\)" | sed 's/android.text=String (//; s/)$//' || true)
+          echo "$sample" >> /tmp/ui/lock-text.txt
         fi
       fi
       sleep 0.8
@@ -59,7 +60,8 @@ if [ $status -eq 0 ]; then
       adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 3
       first=$(sed -n 1p /tmp/ui/lock-text.txt); second=$(sed -n 2p /tmp/ui/lock-text.txt)
       echo "INFO  recording notification with the screen off: \"$first\", then \"$second\"" | tee -a result.txt
-      km1=$(echo "$first" | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1); km2=$(echo "$second" | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1)
+      # "|| true": no match must not stop the script (set -e); the run still has to be stopped and saved below.
+      km1=$(echo "$first" | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1 || true); km2=$(echo "$second" | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1 || true)
       if [ -n "$km1" ] && [ -n "$km2" ] && awk -v a="$km1" -v b="$km2" 'BEGIN { exit !(b > a) }'; then
         echo "PASS  lock screen: the recording notification shows time and distance, and the distance grows ($km1 → $km2 km)" | tee -a result.txt
       else

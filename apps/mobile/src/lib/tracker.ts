@@ -31,7 +31,7 @@ interface ActiveRun {
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
   appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
-  await updateLockScreenStats();
+  if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
 });
 
 /**
@@ -43,6 +43,12 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
  * When it is off the app never calls the patched code paths, so the notification behaves exactly as before the patch.
  */
 export const LOCK_SCREEN_SETTING = 'tracker.lockscreen_stats_enabled';
+/**
+ * NOT in the 12 Dec 2026 retest APK (message 2026-12-12-02): the emulator check failed (the notification text did not
+ * change with the screen off), so the expo-location patch is out of this build and nothing here runs. Turn this on
+ * together with patches/expo-location@57.0.21.patch in package.json once the lock-screen emulator flow passes.
+ */
+export const LOCK_SCREEN_IN_BUILD = false;
 export async function lockScreenStatsEnabled(): Promise<boolean> {
   return (await readPublicSetting(LOCK_SCREEN_SETTING, true)) !== false;
 }
@@ -96,7 +102,7 @@ export async function startRun(autoPause: boolean, link?: { eventId: string; nam
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
-  const lockScreen = Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
+  const lockScreen = LOCK_SCREEN_IN_BUILD && Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
   clearActive();
   setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
   try {

@@ -13,7 +13,8 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 7 | [2026-12-11-07](history/2026-12-11-07.md) | New Supabase access token: expires about 10 Jan 2027; verify; renewal reminder | Done (reported 12 Dec) |
 | 8 | [2026-12-11-08](history/2026-12-11-08.md) | Phase 7 direction (plan only): free vs Premium, pricing, organiser Featured model, direct brand sponsorships | Done (reported 12 Dec) |
 | 00 | [2026-12-12-03](history/2026-12-12-03.md) | **DO FIRST (HIGH):** Stop button did nothing on a real walk (Redmi); fix stopRun, then build the retest APK with the fix | Open |
-| 0 | [2026-12-12-02](history/2026-12-12-02.md) | Done (reported 12 Dec): one new Phase 4+5 retest APK with all Phase 4+5 fixes (incl. run-page retry, lock-screen stats with off switch); Phase 6 stays on its branch; small follow-ups | Open |
+| 0 | [2026-12-12-02](history/2026-12-12-02.md) | One new Phase 4+5 retest APK with all Phase 4+5 fixes (incl. run-page retry, lock-screen stats with off switch); Phase 6 stays on its branch; small follow-ups | Done (reported 12 Dec) |
 | 9 | [2026-12-12-01](history/2026-12-12-01.md) | Owner answers to the 12 Dec report; photo feature must be RunLime's own (not an Instagram look-alike) | Open |
+| 10 | [2026-12-12-04](history/2026-12-12-04.md) | External review decisions: every launch feature in the pilot (Phase 6 slices 6.10–6.25: Sentry, photo approval switch, race-day card, guest browse, bottom tabs, heat guide, voice cues, shoes, WhatsApp cards, pacing calc, course maps, results import, team leagues, sponsored cards, Premium switch off, hardening); RunLime Limited + Play org account checklist; dated plan to 31 Dec | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

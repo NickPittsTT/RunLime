@@ -1,4 +1,4 @@
-import { SAMPLING, estimateCalories, encodePolyline, formatDuration, summarise, type RunSummary } from '@runlime/shared/runs';
+import { GENERAL_ESTIMATE_KG, SAMPLING, estimateCalories, encodePolyline, formatDuration, summarise, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -26,6 +26,8 @@ interface ActiveRun {
   link?: { eventId: string; name: string } | null;
   /** Lock-screen stats for this run (setting tracker.lockscreen_stats_enabled, read at Start; absent = on). */
   lockScreen?: boolean;
+  /** Body weight for calories when none is entered (setting runs.default_weight_kg, read at Start; absent = 70). */
+  defaultKg?: number;
   /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
    *  app start stops the location service again if stopping it failed or hung this time. */
   stopRequestedAt?: number;
@@ -55,6 +57,11 @@ export const LOCK_SCREEN_SETTING = 'tracker.lockscreen_stats_enabled';
  * together with patches/expo-location@57.0.21.patch in package.json once the lock-screen emulator flow passes.
  */
 export const LOCK_SCREEN_IN_BUILD = false;
+export const DEFAULT_WEIGHT_SETTING = 'runs.default_weight_kg';
+export async function defaultWeightKg(): Promise<number> {
+  const v = Number(await readPublicSetting(DEFAULT_WEIGHT_SETTING, GENERAL_ESTIMATE_KG));
+  return Number.isFinite(v) && v >= 30 && v <= 250 ? v : GENERAL_ESTIMATE_KG;
+}
 export async function lockScreenStatsEnabled(): Promise<boolean> {
   return (await readPublicSetting(LOCK_SCREEN_SETTING, true)) !== false;
 }
@@ -105,12 +112,14 @@ export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'servic
 export async function startRun(autoPause: boolean, link?: { eventId: string; name: string } | null): Promise<StartResult> {
   // Never wipe a run that hasn't been saved or discarded yet.
   if (activeRun()) return { ok: false, reason: 'unfinished' };
+  const defaultKgP = defaultWeightKg(); // read while the permission check runs; never delays Start by itself
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
   const lockScreen = LOCK_SCREEN_IN_BUILD && Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
   clearActive();
-  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
+  const defaultKg = await defaultKgP;
+  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, defaultKg, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
   try {
     await startUpdates();
     return { ok: true };
@@ -226,7 +235,7 @@ export function resetLaunchCheck() {
 }
 
 function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps: number | null; weightKg: number | null }): Omit<LocalRun, 'synced'> {
-  const cal = estimateCalories(s.distanceM, s.movingS, opts.weightKg);
+  const cal = estimateCalories(s.distanceM, s.movingS, opts.weightKg, a.defaultKg ?? GENERAL_ESTIMATE_KG);
   return {
     id: a.id,
     started_at: new Date(a.startedAt).toISOString(),

@@ -25,8 +25,6 @@ export const MIN_STEP_M = 5;
  * no distance (no straight line across it) and no time.
  */
 export const GAP_MS = 30_000;
-/** Live timer: count at most this long past the last fix, so it ticks between fixes but stops soon after they stop. */
-export const LIVE_GRACE_MS = 3_000;
 
 /**
  * Bad-point rule: drop a fix if its reported accuracy is worse than 30 m, if its time is not after the last kept fix,
@@ -65,9 +63,8 @@ export interface RunSummary {
 /**
  * Builds the run from raw fixes. Manual pauses are [startMs, endMs] ranges: no distance or moving time inside them,
  * and the line is broken across them. Recording gaps (GAP_MS) are treated like pauses. With auto-pause, slow stretches
- * add neither distance nor moving time. With auto-pause off, moving time is clock time while recording (fixes keep
- * arriving while standing still), minus manual pauses and gaps; before the first fix the timer has not started.
- * `live: true` lets the timer run up to LIVE_GRACE_MS past the last fix (screen and notification only).
+ * add neither distance nor moving time. With auto-pause off, moving time is clock time from Start minus manual pauses;
+ * the saved run (not `live`) also drops recording gaps and time more than GAP_MS after the last fix.
  */
 export function summarise(
   raw: TrackPoint[],
@@ -152,12 +149,18 @@ export function summarise(
     }
   }
   const last = fixes[fixes.length - 1] ?? null;
-  if (!autoPause) {
-    moving = clockMovingUpTo(Infinity);
-    if (opts.live && last && !inPause(opts.now)) moving += Math.max(0, Math.min(opts.now - last.t, LIVE_GRACE_MS)) / 1000;
-  }
   const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
   const gapMs = gaps.reduce((s, [a, b]) => s + (b - a), 0);
+  if (!autoPause) {
+    // Owner 2026-12-12-03 (§2c R3): with auto-pause off the live timer is wall-clock time from Start minus manual
+    // pauses, refreshed every second whatever the GPS does (late or batched fixes can't freeze it). The saved run
+    // also drops recording gaps (GAP_MS rule) and anything after the last fix beyond GAP_MS.
+    const wall = (opts.now - opts.startedAt - pausedMs) / 1000;
+    moving = opts.live
+      ? wall
+      : wall - gapMs / 1000 - (last && !inPause(opts.now) ? Math.max(0, opts.now - last.t - GAP_MS) / 1000 : 0);
+    moving = Math.max(0, moving);
+  }
   return {
     distanceM: Math.round(distance),
     movingS: Math.round(moving),
@@ -186,22 +189,46 @@ export function formatDuration(totalS: number): string {
 }
 
 /**
- * Calories: MET × body weight (kg) × hours, with the running MET for the average speed (Compendium of Physical
- * Activities). Body weight is stored on the phone only; without it, a general estimate for a 70 kg adult, labelled.
+ * Calories (owner 2026-12-12-03 §2d): ACSM metabolic equations for walking and running on level ground
+ * (American College of Sports Medicine, "ACSM's Guidelines for Exercise Testing and Prescription", metabolic
+ * calculations chapter). S = speed in m/min, G = grade (0: RunLime has no reliable elevation yet):
+ *   walking  VO2 = 0.1·S + 1.8·S·G + 3.5   (ml O2 per kg per min)
+ *   running  VO2 = 0.2·S + 0.9·S·G + 3.5
+ *   kcal/min = VO2 × kg / 1000 × 5          (about 5 kcal per litre of oxygen)
+ * Walking equation below RUNNING_FROM_KMH (ACSM: running above about 134 m/min, 8 km/h), running at or above.
+ * Body weight stays on the phone; without it, the default weight (setting runs.default_weight_kg, 70 kg).
+ * Gross estimate over moving time; never medical accuracy. Details: docs/phase-5/CALORIES.md.
  */
 export const GENERAL_ESTIMATE_KG = 70;
-export function metForSpeed(kmh: number): number {
-  const table: [number, number][] = [[6.4, 6.0], [8.0, 8.3], [9.7, 9.8], [11.3, 11.0], [12.9, 11.8], [14.5, 12.8], [16.1, 14.5], [17.7, 16.0], [19.3, 19.0]];
-  if (kmh < 6.4) return 3.5; // brisk walk
-  let met = table[0]![1];
-  for (const [speed, m] of table) if (kmh >= speed) met = m;
-  return met;
+export const RUNNING_FROM_KMH = 8;
+export function acsmVo2(speedMPerMin: number, grade = 0): number {
+  const running = speedMPerMin * 0.06 >= RUNNING_FROM_KMH;
+  return running ? 0.2 * speedMPerMin + 0.9 * speedMPerMin * grade + 3.5 : 0.1 * speedMPerMin + 1.8 * speedMPerMin * grade + 3.5;
 }
-export function estimateCalories(distanceM: number, movingS: number, weightKg: number | null): { kcal: number; basis: 'weight' | 'general' } {
-  if (movingS <= 0 || distanceM <= 0) return { kcal: 0, basis: weightKg ? 'weight' : 'general' };
-  const kmh = distanceM / 1000 / (movingS / 3600);
+export function estimateCalories(
+  distanceM: number,
+  movingS: number,
+  weightKg: number | null,
+  defaultKg: number = GENERAL_ESTIMATE_KG,
+): { kcal: number; basis: 'weight' | 'general' } {
   const kg = weightKg && weightKg >= 30 && weightKg <= 250 ? weightKg : null;
-  return { kcal: Math.round(metForSpeed(kmh) * (kg ?? GENERAL_ESTIMATE_KG) * (movingS / 3600)), basis: kg ? 'weight' : 'general' };
+  const basis = kg ? 'weight' : 'general';
+  if (movingS <= 0 || distanceM <= 0) return { kcal: 0, basis };
+  const minutes = movingS / 60;
+  const vo2 = acsmVo2(distanceM / minutes);
+  return { kcal: Math.round(((vo2 * (kg ?? defaultKg)) / 1000) * 5 * minutes), basis };
+}
+
+/** Average speed in km/h over moving time (null before any distance). */
+export function avgSpeedKmh(distanceM: number, movingS: number): number | null {
+  return movingS > 0 && distanceM > 0 ? distanceM / 1000 / (movingS / 3600) : null;
+}
+
+/** Info text for the calories stat (ⓘ). */
+export function caloriesInfo(basis: 'weight' | 'general' | null): string {
+  return basis === 'weight'
+    ? 'Estimated from your weight, pace and distance. Not a medical measurement.'
+    : 'Estimated from pace and distance with a standard body weight. Add your weight on the Start run screen for a closer estimate. Not a medical measurement.';
 }
 
 /**

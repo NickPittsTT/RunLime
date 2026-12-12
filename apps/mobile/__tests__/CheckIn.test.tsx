@@ -1,10 +1,15 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { CheckInPanel } from '@/components/CheckInPanel';
 import { windowState } from '@/lib/checkin';
 
 const mockRpc = jest.fn();
 const mockPerm = jest.fn();
 const mockPos = jest.fn();
+jest.mock('expo-router', () => {
+  const { useEffect } = jest.requireActual<typeof import('react')>('react');
+  return { useFocusEffect: (cb: () => void | (() => void)) => useEffect(cb, [cb]) };
+});
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
@@ -27,6 +32,23 @@ describe('GPS check-in (Phase 4)', () => {
     expect(windowState({ live: true, opens_at: iso(-10), closes_at: iso(100) })).toBe('open');
     expect(windowState({ live: true, opens_at: iso(-300), closes_at: iso(-10) })).toBe('after');
     expect(windowState({ live: false, opens_at: iso(-10), closes_at: iso(100) })).toBe('not_live');
+  });
+
+  it('R5 (12 Dec): back in the app after a postponement, the panel re-reads: "Check-in opens at …" for the new date', async () => {
+    let onChange: ((s: AppStateStatus) => void) | undefined;
+    const spy = jest.spyOn(AppState, 'addEventListener').mockImplementation((_t, fn) => {
+      onChange = fn as (s: AppStateStatus) => void;
+      return { remove: jest.fn() } as unknown as ReturnType<typeof AppState.addEventListener>;
+    });
+    mockRpc
+      .mockResolvedValueOnce({ data: status({ checked_in: true, checked_in_at: iso(0), check_in_status: 'gps' }), error: null })
+      .mockResolvedValueOnce({ data: status({ opens_at: iso(24 * 60), closes_at: iso(24 * 60 + 240) }), error: null });
+    render(<CheckInPanel eventId="e1" timezone="America/Port_of_Spain" />);
+    expect(await screen.findByText(/Checked in at/)).toBeTruthy();
+    await act(async () => onChange?.('active'));
+    expect(await screen.findByText(/Check-in opens at/)).toBeTruthy();
+    expect(screen.queryByText(/Checked in at/)).toBeNull();
+    spy.mockRestore();
   });
 
   it('before the window: says when it opens; no button', async () => {

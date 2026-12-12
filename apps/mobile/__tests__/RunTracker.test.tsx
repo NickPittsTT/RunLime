@@ -131,7 +131,11 @@ describe('run tracker (Phase 5)', () => {
       mockLive = null;
     });
     expect(await screen.findByTestId('run-summary')).toBeTruthy();
-    expect(screen.getByText('About 410 kcal · General estimate')).toBeTruthy();
+    // Stats grid (owner 2026-12-12-03 §2d): calories as a normal stat with an ⓘ that explains the estimate.
+    for (const label of ['Distance', 'Moving time', 'Total time', 'Avg pace', 'Avg speed', 'Calories']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText('410')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'About the calorie estimate' }));
+    expect(screen.getByTestId('calories-info')).toHaveTextContent(/standard body weight/);
     fireEvent.press(screen.getByRole('button', { name: 'Save run' }));
     await waitFor(() => expect(mockKeep).toHaveBeenCalledWith(finished));
     expect(mockSync).toHaveBeenCalled();

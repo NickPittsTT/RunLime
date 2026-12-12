@@ -1,8 +1,9 @@
-import { caloriesLabel, decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
+import { decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
+import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Switch, View } from 'react-native';
+import { Alert, AppState, Linking, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
@@ -79,7 +80,14 @@ export default function RunScreen() {
       // Watchdog: a "live" run with no fix for a minute has stopped recording (or the phone lost GPS).
       setStalled(runLooksStalled());
     }, 1000);
-    return () => clearInterval(t);
+    // Back from the lock screen or another app: refresh at once (owner 2026-12-12-03 R3: the timer must never look stuck).
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setLive(liveSummary());
+    });
+    return () => {
+      clearInterval(t);
+      sub?.remove(); // the test renderer's AppState mock returns nothing
+    };
   }, []);
 
   const watchSteps = async () => {
@@ -209,10 +217,8 @@ export default function RunScreen() {
       <Screen>
         <Stack.Screen options={{ title: 'Run finished', headerBackVisible: false }} />
         <View testID="run-summary" style={{ gap: 6 }}>
-          <T variant="headline">{`${(finished.distance_m / 1000).toFixed(2)} km`}</T>
-          <T>{`Moving time ${formatDuration(finished.moving_seconds)} · Pace ${formatPace(finished.avg_pace_sec_per_km)} /km`}</T>
+          <RunStats run={finished} />
           {finished.steps !== null ? <T variant="muted">{`${finished.steps} steps`}</T> : null}
-          <T variant="muted">{caloriesLabel(finished.calories_est, finished.calories_basis)}</T>
         </View>
         {finished.point_count > 1 ? (
           <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />

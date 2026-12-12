@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { GAP_MS, SAMPLING, acsmVo2, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -74,13 +74,22 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     expect(s.distanceM).toBeLessThan(15);
     expect(s.gaps).toHaveLength(0);
   });
-  it('B5.3 live: the timer ticks between fixes (up to 3 s past the last one) and never runs back', () => {
+  it('R3 (12 Dec, Redmi): live timer is wall-clock time from Start, whatever the GPS does', () => {
     const walk = straightRun(20, 1.4);
     const last = walk[walk.length - 1]!.t;
     const at = (ms: number) => summarise(walk, { startedAt: 0, now: last + ms, autoPause: false, live: true }).movingS;
+    expect(at(0)).toBe(Math.round(last / 1000));
     expect(at(1000)).toBe(at(0) + 1);
-    expect(at(2000)).toBe(at(0) + 2);
-    expect(at(60_000)).toBe(at(0) + 3); // fixes stopped: the timer stops 3 s later
+    expect(at(60_000)).toBe(at(0) + 60); // late or batched fixes never freeze the live timer
+    expect(summarise([], { startedAt: 0, now: 5000, autoPause: false, live: true }).movingS).toBe(5); // counts before the first fix
+    // manual pause: no time while paused
+    expect(summarise(walk, { startedAt: 0, now: last + 60_000, pauses: [[last, last + 60_000]], autoPause: false, live: true }).movingS).toBe(at(0));
+  });
+  it('R3 saved run: time after the last fix counts only up to GAP_MS (recording stopped)', () => {
+    const walk = straightRun(20, 1.4);
+    const last = walk[walk.length - 1]!.t;
+    const s = summarise(walk, { startedAt: 0, now: last + 120_000, autoPause: false });
+    expect(s.movingS).toBe(Math.round((last + 30_000) / 1000));
   });
   it('auto-pause on: standing still is still auto-paused (no moving time)', () => {
     const run = straightRun(400, 3);
@@ -131,8 +140,21 @@ describe('formatting, calories, storage, export, privacy', () => {
     expect(formatDuration(65)).toBe('1:05');
   });
   it('calories: with a weight on the phone, or a labelled general estimate', () => {
-    expect(estimateCalories(10_000, 3600, 60)).toEqual({ kcal: Math.round(9.8 * 60), basis: 'weight' }); // 10 km/h
-    expect(estimateCalories(10_000, 3600, null)).toEqual({ kcal: Math.round(9.8 * 70), basis: 'general' });
+    // ACSM running, 10 km/h = 166.7 m/min: VO2 = 0.2*166.7 + 3.5 = 36.83 ml/kg/min; 60 kg, 60 min: 36.83*60/1000*5*60 = 663
+    expect(estimateCalories(10_000, 3600, 60)).toEqual({ kcal: 663, basis: 'weight' });
+    // no weight: default 70 kg (setting), labelled general: 36.833*70/1000*5*60 = 773.5
+    expect(estimateCalories(10_000, 3600, null)).toEqual({ kcal: 774, basis: 'general' });
+    expect(estimateCalories(10_000, 3600, null, 80)).toEqual({ kcal: 884, basis: 'general' });
+    // ACSM walking, owner's walk 12 Dec: 1.64 km in 28:13 moving = 58.1 m/min: VO2 = 0.1*58.1 + 3.5 = 9.31; 70 kg: 9.31*70/1000*5*28.22 = 92
+    expect(estimateCalories(1640, 1693, 70)).toEqual({ kcal: 92, basis: 'weight' });
+    // ACSM reference: walking 80 m/min → VO2 11.5; running 200 m/min → VO2 43.5 (worked examples in the guidelines)
+    expect(acsmVo2(80)).toBeCloseTo(11.5, 5);
+    expect(acsmVo2(200)).toBeCloseTo(43.5, 5);
+    // walking/running switch at 8 km/h (133.3 m/min)
+    expect(acsmVo2(133)).toBeCloseTo(16.8, 5);
+    expect(acsmVo2(134)).toBeCloseTo(30.3, 5);
+    expect(avgSpeedKmh(1640, 1693)).toBeCloseTo(3.49, 2);
+    expect(avgSpeedKmh(0, 10)).toBeNull();
   });
   it('encodes and decodes the route', () => {
     const pts = [{ lat: 10.6718, lng: -61.5146 }, { lat: 10.6731, lng: -61.5139 }, { lat: 10.6702, lng: -61.5201 }];

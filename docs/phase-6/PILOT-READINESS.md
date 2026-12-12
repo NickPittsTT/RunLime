@@ -72,7 +72,16 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] Only approved members whose primary club it is and who chose "Show me on leaderboards" count ("N members counted").
 - [ ] A club with fewer counted members than the minimum isn't listed.
 
-**Later slices** (added to this list as they land):, 6.4 club leaderboards, 6.5 finisher card and sharing, 6.8 logo once approved.
+**Finisher card and sharing (6.5)**
+- [ ] A saved run linked to a race (and past the speed checks) shows a **Finisher card**: race, date, distance, RunLime name and `#RunLimeTT`. No map, no route.
+- [ ] The time is **off** until you switch on "Show my time on the card". "Share finisher card" opens the phone's share sheet (try Instagram → Stories, WhatsApp).
+- [ ] A run waiting for speed review, or not linked to a race, has no card.
+- [ ] Race page → Share: the text is the race name, date, `#RunLimeTT` and the race page link. Nothing else.
+- [ ] Your own photo → **Share photo** opens the share sheet. Someone else's photo has no Share button.
+- [ ] Help & legal and the website footer show **Follow RunLime** links only after you set them (admin settings `social.link_instagram`, `social.link_facebook`, `social.link_x`, `social.link_tiktok`; https links only).
+- [ ] Share a race page link in WhatsApp: the preview shows the race name, date and place (no picture until the new logo, 6.8).
+
+**Later slices** (added to this list as they land): 6.8 logo once approved.
 
 ## 3. Race-day admin checklist (D13)
 

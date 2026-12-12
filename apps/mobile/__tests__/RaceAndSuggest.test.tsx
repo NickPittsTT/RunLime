@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as WebBrowser from 'expo-web-browser';
-import { StyleSheet } from 'react-native';
+import { Share, StyleSheet } from 'react-native';
 import OnboardingScreen from '../app/(app)/onboarding';
 import RaceScreen from '../app/(app)/race/[id]';
 import SuggestRaceScreen from '../app/(app)/suggest-race';
@@ -70,6 +70,7 @@ function backend(row: unknown, fail = false) {
             data: [
               { key: 'events.unaffiliated_notice', value: NOTICE },
               { key: 'legal.minors_notice', value: 'Under-18s must be with an adult.' },
+              { key: 'share.hashtag', value: '#RunLimeTT' },
             ],
             error: null,
           }),
@@ -96,6 +97,17 @@ describe('race details (M16)', () => {
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://example.org/register');
     fireEvent.press(screen.getByRole('button', { name: 'Full-screen route map' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/race/map', params: { id: 'a' } });
+  });
+
+  it('Share (6.5): race name, date, hashtag and the race page link; never a route or location', async () => {
+    const spy = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    backend(detail());
+    render(<RaceScreen />);
+    await screen.findByText(NOTICE);
+    fireEvent.press(screen.getByRole('button', { name: 'Share' }));
+    const msg = (spy.mock.calls[0]?.[0] as { message: string }).message;
+    expect(msg).toMatch(/^Savannah 5K, .+ #RunLimeTT\n\S*\/e\/race-a$/); // the web URL comes from the build config
+    expect(msg).not.toMatch(/-61\.|10\.6/);
   });
 
   it('organiser event: no not-affiliated notice; postponed banner with reason', async () => {

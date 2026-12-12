@@ -88,3 +88,27 @@ export const rsvpSchema = (maxAdults: number, maxChildren: number) =>
       if (r.adults < 1 || r.adults > maxAdults) ctx.addIssue({ code: 'custom', path: ['adults'], message: `Adults: 1 to ${maxAdults}, including you.` });
       if (r.children < 0 || r.children > maxChildren) ctx.addIssue({ code: 'custom', path: ['children'], message: `Children: 0 to ${maxChildren}.` });
     });
+
+// ---------------------------------------------------------------------------
+// Sharing (6.5, message -04): share-sheet text and "Follow RunLime" links.
+// ---------------------------------------------------------------------------
+/** Share text: race facts, hashtag and the race page link only. Never a route, map, location or someone else's data. */
+export function raceShareText(p: { name: string; date: string; url: string; hashtag?: string | null }): string {
+  const tag = p.hashtag && /^#[A-Za-z0-9_]{1,40}$/.test(p.hashtag.trim()) ? ` ${p.hashtag.trim()}` : '';
+  return `${p.name}, ${p.date}${tag}\n${p.url}`;
+}
+
+export const FOLLOW_LINKS = [
+  { key: 'social.link_instagram', label: 'Instagram' },
+  { key: 'social.link_facebook', label: 'Facebook' },
+  { key: 'social.link_x', label: 'X' },
+  { key: 'social.link_tiktok', label: 'TikTok' },
+] as const;
+
+/** The follow links that are set (https only), in a fixed order. */
+export function followLinks(settings: Record<string, unknown> | null | undefined): { label: string; url: string }[] {
+  return FOLLOW_LINKS.flatMap((l) => {
+    const v = settings?.[l.key];
+    return typeof v === 'string' && /^https:\/\/[^\s]+$/.test(v.trim()) ? [{ label: l.label, url: v.trim() }] : [];
+  });
+}

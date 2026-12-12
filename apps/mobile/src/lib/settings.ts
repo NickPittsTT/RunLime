@@ -13,9 +13,14 @@ export function usePublicSettings(): PublicSettings | null {
   useEffect(() => {
     let active = true;
     void (async () => {
-      const { data, error } = await supabase.from('app_settings').select('key, value');
-      const parsed = rowsSchema.safeParse(data);
-      if (!error && parsed.success) {
+      let res: { data: unknown; error: unknown } = { data: null, error: true };
+      try {
+        res = await supabase.from('app_settings').select('key, value');
+      } catch {
+        // fall back to the saved copy below
+      }
+      const parsed = rowsSchema.safeParse(res.data);
+      if (!res.error && parsed.success) {
         const map = Object.fromEntries(parsed.data.map((r) => [r.key, r.value]));
         if (active) setSettings(map);
         await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(map)).catch(() => undefined);

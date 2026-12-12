@@ -8,6 +8,7 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
 }));
 jest.mock('@/components/RaceMap', () => ({ RaceMap: () => null }));
+jest.mock('@/components/FinisherCard', () => ({ FinisherCard: () => null }));
 jest.mock('expo-file-system', () => ({ File: jest.fn(), Paths: { cache: '/tmp' } }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 const run = { id: 'r1', started_at: '2026-11-01T10:00:00Z', ended_at: '2026-11-01T10:05:00Z', distance_m: 1000, moving_seconds: 235, elapsed_seconds: 258, avg_pace_sec_per_km: 235, splits: [235], steps: null, calories_est: 58, calories_basis: 'general', route_polyline: '', point_count: 99, event_id: null };

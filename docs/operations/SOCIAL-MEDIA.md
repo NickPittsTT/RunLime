@@ -19,7 +19,7 @@ Recommendation: use **the same handle everywhere** (`runlimett` matches the emai
 - Sign up with **runlimett@gmail.com** on every platform; a Facebook Page is created from the owner's Facebook profile.
 - Turn on **two-factor authentication** with an authenticator app (not SMS where there's a choice). Store backup codes offline.
 - Use a unique password for each account (a password manager). Never paste passwords or codes into chat with Claude.
-- After creating the accounts, put the public profile URLs in the website settings: `social.instagram_url`, `social.facebook_url`, `social.x_url`, `social.tiktok_url`. The "Follow RunLime" links appear only when a URL is set (built in slice 6.5).
+- After creating the accounts, put the public profile URLs in the website settings: `social.link_instagram`, `social.link_facebook`, `social.link_x`, `social.link_tiktok` (full `https://` links; anything else is ignored). The "Follow RunLime" links appear only when a URL is set (built in slice 6.5).
 - Add a row to `docs/operations/THIRD-PARTY-SERVICES.md` only if a platform ever receives app data. Plain links and the share sheet don't count; a pixel or SDK would (not allowed: the website stays cookieless).
 
 ## 3. Privacy rules for posting

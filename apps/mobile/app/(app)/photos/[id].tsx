@@ -4,7 +4,7 @@ import { Alert, Image, Pressable, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Button, Notice, Screen, T, TextButton, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
-import { addComment, deleteComment, deletePhoto, likePhoto, loadPhoto, setCommentsEnabled, type PhotoDetail } from '@/lib/photos';
+import { addComment, deleteComment, deletePhoto, likePhoto, loadPhoto, setCommentsEnabled, shareOwnPhoto, type PhotoDetail } from '@/lib/photos';
 import { useSignedUri } from '@/lib/profilePhoto';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { blockUser } from '@/lib/social';
@@ -137,6 +137,13 @@ export default function PhotoScreen() {
       ) : null}
       {photo.is_mine ? (
         <View style={{ gap: 8, marginTop: 8 }}>
+          {uri ? (
+            <Button
+              label="Share photo"
+              variant="secondary"
+              onPress={() => void shareOwnPhoto(photo.id, uri).then((ok) => (ok ? undefined : setMessage({ tone: 'danger', text: 'The photo could not be shared. Please try again.' })))}
+            />
+          ) : null}
           <Button
             label={photo.comments_enabled ? 'Turn comments off' : 'Turn comments on'}
             variant="secondary"

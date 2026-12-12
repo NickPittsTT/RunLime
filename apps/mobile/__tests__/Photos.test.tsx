@@ -29,6 +29,21 @@ jest.mock('expo-router', () => ({
   },
   Stack: { Screen: () => null },
 }));
+const mockShare = jest.fn(async () => undefined);
+const mockDownload = jest.fn(async (_url: string, f: { uri: string }) => f);
+jest.mock('expo-sharing', () => ({ shareAsync: (...a: unknown[]) => mockShare(...(a as [])) }));
+jest.mock('expo-file-system', () => {
+  class File {
+    uri: string;
+    exists = false;
+    constructor(_dir: unknown, name: string) {
+      this.uri = `file:///cache/${name}`;
+    }
+    delete() {}
+    static downloadFileAsync = (url: string, f: { uri: string }) => mockDownload(url, f);
+  }
+  return { File, Paths: { cache: '/cache' } };
+});
 jest.mock('@/lib/social', () => ({ blockUser: jest.fn(async () => undefined) }));
 jest.mock('@/components/Avatar', () => ({ Avatar: () => null }));
 const mockPick = jest.fn();
@@ -93,6 +108,20 @@ describe('photos (6.7)', () => {
     expect(await screen.findByText(/Hidden from everyone while a moderator reviews/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Delete photo' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Report photo' })).toBeNull();
+  });
+
+  it('sharing (6.5): only your own photo has Share; it shares the stored file through the share sheet', async () => {
+    mockParams = { id: 'p1' };
+    mockRpc.mockResolvedValue({ data: { ...card({ is_mine: true }), comments: [] }, error: null });
+    const { unmount } = render(<PhotoScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Share photo' }));
+    await waitFor(() => expect(mockShare).toHaveBeenCalledWith('file:///cache/runlime-photo-p1.jpg', expect.objectContaining({ mimeType: 'image/jpeg' })));
+    expect(mockDownload).toHaveBeenCalledWith('https://signed/u2/p1.jpg', expect.anything());
+    unmount();
+    mockRpc.mockResolvedValue({ data: { ...card(), comments: [] }, error: null });
+    render(<PhotoScreen />);
+    await screen.findByRole('button', { name: 'Report photo' });
+    expect(screen.queryByRole('button', { name: 'Share photo' })).toBeNull();
   });
 
   it('race gallery: posting only after a check-in', async () => {

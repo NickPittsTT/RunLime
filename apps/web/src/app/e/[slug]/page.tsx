@@ -8,6 +8,7 @@ import { Notice } from '@/components/ui';
 import { eventMediaUrl } from '@/lib/media';
 import { getPublicSettings } from '@/lib/settings';
 import { createClient } from '@/lib/supabase/server';
+import { env } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,10 +30,16 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const e = await load(slug);
   if (!e) return { title: 'Race not found' };
   const when = `${formatEventDate(e.starts_at, e.timezone)}, ${formatEventTime(e.starts_at, e.timezone)}`;
+  // Public race facts only (6.5 sharing). The RunLime image is added with the approved logo (6.8).
+  const area = (e.regions as unknown as { name: string } | null)?.name;
+  const where = area ? `${e.venue_name}, ${area}` : e.venue_name;
+  const url = `${env.siteUrl.replace(/\/$/, '')}/e/${slug}`;
   return {
     title: e.name,
-    description: `${when} · ${e.venue_name}. Race details on RunLime.`,
-    openGraph: { title: e.name, description: `${when} · ${e.venue_name}`, type: 'website' },
+    description: `${when} · ${where}. Race details on RunLime.`,
+    alternates: { canonical: url },
+    openGraph: { title: e.name, description: `${when} · ${where}`, type: 'website', url, siteName: 'RunLime' },
+    twitter: { card: 'summary', title: e.name, description: `${when} · ${where}` },
   };
 }
 

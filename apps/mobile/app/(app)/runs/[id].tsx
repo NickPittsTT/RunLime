@@ -1,9 +1,11 @@
+import { formatEventDate } from '@runlime/shared/events';
 import { caloriesLabel, decodePolyline, formatDuration, formatPace, speedStatusLabel, toGpx } from '@runlime/shared/runs';
 import { File, Paths } from 'expo-file-system';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
+import { FinisherCard } from '@/components/FinisherCard';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
@@ -71,6 +73,9 @@ export default function RunDetail() {
             <T key={i}>{`Km ${i + 1}: ${formatPace(s)}`}</T>
           ))}
         </View>
+      ) : null}
+      {run.raceName && run.synced && (run.speedStatus === 'counted' || run.speedStatus === 'approved') ? (
+        <FinisherCard raceName={run.raceName} date={formatEventDate(run.started_at, run.raceTimezone ?? 'America/Port_of_Spain')} distanceM={run.distance_m} movingSeconds={run.moving_seconds} />
       ) : null}
       {message ? <Notice tone="danger">{message}</Notice> : null}
       <Button label="Export GPX" variant="secondary" onPress={() => void exportGpx()} />

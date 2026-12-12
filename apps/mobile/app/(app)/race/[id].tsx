@@ -1,3 +1,4 @@
+import { raceShareText } from '@runlime/shared/community';
 import { feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
@@ -90,7 +91,7 @@ export default function RaceScreen() {
           <Button label="Add to calendar" variant="secondary" onPress={() => void Linking.openURL(`${web}/calendar.ics`)} />
         </View>
         <View style={{ flex: 1 }}>
-          <Button label="Share" variant="secondary" onPress={() => void Share.share({ title: e.name, message: `${e.name}, ${formatEventDate(e.starts_at, e.timezone)}: ${web}` })} />
+          <Button label="Share" variant="secondary" onPress={() => void Share.share({ title: e.name, message: raceShareText({ name: e.name, date: formatEventDate(e.starts_at, e.timezone), url: web, hashtag: settingText(settings, 'share.hashtag') }) })} />
         </View>
       </View>
 

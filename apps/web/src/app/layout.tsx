@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
+import { Suspense } from 'react';
+import { FollowLinks } from '@/components/FollowLinks';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -50,6 +52,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/delete-account">Delete account</Link>
             <Link href="/support">Support</Link>
           </nav>
+          <Suspense fallback={null}>
+            <FollowLinks />
+          </Suspense>
         </footer>
       </body>
     </html>

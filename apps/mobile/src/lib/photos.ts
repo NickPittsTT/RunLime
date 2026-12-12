@@ -1,5 +1,7 @@
+import { File, Paths } from 'expo-file-system';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import * as Sharing from 'expo-sharing';
 import { z } from 'zod';
 import { callFunction } from './edgeFunctions';
 import { friendlyError } from './errors';
@@ -119,5 +121,21 @@ export async function postPhoto(p: PickedPhoto, opts: { eventId: string | null; 
     return { ok: false, message: UPLOAD_MESSAGES[body.error ?? ''] ?? body.message ?? 'We could not post your photo. Please try again.' };
   } catch {
     return { ok: false, message: 'We could not post your photo. Check your connection and try again.' };
+  }
+}
+
+/**
+ * Share one of your OWN photos through the phone's share sheet (6.5). The stored file has no metadata (the server strips it),
+ * so no location leaves with it. The screen offers this only for the owner's photos.
+ */
+export async function shareOwnPhoto(photoId: string, signedUrl: string): Promise<boolean> {
+  try {
+    const file = new File(Paths.cache, `runlime-photo-${photoId.slice(0, 8)}.jpg`);
+    if (file.exists) file.delete();
+    const saved = await File.downloadFileAsync(signedUrl, file);
+    await Sharing.shareAsync(saved.uri, { mimeType: 'image/jpeg', dialogTitle: 'Share photo', UTI: 'public.jpeg' });
+    return true;
+  } catch {
+    return false;
   }
 }

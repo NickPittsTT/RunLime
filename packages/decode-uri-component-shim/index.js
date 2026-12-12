@@ -20,14 +20,17 @@ function decodeRun(run) {
       i += 2;
       continue;
     }
+    // Only the sequence length named by the first byte can decode (UTF-8), so try that one length, at most once.
+    var lead = parseInt(tokens[i].slice(1), 16);
+    var len = lead < 0x80 ? 1 : lead >= 0xc2 && lead <= 0xdf ? 2 : lead >= 0xe0 && lead <= 0xef ? 3 : lead >= 0xf0 && lead <= 0xf4 ? 4 : 0;
     var done = false;
-    for (var len = Math.min(4, tokens.length - i); len > 0 && !done; len--) {
+    if (len > 0 && i + len <= tokens.length) {
       try {
         out += decodeURIComponent(tokens.slice(i, i + len).join(''));
         i += len;
         done = true;
       } catch (err) {
-        // try a shorter sequence
+        // not valid UTF-8: keep the first token as written
       }
     }
     if (!done) {

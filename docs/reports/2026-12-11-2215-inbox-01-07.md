@@ -9,7 +9,12 @@ Confidence per item: **High** = I read it in a log, response or file today; **Me
 - **Exact-value secret scan: none found.** It scanned 1457 files against 7 patterns and 5 real secret values (service-role key, database password, access token, Expo token, the "service_role" key). **High**
 - **Location permissions (P0.5):** fine and coarse location plus the location foreground service only. **No `ACCESS_BACKGROUND_LOCATION`**, so Android can't offer "Allow all the time". The build check fails if that permission ever appears. **High**
 - Signing SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. **High**
-- **Android UI check on this exact APK: running** (swipe-away, postpone menu, check-in + run, report keyboard; about 2 hours, one at a time). I'll add the results here. The scan has passed, so you can install now. The same flows already passed on GitHub-built APKs of the same code (see -01 below).
+- **Android UI check on this exact APK (12 Dec): 3 of 4 passed.** **High**
+  - Swipe-away (run 48918703307): **PASS**. Report keyboard (48918724585): **PASS**. Postpone menu (48919861319): **PASS**.
+  - Check-in + run (48920425046): **FAIL on one line only.** The check-in, the "too far" check and the live distance (0.99 km for 1 km) passed, and the run **did reach staging** (1000 m, linked to the test race). But after 90 s the run page still said "Saved on this phone. It uploads when you're online." The same flow passed on 10 Dec ("Saved." in 23 s).
+  - **Cause (confidence 0.75):** the upload reply took longer than the app's 15 s limit, so the app didn't learn that the server had saved the run. The run page checked only once, when it opened, and never checked again. **Effect on you:** cosmetic. The run uploads; the page shows "Saved." only after you leave and reopen it.
+  - **Fix:** commit `0eee879` on main: the run page checks again every 20 s while the run is still waiting. A unit test covers it. An emulator check on a GitHub-built APK of the fixed code (run 48922543782) passed all 5 lines, with "Saved." within 22 s. That shows the fix doesn't break anything. It can't prove the slow-reply case is fixed, because that case doesn't happen every time. **Confidence the fix covers it: 0.7.**
+  - **The APK above does not have this fix.** If you see "Saved on this phone…" stay on the screen after a run, go back and reopen the run. A new Expo APK with the fix needs your OK (December: 2 of 15 builds used). The fix will be in the next APK anyway.
 - **December Expo builds: 2 of 15** (194bdb62 and this one). **High**
 - The link is also at the top of `docs/phase-4-5/RETEST.md` (the re-test list) and `docs/phase-4-5/TEST-SCRIPT.md`.
 

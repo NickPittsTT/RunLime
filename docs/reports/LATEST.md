@@ -1,3 +1,5 @@
+> **⚠ 12 Dec, message 2026-12-12-03: do NOT install APK d0b6bcf8.** It has the same Stop problem you hit on your walk. Wait for the next APK with the Stop fix; its link will replace this note. Report for 2026-12-12-03 is in progress.
+
 # Owner inbox 2026-12-12-02 (DO FIRST) and 2026-12-12-01 (12 Dec 2026, Port of Spain)
 
 **No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.

@@ -1,3 +1,5 @@
+> **⚠ 12 Dec, message 2026-12-12-03: do NOT install APK d0b6bcf8.** It has the same Stop problem you hit on your walk. Wait for the next APK with the Stop fix; its link will replace this note. Report for 2026-12-12-03 is in progress.
+
 # Phase 4 + 5 re-test (owner messages 2026-12-11-01 and 2026-12-12-02)
 
 **APK: https://expo.dev/artifacts/eas/V4D_-oNeFTdIz6uGZ7nXQq7EAaZF1odRzqaIR7ViW9g.apk** (EAS build d0b6bcf8, from main `b3af41d`, 12 Dec 2026; secret scan: none found; no "Allow all the time" permission in the APK)

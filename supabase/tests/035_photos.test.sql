@@ -1,7 +1,7 @@
 -- Phase 6.7: photos (post-moderation), likes, comments, reports that hide at once, visibility, blocks.
 begin;
 \ir _helpers.psql
-select plan(40);
+select plan(41);
 
 select tests.create_user('admin35@runlime.test') as admin \gset
 select tests.create_user('ana35@runlime.test') as ana \gset
@@ -18,15 +18,18 @@ select tests.authenticate_as(:'admin', 'aal2');
 select public.save_event(null, :'ev'::jsonb || jsonb_build_object('listing_source', 'runlime', 'region_id', tests.area_id('Central')), '[{"km":5,"label":"5K"}]') as race \gset
 select public.review_event(:'race', 'published', null, true, true);
 select tests.clear_authentication();
+-- Likes left by earlier runs on a non-reset database must not change the summary count below.
+update public.photo_likes set summarised_at = now() where summarised_at is null;
+select ok((select is_public and value #>> '{}' like 'I took this photo%' from public.app_settings where key = 'photos.disclaimer_text'), 'the upload statement text is a public setting (legal text never hardcoded)');
 update public.events set starts_at = now() + interval '10 minutes' where id = :'race';
 
 -- ---------- Upload rules ----------
 select tests.authenticate_as(:'ana');
 select throws_ok($$select public.create_photo(null, 'Hi', 'old-version', 800, 600)$$, '22023', 'Tick the photo statement to post', 'the disclaimer must be ticked (current version) at every upload');
-select throws_ok(format($$select public.create_photo(%L, 'Finish', '2026-12-11-draft', 800, 600)$$, :'race'), '22023', null, 'race gallery: check-in required');
+select throws_ok(format($$select public.create_photo(%L, 'Finish', 'upload-2026-12-11-draft1', 800, 600)$$, :'race'), '22023', null, 'race gallery: check-in required');
 select public.check_in(:'race', 10.6705, -61.5100, 10);
-select public.create_photo(:'race', 'Finish line!', '2026-12-11-draft', 1600, 1200) ->> 'id' as p1 \gset
-select public.create_photo(null, 'Morning run', '2026-12-11-draft', 800, 800) ->> 'id' as p2 \gset
+select public.create_photo(:'race', 'Finish line!', 'upload-2026-12-11-draft1', 1600, 1200) ->> 'id' as p1 \gset
+select public.create_photo(null, 'Morning run', 'upload-2026-12-11-draft1', 800, 800) ->> 'id' as p2 \gset
 select throws_ok($$select * from public.photos$$, '42501', null, 'no direct table access');
 select tests.clear_authentication();
 select is((select path from public.photos where id = :'p1'), :'ana' || '/' || :'p1' || '.jpg', 'files live under the owner''s folder');
@@ -37,7 +40,7 @@ select tests.authenticate_as(:'ana');
 select tests.clear_authentication();
 update public.app_settings set value = '1' where key = 'photos.per_runner_per_race';
 select tests.authenticate_as(:'ana');
-select throws_ok(format($$select public.create_photo(%L, null, '2026-12-11-draft', 800, 600)$$, :'race'), '22023', 'You have posted the most photos allowed for this race', 'per-race limit');
+select throws_ok(format($$select public.create_photo(%L, null, 'upload-2026-12-11-draft1', 800, 600)$$, :'race'), '22023', 'You have posted the most photos allowed for this race', 'per-race limit');
 select tests.clear_authentication();
 update public.app_settings set value = '5' where key = 'photos.per_runner_per_race';
 select tests.authenticate_as(:'ana');
@@ -46,7 +49,7 @@ select tests.authenticate_as(:'ana');
 select tests.clear_authentication();
 update public.app_settings set value = '["badword"]' where key = 'moderation.blocked_words';
 select tests.authenticate_as(:'ana');
-select throws_ok($$select public.create_photo(null, 'what a BadWord day', '2026-12-11-draft', 800, 600)$$, '22023', null, 'blocked words in a caption are refused');
+select throws_ok($$select public.create_photo(null, 'what a BadWord day', 'upload-2026-12-11-draft1', 800, 600)$$, '22023', null, 'blocked words in a caption are refused');
 select tests.clear_authentication();
 update public.app_settings set value = '[]' where key = 'moderation.blocked_words';
 select tests.authenticate_as(:'ana');
@@ -55,9 +58,9 @@ select tests.authenticate_as(:'ana');
 select tests.clear_authentication();
 update public.app_settings set value = '"2026-12-11-terms-draft"' where key = 'photos.required_terms_version';
 select tests.authenticate_as(:'ana');
-select throws_ok($$select public.create_photo(null, null, '2026-12-11-draft', 800, 600)$$, '22023', 'Accept the updated Terms to post photos', 'new Terms must be accepted before posting');
+select throws_ok($$select public.create_photo(null, null, 'upload-2026-12-11-draft1', 800, 600)$$, '22023', 'Accept the updated Terms to post photos', 'new Terms must be accepted before posting');
 select public.accept_posting_terms();
-select lives_ok($$select public.create_photo(null, null, '2026-12-11-draft', 800, 600)$$, 'after accepting, posting works');
+select lives_ok($$select public.create_photo(null, null, 'upload-2026-12-11-draft1', 800, 600)$$, 'after accepting, posting works');
 select tests.clear_authentication();
 select ok(exists (select 1 from public.consents where user_id = :'ana' and kind = 'terms' and version = '2026-12-11-terms-draft'), 'acceptance recorded with its version');
 select tests.clear_authentication();
@@ -75,7 +78,7 @@ select is((public.profile_photos(:'ana') ->> 'visible')::boolean, false, 'nor th
 select throws_ok(format($$select public.photo_detail(%L)$$, :'p1'), 'P0002', null, 'nor the photo itself');
 select ok(not public.can_view_photo_file(:'ana' || '/' || :'p1' || '.jpg'), 'nor the file');
 select tests.authenticate_as(:'cat');
-select public.create_photo(null, 'Public photo', '2026-12-11-draft', 800, 600) ->> 'id' as pc \gset
+select public.create_photo(null, 'Public photo', 'upload-2026-12-11-draft1', 800, 600) ->> 'id' as pc \gset
 select tests.authenticate_as(:'dan');
 select is((public.profile_photos(:'cat') ->> 'visible')::boolean, true, 'a Public account''s grid is visible to everyone signed in');
 select tests.authenticate_anon();

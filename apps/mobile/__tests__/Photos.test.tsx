@@ -1,0 +1,109 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import NewPhotoScreen from '../app/(app)/photos/new';
+import PhotoScreen from '../app/(app)/photos/[id]';
+import { RaceGallery } from '@/components/RaceGallery';
+
+const SETTINGS = [
+  { key: 'photos.disclaimer_text', value: 'I took this photo or have the right to share it.' },
+  { key: 'photos.disclaimer_note', value: 'Photos are shared at your own risk.' },
+  { key: 'photos.disclaimer_version', value: 'upload-2026-12-11-draft1' },
+];
+const mockRpc = jest.fn();
+jest.mock('@/lib/supabase', () => ({
+  supabase: {
+    rpc: (...a: unknown[]) => mockRpc(...a),
+    from: () => ({ select: async () => ({ data: SETTINGS, error: null }) }),
+    storage: { from: () => ({ createSignedUrls: async (paths: string[]) => ({ data: paths.map((p) => ({ path: p, signedUrl: `https://signed/${p}`, error: null })) }) }) },
+    auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) },
+  },
+}));
+const mockPush = jest.fn();
+const mockReplace = jest.fn();
+let mockParams: Record<string, string> = {};
+jest.mock('expo-router', () => ({
+  useRouter: () => ({ push: mockPush, replace: mockReplace, back: jest.fn() }),
+  useLocalSearchParams: () => mockParams,
+  useFocusEffect: (cb: () => void) => {
+    const { useEffect } = jest.requireActual<typeof import('react')>('react');
+    useEffect(cb, [cb]);
+  },
+  Stack: { Screen: () => null },
+}));
+jest.mock('@/lib/social', () => ({ blockUser: jest.fn(async () => undefined) }));
+jest.mock('@/components/Avatar', () => ({ Avatar: () => null }));
+const mockPick = jest.fn();
+const mockPost = jest.fn();
+jest.mock('@/lib/photos', () => ({
+  ...jest.requireActual('@/lib/photos'),
+  pickPhoto: (...a: unknown[]) => mockPick(...a),
+  postPhoto: (...a: unknown[]) => mockPost(...a),
+}));
+
+const card = (over: object = {}) => ({
+  id: 'p1', user_id: 'u2', name: 'Ana', avatar_path: null, event_id: 'e1', event_name: 'Savannah 5K', path: 'u2/p1.jpg', thumb_path: 'u2/p1_t.jpg',
+  width: 1600, height: 1200, caption: 'Finish line', comments_enabled: true, created_at: '2026-12-11T12:00:00Z', like_count: 2, liked: false,
+  comment_count: 0, is_mine: false, hidden: null, ...over,
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockParams = {};
+});
+
+describe('photos (6.7)', () => {
+  it('post: the statement starts unticked and Post stays off until it is ticked; the version is sent', async () => {
+    mockParams = { eventId: 'e1', name: 'Savannah 5K' };
+    mockPick.mockResolvedValue({ photoUri: 'file:///p.jpg', thumbUri: 'file:///t.jpg', width: 1600, height: 1200 });
+    mockPost.mockResolvedValue({ ok: true, data: 'p9' });
+    render(<NewPhotoScreen />);
+    const statement = await screen.findByRole('checkbox', { name: 'I took this photo or have the right to share it.' });
+    expect(statement.props.accessibilityState).toEqual({ checked: false });
+    fireEvent.press(screen.getByRole('button', { name: 'Choose a photo' }));
+    await screen.findByLabelText('The photo you chose');
+    expect(screen.getByRole('button', { name: 'Post' }).props.accessibilityState).toMatchObject({ disabled: true });
+    fireEvent.press(statement);
+    fireEvent.press(screen.getByRole('button', { name: 'Post' }));
+    await waitFor(() => expect(mockPost).toHaveBeenCalledWith(expect.anything(), { eventId: 'e1', caption: '', disclaimerVersion: 'upload-2026-12-11-draft1' }));
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/photos/[id]', params: { id: 'p9' } });
+  });
+
+  it('photo: like, comment, report photo and comment, never a reporter-supplied person', async () => {
+    mockParams = { id: 'p1' };
+    mockRpc.mockImplementation(async (fn: string) => {
+      if (fn === 'photo_detail') return { data: { ...card(), comments: [{ id: 'c1', user_id: 'u3', name: 'Ben', body: 'Nice!', created_at: '2026-12-11T13:00:00Z', is_mine: false }] }, error: null };
+      if (fn === 'like_photo') return { data: 3, error: null };
+      return { data: 'c2', error: null };
+    });
+    render(<PhotoScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: '♡ Like · 2' }));
+    expect(await screen.findByRole('button', { name: '♥ Liked · 3' })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Report photo' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/report', params: { kind: 'photo', ref: 'p1', name: 'Ana' } });
+    fireEvent.press(screen.getByText('Report'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/report', params: { kind: 'comment', ref: 'c1', name: 'Ben' } });
+    fireEvent.changeText(screen.getByLabelText(/Add a comment/), 'Well run');
+    fireEvent.press(screen.getByRole('button', { name: 'Post comment' }));
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('add_photo_comment', { p_photo: 'p1', p_body: 'Well run' }));
+  });
+
+  it('own hidden photo: explains it is hidden while reviewed; offers delete, not report', async () => {
+    mockParams = { id: 'p1' };
+    mockRpc.mockResolvedValue({ data: { ...card({ is_mine: true, hidden: true }), comments: [] }, error: null });
+    render(<PhotoScreen />);
+    expect(await screen.findByText(/Hidden from everyone while a moderator reviews/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete photo' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Report photo' })).toBeNull();
+  });
+
+  it('race gallery: posting only after a check-in', async () => {
+    mockRpc.mockResolvedValue({ data: { can_post: false, photos: [card()] }, error: null });
+    const { unmount } = render(<RaceGallery eventId="e1" name="Savannah 5K" />);
+    expect(await screen.findByText('Runners who checked in at this race can post photos here.')).toBeTruthy();
+    expect(screen.getByLabelText('Photo by Ana: Finish line')).toBeTruthy();
+    unmount();
+    mockRpc.mockResolvedValue({ data: { can_post: true, photos: [] }, error: null });
+    render(<RaceGallery eventId="e1" name="Savannah 5K" />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Post a photo' }));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/photos/new', params: { eventId: 'e1', name: 'Savannah 5K' } });
+  });
+});

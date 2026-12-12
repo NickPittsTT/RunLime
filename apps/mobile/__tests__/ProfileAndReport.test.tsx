@@ -21,6 +21,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: () => null },
 }));
+// Photo sections are covered in Photos.test.tsx.
+jest.mock('@/components/ProfilePhotos', () => ({ ProfilePhotos: () => null }));
 jest.mock('expo-image-picker', () => ({ launchImageLibraryAsync: (...a: unknown[]) => mockPick(...a) }));
 jest.mock('expo-image-manipulator', () => ({ manipulateAsync: (...a: unknown[]) => mockManipulate(...a), SaveFormat: { JPEG: 'jpeg' } }));
 jest.mock('@/lib/edgeFunctions', () => ({ callFunction: (...a: unknown[]) => mockCall(...a) }));

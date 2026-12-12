@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { runnerLevelLabel } from '@runlime/shared/community';
 import { Avatar } from '@/components/Avatar';
+import { ProfilePhotos } from '@/components/ProfilePhotos';
 import { useAreas } from '@/lib/regions';
 import { Button, LinkRow, Row, Screen, T } from '@/components/ui';
 import { useSession } from '@/state/session';
@@ -21,6 +22,7 @@ export default function ProfileScreen() {
       <Row label="Home area" value={area} />
       <Row label="Account" value={profile.account_privacy === 'public' ? 'Public' : 'Private'} />
       <Row label="Runner level" value={runnerLevelLabel(profile.runner_level) ?? 'Not set'} />
+      <ProfilePhotos userId={profile.id} isMe />
       <LinkRow label="Followers & following" onPress={() => router.push('/people')} />
       <LinkRow label="Edit profile & privacy" onPress={() => router.push('/edit-profile')} />
       <LinkRow label="Your areas and distances" onPress={() => router.push({ pathname: '/onboarding', params: { edit: '1' } })} />

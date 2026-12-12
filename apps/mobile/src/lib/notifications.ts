@@ -51,13 +51,15 @@ export const NOTIFICATION_TYPES = [
   { key: 'organiser_messages', label: 'Updates from race organisers', help: 'Race updates for races you’re going to (at most 2 per race per week).' },
   { key: 'follows', label: 'Followers', help: 'Follow requests and approvals.' },
   { key: 'clubs', label: 'Clubs', help: 'Join requests (for leaders) and approvals.' },
+  { key: 'photo_comments', label: 'Comments on your photos', help: 'When someone comments on a photo you posted.' },
+  { key: 'photo_likes', label: 'Likes on your photos', help: 'One summary a day, never one per like.' },
 ] as const;
 export type NotificationTypeKey = (typeof NOTIFICATION_TYPES)[number]['key'];
 export type NotificationSettings = Record<NotificationTypeKey, boolean>;
-export const DEFAULT_SETTINGS: NotificationSettings = { race_changes: true, reminders: true, organiser_messages: true, follows: true, clubs: true };
+export const DEFAULT_SETTINGS: NotificationSettings = { race_changes: true, reminders: true, organiser_messages: true, follows: true, clubs: true, photo_comments: true, photo_likes: true };
 
 export async function fetchNotificationSettings(): Promise<NotificationSettings> {
-  const { data } = await supabase.from('notification_settings').select('race_changes, reminders, organiser_messages, follows, clubs').maybeSingle();
+  const { data } = await supabase.from('notification_settings').select('race_changes, reminders, organiser_messages, follows, clubs, photo_comments, photo_likes').maybeSingle();
   return { ...DEFAULT_SETTINGS, ...((data as Partial<NotificationSettings> | null) ?? {}) };
 }
 

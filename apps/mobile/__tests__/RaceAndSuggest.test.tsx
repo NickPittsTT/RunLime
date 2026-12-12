@@ -19,6 +19,8 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: () => ({ id: 'a' }),
   Stack: { Screen: () => null },
 }));
+// Photo sections are covered in Photos.test.tsx.
+jest.mock('@/components/RaceGallery', () => ({ RaceGallery: () => null }));
 jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
 const mockRefreshProfile = jest.fn(async () => undefined);
 jest.mock('@/state/session', () => ({

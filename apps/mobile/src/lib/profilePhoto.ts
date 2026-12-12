@@ -13,64 +13,77 @@ import { supabase } from './supabase';
  */
 const SIGNED_SECONDS = 600;
 const REUSE_MS = 8 * 60_000;
+/** Private buckets the app reads through signed links: profile photos and shared photos (slice 6.7). */
+export type PhotoBucket = 'avatars' | 'photos';
 const cache = new Map<string, { url: string; at: number }>();
-let pending: Map<string, ((url: string | null) => void)[]> | null = null;
+const pending = new Map<PhotoBucket, Map<string, ((url: string | null) => void)[]>>();
+const key = (bucket: PhotoBucket, path: string) => `${bucket}:${path}`;
 
-async function flush() {
-  const batch = pending;
-  pending = null;
+async function flush(bucket: PhotoBucket) {
+  const batch = pending.get(bucket);
+  pending.delete(bucket);
   if (!batch) return;
   const urls = new Map<string, string>();
   try {
-    const { data } = await supabase.storage.from('avatars').createSignedUrls([...batch.keys()], SIGNED_SECONDS);
+    const { data } = await supabase.storage.from(bucket).createSignedUrls([...batch.keys()], SIGNED_SECONDS);
     for (const d of data ?? []) if (d.path && d.signedUrl && !d.error) urls.set(d.path, d.signedUrl);
   } catch {
-    // offline: initials for now
+    // offline: initials / placeholder for now
   }
   for (const [path, waiting] of batch) {
     const url = urls.get(path) ?? null;
-    if (url) cache.set(path, { url, at: Date.now() });
+    if (url) cache.set(key(bucket, path), { url, at: Date.now() });
     for (const done of waiting) done(url);
   }
 }
 
-export function cachedPhotoUrl(path: string | null | undefined): string | null {
-  const hit = path ? cache.get(path) : undefined;
+export function cachedSignedUrl(bucket: PhotoBucket, path: string | null | undefined): string | null {
+  const hit = path ? cache.get(key(bucket, path)) : undefined;
   return hit && Date.now() - hit.at < REUSE_MS ? hit.url : null;
 }
 
-export function signedPhotoUrl(path: string): Promise<string | null> {
-  const hit = cachedPhotoUrl(path);
+export function signedUrl(bucket: PhotoBucket, path: string): Promise<string | null> {
+  const hit = cachedSignedUrl(bucket, path);
   if (hit) return Promise.resolve(hit);
   return new Promise((resolve) => {
-    if (!pending) {
-      pending = new Map();
-      setTimeout(() => void flush(), 0);
+    let batch = pending.get(bucket);
+    if (!batch) {
+      batch = new Map();
+      pending.set(bucket, batch);
+      setTimeout(() => void flush(bucket), 0);
     }
-    pending.set(path, [...(pending.get(path) ?? []), resolve]);
+    batch.set(path, [...(batch.get(path) ?? []), resolve]);
   });
 }
+
+export const cachedPhotoUrl = (path: string | null | undefined) => cachedSignedUrl('avatars', path);
+export const signedPhotoUrl = (path: string) => signedUrl('avatars', path);
 
 /** Signed links belong to the account that asked for them: forget them on sign-out or account switch. */
 export function forgetPhotoUrls() {
   cache.clear();
 }
 
-/** The photo's signed link, or null (show initials) while loading, when not allowed, or with no photo. */
-export function usePhotoUri(path: string | null | undefined): string | null {
+/** A signed link for a file in a private bucket, or null while loading, when not allowed, or with no path. */
+export function useSignedUri(bucket: PhotoBucket, path: string | null | undefined): string | null {
   const [state, setState] = useState<{ path: string; url: string | null } | null>(null);
   useEffect(() => {
     if (!path) return;
     let active = true;
-    void signedPhotoUrl(path).then((url) => {
+    void signedUrl(bucket, path).then((url) => {
       if (active) setState({ path, url });
     });
     return () => {
       active = false;
     };
-  }, [path]);
+  }, [bucket, path]);
   if (!path) return null;
-  return state?.path === path ? state.url : cachedPhotoUrl(path);
+  return state?.path === path ? state.url : cachedSignedUrl(bucket, path);
+}
+
+/** The profile photo's signed link, or null (show initials) while loading, when not allowed, or with no photo. */
+export function usePhotoUri(path: string | null | undefined): string | null {
+  return useSignedUri('avatars', path);
 }
 
 export type PhotoResult = { ok: true } | { ok: false; cancelled?: boolean; message?: string };

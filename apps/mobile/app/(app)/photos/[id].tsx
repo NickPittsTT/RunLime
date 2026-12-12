@@ -1,0 +1,155 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Image, Pressable, View } from 'react-native';
+import { Avatar } from '@/components/Avatar';
+import { Button, Notice, Screen, T, TextButton, TextField } from '@/components/ui';
+import { friendlyError } from '@/lib/errors';
+import { addComment, deleteComment, deletePhoto, likePhoto, loadPhoto, setCommentsEnabled, type PhotoDetail } from '@/lib/photos';
+import { useSignedUri } from '@/lib/profilePhoto';
+import { settingNumber, usePublicSettings } from '@/lib/settings';
+import { blockUser } from '@/lib/social';
+import { useTheme } from '@/lib/theme';
+
+const when = (iso: string) => new Intl.DateTimeFormat('en-TT', { day: 'numeric', month: 'short', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
+
+/** One photo (6.7): likes, comments, report and block; the owner can delete it or turn comments off. */
+export default function PhotoScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { c, radius } = useTheme();
+  const settings = usePublicSettings();
+  const commentMax = settingNumber(settings, 'comments.max_length', 500);
+  const [photo, setPhoto] = useState<PhotoDetail | null>(null);
+  const [gone, setGone] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'success' | 'danger'; text: string }>();
+  const uri = useSignedUri('photos', photo?.path);
+
+  const apply = useCallback((r: Awaited<ReturnType<typeof loadPhoto>>) => {
+    if (r.ok) setPhoto(r.data);
+    else setGone(true);
+  }, []);
+  const reload = useCallback(async () => apply(await loadPhoto(id)), [apply, id]);
+  useEffect(() => {
+    let active = true;
+    void loadPhoto(id).then((r) => active && apply(r));
+    return () => {
+      active = false;
+    };
+  }, [apply, id]);
+
+  if (gone) {
+    return (
+      <Screen>
+        <Stack.Screen options={{ title: 'Photo' }} />
+        <Notice>This photo is not available. It may have been deleted or hidden, or the account is private.</Notice>
+      </Screen>
+    );
+  }
+  if (!photo) return null;
+
+  const onLike = async () => {
+    const r = await likePhoto(photo.id, !photo.liked);
+    if (r.ok) setPhoto({ ...photo, liked: !photo.liked, like_count: r.data });
+    else setMessage({ tone: 'danger', text: r.message });
+  };
+  const onComment = async () => {
+    if (!draft.trim()) return;
+    setBusy(true);
+    const r = await addComment(photo.id, draft);
+    setBusy(false);
+    if (!r.ok) return setMessage({ tone: 'danger', text: r.message });
+    setDraft('');
+    setMessage(undefined);
+    await reload();
+  };
+  const onDeleteComment = (commentId: string) =>
+    Alert.alert('Delete this comment?', undefined, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: () => void deleteComment(commentId).then(() => reload()) },
+    ]);
+  const onDelete = () =>
+    Alert.alert('Delete this photo?', 'It is removed for everyone. This cannot be undone.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: () =>
+          void deletePhoto(photo.id).then((ok) => (ok ? router.back() : setMessage({ tone: 'danger', text: 'The photo could not be deleted. Please try again.' }))),
+      },
+    ]);
+  const onBlock = () =>
+    Alert.alert(`Block ${photo.name}?`, 'You will stop seeing each other’s photos, comments and profiles. They are not told.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Block',
+        style: 'destructive',
+        onPress: () => void blockUser(photo.user_id).then((err) => (err ? setMessage({ tone: 'danger', text: friendlyError(err) }) : router.back())),
+      },
+    ]);
+  const report = (kind: 'photo' | 'comment', ref: string, name: string) => router.push({ pathname: '/report', params: { kind, ref, name } });
+
+  return (
+    <Screen>
+      <Stack.Screen options={{ title: photo.event_name ?? 'Photo' }} />
+      <Pressable accessibilityRole="link" onPress={() => router.push({ pathname: '/person/[id]', params: { id: photo.user_id } })} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Avatar name={photo.name} path={photo.avatar_path} size={40} />
+        <View style={{ flex: 1 }}>
+          <T style={{ fontWeight: '700' }}>{photo.name}</T>
+          <T variant="caption">
+            {when(photo.created_at)}
+            {photo.event_name ? ` · ${photo.event_name}` : ''}
+          </T>
+        </View>
+      </Pressable>
+      {photo.hidden ? <Notice tone="danger">Hidden from everyone while a moderator reviews a report about it. You and RunLime admins can still see it.</Notice> : null}
+      {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
+      <Image
+        accessibilityLabel={photo.caption ? `Photo: ${photo.caption}` : `Photo by ${photo.name}`}
+        source={uri ? { uri } : undefined}
+        style={{ width: '100%', aspectRatio: photo.width / photo.height, borderRadius: radius.md, backgroundColor: c.surface }}
+        resizeMode="contain"
+      />
+      {photo.caption ? <T>{photo.caption}</T> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+        <Button label={photo.liked ? `♥ Liked · ${photo.like_count}` : `♡ Like · ${photo.like_count}`} variant="secondary" onPress={() => void onLike()} />
+      </View>
+      <T variant="title">Comments</T>
+      {photo.comments.length === 0 ? <T variant="muted">{photo.comments_enabled ? 'No comments yet.' : 'Comments are off.'}</T> : null}
+      {photo.comments.map((cm) => (
+        <View key={cm.id} style={{ gap: 2, paddingVertical: 6, borderBottomWidth: 1, borderColor: c.border }}>
+          <T>
+            <T style={{ fontWeight: '700' }}>{cm.name}</T> {cm.body}
+          </T>
+          <View style={{ flexDirection: 'row', gap: 16 }}>
+            <T variant="caption">{when(cm.created_at)}</T>
+            {cm.is_mine || photo.is_mine ? <TextButton label="Delete" onPress={() => onDeleteComment(cm.id)} /> : null}
+            {!cm.is_mine ? <TextButton label="Report" onPress={() => report('comment', cm.id, cm.name)} /> : null}
+          </View>
+        </View>
+      ))}
+      {photo.comments_enabled ? (
+        <>
+          <TextField label="Add a comment" value={draft} onChangeText={setDraft} maxLength={commentMax} multiline />
+          <Button label="Post comment" busy={busy} disabled={!draft.trim()} onPress={() => void onComment()} />
+        </>
+      ) : null}
+      {photo.is_mine ? (
+        <View style={{ gap: 8, marginTop: 8 }}>
+          <Button
+            label={photo.comments_enabled ? 'Turn comments off' : 'Turn comments on'}
+            variant="secondary"
+            onPress={() => void setCommentsEnabled(photo.id, !photo.comments_enabled).then(() => reload())}
+          />
+          <Button label="Delete photo" variant="danger" onPress={onDelete} />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 8 }}>
+          <Button label="Report photo" variant="secondary" onPress={() => report('photo', photo.id, photo.name)} />
+          <Button label="Block" variant="secondary" onPress={onBlock} />
+        </View>
+      )}
+    </Screen>
+  );
+}

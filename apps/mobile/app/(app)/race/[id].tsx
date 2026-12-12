@@ -5,6 +5,7 @@ import { Image, Linking, RefreshControl, Share, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { CheckInPanel } from '@/components/CheckInPanel';
 import { CommunityBoard } from '@/components/CommunityBoard';
+import { RaceGallery } from '@/components/RaceGallery';
 import { RsvpPanel } from '@/components/RsvpPanel';
 import { StatusBanner } from '@/components/StatusBanner';
 import { Button, LinkRow, Notice, Row, Screen, T } from '@/components/ui';
@@ -83,6 +84,7 @@ export default function RaceScreen() {
       <RsvpPanel eventId={e.id} eventStatus={e.status} startsAt={e.starts_at} />
       <CheckInPanel eventId={e.id} timezone={e.timezone} />
       {e.status === 'published' || e.status === 'postponed' ? <CommunityBoard eventId={e.id} startsAt={e.starts_at} /> : null}
+      {e.status === 'published' || e.status === 'postponed' ? <RaceGallery eventId={e.id} name={e.name} /> : null}
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <View style={{ flex: 1 }}>
           <Button label="Add to calendar" variant="secondary" onPress={() => void Linking.openURL(`${web}/calendar.ics`)} />

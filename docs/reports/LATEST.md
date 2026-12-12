@@ -1,134 +1,132 @@
-# Fresh Phase 4+5 APK, maintenance and IR-001 (10 Dec 2026, Port of Spain)
+# Owner inbox 2026-12-11-01 to -08 (11–12 Dec 2026, Port of Spain)
 
-**No phase approved.** Phases 4 and 5 wait for your phone test. Confidence per item: **High** = I read it in a log, response or file today; **Medium** = inferred; **Low** = not checked.
+**No phase approved.** Phases 4 and 5 wait for your re-test (`docs/phase-4-5/RETEST.md`). Phase 6 is being built on `phase-6` and stays off main and staging until you approve Phases 4+5.
+Confidence per item: **High** = I read it in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
 
-## ▶ APK for your phone test (install now: Expo links expire)
-**https://expo.dev/artifacts/eas/XsXrpWMMZ_uNx_vnJ2PL_6RtvFqr5etyp0yoMzW-jlk.apk**
-- EAS build `194bdb62`, staging profile, built from main `da9a4d3`. The app code is **identical** to the expired 4e591520 build: `git diff 2cc5590 da9a4d3` over `apps/mobile`, `packages` and the lockfile shows no changes. **High**
-- **Exact-value secret scan: none found.** It scanned 1457 files against 7 patterns and 5 real secret values, including the service-role key fetched through the Management API with the new token. **High**
-- Signing SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (same project keystore). **High**
-- **Android UI check on this exact APK: both flows PASS.** **High**
-  - **Check-in + run:**
-    - Check-in 2 km away is rejected as "too far"; next to the pin it succeeds ("You're checked in").
-    - Live distance 0.99 km for a 1.00 km route (1.0% off; the limit is 10%).
-    - The run is stopped, "Saved." within 23 s, and uploaded: on staging it shows 996 m, 89 points, linked to the test race.
-    - The first attempt broke before the route replay: the emulator tool's own screenshot call crashed (`io.grpc.StatusRuntimeException`) just after the run had started correctly. I re-ran it once, as the rules allow for a tool fault, and it passed in full.
-  - **Report + keyboard:** "Tell us what happened" and "Send report" both stay above the keyboard (bottom 1476 px, keyboard top 1517 px).
-- **December Expo builds: 1** (this one). The credentials audit's build list shows nothing else since 1 Nov. **High**
-- `docs/phase-4-5/TEST-SCRIPT.md`: the new link is at the top, with a note that Expo links expire and to install at once. **High**
-- **SUPABASE_ACCESS_TOKEN did not block the scan.** It works; see §2. **High**
+## ▶ APK for the Phase 4+5 re-test (install soon: Expo links expire)
+**https://expo.dev/artifacts/eas/3qGtmYLAR9_0sekd1RzMQSWDVPMNK0R6dsw3W4mJW9E.apk**
+- EAS build `1e3d941c`, staging profile, built from main `7c90d32` (app code identical to `phase-4-5` today: the later commits touch only docs and the backup script). **High**
+- **Exact-value secret scan: none found.** It scanned 1457 files against 7 patterns and 5 real secret values (service-role key, database password, access token, Expo token, the "service_role" key). **High**
+- **Location permissions (P0.5):** fine and coarse location plus the location foreground service only. **No `ACCESS_BACKGROUND_LOCATION`**, so Android can't offer "Allow all the time". The build check fails if that permission ever appears. **High**
+- Signing SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. **High**
+- **Android UI check on this exact APK (12 Dec): 3 of 4 passed.** **High**
+  - Swipe-away (run 48918703307): **PASS**. Report keyboard (48918724585): **PASS**. Postpone menu (48919861319): **PASS**.
+  - Check-in + run (48920425046): **FAIL on one line only.** The check-in, the "too far" check and the live distance (0.99 km for 1 km) passed, and the run **did reach staging** (1000 m, linked to the test race). But after 90 s the run page still said "Saved on this phone. It uploads when you're online." The same flow passed on 10 Dec ("Saved." in 23 s).
+  - **Cause (confidence 0.75):** the upload reply took longer than the app's 15 s limit, so the app didn't learn that the server had saved the run. The run page checked only once, when it opened, and never checked again. **Effect on you:** cosmetic. The run uploads; the page shows "Saved." only after you leave and reopen it.
+  - **Fix:** commit `0eee879` on main: the run page checks again every 20 s while the run is still waiting. A unit test covers it. An emulator check on a GitHub-built APK of the fixed code (run 48922543782) passed all 5 lines, with "Saved." within 22 s. That shows the fix doesn't break anything. It can't prove the slow-reply case is fixed, because that case doesn't happen every time. **Confidence the fix covers it: 0.7.**
+  - **The APK above does not have this fix.** If you see "Saved on this phone…" stay on the screen after a run, go back and reopen the run. A new Expo APK with the fix needs your OK (December: 2 of 15 builds used). The fix will be in the next APK anyway.
+- **December Expo builds: 2 of 15** (194bdb62 and this one). **High**
+- The link is also at the top of `docs/phase-4-5/RETEST.md` (the re-test list) and `docs/phase-4-5/TEST-SCRIPT.md`.
 
-## 1. Changes made today (credentials rule: every change listed)
+## 2026-12-11-07: new Supabase access token
+- **It works.** Read-only checks at 21:33 Port of Spain (11 Dec):
+  - keep-alive token check: Management API **HTTP 200**, staging read HTTP 200;
+  - staging security baseline: **all PASS**;
+  - Security Advisor: **0 ERROR**. WARNs: 7 anon-callable and 90 signed-in-callable `SECURITY DEFINER` functions (by design; the anon-callable list is pinned by `024_security_baseline`), and leaked-password protection off (email codes only; there are no passwords). **High**
+- An earlier check at 20:57 still got HTTP 401, so the replacement landed between 20:57 and 21:33. **High**
+- **Recorded:** expiry **10 Jan 2027**, renewal reminder **Sun 3 Jan 2027**, in PROGRESS.md (item 8 and the owner tasks), SECURITY-PLAN.md and the CLAUDE.md decisions log.
+- **Credentials changed by me: none.**
+- **Risk and recommendations (your decision):**
+  1. **Renew early, on Sun 3 Jan, with the longest expiry Supabase offers.** Recommended. A 10 Jan expiry is the last day of your testing window, and the fix-round deploys, the January APKs and nightly backups all need the token. Renewing on 3 Jan leaves a week to notice a mistake. Confidence 0.9.
+  2. **Run the token check weekly in January.** Recommended. It is a one-line schedule change in `staging-keep-alive.yml` (no credential change), costs about 1 Actions minute a week, and catches a revoked or expired token within days instead of up to a month. I'd switch it back to monthly in February. Confidence 0.8. Say yes and I'll make the change.
+
+## 2026-12-11-01: Phase 4+5 fixes
+Staging now has these fixes: Deploy database and Deploy web for `7c90d32` were re-run after the token change and **both succeeded**. **High**
+
+| # | Item | Status | Evidence | Confidence |
+|---|---|---|---|---|
+| 1 | B5.6 swipe-away lost the run | Fixed | **Emulator PASS** (run 48884060888): swipe from recents, then force-stop, reopen → "You have an unfinished run" → Save → "Saved."; the run is on staging. The emulator tool's screenshot crashed after the save, so the job shows red; the app part passed. New: a 60 s watchdog shows the prompt when the phone stops sending GPS, and **Continue recording** restarts recording for the same run | High (emulator); Medium for your Redmi (MIUI battery rules can differ) |
+| 2 | B5.3 timer stuck with auto-pause off | Fixed | **Emulator PASS**: standing still with auto-pause off, time went 77 s → 125 s | High |
+| 3 | B4.4 check-in still shown after postponing | Fixed | **Emulator PASS** (run 48913887733): check-ins 1 → 0, "Check in again" notice sent, race page shows "Check-in opens at …" for the new date. First attempt failed before any test (Gradle plugin download error); the one re-run passed | High |
+| 4 | P0.3 moving a live race's pin | Fixed | Web e2e (pin waits, check-in keeps the old pin, both ticks needed) and pgTAP 031 pass in CI. **No emulator flow**: the app only asks the server, which decides the pin; the server test covers it | High (server and web); Medium (app, not emulated) |
+| 5 | P0.5 location prompt showed all options | Checked | Not a bug in the app: the APK has no background location permission (checked on this build). "All options visible" was most likely Android's prompt showing "While using the app / Only this time / Don't allow". If you see "Allow all the time" on this APK, send a screenshot | High (APK); Medium (what you saw) |
+| 6 | B4.5 data export | Done | The JSON includes check-ins and runs; the line "Your data downloads as a JSON file…" is added (unit test) | High |
+| 7 | A5.2 link run to race | Done | Checked in to a race today → Start offers "Link this run to [race]" (on by default). Unit tests; not emulated | Medium |
+| 8 | A5.3 lock-screen stats | **Plan only, your decision** | `docs/phase-4-5/LOCK-SCREEN-STATS-PLAN.md`: option A (recommended) patches expo-location, about 1–1.5 days, no new dependency | — |
+| 9 | B5.1 calories label | Done | "Estimate based on your weight" / "General estimate" (unit tests) | High |
+| 10 | OBS-01 side-menu tap | Fixed | **Emulator PASS** (run 48913887733): tapping the name does nothing; "View profile" opens the profile | High |
+| 11 | OBS-02 trophy icon | Done | Neutral chart icon (unit test) | High |
+
+Also: Next.js 16.4.3 → 16.4.5 (7 moderate advisories cleared; patch policy).
+
+## 2026-12-11-02 / -03 / -04: Phase 6 scope, timeline, sharing
+- Plan, legal drafts, lawyer review pack and social-media guide: done on 11 Dec (`docs/phase-6/PLAN.md`, `docs/legal/drafts/phase-6/`, `docs/legal/REVIEW-PACK.md`, `docs/operations/SOCIAL-MEDIA.md`). **High**
+- **Built on `phase-6`** (CI green on each; not on staging, not on a phone):
+  - **6.1 speed checks:** one review queue; numbers only, never routes; verified runners with a required note. 23 pgTAP tests + e2e.
+  - **6.2 community times:** check-in required; Tracked / Typed in; speed tiers; withdraw, report, block; disclaimer. 21 pgTAP + 6 app tests + e2e.
+  - **6.7 photos, server and admin part** (6.6 rides with it):
+    - private bucket; location data stripped from photo and thumbnail; the statement ticked on every upload;
+    - visibility follows account privacy; feed, profile grid, race gallery (check-in needed to post), likes, comments;
+    - "this is a photo of me" and "a child is identifiable" hide the photo at once and appear first, in red, in the admin queue, with Remove / Show again / Keep hidden.
+    - Tests: 40 pgTAP and 3 e2e.
+    - The e2e found and fixed one bug: the admin badge was red only for "a child may be at risk".
+- **Next:** the 6.7 app screens, then 6.0 → 6.3 → 6.9 → 6.4 → 6.5 + sharing → 6.8 once the design is approved.
+- **Photo purge** (12-month retention) is built but **off** until you decide on the `PHOTOS_PURGE_SECRET` function secret. I won't create it without your go-ahead (credentials rule).
+
+## 2026-12-11-05: IR-002 recorded
+- Copied byte for byte to `design/in-app-graphics` (commit `825076a`, "docs(design): independent review IR-002 of 301e950 (reviewer record, unedited)"; fast-forward push). Each file's git hash matches `owner-inbox`. STRIDE-v3-board.png SHA-256 `4c058348…c390e` matches yours. **High**
+  - `docs/design/reviews/IR-002-stride-v3-301e950.md`
+  - `docs/design/reviews/IR-002-evidence-stride-board.png`
+  - `docs/design/reviews/IR-002A-stride-v3-board.md`
+  - `docs/design/stage-1/STRIDE-v3-board.png`
+- Comment on Draft PR #7 with the four verdicts: https://github.com/NickPittsTT/RunLime/pull/7#issuecomment-7641385106
+- Not done, as instructed: no edits to the review or assets; PR #7 not merged, rebased or approved; no findings closed or answered; no Phase 6 scope or pilot change from this message.
+
+## 2026-12-11-06: owner decisions on IR-002
+- Dispositions file copied byte for byte to `design/in-app-graphics` (commit `8105381`, the given message). **High**
+- **Recorded** in the CLAUDE.md guardrails and decisions log, and in PROGRESS.md:
+  - badges in the pilot as **slice 6.9**, with the full rule set;
+  - medal icons on leaderboard ranks 1–3 (your accepted risk);
+  - PBs as "Tracked" stats only;
+  - tagline "Run • Discover • Belong" approved.
+- **"No prizes or rewards of value (digital badges and rank icons are recognition only)"** is now the wording in CLAUDE.md, the Terms and Community Guidelines drafts, and `docs/legal/REVIEW-PACK.md`.
+- **Plan** (`docs/phase-6/PLAN.md`):
+  - 6.9 takes 3–5 days and comes **after 6.3**, because it reuses the leaderboard totals;
+  - plain text labels until approved artwork exists (no placeholder images);
+  - total estimate is now 36–50 working days;
+  - "everything by 31 Dec" is about **0.15** (was 0.2);
+  - the pilot core estimate is unchanged at about **0.55**;
+  - the pilot date is unchanged.
+- No new dependencies and no spending.
+
+## 2026-12-11-08: Phase 7 direction (plan only)
+- `docs/phase-7/DIRECTION.md` written:
+  - free vs Premium, with the never-paywalled list;
+  - pricing options A/B/C (B recommended, final after the pilot);
+  - the organiser free + Featured model and sponsorship rules (no ad networks);
+  - effort: about **33–50 working days**;
+  - six store and policy checks to redo before Phase 7;
+  - seven questions for you after the pilot.
+- Also: a note in PROGRESS.md, and lawyer questions 15 (sponsorships) and 16 (subscriptions) in `docs/legal/REVIEW-PACK.md`.
+- **Nothing built, no settings changed** (the seed prices stay until you choose). **High**
+- **Two things to flag:**
+  1. **Lock-screen stats (A5.3)** is a Phase 4+5 item you asked for, but -08 lists it as Premium. If it ships free now, making it Premium later takes away a free feature. Please decide free or Premium before I build A5.3.
+  2. **Featured paid on the web and shown in the app** should be allowed by Apple and Google (businesses buying promotion, not app users buying digital content), but it needs checking before Phase 7. Confidence 0.6.
+- "Last 90 days" for free users hides older runs; it never deletes them. Leaderboards, badges and "Download my data" still use the full history.
+
+## Changes made (credentials rule: every change listed)
 | Change | Where | Credential? |
 |---|---|---|
-| Expo `EXPO_PUBLIC_*` sync (4 public values, preview environment, 13:14 UTC) by the Mobile build workflow | Expo | The documented public build sync (the exception in the rule); values are public |
-| One Expo build (194bdb62) | Expo | No |
-| `backup-database.yml`: age **v1.3.1** from the official release, pinned by SHA-256; post-quantum round-trip self-check with a throwaway key; `tools_only` run option; **`REAL_BACKUPS_ALLOWED: 'false'`** (real backups held) | GitHub workflow | No: no secret or variable touched |
-| `staging-keep-alive.yml` (new): anon read every 2 days; token check on the 2nd of each month, failing on 401/403 | GitHub workflow | No: reads existing secrets only |
-| `staging-diagnostics.yml`: `pg-cron` check (read-only); `rest-health` (6260139) now on main | GitHub workflow | No |
-| `pnpm` overrides: cross-spawn 7.1.2 (**critical** GHSA-ghv9-86vm-4v8m), ws 7.5.15 / 8.23.2 (high GHSA-37g9-w4hg-h9qr). Dev/build tools only, nothing ships in the app | `package.json`, lockfile | No |
-| `.github/dependabot.yml`: Expo SDK-pinned packages (react, react-dom, @types/react, react-native, gesture-handler, safe-area-context, screens) left to SDK upgrades | Repo | No |
-| **Merged Dependabot actions PR #2** after its checks passed (checkout v7, setup-node v7, pnpm/action-setup v6, setup-java v6, upload-artifact v7, supabase/setup-cli v3) | main `3c729ca` | No |
-| **npm Dependabot PR #6 fixed on its own branch, not merged** (details in §4) | branch `dependabot/npm_and_yarn/minor-and-patch-addec10c78` | No |
-| Docs: test script, PROGRESS.md, CLAUDE.md decisions log (palette), Phase 6 plan, SECURITY-PLAN §7.1 | Repo | No |
-| Web redeployed to staging by Deploy web (dependency lockfile change on main; CI passed first) | Cloudflare | No |
+| Expo `EXPO_PUBLIC_*` sync by the Mobile build workflow (staging build) | Expo | The documented public build sync (the rule's exception) |
+| One Expo build (1e3d941c) | Expo | No |
+| Re-ran Deploy database and Deploy web for `7c90d32` (failed earlier on the old token) | Supabase staging, Cloudflare | No |
+| `scripts/backup-restore-test.sh`: restore copy uses the hosted service versions | main `31042c6` | No |
+| Docs for -06/-07; Phase 7 direction (-08) | main `94bc788` and later | No |
+| IR-002 records | `design/in-app-graphics` `825076a`, `8105381` | No |
+| Comment on PR #7 | GitHub | No |
+| `phase-4-5` merged into `phase-6`; 6.7 server/admin commit | `phase-6` | No |
 
-**Not changed:** no secret, key, token or variable was created, changed or deleted in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare.
+**Not changed:** no secret, key, token or variable was created, changed or deleted anywhere.
 
-## 2. Token (`SUPABASE_ACCESS_TOKEN`)
-- **It works.** Keep-alive token check: Management API **HTTP 200**. The security baseline, Security Advisor, credentials audit, push diagnostic and pg_cron check all ran with it today. The nightly backup dump has worked since your 4 Dec change. **High**
-- **Expiry: I can't see it.** The Management API doesn't return a token's expiry. Please read the date in Supabase → Account → Access tokens and tell me. PROGRESS.md item 8 holds a working assumption: if it is 90 days, it expires about **4 Mar 2027**, with the **reminder on 18 Feb 2027**. I'll replace that with the real date when you give it. **Medium** (the date is an assumption)
-- **Safety net:** the monthly token check (2nd of each month) fails on 401/403, and GitHub emails you about the failed run. **High**
+## Other findings
+1. **Backup self-test fixed.** It had failed at restore since 11 Dec (`client_auth_method` column missing): hosted Auth is newer than the CLI's default local image. The restore copy now uses the versions `supabase link` records (Auth v2.199.0, Postgres 17.11.0.003). **PASS: 77 tables, 891 rows, every row count matches** (run 48916258486). Real backups are still **held** (`REAL_BACKUPS_ALLOWED: 'false'`) until you redo the backup keys (SECURITY-PLAN §7.1). **High**
+2. **Overdue: two security exception reviews.** The exception table in SECURITY-PLAN.md was due for review by 2026-11-23 and 2026-11-29. That includes decode-uri-component (high, via expo-router; the fix is the Expo SDK 58 upgrade, or a small shim now). Your call: keep the exception until SDK 58, or let me do the shim (about half a day).
+3. **One flaky web test.** `review-fixes.spec.ts` timed out waiting for the "Start longitude" field once, on a commit that only changed markdown. The single re-run passed. I'll make that test wait for the form before typing, in the next code push.
 
-## 3. Backup keys: **reminder, not redone yet**
-- **What I found:** the nightly backups of 2–9 Dec **failed at the encrypt step**. The dump itself worked (new token OK). Ubuntu's packaged `age` can't encrypt to post-quantum keys (`age1pq1…`): "age-plugin-pq not found". **High**
-- **The keys are already set:** `BACKUP_AGE_RECIPIENTS` (two `age1pq1…` public keys) and the `BACKUP_RESTORE_KEY` secret. So the nightly job was attempting **real** backups. **High** (read in the 9 Dec run log)
-- **Fixed:** the workflow now installs **age v1.3.1**, pinned by checksum. Every run proves a post-quantum encrypt/decrypt round trip with a throwaway key; today's tools-only run printed "age v1.3.1 encrypts and decrypts to age1pq1 keys". **High**
-- **Held, as you asked:** `REAL_BACKUPS_ALLOWED: 'false'` makes the nightly run a self-test (throwaway key, nothing kept) even though the keys are set. **No real backup was run.** **High**
-- **Your next step:** redo the keys with age 1.3 or later (`age-keygen -pq`, SECURITY-PLAN §7.1 A–C), then tell me. I'll change that one line to `'true'` (a workflow change, not a credential change), and the next night keeps the first real backup. Until then **staging has no restorable backup**, which is a risk before the pilot.
-
-## 4. Read-only checks (after the APK was posted)
-| Check | Result | Confidence |
-|---|---|---|
-| Security baseline | **12/12 PASS** on staging | High |
-| Security Advisor (hosted) | **0 ERROR**. WARN: anon definer functions executable 7, authenticated 90 (expected: the app's RPCs), leaked-password protection off (needs Pro; sign-in is OTP/Google) | High |
-| Credentials audit | Project ACTIVE_HEALTHY; keys, Edge Function secrets, Vault, buckets and Auth unchanged since the 25 Nov check; service key works; Expo builds: only 194bdb62 in December | High |
-| Push diagnostic | Dispatcher runs every minute, all succeeded. Your phone's token was last seen 8 Dec and that sign-in session is now ended, so **sign in on the new APK** to re-register (automatic). No notifications in the last 48 h. One Supabase logs query answered "Backend error" (Supabase side; not used for decisions) | High |
-| pg_cron | **8 jobs, all active, 0 failures in 7 days**, none never-ran: admin-alerts-daily, admin-alerts-urgent, purge-checkin-attempts, purge-incomplete-signups, purge-old-notifications, purge-orphan-push-tokens, push-dispatch, race-reminders | High |
-| Keep-alive (manual run) | Staging REST read **HTTP 200**; token check **HTTP 200** | High |
-
-## 5. Keep-alive, rest-health, Dependabot
-- **Keep-alive is live on main:** a public read every 2 days (06:43 Port of Spain) and a token check on the 2nd of each month. A failed scheduled run makes GitHub email the account that last changed the workflow's schedule, i.e. you. Check GitHub → Settings → Notifications → Actions is set to email on failures. **Caveat:** GitHub turns off scheduled workflows in a public repo after **60 days without repository activity**, and the keep-alive's own runs don't count. Any push resets the clock, and normal work keeps it alive. **High** (built and run); **Medium** that the emails reach you (depends on your notification settings).
-- **rest-health (6260139) is on main.** **High**
-- **Actions PR #2: merged** after its checks passed. Its first failure (1 Dec) wasn't its own: new security advisories made `pnpm audit` fail CI on every branch. I patched those first. **High**
-- **npm PR #6: fixed, not merged.**
-  - **Cause:** the batch bumped `react-native` 0.86.3 → 0.88.1 and `react` → 19.3.1. Expo SDK 57 pins these, so every mobile test suite failed.
-  - **Fix:** those packages stay at the SDK's versions. The other updates stay, including Expo patch releases, supabase-js, Playwright and turbo. I also merged main in.
-  - **Locally:** lint, typecheck, `pnpm audit` and **164/164 mobile tests** pass.
-  - **History:** Dependabot closed #6 when the new ignore rule landed. I pushed the fix to its branch and reopened it. CI: **green** (secret scan, lint, typecheck, unit tests; pgTAP + web end-to-end). It stays open for you; nothing is merged until you say.
-
-## 6. Pilot: one full pilot in mid-January 2027
-- `docs/phase-6/PLAN.md` §1 and PROGRESS.md now say: **one full real-race pilot in mid-January 2027** (e.g. Sat 16 / Sun 17 Jan), **no December pilot**, fallback late January or early February. **High** (recorded)
-- About 17 working days from 14 Dec to 8 Jan, against a Phase 6 must-have estimate of 14–18 days after Phase 4+5 approval. **Confidence 0.7** for mid-January; lower if the phone test needs a fix round.
-- Before the pilot: real backups running, token valid, keep-alive green.
-
-## 7. IR-001 (independent review of the graphics submission c67d6d5)
-### 7.1 Recording the review: **done**
-- **Committed unchanged** on `design/in-app-graphics` as `9e5f735` with your message "docs(design): independent review IR-001 of c67d6d5 (reviewer record, unedited)": `docs/design/reviews/IR-001-design-c67d6d5.md`, everything between the BEGIN and END markers. It is the only file in that commit, pushed as a normal fast-forward (no rebase or force). The commit ends with the standard attribution lines naming Claude, which also helps the IR-13 audit trail. **High**
-- **Formatting:** chat formatting didn't alter anything. All tables parsed with consistent column counts and blank lines were intact, so **nothing was restored or changed**. **High**
-- **Comment on Draft PR #7** links the file and states the verdict: design assets **CHANGES REQUIRED**; implementation **NOT AUTHORISED**. **High**
-- **Not done, by your rules:** no edit to the review, no change to any design asset or document, no merge, rebase, approval or close of PR #7, and no finding closed or answered. **High**
-- Note for the record: the review names the commit author (your name, as it appears in git history) in IR-13. That is unchanged, as the review must be. **High**
-
-### 7.2 Colour decision: recorded, nothing changed
-- Recorded in the CLAUDE.md decisions log and PROGRESS.md as **"palette change pending design review"**. **High**
-- **Where lime (`#A3E635`) is used today** (from a search of the repo plus a pixel check of the images). **High** for code; **Medium** for images (colour-match estimate).
-
-| Area | Where | How lime is used |
-|---|---|---|
-| Tokens | `packages/ui-tokens/src/index.ts` | `colors.lime` (light accent fill); **dark mode: `darkColors.lime` and `darkColors.leaf` are both `#A3E635`**, so in dark mode lime is also the **action/link colour** everywhere the app uses `c.leaf` |
-| Token tests | `packages/ui-tokens/test/contrast.test.ts` | "ink on lime fill", "lime on forest", "dark: lime links on background", "lime must never be text on white" |
-| Web tokens | `apps/web/src/app/globals.css` | `--color-lime: #A3E635` (Tailwind `bg-lime`, `text-lime`) |
-| Web pages | `apps/web/src/app/layout.tsx` (wordmark "run**lime**"), `apps/web/src/app/page.tsx` ("Join the lime." headline), `apps/web/src/components/calendar/MonthCalendar.tsx` (`bg-lime` day fill), `apps/web/src/app/admin/(console)/organisers/page.tsx` (Charity badge) | Fill and accent text on dark/forest areas |
-| App, light-mode fills | `apps/mobile/app/(app)/index.tsx` (Start run button fill), `src/components/Avatar.tsx` (initials circle), `src/components/MonthPager.tsx` (race-day fill + legend "Race") | `colors.lime` |
-| App, dark-mode actions via `c.leaf` | `src/components/ui.tsx` (primary button, link button, chips, segmented control), `RsvpPanel.tsx`, `RaceCard.tsx` (badge), `AreaPicker.tsx`, `MonthPager.tsx` (today ring), `(auth)/index.tsx` (wordmark), `complete-profile.tsx` (checkbox + legal links), `edit-profile.tsx`, `notification-settings.tsx`, `notifications-explainer.tsx` (icon), `inbox.tsx` (unread dot), `report.tsx`, `request-club.tsx` | Lime in **dark mode only**; leaf `#3F7D0F` in light mode |
-| App icon / splash | `apps/mobile/assets/icon.png` (~10% lime pixels), `adaptive-icon.png` (~5.5%), `splash-icon.png` (~17%) | Lime wedges in the artwork (backgrounds are forest `#14532D` in `app.config.ts`) |
-| Native config | `app.config.ts`: adaptive icon + splash background forest, notification colour leaf | **No lime** |
-| Emails | `supabase/templates/otp.html` (ink, forest, muted) | **No lime** |
-| Maps | `RaceMap.tsx`, web `MapView.tsx`: route line leaf `#3F7D0F` | **No lime** |
-| Design submission (PR #7, not on main) | `docs/design/IN-APP-GRAPHICS-REVIEW.md` + 20 of the SVGs in `docs/design/assets` (badges, empty-state illustrations) | Lime in the artwork (the designer's scope) |
-| Brand docs (history) | `docs/phase-0/04-BRAND.md`, `00-OVERVIEW.md`, `03-SCREENS.md`, `docs/phase-2/REVIEW.md`, CLAUDE.md row "Fresh Lime", PROGRESS.md 6a (logo direction "lime wedges") | Text references |
-
-The word "lime" in the product name (RunLime, `runlime` IDs, URLs) is the brand name, not the colour, and isn't listed.
-
-**Planning note:** the biggest piece is **dark mode**, where lime is the action colour on every screen. One token swap covers it, provided the new dark action colour passes the same tests (≥ 4.5:1 on `#0B1210`). Light mode uses lime only in 4 fills.
-
-### 7.3 IR-15 (app defect, mine): plan only, nothing built
-- **Confirmed.** `headerTintColor: colors.forest` is static. Forest on the dark background `#0B1210` = **2.08:1**, which fails WCAG (4.5:1 for the title text; 3:1 for the back arrow). It is in **three** stacks, not one: `app/_layout.tsx`, `app/(app)/_layout.tsx` (most screens) and `app/(auth)/_layout.tsx`. **High**
-- **One thing to check first:** none of the stacks sets a header background, and the app has no navigation theme. So the exact dark-mode header background needs a screenshot. If it stays light, the visible defect is a light header in dark mode rather than the tint alone. The fix below covers both. **Medium**
-- **Fix, through the existing theme mechanism** (`useTheme()` in `src/lib/theme.ts`, which already follows the system colour scheme). In each of the three layouts:
-  - `const { c } = useTheme()`;
-  - `headerTintColor: c.leaf`, `headerStyle: { backgroundColor: c.background }`, `headerTitleStyle: { color: c.ink, fontWeight: '700' }`.
-  - Light mode: leaf on white 5.06:1, the same look as today apart from forest → leaf. Dark mode: today's dark `leaf` gives 12.57:1.
-- **Works with either palette.** The layouts use the role (`c.leaf` = action colour), never a hex. When you approve the new palette, its dark action colour drops into `darkColors.leaf` with no layout change.
-  - A new token test asserts header tint vs header background ≥ 4.5:1 in **both** palettes, so a palette that fails can't ship.
-  - A jest test renders each layout under light and dark schemes and checks the colours used.
-- **Screenshots in both themes:** taken on the emulator from a **GitHub-built APK** (free, no Expo build). This needs a small `dark-mode` option in the Android UI check (`adb shell cmd uimode night yes`), then screenshots of a header screen in each theme, attached to the report.
-- **Branch and dependencies:** a normal phase branch (`ir-15-header-contrast` from main), **no new dependencies**, CI green before main.
-- **Effort:** about **0.5–1 day**, including the tests, the workflow option and screenshots. **Medium**
-- **Build:** no Expo build of its own. It can ride on the **next planned Expo build**: a Phase 4+5 fix-round APK if your test finds issues, otherwise the **Phase 6 mid-phase APK** (after slice 6.2), both before the mid-January pilot. **Not started; waiting for your go.** **High** (plan)
-
-### 7.4 IR-13: how the Graphics Designer can commit under their own identity
-Two ways; both work with no access changes:
-1. **Distinct author name** (per repository, on the designer's computer):
-   `git config user.name "RunLime Graphics Designer"` and `git config user.email "<their own address or a GitHub noreply address>"`. Commits then show that author. With a GitHub account, the noreply address (Settings → Emails, "Keep my email address private") keeps any personal email out of this **public** repo.
-2. **Role trailer on each commit**, keeping the current author:
-   `git commit -m "Design: …" --trailer "Role: Graphics Designer"`, or add a last line `Role: Graphics Designer` after a blank line in the message. Check with `git log --format='%an %(trailers:key=Role)'`.
-- **Recommendation:** use both, plus the designer's own GitHub account (added as a collaborator by you) so the PR shows who did what. Note that the current design commits carry a personal email address in the author field, which is visible in the public repo; option 1's noreply address avoids that for future commits. **High**
-
-## 8. Still open for you
-1. **Token expiry date** (§2).
-2. **Backup keys**: redo them, then tell me to release real backups (§3).
-3. IR-15: say when to build it (§7.3).
-4. npm PR #6: CI is green; merging is your call (§5).
-5. Your phone test: install the APK above **today**.
+## Waiting on you
+1. Phase 4+5 re-test with the APK above (`docs/phase-4-5/RETEST.md`).
+2. A5.3 lock-screen stats: option A, or not now.
+3. Token: renew on 3 Jan (recommended); weekly checks in January (yes/no).
+4. Backup keys redone (SECURITY-PLAN §7.1).
+5. Security exceptions: keep until SDK 58, or shim now.
+6. Still open from 11 Dec: blocked-words filter (recommended), Instagram Stories button (recommended: skip), `PHOTOS_PURGE_SECRET` / retention schedule, pilot race (D1).

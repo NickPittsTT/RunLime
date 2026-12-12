@@ -75,5 +75,10 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
 13. **Pilot under draft terms.** Is the pilot notice (test version, draft terms, data may be deleted) adequate consent for a small test with friends?
 14. **Governing law and courts** (Terms §11): is anything missing for consumers?
 
+**Sponsorships and subscriptions (Phase 7, planned; `docs/phase-7/DIRECTION.md`)**
+
+15. **Direct brand sponsorships.** RunLime plans labelled "Sponsored" placements (calendar card, "Supported by" on race pages, "presented by" on the monthly leaderboard, an opt-in logo on finisher cards). They are contextual only, never targeted with run, location or health data; sponsors get aggregate view counts only; some categories are blocked (gambling, betting, alcohol at races, unproven health products). What terms should sponsors sign? What labelling and advertising-standards rules apply in Trinidad and Tobago? Which categories should be added to the blocked list?
+16. **Subscriptions.** Premium is an auto-renewing store subscription with a free trial. Are there Trinidad and Tobago consumer rules on auto-renewal, trial disclosure or cancellation beyond the store's own?
+
 ## 5. How to send feedback
 Comments go to the owner. Changes are made in the source files listed above, as new draft versions, and recorded in the decisions log.

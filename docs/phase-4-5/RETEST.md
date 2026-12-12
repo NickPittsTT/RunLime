@@ -1,12 +1,14 @@
 # Phase 4 + 5 re-test (owner message 2026-12-11-01)
 
-**APK: APK_LINK_PENDING**
+**APK: https://expo.dev/artifacts/eas/3qGtmYLAR9_0sekd1RzMQSWDVPMNK0R6dsw3W4mJW9E.apk** (EAS build 1e3d941c, from main `7c90d32`; secret scan: none found; no "Allow all the time" permission in the APK)
+
+**Known issue in this APK (cosmetic; fixed on main in `0eee879`, not in this APK):** after you stop and save a run, the page may keep saying "Saved on this phone. It uploads when you're online." even though the run has uploaded. Go back and reopen the run: it then shows as saved. Don't fail R1–R4 for this alone, but note it if you see it.
 
 Install it over the app already on your phone. Expo links expire, so install soon after the link is posted.
 
 Only the items below need re-checking. Everything else you passed on 11 Dec stays passed. Report pass or fail per item, with a screenshot for any failure. Phases 4 and 5 stay **not approved** until you say so.
 
-**Website changes are live on staging** (database and website) once `docs/reports/LATEST.md` says so.
+**Website and database changes are live on staging** (deployed 11 Dec 2026, about 21:40 Port of Spain).
 
 ## Run tracker (outdoors or walking around)
 

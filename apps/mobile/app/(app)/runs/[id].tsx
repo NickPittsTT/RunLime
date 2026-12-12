@@ -12,6 +12,9 @@ import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
 import { localRuns } from '@/lib/runDb';
 import { deleteRun, loadRuns, syncRuns, type RunItem } from '@/lib/runSync';
 
+/** How often a run that is still waiting to upload is retried while its page is open. */
+export const RETRY_MS = 20_000;
+
 /** M24: one run: map, numbers, splits, GPX export, delete. Private to the runner. */
 export default function RunDetail() {
   const { id, saved } = useLocalSearchParams<{ id: string; saved?: string }>();
@@ -24,20 +27,29 @@ export default function RunDetail() {
   const [message, setMessage] = useState<string>();
   useLeaderboardPrompt(saved === '1');
 
+  // While this run is still waiting to upload, try again every RETRY_MS (a slow reply can time out on the phone after
+  // the server saved it; uploads are idempotent). The phone's copy is re-read after each try, never a stale one.
+  const [attempt, setAttempt] = useState(0);
+  const waiting = run ? !run.synced : false;
   useEffect(() => {
     let active = true;
-    const local = localRuns().find((x) => x.id === id);
     void syncRuns()
       .then(() => loadRuns())
       .then((r) => {
         if (!active) return;
         const fresh = r.runs.find((x) => x.id === id);
+        const local = localRuns().find((x) => x.id === id);
         setRun(fresh ?? (local ? { ...local, raceName: null } : null));
       });
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, attempt]);
+  useEffect(() => {
+    if (!waiting) return;
+    const t = setTimeout(() => setAttempt((n) => n + 1), RETRY_MS);
+    return () => clearTimeout(t);
+  }, [waiting, attempt]);
 
   if (run === undefined) return <Screen><T variant="muted">Loading…</T></Screen>;
   if (run === null) return <Screen><T>This run can&apos;t be found.</T></Screen>;

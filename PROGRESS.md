@@ -181,6 +181,10 @@ Owner decisions: push = Expo Push + Firebase Cloud Messaging (inbox first, then 
 - Phase 8: Google Play foreground-service (location) declaration + demo video (STORE-REQUIREMENTS.md).
 - One combined phone-test APK for Phase 4+5; at most 3 Expo builds on Phase 4+5 before asking the owner.
 
+## Phase 7 notes (owner direction, 11 Dec 2026, message -08; plan only)
+- Direction: `docs/phase-7/DIRECTION.md`. Free core (leaderboards, badges, basic tracker, safety, privacy, data download never paywalled); Premium extras (full history beyond 90 days, analysis, unlimited reminders, PB trends, card designs, GPX, sponsor-free); proposed US$3.99/US$24.99 with a 30-day trial (A/C recorded); organisers: free listings + paid Featured (TT$100 Basic to be retired, owner to confirm), free during the pilot and first season; direct sponsorships only, no ad networks or SDKs. Prices decided after the pilot. Nothing built
+- Open: lock-screen stats free (A5.3) or Premium; decide before A5.3 is built
+
 ## Phase 8 notes
 - **Signing:** staging is signed with the public React Native debug keystore. Production needs its own private signing key, a **new Google sign-in Android client** (production package + production / Play App Signing SHA-1) and a production Firebase app + FCM key. Tracked in `docs/legal/STORE-REQUIREMENTS.md` (Google Play #18).
 - Custom domain reminder before Phase 8 (owner, 2026-10-15).

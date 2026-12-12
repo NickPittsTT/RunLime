@@ -139,7 +139,7 @@ export default function HomeScreen() {
 
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
-    { key: 'photos', label: 'Photos', icon: 'images-outline', onPress: () => router.push('/photos') },
+    { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
     { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
     { key: 'followers', label: 'Followers', icon: 'people-outline', onPress: () => router.push('/people') },

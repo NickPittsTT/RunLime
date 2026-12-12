@@ -1,4 +1,4 @@
-# Pilot notice (draft for the owner's approval, decision D11)
+# Pilot notice (approved by the owner 12 Dec 2026, message 2026-12-12-01; version `pilot-2026-12-12-v1`)
 
 Shown once, before a pilot runner can finish signing up, while setting `pilot.enabled` is on. The runner must tick the box; the app records consent kind `pilot_terms` with this text's version.
 

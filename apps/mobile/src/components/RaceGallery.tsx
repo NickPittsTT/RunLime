@@ -21,7 +21,7 @@ export function RaceGallery({ eventId, name }: { eventId: string; name: string }
   if (!state) return null;
   return (
     <View testID="race-gallery" style={{ gap: 8 }}>
-      <T variant="title">Photos</T>
+      <T variant="title">Race photos</T>
       {state.photos.length === 0 ? <T variant="muted">No photos from this race yet.</T> : <PhotoGrid photos={state.photos} />}
       {state.canPost ? (
         <Button label="Post a photo" variant="secondary" onPress={() => router.push({ pathname: '/photos/new', params: { eventId, name } })} />

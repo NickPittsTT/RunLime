@@ -1,0 +1,68 @@
+# Photo screens for docs/phase-6/PHOTOS-DISTINCTIVENESS.md (owner message 2026-12-12-01 §2). Runs after sign-in.yaml
+# against a throwaway local Supabase with synthetic sample data (scripts/photo-screens-seed.mjs). Screenshots only.
+appId: tt.runlime.app.dev
+---
+- openLink: runlime://photos
+- extendedWaitUntil:
+    visible: Following
+    timeout: 30000
+- extendedWaitUntil:
+    visible: Savannah 5K
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 01-feed
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: 02-feed-scrolled
+- openLink: runlime://photos/${PHOTO_ID}
+- extendedWaitUntil:
+    visible:
+      id: photo-race-card
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 03-photo
+- scrollUntilVisible:
+    element: Comments
+    direction: DOWN
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: 04-photo-comments
+- openLink: runlime://race/${RACE_ID}
+- extendedWaitUntil:
+    visible: Savannah 5K
+    timeout: 30000
+- scrollUntilVisible:
+    element: Race photos
+    direction: DOWN
+    timeout: 30000
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: 05-race-gallery
+- openLink: runlime://person/${BEN_ID}
+- extendedWaitUntil:
+    visible: Ben Ramdass
+    timeout: 30000
+- scrollUntilVisible:
+    element: Race photos
+    direction: DOWN
+    timeout: 30000
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: 06-profile-photos
+- openLink: runlime://photos/${ANA_PHOTO_ID}
+- extendedWaitUntil:
+    visible:
+      id: photo-race-card
+    timeout: 30000
+- scrollUntilVisible:
+    element: Share photo
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: 07-own-photo
+- openLink: runlime://photos/new?eventId=${RACE_ID}&name=Savannah%205K
+- extendedWaitUntil:
+    visible:
+      id: photo-statement
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: 08-new-photo

@@ -1,0 +1,52 @@
+# Turns on the 12-month photo deletion (owner approval: message 2026-12-12-01, item 5g; this one secret only).
+# Makes a random dispatch secret, sets it as the PHOTOS_PURGE_SECRET function secret, stores the photos function URL
+# and the same secret in Vault (read by the daily "photo-purge" job), then checks the function refuses a wrong secret
+# and accepts the right one. Run again to rotate. Needs the Phase 6 database and photos function on the target.
+# Nothing secret is printed.
+name: Configure photo purge
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Environment
+        type: choice
+        options: [staging, production]
+        default: staging
+
+permissions:
+  contents: read
+
+jobs:
+  configure:
+    runs-on: ubuntu-24.04
+    environment: ${{ inputs.target }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+      SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+    steps:
+      - uses: supabase/setup-cli@v3
+        with:
+          version: latest
+      - name: Make the secret (masked)
+        run: |
+          secret=$(openssl rand -hex 32); echo "::add-mask::$secret"; echo "PHOTOS_PURGE_SECRET=$secret" >> "$GITHUB_ENV"
+      - name: Give the photos function its secret
+        run: supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" PHOTOS_PURGE_SECRET="$PHOTOS_PURGE_SECRET" > /dev/null
+      - name: Store URL + secret in Vault (service role only)
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$SUPABASE_URL/rest/v1/rpc/set_photo_purge_config" \
+            -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" -H "authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" -H 'content-type: application/json' \
+            -d "{\"p_url\":\"$SUPABASE_URL/functions/v1/photos\",\"p_secret\":\"$PHOTOS_PURGE_SECRET\"}")
+          echo "set_photo_purge_config HTTP $code"
+          test "$code" = 204 -o "$code" = 200
+      - name: Check the function (wrong secret refused, right secret accepted)
+        run: |
+          sleep 15
+          bad=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$SUPABASE_URL/functions/v1/photos" -H 'content-type: application/json' -H 'x-dispatch-secret: wrong' -d '{"action":"purge"}')
+          out=$(curl -sS -X POST "$SUPABASE_URL/functions/v1/photos" -H 'content-type: application/json' -H "x-dispatch-secret: $PHOTOS_PURGE_SECRET" -d '{"action":"purge"}')
+          echo "wrong secret: HTTP $bad (expect 401); right secret: $out (expect {\"purged\":N})"
+          test "$bad" = 401 && echo "$out" | grep -q '"purged":'

@@ -22,7 +22,7 @@
 ## §5 How long we keep data: add
 - Photos: until you delete them or your account, or automatically after {{photos_retention_months}} months, whichever comes first. Comments and likes are deleted with the photo.
 - Reports and moderation records: as stated for existing reports.
-- Support messages: until you delete your account, or {{support_retention}} after they are closed, whichever comes first. _(Retention period to be decided by the owner; deletion is automatic with the account today.)_
+- Support messages: until you delete your account, or 12 months after they are closed, whichever comes first. Open messages are kept until they are closed. _(Owner decision 12 Dec 2026, message 2026-12-12-01; deleted automatically every day.)_
 - Pilot data: may be deleted when the test ends; we tell you first so you can download it.
 
 ## §6 Your rights and choices: add

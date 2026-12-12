@@ -68,7 +68,8 @@ select is(public.send_event_message(:'race', 'Race-pack collection moved to Frid
 select lives_ok(format($$select public.send_event_message(%L, 'Parking opens at 4:30 am.')$$, :'race'), 'second message this week');
 select lives_ok(format($$select public.send_event_message(%L, 'One more thing')$$, :'race'), 'admins are not limited (organiser limits: 026)');
 select tests.authenticate_as(:'ana');
-select is((select body from public.notifications where kind = 'organiser_message' order by created_at limit 1), 'Race-pack collection moved to Friday 4–7 pm at the club.', 'Ana got the message');
+-- All three messages share now() inside this test's transaction, so check the message is there, not its order.
+select ok(exists (select 1 from public.notifications where kind = 'organiser_message' and body = 'Race-pack collection moved to Friday 4–7 pm at the club.'), 'Ana got the message');
 select tests.authenticate_as(:'cat');
 select is((select count(*)::int from public.notifications where kind = 'organiser_message'), 0, 'Not going gets no messages');
 

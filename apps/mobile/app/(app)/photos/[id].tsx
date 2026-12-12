@@ -1,9 +1,11 @@
+import { colors } from '@runlime/ui-tokens';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, Pressable, View } from 'react-native';
+import { Alert, Image, Pressable, Text, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
 import { Button, Notice, Screen, T, TextButton, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
+import { raceDay } from '@/lib/photoGroups';
 import { addComment, deleteComment, deletePhoto, likePhoto, loadPhoto, setCommentsEnabled, shareOwnPhoto, type PhotoDetail } from '@/lib/photos';
 import { useSignedUri } from '@/lib/profilePhoto';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
@@ -97,12 +99,22 @@ export default function PhotoScreen() {
         <Avatar name={photo.name} path={photo.avatar_path} size={40} />
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>{photo.name}</T>
-          <T variant="caption">
-            {when(photo.created_at)}
-            {photo.event_name ? ` · ${photo.event_name}` : ''}
-          </T>
+          <T variant="caption">{`Posted ${when(photo.created_at)}`}</T>
         </View>
       </Pressable>
+      {photo.event_id ? (
+        <Pressable
+          testID="photo-race-card"
+          accessibilityRole="link"
+          accessibilityLabel={`Race: ${photo.event_name ?? 'race'}, ${raceDay(photo)}. View race`}
+          onPress={() => router.push({ pathname: '/race/[id]', params: { id: photo.event_id! } })}
+          style={{ backgroundColor: colors.forest, borderRadius: radius.md, borderTopWidth: 4, borderTopColor: colors.lime, padding: 12, gap: 2 }}
+        >
+          <Text style={{ color: colors.lime, fontSize: 12, fontWeight: '700' }}>RACE</Text>
+          <Text style={{ color: colors.white, fontSize: 18, fontWeight: '800' }}>{photo.event_name}</Text>
+          <Text style={{ color: colors.white }}>{`${raceDay(photo)} · View race ›`}</Text>
+        </Pressable>
+      ) : null}
       {photo.hidden ? <Notice tone="danger">Hidden from everyone while a moderator reviews a report about it. You and RunLime admins can still see it.</Notice> : null}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <Image

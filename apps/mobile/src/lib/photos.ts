@@ -18,6 +18,8 @@ const cardSchema = z.object({
   avatar_path: z.string().nullable(),
   event_id: z.string().nullable(),
   event_name: z.string().nullable(),
+  event_starts_at: z.string().nullable().optional(),
+  event_timezone: z.string().nullable().optional(),
   path: z.string(),
   thumb_path: z.string(),
   width: z.number(),

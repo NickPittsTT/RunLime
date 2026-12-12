@@ -55,9 +55,9 @@ export default function AppLayout() {
       <Stack.Screen name="pilot-notice" options={{ title: 'Before you start', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="race/[id]" options={{ title: 'Race details' }} />
       <Stack.Screen name="race/map" options={{ title: 'Map' }} />
-      <Stack.Screen name="photos/index" options={{ title: 'Photos' }} />
+      <Stack.Screen name="photos/index" options={{ title: 'Race photos' }} />
       <Stack.Screen name="photos/new" options={{ title: 'Post a photo' }} />
-      <Stack.Screen name="photos/[id]" options={{ title: 'Photo' }} />
+      <Stack.Screen name="photos/[id]" options={{ title: 'Race photo' }} />
       <Stack.Screen name="run" options={{ title: 'Start run' }} />
       <Stack.Screen name="runs/index" options={{ title: 'My runs' }} />
       <Stack.Screen name="runs/[id]" options={{ title: 'Run' }} />

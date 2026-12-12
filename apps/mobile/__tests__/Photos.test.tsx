@@ -57,7 +57,7 @@ jest.mock('@/lib/photos', () => ({
 const card = (over: object = {}) => ({
   id: 'p1', user_id: 'u2', name: 'Ana', avatar_path: null, event_id: 'e1', event_name: 'Savannah 5K', path: 'u2/p1.jpg', thumb_path: 'u2/p1_t.jpg',
   width: 1600, height: 1200, caption: 'Finish line', comments_enabled: true, created_at: '2026-12-11T12:00:00Z', like_count: 2, liked: false,
-  comment_count: 0, is_mine: false, hidden: null, ...over,
+  comment_count: 0, is_mine: false, hidden: null, event_starts_at: '2027-02-01T10:30:00Z', event_timezone: 'America/Port_of_Spain', ...over,
 });
 
 beforeEach(() => {
@@ -124,11 +124,21 @@ describe('photos (6.7)', () => {
     expect(screen.queryByRole('button', { name: 'Share photo' })).toBeNull();
   });
 
+  it('race-centred (owner 12 Dec): the photo page shows a race card that opens the race', async () => {
+    mockParams = { id: 'p1' };
+    mockRpc.mockResolvedValue({ data: { ...card(), comments: [] }, error: null });
+    render(<PhotoScreen />);
+    const raceCard = await screen.findByTestId('photo-race-card');
+    expect(raceCard.props.accessibilityLabel).toBe('Race: Savannah 5K, Mon, 1 Feb 2027. View race');
+    fireEvent.press(raceCard);
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/race/[id]', params: { id: 'e1' } });
+  });
+
   it('race gallery: posting only after a check-in', async () => {
     mockRpc.mockResolvedValue({ data: { can_post: false, photos: [card()] }, error: null });
     const { unmount } = render(<RaceGallery eventId="e1" name="Savannah 5K" />);
     expect(await screen.findByText('Runners who checked in at this race can post photos here.')).toBeTruthy();
-    expect(screen.getByLabelText('Photo by Ana: Finish line')).toBeTruthy();
+    expect(screen.getByLabelText(/^Photo by Ana, Savannah 5K, .+: Finish line$/)).toBeTruthy();
     unmount();
     mockRpc.mockResolvedValue({ data: { can_post: true, photos: [] }, error: null });
     render(<RaceGallery eventId="e1" name="Savannah 5K" />);

@@ -32,10 +32,10 @@
 Published pages are on the staging website under `/legal/…`. Ask the owner for the address.
 
 ## 3. What changes for Phase 6 (before the pilot)
-1. **Photos (Instagram-style):**
+1. **Race photos** (RunLime's own design, centred on races; owner direction 12 Dec):
    - race galleries (only runners who checked in at that race with GPS);
-   - a photo grid on each profile;
-   - a "Following" feed;
+   - each runner's race photos on their profile, grouped by race;
+   - a "Following" page, grouped by race and race day;
    - likes and comments.
 
    Visibility follows the account's Private/Public setting, never on the public website. Location data is stripped. Photos are deleted after 12 months (setting).
@@ -47,7 +47,7 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
    - reports are reviewed within 48 h, child safety first.
 3. **Community times:** after a GPS check-in, runners can share a time (tracked or typed in) to a race board seen by signed-in users. There are speed checks with admin review. No prizes or rewards of value.
 4. **Leaderboards:** opt-in only; distance and races attended; weekly, monthly or yearly; everyone or people you follow. Club boards show totals only and are hidden below 5 members. Places 1–3 may show medal icons. No prizes or rewards of value (digital badges and rank icons are recognition only).
-5. **Finisher card and sharing:** made on the phone and shared through the phone's share sheet (Instagram, Facebook, X, TikTok, WhatsApp). There are no social logins, no auto-posting and no tracking pixels. Users may share only their own photos.
+5. **Finisher card and sharing:** made on the phone and shared through the phone's share sheet to whatever apps the user has installed (for example WhatsApp or other social networks). There are no social logins, no auto-posting and no tracking pixels. Users may share only their own photos.
 
 ## 4. Questions for the lawyers
 **Users and content**
@@ -57,6 +57,7 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
 4. **Defamation and harassment in comments.** What is RunLime's exposure for user comments? Is the "no liability for user posts" wording in Terms §9 enforceable? What should be done on receiving a complaint, and are records to be kept?
 5. **Licence to display** (Terms §3): adequate and fair? Is it limited enough?
 6. **"Shared at your own risk":** enforceable or misleading?
+6a. **Look-and-feel and trademark risk of the photo feature** (owner, 12 Dec). RunLime has photo sharing, a feed, likes and comments, which many apps have. We avoid copying any one app's distinctive look (for example Instagram's gradient avatar rings, "Stories"/"Reels" names or layouts, its icon row, fonts or logo shapes), and we don't use other companies' trademarks for our features. Our design record is `docs/phase-6/PHOTOS-DISTINCTIVENESS.md`. Is there any trade dress, passing-off or copyright risk in Trinidad and Tobago (or in the app stores' rules) with the current screens? The one place another platform is named is the "Follow RunLime" link to RunLime's own account on that platform (Help & legal and the website footer, hidden until set). Is naming the platform there acceptable?
 
 **Data protection**
 

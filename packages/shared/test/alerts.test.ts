@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailySummaryEmail, urgentEmail } from '../../../supabase/functions/_shared/alerts';
+import { URGENT_CATEGORIES, dailySummaryEmail, urgentEmail } from '../../../supabase/functions/_shared/alerts';
 
 const q = 'https://site.example/admin/reports';
 
@@ -26,5 +26,16 @@ describe('admin alert emails', () => {
     expect(e.text).toMatch(/• Spam or scam: 2\n• Bullying or harassment: 1/);
     expect(e.text).toContain('Oldest: received Sun, 18 Oct, 5:00 am');
     expect(e.text).toContain('48 hours');
+  });
+});
+
+describe('photo reports (6.7)', () => {
+  it('"photo of me" and "child identifiable" are urgent and say the photo is hidden', () => {
+    expect(URGENT_CATEGORIES).toEqual(['child_safety', 'child_identifiable', 'photo_of_me']);
+    const e = urgentEmail({ id: 'r2', category: 'child_identifiable', target_kind: 'photo', created_at: '2026-12-12T14:05:00Z' }, q);
+    expect(e.subject).toBe('Urgent RunLime report: a child is identifiable in this photo (photo hidden)');
+    expect(e.text).toContain('about a photo');
+    expect(e.text).toContain('stays hidden until you review it');
+    expect(urgentEmail({ id: 'r3', category: 'photo_of_me', target_kind: 'photo', created_at: '2026-12-12T14:05:00Z' }, q).subject).toContain('this is a photo of me');
   });
 });

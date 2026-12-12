@@ -24,17 +24,34 @@ export const REPORT_CATEGORIES = [
   { value: 'impersonation', label: 'Pretending to be someone else' },
   { value: 'spam', label: 'Spam or scam' },
   { value: 'other', label: 'Something else' },
+  { value: 'photo_of_me', label: 'This is a photo of me' },
+  { value: 'child_identifiable', label: 'A child can be identified' },
 ] as const;
+/** Reasons that only apply to photos; they hide the photo at once until a moderator reviews it. */
+export const PHOTO_ONLY_REPORT_CATEGORIES = ['photo_of_me', 'child_identifiable'] as const;
+/** Urgent reasons (matches report_is_urgent in Postgres): red in the admin console and listed first. */
+export const URGENT_REPORT_CATEGORIES = ['child_safety', 'child_identifiable', 'photo_of_me'] as const;
+
+/** The report reasons to offer for a target kind (photo-only reasons appear on photos only). */
+export function reportCategoriesFor(kind: ReportTarget) {
+  return REPORT_CATEGORIES.filter(
+    (c) => kind === 'photo' || !(PHOTO_ONLY_REPORT_CATEGORIES as readonly string[]).includes(c.value),
+  );
+}
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number]['value'];
-export type ReportTarget = 'profile_photo' | 'profile' | 'club' | 'event' | 'general';
+export type ReportTarget = 'profile_photo' | 'profile' | 'club' | 'event' | 'general' | 'photo' | 'comment';
 
 export const reportSchema = z
   .object({
     category: z.enum(REPORT_CATEGORIES.map((c) => c.value) as [ReportCategory, ...ReportCategory[]], { message: 'Choose what is wrong.' }),
-    targetKind: z.enum(['profile_photo', 'profile', 'club', 'event', 'general']),
+    targetKind: z.enum(['profile_photo', 'profile', 'club', 'event', 'general', 'photo', 'comment']),
     targetUserId: z.string().uuid().nullable().default(null),
     targetRef: z.string().max(200).nullable().default(null),
     details: z.string().trim().max(1000, 'Please keep it under 1,000 characters.').default(''),
+  })
+  .refine((r) => r.targetKind === 'photo' || !(PHOTO_ONLY_REPORT_CATEGORIES as readonly string[]).includes(r.category), {
+    path: ['category'],
+    message: 'This reason is only for photos.',
   })
   .refine((r) => r.targetKind !== 'general' || r.details.length >= 10, {
     path: ['details'],

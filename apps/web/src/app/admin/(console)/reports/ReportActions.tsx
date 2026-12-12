@@ -1,13 +1,18 @@
 'use client';
 import { useActionState } from 'react';
 import { Button, Notice } from '@/components/ui';
-import { removePhotoAction, resolveReportAction } from './actions';
+import { removeCommentAction, removePhotoAction, removeSharedPhotoAction, resolveReportAction, setPhotoHiddenAction } from './actions';
 
 /** Actions for one open report. "Remove photo" appears for photo reports while the reported photo is still shown. */
-export function ReportActions({ reportId, userId, canRemovePhoto }: { reportId: string; userId: string | null; canRemovePhoto: boolean }) {
+type Content = { kind: 'photo'; photo_id: string; hidden: boolean } | { kind: 'comment'; comment_id: string };
+
+export function ReportActions({ reportId, userId, canRemovePhoto, content }: { reportId: string; userId: string | null; canRemovePhoto: boolean; content: Content | null }) {
   const [removeState, remove, removing] = useActionState(removePhotoAction, {});
+  const [sharedState, removeShared, removingShared] = useActionState(removeSharedPhotoAction, {});
+  const [commentState, removeComment, removingComment] = useActionState(removeCommentAction, {});
+  const [hiddenState, setHidden, settingHidden] = useActionState(setPhotoHiddenAction, {});
   const [resolveState, resolve, resolving] = useActionState(resolveReportAction, {});
-  const state = removeState.error || removeState.ok ? removeState : resolveState;
+  const state = [removeState, sharedState, commentState, hiddenState].find((s) => s.error || s.ok) ?? resolveState;
   return (
     <div className="mt-3">
       {state.error && <Notice tone="danger">{state.error}</Notice>}
@@ -19,6 +24,46 @@ export function ReportActions({ reportId, userId, canRemovePhoto }: { reportId: 
             <input type="hidden" name="note" value="Photo removed: breaks the photo rules" />
             <Button type="submit" variant="danger" disabled={removing}>
               Remove photo
+            </Button>
+          </form>
+        )}
+        {content?.kind === 'photo' && (
+          <>
+            <form action={removeShared}>
+              <input type="hidden" name="reportId" value={reportId} />
+              <input type="hidden" name="photoId" value={content.photo_id} />
+              <input type="hidden" name="note" value="Photo removed: breaks the photo rules" />
+              <Button type="submit" variant="danger" disabled={removingShared}>
+                Remove photo
+              </Button>
+            </form>
+            <form action={setHidden}>
+              <input type="hidden" name="reportId" value={reportId} />
+              <input type="hidden" name="photoId" value={content.photo_id} />
+              <input type="hidden" name="hidden" value={content.hidden ? 'false' : 'true'} />
+              <Button type="submit" variant="secondary" disabled={settingHidden}>
+                {content.hidden ? 'Show again' : 'Hide photo'}
+              </Button>
+            </form>
+            {content.hidden && (
+              <form action={setHidden}>
+                <input type="hidden" name="reportId" value={reportId} />
+                <input type="hidden" name="photoId" value={content.photo_id} />
+                <input type="hidden" name="hidden" value="true" />
+                <Button type="submit" variant="secondary" disabled={settingHidden}>
+                  Keep hidden
+                </Button>
+              </form>
+            )}
+          </>
+        )}
+        {content?.kind === 'comment' && (
+          <form action={removeComment}>
+            <input type="hidden" name="reportId" value={reportId} />
+            <input type="hidden" name="commentId" value={content.comment_id} />
+            <input type="hidden" name="note" value="Comment removed: breaks the community rules" />
+            <Button type="submit" variant="danger" disabled={removingComment}>
+              Remove comment
             </Button>
           </form>
         )}

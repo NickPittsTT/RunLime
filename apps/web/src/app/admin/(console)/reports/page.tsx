@@ -1,4 +1,4 @@
-import { REPORT_CATEGORIES } from '@runlime/shared/community';
+import { REPORT_CATEGORIES, URGENT_REPORT_CATEGORIES } from '@runlime/shared/community';
 import Link from 'next/link';
 import { Notice, PageTitle } from '@/components/ui';
 import { requireAdmin } from '@/lib/auth';
@@ -10,6 +10,8 @@ const TARGET: Record<string, string> = {
   club: 'Club',
   event: 'Race listing',
   general: 'Safety concern',
+  photo: 'Photo',
+  comment: 'Comment on a photo',
 };
 const when = (iso: string) =>
   new Intl.DateTimeFormat('en-TT', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
@@ -30,9 +32,16 @@ interface ReportRow {
   reports_against_user: number;
 }
 
+type ReportContent =
+  | { kind: 'photo'; photo_id: string; path: string; thumb_path: string; caption: string | null; hidden: boolean; hidden_reason: string | null; event_name: string | null }
+  | { kind: 'comment'; comment_id: string; body: string; photo_id: string };
+
 /** Moderation queue (Play UGC + Child Safety Standards). Child-safety reports first; target: review within 48 hours. */
 const DONE: Record<string, string> = {
   photo: 'Photo removed and the report closed.',
+  comment: 'Comment removed and the report closed.',
+  shown: 'Photo shown again and the report dismissed.',
+  hidden: 'Photo kept hidden and the report closed.',
   dismissed: 'Report dismissed.',
   actioned: 'Report closed as handled.',
 };
@@ -48,6 +57,19 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const photoPaths = rows.flatMap((r) => (r.target_kind === 'profile_photo' && r.current_avatar_path && r.current_avatar_path === r.target_ref ? [r.current_avatar_path] : []));
   const { data: signed } = photoPaths.length ? await supabase.storage.from('avatars').createSignedUrls(photoPaths, 600) : { data: [] };
   const photoUrl = new Map((signed ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as const] : [])));
+  // Shared photos and comments (slice 6.7): load what was reported and sign the thumbnail (admins may see hidden photos).
+  const content = new Map<string, ReportContent>();
+  await Promise.all(
+    rows
+      .filter((r) => status === 'open' && (r.target_kind === 'photo' || r.target_kind === 'comment'))
+      .map(async (r) => {
+        const { data: c } = await supabase.rpc('admin_report_content', { p_report: r.id });
+        if (c) content.set(r.id, c as ReportContent);
+      }),
+  );
+  const thumbs = [...content.values()].flatMap((c) => (c.kind === 'photo' ? [c.thumb_path] : []));
+  const { data: signedThumbs } = thumbs.length ? await supabase.storage.from('photos').createSignedUrls(thumbs, 600) : { data: [] };
+  const thumbUrl = new Map((signedThumbs ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as const] : [])));
   const label = (c: string) => REPORT_CATEGORIES.find((x) => x.value === c)?.label ?? c;
   return (
     <>
@@ -69,7 +91,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
           return (
             <li key={r.id} className="py-5" data-testid="report">
               <div className="flex flex-wrap gap-2 items-center">
-                <span className={`rounded px-2 py-0.5 text-sm font-semibold ${r.category === 'child_safety' ? 'bg-red-50 text-danger' : 'bg-surface'}`}>{label(r.category)}</span>
+                <span className={`rounded px-2 py-0.5 text-sm font-semibold ${(URGENT_REPORT_CATEGORIES as readonly string[]).includes(r.category) ? 'bg-red-50 text-danger' : 'bg-surface'}`}>{label(r.category)}</span>
                 <span className="text-sm text-ink-muted">
                   {TARGET[r.target_kind] ?? r.target_kind} · {when(r.created_at)}
                 </span>
@@ -88,8 +110,9 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
                 ) : (
                   <p className="text-sm text-ink-muted mt-2">The reported photo has since been changed or removed.</p>
                 ))}
+              {(r.target_kind === 'photo' || r.target_kind === 'comment') && status === 'open' && <SharedContent c={content.get(r.id)} kind={r.target_kind} url={thumbUrl} />}
               {status === 'open' ? (
-                <ReportActions reportId={r.id} userId={r.target_user_id} canRemovePhoto={Boolean(photo)} />
+                <ReportActions reportId={r.id} userId={r.target_user_id} canRemovePhoto={Boolean(photo)} content={content.get(r.id) ?? null} />
               ) : (
                 <p className="text-sm text-ink-muted mt-2">
                   {r.resolved_at ? `Closed ${when(r.resolved_at)}` : ''}
@@ -101,5 +124,27 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         })}
       </ul>
     </>
+  );
+}
+
+function SharedContent({ c, kind, url }: { c: ReportContent | undefined; kind: string; url: Map<string, string> }) {
+  if (!c) return <p className="text-sm text-ink-muted mt-2">The reported {kind === 'photo' ? 'photo' : 'comment'} has since been deleted.</p>;
+  if (c.kind === 'comment') {
+    return (
+      <blockquote className="mt-3 border-l-4 border-line pl-3 whitespace-pre-wrap" data-testid="reported-comment">
+        {c.body}
+      </blockquote>
+    );
+  }
+  return (
+    <div className="mt-3" data-testid="reported-photo">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url.get(c.thumb_path) ?? ''} alt={c.caption ? `Reported photo: ${c.caption}` : 'Reported photo'} width={200} className="rounded-lg border border-line" />
+      {c.caption && <p className="m-0 mt-1">{c.caption}</p>}
+      <p className="m-0 mt-1 text-sm text-ink-muted">
+        {c.event_name ? `Posted to ${c.event_name}` : 'Posted to their profile'}
+        {c.hidden ? ` · Hidden from everyone (${c.hidden_reason ?? 'until reviewed'})` : ' · Visible'}
+      </p>
+    </div>
   );
 }

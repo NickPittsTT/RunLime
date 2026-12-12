@@ -2,7 +2,7 @@
 // mode "urgent" (every minute): each child-safety report not yet emailed. mode "daily": one summary of other open
 // reports not yet summarised. Called by pg_cron (public.dispatch_admin_alerts) with a shared secret; never by apps.
 // SMTP over implicit TLS (port 465; Supabase blocks outbound 25 and 587), with our own small client. Logs counts only.
-import { dailySummaryEmail, urgentEmail, type AlertReport, type Email } from '../_shared/alerts.ts';
+import { URGENT_CATEGORIES, dailySummaryEmail, urgentEmail, type AlertReport, type Email } from '../_shared/alerts.ts';
 import { sendMail } from './smtp.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
     }
     const cols = 'select=id,category,target_kind,created_at&order=created_at';
     if (mode === 'daily') {
-      const rows = (await (await rest(`reports?category=neq.child_safety&status=eq.open&summary_emailed_at=is.null&${cols}&limit=500`)).json()) as AlertReport[];
+      const rows = (await (await rest(`reports?category=not.in.(${URGENT_CATEGORIES.join(',')})&status=eq.open&summary_emailed_at=is.null&${cols}&limit=500`)).json()) as AlertReport[];
       const email = dailySummaryEmail(rows, queue);
       if (!email) return Response.json({ sent: 0 });
       await send(to, [email]);
@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
       return Response.json({ sent: 1, reports: rows.length });
     }
     const since = new Date(Date.now() - 2 * 86400_000).toISOString();
-    const rows = (await (await rest(`reports?category=eq.child_safety&alert_emailed_at=is.null&created_at=gt.${since}&${cols}&limit=20`)).json()) as AlertReport[];
+    const rows = (await (await rest(`reports?category=in.(${URGENT_CATEGORIES.join(',')})&alert_emailed_at=is.null&created_at=gt.${since}&${cols}&limit=20`)).json()) as AlertReport[];
     if (!Array.isArray(rows) || rows.length === 0) return Response.json({ sent: 0 });
     await send(to, rows.map((r) => urgentEmail(r, queue)));
     await rest(`reports?id=in.(${rows.map((r) => r.id).join(',')})`, { method: 'PATCH', body: JSON.stringify({ alert_emailed_at: new Date().toISOString() }), headers: { prefer: 'return=minimal' } });

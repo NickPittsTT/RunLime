@@ -11,6 +11,8 @@ export interface AlertReport {
 
 export const CATEGORY_LABELS: Record<string, string> = {
   child_safety: 'A child may be at risk',
+  child_identifiable: 'A child is identifiable in this photo',
+  photo_of_me: 'This is a photo of me',
   sexual_content: 'Nudity or sexual content',
   harassment: 'Bullying or harassment',
   hate_or_violence: 'Hate or violence',
@@ -18,7 +20,9 @@ export const CATEGORY_LABELS: Record<string, string> = {
   spam: 'Spam or scam',
   other: 'Something else',
 };
-const TARGETS: Record<string, string> = { general: 'a general safety concern', profile: 'a profile', profile_photo: 'a profile photo', club: 'a club', event: 'a race listing' };
+const TARGETS: Record<string, string> = { general: 'a general safety concern', profile: 'a profile', profile_photo: 'a profile photo', club: 'a club', event: 'a race listing', photo: 'a photo', comment: 'a comment on a photo' };
+/** Sent at once (the photo is hidden until reviewed for the two photo reasons). Same list as public.report_is_urgent. */
+export const URGENT_CATEGORIES = ['child_safety', 'child_identifiable', 'photo_of_me'];
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat('en-TT', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
@@ -29,6 +33,21 @@ export interface Email {
 }
 
 export function urgentEmail(r: AlertReport, queueUrl: string): Email {
+  if (r.category !== 'child_safety') {
+    // Photo reasons (owner 2026-12-11-03): the photo is already hidden; it stays hidden until an admin reviews it.
+    const label = CATEGORY_LABELS[r.category] ?? r.category;
+    return {
+      subject: `Urgent RunLime report: ${label.toLowerCase()} (photo hidden)`,
+      text: [
+        `A report "${label}" was received ${when(r.created_at)} (Port of Spain time).`,
+        `It is about ${TARGETS[r.target_kind] ?? 'something in the app'}. The photo was hidden at once and stays hidden until you review it.`,
+        '',
+        `Review it now in the admin console: ${queueUrl}`,
+        '',
+        'The report details are only in the admin console. Please do not forward this email.',
+      ].join('\n'),
+    };
+  }
   return {
     subject: 'Urgent RunLime report: a child may be at risk',
     text: [

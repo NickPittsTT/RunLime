@@ -1,3 +1,4 @@
+import { URGENT_REPORT_CATEGORIES } from '@runlime/shared/community';
 import Link from 'next/link';
 import { requireAdmin } from '@/lib/auth';
 
@@ -7,7 +8,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const { isSuperAdmin, supabase } = await requireAdmin();
   // Open reports waiting for review (Moderation Policy: within 48 hours, child safety first).
   const { count: openReports } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open');
-  const { count: urgent } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').eq('category', 'child_safety');
+  const { count: urgent } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').in('category', [...URGENT_REPORT_CATEGORIES]);
   const { data: checkinQueue } = await supabase.rpc('admin_checkin_queue', { p_event: null });
   const checkinHelp = (checkinQueue ?? []).length;
   const { data: speedReview } = await supabase.rpc('admin_speed_review_count');

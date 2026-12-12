@@ -1,4 +1,4 @@
-import { REPORT_CATEGORIES, reportSchema, type ReportCategory, type ReportTarget } from '@runlime/shared/community';
+import { PHOTO_ONLY_REPORT_CATEGORIES, reportCategoriesFor, reportSchema, type ReportCategory, type ReportTarget } from '@runlime/shared/community';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -14,6 +14,8 @@ const TITLES: Record<ReportTarget, string> = {
   profile: 'Report a profile',
   club: 'Report a club',
   event: 'Report a race listing',
+  photo: 'Report a photo',
+  comment: 'Report a comment',
 };
 
 /**
@@ -29,7 +31,7 @@ export default function ReportScreen() {
   const [details, setDetails] = useState('');
   const { errors, setErrors, clear, edit } = useFieldErrors();
   const [formError, setFormError] = useState<string>();
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<ReportCategory | null>(null);
   const [busy, setBusy] = useState(false);
 
   if (sent) {
@@ -37,6 +39,9 @@ export default function ReportScreen() {
       <Screen>
         <Stack.Screen options={{ title: TITLES[kind] }} />
         <Notice tone="success">Thank you. Your report was sent.</Notice>
+        {(PHOTO_ONLY_REPORT_CATEGORIES as readonly string[]).includes(sent) ? (
+          <T testID="report-photo-hidden">The photo is hidden from everyone until a moderator has reviewed it.</T>
+        ) : null}
         <T>We review reports within 48 hours, child-safety reports first. The person you reported is not told who reported them.</T>
         <T>If someone is in immediate danger, call the police on 999.</T>
         <Button label="Done" onPress={() => router.back()} />
@@ -51,7 +56,7 @@ export default function ReportScreen() {
       {formError ? <Notice tone="danger">{formError}</Notice> : null}
       <View accessibilityRole="radiogroup" accessibilityLabel="What is wrong?" style={{ gap: 8 }}>
         <T style={{ fontWeight: '700' }}>What is wrong?</T>
-        {REPORT_CATEGORIES.map((cat) => (
+        {reportCategoriesFor(kind).map((cat) => (
           <Pressable
             key={cat.value}
             accessibilityRole="radio"
@@ -95,7 +100,7 @@ export default function ReportScreen() {
           });
           setBusy(false);
           if (error) return setFormError(friendlyError(error));
-          setSent(true);
+          setSent(parsed.data.category);
         }}
       />
     </Screen>

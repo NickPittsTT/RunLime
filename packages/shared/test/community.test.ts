@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { REPORT_CATEGORIES, RUNNER_LEVELS, reportSchema, runnerLevelLabel } from '../src/community';
+import { REPORT_CATEGORIES, RUNNER_LEVELS, URGENT_REPORT_CATEGORIES, reportCategoriesFor, reportSchema, runnerLevelLabel } from '../src/community';
 
 describe('community rules', () => {
   it('runner levels match the database enum', () => {
@@ -8,7 +8,16 @@ describe('community rules', () => {
     expect(runnerLevelLabel(null)).toBeNull();
   });
   it('report categories match the database enum, child safety first', () => {
-    expect(REPORT_CATEGORIES.map((c) => c.value)).toEqual(['child_safety', 'sexual_content', 'harassment', 'hate_or_violence', 'impersonation', 'spam', 'other']);
+    expect(REPORT_CATEGORIES.map((c) => c.value)).toEqual(['child_safety', 'sexual_content', 'harassment', 'hate_or_violence', 'impersonation', 'spam', 'other', 'photo_of_me', 'child_identifiable']);
+  });
+  it('photo-only reasons are offered and accepted for photos only', () => {
+    expect(reportCategoriesFor('photo').map((c) => c.value)).toContain('child_identifiable');
+    expect(reportCategoriesFor('profile').map((c) => c.value)).not.toContain('photo_of_me');
+    expect(reportCategoriesFor('comment').map((c) => c.value)).not.toContain('child_identifiable');
+    const ref = '0b4d3c2a-1111-4222-8333-444455556666';
+    expect(reportSchema.safeParse({ category: 'photo_of_me', targetKind: 'photo', targetRef: ref }).success).toBe(true);
+    expect(reportSchema.safeParse({ category: 'photo_of_me', targetKind: 'profile', targetUserId: ref }).success).toBe(false);
+    expect(URGENT_REPORT_CATEGORIES).toEqual(['child_safety', 'child_identifiable', 'photo_of_me']);
   });
   it('a general safety concern needs a description; a photo report does not', () => {
     expect(reportSchema.safeParse({ category: 'child_safety', targetKind: 'general', details: 'short' }).success).toBe(false);

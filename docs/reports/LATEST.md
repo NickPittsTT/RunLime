@@ -1,14 +1,20 @@
 # Owner inbox 2026-12-12-03 (DO FIRST, HIGH): Stop did nothing (12 Dec 2026, Port of Spain)
 
+> **⚠ Don't install 4fc6599e yet:** its Android UI check failed (below). Re-checking now.
+
 **No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
 
-## ▶ APK with the Stop fix (install this one, NOT d0b6bcf8)
+## APK with the Stop fix: on hold (see the UI check below); do NOT install d0b6bcf8 either
 **https://expo.dev/artifacts/eas/IawTNvEtQEFhzjC6KA3MntJJ-Wt1uE3q5cq76wdx5a8.apk**
 - EAS build `4fc6599e`, staging profile, from main `9a1c2d0`. It replaces d0b6bcf8 and 1e3d941c. Start the re-test with **R0** in `docs/phase-4-5/RETEST.md`. **High**
 - **Exact-value secret scan: none found** (1457 files, 7 patterns, 5 real secret values). **High**
 - **Location permissions:** fine, coarse and the location foreground service. **No `ACCESS_BACKGROUND_LOCATION`** (no "Allow all the time"). Signing SHA-1 unchanged: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. **High**
-- **Android UI check on this exact APK:** check-in + run (with the Stop step) and swipe-away are **running now**; results replace this line. If either fails, a "don't install yet" note goes here.
+- **⚠ Don't install yet. Android UI check on this exact APK: both checks FAILED.** **High**
+  - Check-in + run (48990270252): the check-in and "too far" checks passed. After **Start**, the emulator ended up on Android's App info page for RunLime, so the run never started and **the Stop step was never reached**. My reading (confidence 0.5): Start didn't start the run, the page moved, and the test's automatic second tap hit "Open RunLime's phone settings" just above Start. Why Start failed on this APK is not known yet.
+  - Swipe-away (48991129302): auto-pause off, the unfinished-run prompt and the run **reaching staging** all passed, but the page stayed on "Saved on this phone…" for 90 s. That's the same "Saved." symptom as d0b6bcf8.
+  - **Correction:** earlier today I put the "Saved." problem down to the staging deploy (0.65). With this failure it has now shown up on 4 of 6 Expo-APK runs and on none of the GitHub-built runs, so **it does look specific to Expo-built APKs**. Cause not found yet.
+  - **Now:** re-running check-in + run on this APK once. I'm also comparing the two kinds of build to find what differs.
 - **December Expo builds: 4 of 15** (194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e). **High**
 - **Credentials:** the build's documented sync of the four public `EXPO_PUBLIC_*` values (Google web client ID, Supabase anon key, Supabase URL, web URL). Nothing else created, changed or deleted. **High**
 - No server changes in this APK, so no staging deploy.
@@ -42,7 +48,7 @@ Confidence: **High** = read in a log, response or file today; **Medium** = infer
   - **Swipe-away + auto-pause off (48986660046): PASS on all 4 lines** (timer 73 s → 120 s standing still; unfinished-run prompt; run saved and uploaded).
   - The first CI run on the fix failed on a test timeout: the first run-screen test was slow on GitHub's runner. I added the project's usual warm-up render (`9a1c2d0`), and it passed. **High**
 
-## "Saved." upload issue (§3.5)
+## "Saved." upload issue (§3.5): see the correction above
 - **Control results:** **High**
   - GitHub-built APK after the deploy (48978492055): PASS, "Saved." in 21 s.
   - **The same Expo APK d0b6bcf8, checked again (48980307542): PASS, "Saved." in 26 s.**

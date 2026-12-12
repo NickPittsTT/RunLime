@@ -42,9 +42,6 @@
       "ignoreGhsas": [
         "GHSA-mrhx-c7xc-m3w5"
       ]
-    },
-    "patchedDependencies": {
-      "expo-location@57.0.21": "patches/expo-location@57.0.21.patch"
     }
   }
 }

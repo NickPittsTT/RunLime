@@ -96,7 +96,7 @@ if grep -q 'unfinished run' /tmp/ui/32-reopened.txt; then
   say "PASS  reopening shows the unfinished-run prompt"
   grep -E 'km|Moving|time' /tmp/ui/32-reopened.txt | head -4 | sed 's/^ */INFO  prompt: /' | tee -a result.txt
   if maestro test "$GITHUB_WORKSPACE/.maestro/swipe-away-save.yaml"; then
-    say "PASS  unfinished run saved and uploaded (\"Saved.\")"
+    say "PASS  unfinished run saved and uploaded (\"Saved.\")"; shot 34-recovered-saved
   else
     say "FAIL  saving the unfinished run stopped (see 00-recover-stopped)"; shot 00-recover-stopped; status=1
   fi

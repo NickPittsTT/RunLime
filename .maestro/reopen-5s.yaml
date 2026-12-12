@@ -9,4 +9,3 @@ appId: tt.runlime.app.dev
 - extendedWaitUntil:
     visible: ".*(Distance|unfinished run).*"
     timeout: 5000
-- takeScreenshot: 41-reopened

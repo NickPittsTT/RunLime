@@ -20,6 +20,10 @@ on:
         type: choice
         options: [eas, github-build]
         default: eas
+      firebase:
+        description: "github-build only: include Firebase (google-services.json from Expo), like Expo builds (review T5: does Firebase cause the Expo-only 'Saved.' hang?)"
+        type: boolean
+        default: false
       flow:
         description: Which check to run
         type: choice
@@ -68,6 +72,23 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - name: Firebase config from Expo (only with firebase=true; never printed)
+        if: inputs.apk == 'github-build' && inputs.firebase
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Same file the Expo build gets (Expo variable GOOGLE_SERVICES_JSON, preview). Its contents also ship inside
+          # every Expo APK; it is still not printed here. Only the public Firebase project ID is shown.
+          npx --yes eas-cli@24.12.1 env:pull --environment preview --non-interactive >/dev/null
+          f=$(grep -E '^GOOGLE_SERVICES_JSON=' .env.local | head -1 | cut -d= -f2- | tr -d '"')
+          rm -f .env.local
+          [ -n "$f" ] && [ -f "$f" ] || { echo "GOOGLE_SERVICES_JSON was not pulled from Expo"; exit 1; }
+          cp "$f" /tmp/google-services.json
+          echo "GOOGLE_SERVICES_JSON=/tmp/google-services.json" >> "$GITHUB_ENV"
+          echo "Firebase project: $(node -e "console.log(require('/tmp/google-services.json').project_info.project_id)")"
+          echo "- Firebase included (project $(node -e "console.log(require('/tmp/google-services.json').project_info.project_id)"))" >> "$GITHUB_STEP_SUMMARY"
       - name: Build the staging APK with Gradle (public values only)
         if: inputs.apk == 'github-build'
         working-directory: apps/mobile

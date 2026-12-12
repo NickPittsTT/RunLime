@@ -45,3 +45,26 @@ export function settingNumber(s: PublicSettings | null, key: string, fallback: n
   const v = Number(s?.[key]);
   return Number.isFinite(v) && v > 0 ? v : fallback;
 }
+
+/**
+ * One public setting read outside React (e.g. when a run starts): asks the server with a short time limit, then
+ * falls back to the cached copy usePublicSettings keeps, then to `fallback`. Never throws.
+ */
+export async function readPublicSetting(key: string, fallback: unknown, timeoutMs = 3_000): Promise<unknown> {
+  try {
+    const query = supabase.from('app_settings').select('value').eq('key', key).maybeSingle();
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), timeoutMs));
+    const res = (await Promise.race([query, timeout])) as { data: { value: unknown } | null; error: unknown } | null;
+    if (res && !res.error && res.data) return res.data.value;
+  } catch {
+    // offline or blocked: use the cache below
+  }
+  try {
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    const cached = z.record(z.string(), z.unknown()).safeParse(raw ? JSON.parse(raw) : null);
+    if (cached.success && key in cached.data) return cached.data[key];
+  } catch {
+    // no cache
+  }
+  return fallback;
+}

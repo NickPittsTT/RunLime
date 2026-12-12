@@ -8,7 +8,9 @@ jest.mock('expo-location', () => ({
 }));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
-const mockActive = { id: 'r', startedAt: 0, pauses: [], pausedSince: null, autoPause: false };
+const mockActive: Record<string, unknown> = { id: 'r', startedAt: 0, pauses: [], pausedSince: null, autoPause: false };
+let mockSetting: unknown = true;
+jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_k: string, fallback: unknown) => (mockSetting === undefined ? fallback : mockSetting) }));
 jest.mock('@/lib/runDb', () => ({
   getState: () => mockActive,
   activePoints: () => [
@@ -32,7 +34,7 @@ jest.mock('react-native', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { LOCK_SCREEN_EVERY_MS, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
+import { LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
 
 beforeEach(() => mockStart.mockClear());
 
@@ -58,5 +60,22 @@ describe('lock-screen stats', () => {
     mockAppState = 'background';
     mockStart.mockRejectedValueOnce(new Error('unpatched'));
     expect(await updateLockScreenStats(1_000_000)).toBe(false);
+  });
+
+  it('off switch: tracker.lockscreen_stats_enabled false → the notification is never touched (message 2026-12-12-02)', async () => {
+    mockActive.lockScreen = false;
+    expect(await updateLockScreenStats(9_000_000)).toBe(false);
+    expect(mockStart).not.toHaveBeenCalled();
+    delete mockActive.lockScreen;
+  });
+
+  it('setting read at Start: on by default, off only when exactly false', async () => {
+    mockSetting = undefined;
+    expect(await lockScreenStatsEnabled()).toBe(true);
+    mockSetting = 'false';
+    expect(await lockScreenStatsEnabled()).toBe(true);
+    mockSetting = false;
+    expect(await lockScreenStatsEnabled()).toBe(false);
+    mockSetting = true;
   });
 });

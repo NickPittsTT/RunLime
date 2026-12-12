@@ -27,7 +27,7 @@ not legal advice; attorney question 6a).
 | "Stories" / "Reels" names or full-screen tap-through layouts | **Risky** (names are trademarks; layout strongly associated) | None. No disappearing posts, no tap-through viewer |
 | Heart / speech-bubble / paper-plane icon row under each photo | **Risky** as a set and arrangement | No icon row. Text buttons ("Like · N", "Share photo") in RunLime's button style |
 | Their fonts, logo shapes, camera-outline logo, gradient colours | **Risky** | RunLime type, forest and lime only; the RunLime icon (new artwork after slice 6.8 approval) |
-| The words Instagram, IG, Stories, Reels in app, web, store or marketing copy | **Risky** (third-party trademarks) | Not used. One exception kept for the owner to confirm: the **Follow RunLime** link labelled "Instagram" (§6) |
+| The words Instagram, IG, Stories, Reels in app, web, store or marketing copy | **Risky** (third-party trademarks) | Not used, except the platform name on the **Follow RunLime** links (owner decision, §6) |
 | Sharing out through the phone's share sheet | Generic (an Android/iOS system feature) | Kept. No direct "share to Stories" button (owner, 12-01 §1.5f) |
 
 ## 3. What changed (12 Dec 2026)
@@ -72,10 +72,10 @@ including tests):
 
 My suggestion, if useful: **B** for the pilot (no new artwork needed), revisit C with the 6.8 icon set. The owner decides after trying the APK.
 
-## 6. Open point: the "Instagram" follow link
+## 6. The "Instagram" follow link: decided
 
-The Help & legal screen and the website footer can show **Follow RunLime** links to RunLime's own social accounts,
-labelled with the platform name ("RunLime on Instagram", hidden until the owner sets the URL). Naming a platform to
-point at your own account there is common practice and generally seen as fair use of the name (confidence 0.65; attorney
-question 6a). Options: keep the platform names (current), or use a generic label ("RunLime on social media") with the
-platform shown only by the link address. **Owner to confirm.**
+**Owner decision (message 2026-12-12-02 §3): keep the platform names** (Instagram, Facebook, X, TikTok) on the
+**Follow RunLime** links (Help & legal screen and website footer; each hidden until the owner sets its URL). Each name,
+or an official icon if one is added later, is used only as that platform's brand guidelines allow, unmodified, only in
+those links and never to describe RunLime. The links are text today ("RunLime on Instagram"); no platform logos are
+shipped. Lawyer question 6a in the review pack stays open for confirmation.

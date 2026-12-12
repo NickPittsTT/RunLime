@@ -7,14 +7,25 @@ The pilot is a test with friends at one real race, mid to late January 2027 (PLA
 3. The race-day admin checklist (D13).
 4. The data-wipe plan for the end of the test.
 
-Nothing here changes a credential or costs money.
+Nothing here changes a credential or costs money, except the one approved secret in §0.
+
+## 0. When Phase 6 reaches staging (go-live list)
+
+Only after the Phase 4+5 approval and the Phase 6 merge to main (phase gate).
+
+| Step | Where | Who |
+|---|---|---|
+| Run **"Configure photo purge"** (`.github/workflows/configure-photo-purge.yml`, target `staging`) **once**. It creates the function secret `PHOTOS_PURGE_SECRET` (**already approved by the owner, message 2026-12-12-01 §1.5g**; listed in that day's report under the credentials rule), stores the address and secret for the daily `photo-purge` job, and checks that a wrong secret is refused and the right one works | GitHub → Actions | Claude |
+| Check the next morning that the `photo-purge` job ran (`cron.job_run_details`; it does nothing until a photo is 12 months old) | `scripts/pg-cron-check.mjs` | Claude |
+| Production later: the same workflow with target `production`, at public launch | GitHub → Actions | Claude (owner says when) |
+
 
 ## 1. Turning the pilot on and off
 
 | Step | Where | Who |
 |---|---|---|
 | Approve the pilot notice text (D11): draft in `docs/legal/drafts/phase-6/pilot-notice.md`, the same text is in setting `pilot.notice` | Owner reads it; tells Claude "approved" or the changes | Owner |
-| After approval: Claude sets `pilot.notice_version` to a new version (e.g. `pilot-2027-01-xx`), drops the "DRAFT" from the setting description | Migration or admin Settings | Claude |
+| ~~After approval: Claude sets `pilot.notice_version`~~ **Done:** approved 12 Dec 2026, version `pilot-2026-12-12-v1` (migration `20261212001500`) | Migration | Claude |
 | Turn on: setting `pilot.enabled` = `true` | Admin console → Settings | Owner (MFA) |
 | Everyone signed in is asked once per version; the tick is stored as consent `pilot_terms` with the version | App (Home opens "Before you start") | Runners |
 | Turn off after the test: `pilot.enabled` = `false`. Acceptances stay in the consent record | Admin console → Settings | Owner |

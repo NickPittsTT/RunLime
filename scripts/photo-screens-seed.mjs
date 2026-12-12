@@ -1,7 +1,7 @@
 // Sample data for the photo-screen screenshots (Android UI check, flow photo-screens; owner message 2026-12-12-01 §2).
 // Runs ONLY against a throwaway local Supabase on the CI runner (127.0.0.1). Synthetic people, races and pictures
-// (coloured backgrounds with a label; no real people). Writes the app user's email and one-time code (masked) and the
-// ids the flow needs to $GITHUB_ENV. Prints no secrets.
+// (coloured backgrounds with a label; no real people). Writes the app user's email and the ids the flow needs to $GITHUB_ENV;
+// `node scripts/photo-screens-seed.mjs otp` then writes a fresh one-time code (masked). Prints no secrets.
 //   SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/photo-screens-seed.mjs
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -21,6 +21,20 @@ async function call(path, init = {}, auth = service) {
 const asUser = (token) => ({ apikey: anon, authorization: `Bearer ${token}`, 'content-type': 'application/json' });
 const rpc = (fn, args, token) => call(`/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args) }, asUser(token));
 const prefer = { prefer: 'return=minimal' };
+
+// "otp" mode: a fresh one-time code for UI_EMAIL, made right before the emulator signs in (codes last 10 minutes
+// locally; the APK build in between takes longer).
+if (process.argv[2] === 'otp') {
+  const email = process.env.UI_EMAIL;
+  if (!email) throw new Error('UI_EMAIL is required');
+  const link = await call('/auth/v1/admin/generate_link', { method: 'POST', body: JSON.stringify({ type: 'magiclink', email }) });
+  const otp = link.email_otp ?? link.properties?.email_otp;
+  if (!otp) throw new Error('no one-time code returned');
+  console.log(`::add-mask::${otp}`);
+  if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_OTP=${otp}\n`);
+  console.log('one-time code ready');
+  process.exit(0);
+}
 
 const [area] = await call('/rest/v1/regions?kind=eq.area&select=id&order=sort&limit=1');
 const setting = async (k) => (await call(`/rest/v1/app_settings?key=eq.${k}&select=value`))[0]?.value;
@@ -94,9 +108,5 @@ await rpc('like_photo', { p_photo: finish, p_like: true }, cara.token);
 await rpc('add_photo_comment', { p_photo: finish, p_body: 'Great pace at the end!' }, cara.token);
 await rpc('add_photo_comment', { p_photo: finish, p_body: 'See you at the next one' }, ana.token);
 
-const link = await call('/auth/v1/admin/generate_link', { method: 'POST', body: JSON.stringify({ type: 'magiclink', email: ana.email }) });
-const otp = link.email_otp ?? link.properties?.email_otp;
-if (!otp) throw new Error('no one-time code returned');
-console.log(`::add-mask::${otp}`);
-if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_EMAIL=${ana.email}\nUI_OTP=${otp}\nPHOTO_ID=${finish}\nANA_PHOTO_ID=${anaPhoto}\nRACE_ID=${savannah}\nBEN_ID=${ben.id}\n`);
+if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_EMAIL=${ana.email}\nPHOTO_ID=${finish}\nANA_PHOTO_ID=${anaPhoto}\nRACE_ID=${savannah}\nBEN_ID=${ben.id}\n`);
 console.log('sample data ready: 3 runners, 2 races, 6 photos, 2 likes, 2 comments');

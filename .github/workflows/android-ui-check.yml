@@ -193,6 +193,8 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+      - name: Fresh one-time code for the sample runner (codes last 10 minutes)
+        run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/photo-screens-seed.mjs otp
       - name: Emulator (Android 14, Pixel 6) — photo screens
         timeout-minutes: 25
         uses: reactivecircus/android-emulator-runner@v2

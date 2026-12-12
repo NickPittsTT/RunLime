@@ -57,7 +57,21 @@ build), pointed at a throwaway Supabase on the GitHub runner with **synthetic** 
 (Ana, Ben, Cara), two made-up past races, and generated colour pictures with a label instead of real photos.
 Workflow "Android UI check", flow `photo-screens`.
 
-<!-- SCREENSHOTS -->
+Captured 12 Dec 2026, Android UI check run 48976929193 (`phase-6` at `bbbe25b`).
+
+| | |
+|---|---|
+| **1. Race photos (Following):** grouped by race and race day, "View race" link, race strip on every tile; a photo without a race sits under "Other photos" | ![Race photos feed](photos-screens/01-feed.jpg) |
+| **2. Feed, scrolled** | ![Feed scrolled](photos-screens/02-feed-scrolled.jpg) |
+| **3. A photo:** race card at the top (race, date, "View race ›"), caption, like button, comments | ![Photo page](photos-screens/03-photo.jpg) |
+| **4. Comments** with Report (others) and Delete (own); Report photo and Block | ![Comments](photos-screens/04-photo-comments.jpg) |
+| **5. Race page gallery** ("Race photos", same tiles) under the community times, above "Post a photo" | ![Race gallery](photos-screens/05-race-gallery.jpg) |
+| **6. A runner's profile:** race photos grouped by race below the race passport; no posts count or number header | ![Profile photos](photos-screens/06-profile-photos.jpg) |
+| **7. Your own photo:** Share photo (phone's share sheet), Turn comments off, Delete | ![Own photo](photos-screens/07-own-photo.jpg) |
+
+Not captured yet: **8. Post a photo** (the flow stopped on screen 7 because the page opened already scrolled; fixed, captured on the next run). The like button shows "Liked" with a red heart after you like a photo; that's the option A reaction, waiting for your choice (§5).
+
+Noticed while checking (not a photo issue, not changed): the profile's stats note still says "run tracking (coming soon)", left over from before Phase 5. Logged for the next fix round.
 
 ## 5. Reaction style: owner decision
 

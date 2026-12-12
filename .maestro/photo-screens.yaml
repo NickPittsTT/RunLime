@@ -50,9 +50,9 @@ appId: tt.runlime.app.dev
 - waitForAnimationToEnd
 - takeScreenshot: 06-profile-photos
 - openLink: runlime://photos/${ANA_PHOTO_ID}
+# The photo page can open scrolled (same screen reused), so wait for the caption rather than the race card at the top.
 - extendedWaitUntil:
-    visible:
-      id: photo-race-card
+    visible: Made it round
     timeout: 30000
 - scrollUntilVisible:
     element: Share photo

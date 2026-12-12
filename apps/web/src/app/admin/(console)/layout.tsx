@@ -13,6 +13,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const checkinHelp = (checkinQueue ?? []).length;
   const { data: speedReview } = await supabase.rpc('admin_speed_review_count');
   const speedWaiting = Number(speedReview ?? 0);
+  const { data: supportOpen } = await supabase.rpc('admin_support_open_count');
+  const supportWaiting = Number(supportOpen ?? 0);
   return (
     <div>
       <nav aria-label="Admin" className="flex flex-wrap gap-x-5 gap-y-2 mb-8 pb-4 border-b border-line">
@@ -37,6 +39,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/speed" aria-label={speedWaiting ? `Speed review, ${speedWaiting} waiting` : 'Speed review'}>
           Speed review
           {speedWaiting ? <span data-testid="speed-review-count" className="ml-1 rounded-full px-2 text-sm font-bold text-white bg-forest">{speedWaiting}</span> : null}
+        </Link>
+        <Link href="/admin/support" aria-label={supportWaiting ? `Support, ${supportWaiting} open` : 'Support'}>
+          Support
+          {supportWaiting ? <span data-testid="support-count" className="ml-1 rounded-full px-2 text-sm font-bold text-white bg-forest">{supportWaiting}</span> : null}
         </Link>
         <Link href="/admin/settings">Settings</Link>
         <span className="ml-auto text-sm text-ink-muted">{isSuperAdmin ? 'Super admin' : 'Platform admin'} · MFA verified</span>

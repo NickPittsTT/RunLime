@@ -60,7 +60,21 @@ Also: Next.js 16.4.3 → 16.4.5 (7 moderate advisories cleared; patch policy).
     - "this is a photo of me" and "a child is identifiable" hide the photo at once and appear first, in red, in the admin queue, with Remove / Show again / Keep hidden.
     - Tests: 40 pgTAP and 3 e2e.
     - The e2e found and fixed one bug: the admin badge was red only for "a child may be at risk".
-- **Next:** the 6.7 app screens, then 6.0 → 6.3 → 6.9 → 6.4 → 6.5 + sharing → 6.8 once the design is approved.
+  - **6.7 app screens:** post (statement ticked each time), photo page (like, comment, report, block; owner can delete or turn comments off), feed, profile grid, race gallery. The data download lists your photos with a 24-hour download link, plus comments, likes and admin notes.
+  - **6.0 pilot:** pilot notice (off until `pilot.enabled` is on; each runner ticks once and it's recorded as `pilot_terms`); in-app **Contact support** form with an admin Support page; pilot docs (`docs/phase-6/PILOT-READINESS.md`: your test checklist, race-day admin checklist, data-wipe plan). IR-15 header contrast fixed with it.
+  - **6.3 activity leaderboards:** Km / Races, Week / Month / Year, Everyone / People I follow, top 20 + your rank, opt-in (asked once after your first saved run), no prizes. Km counts only runs that passed the speed checks; Races counts GPS check-ins.
+  - **6.9 badges:** the five badges in plain text, with progress, awarded and removed by the server (audit-logged), hideable, in the data download.
+  - **6.4 club leaderboards:** Km / Races / Members per race, total or per member; only approved, opted-in members whose primary club it is; clubs below 5 counted members (setting) not shown.
+  - **6.5 finisher card and sharing:** a card for a race run that passed the speed checks (race, date, distance, RunLime, `#RunLimeTT`; **time off by default**; never a route or map), shared through the phone's share sheet. Race page Share adds the hashtag. You can share your own photos. **Follow RunLime** links in Help & legal and the website footer appear once you set `social.link_instagram` / `_facebook` / `_x` / `_tiktok`. Race pages have link-preview tags (no picture until the new logo).
+  - New library: `react-native-view-shot` 5.1.0 (approved, D14). It's a library, not a service, so there's no register row. It's a native module, so it's only in the app from the next APK. **High**
+  - **Local tests on the latest `phase-6`:** pgTAP 41 files / 737 tests, app 209/209, shared 117/117, web e2e 29/29, typecheck, lint, boundary check: all pass. CI result for the latest push: see the commit on `phase-6`. Not tested on a phone or on staging. **High**
+- **Left in Phase 6:** 6.8 logo/icon, once you approve a design. That also adds the picture to race link previews.
+- **For you to decide or check (Phase 6):**
+  1. The pilot notice wording (D11): `pilot.notice` in settings, currently a draft.
+  2. How long support messages are kept: `{{support_retention}}` in the Privacy draft. I suggest 12 months after closing.
+  3. Leaderboards leave out check-ins an admin added by hand (only GPS check-ins count). Badges do count them, labelled, as approved. Say if you want those check-ins on leaderboards too.
+  4. The pilot notice is checked only in the app. The website doesn't ask for it.
+  5. The run-page upload fix from main is now merged into `phase-6` too.
 - **Photo purge** (12-month retention) is built but **off** until you decide on the `PHOTOS_PURGE_SECRET` function secret. I won't create it without your go-ahead (credentials rule).
 
 ## 2026-12-11-05: IR-002 recorded
@@ -114,7 +128,9 @@ Also: Next.js 16.4.3 → 16.4.5 (7 moderate advisories cleared; patch policy).
 | Docs for -06/-07; Phase 7 direction (-08) | main `94bc788` and later | No |
 | IR-002 records | `design/in-app-graphics` `825076a`, `8105381` | No |
 | Comment on PR #7 | GitHub | No |
-| `phase-4-5` merged into `phase-6`; 6.7 server/admin commit | `phase-6` | No |
+| `phase-4-5` merged into `phase-6` (twice); Phase 6 slices 6.7, 6.0, 6.3, 6.9, 6.4, 6.5 | `phase-6` | No |
+| Run page retry fix `0eee879` + UI-check report; main fast-forwarded | main `d368fb7` | No |
+| Emulator check of the fix (GitHub-built APK, no Expo build) | GitHub Actions | No |
 
 **Not changed:** no secret, key, token or variable was created, changed or deleted anywhere.
 

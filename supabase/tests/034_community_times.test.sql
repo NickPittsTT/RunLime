@@ -2,7 +2,7 @@
 -- withdraw, blocks, signed-in only).
 begin;
 \ir _helpers.psql
-select plan(21);
+select plan(22);
 
 select tests.create_user('admin34@runlime.test') as admin \gset
 select tests.create_user('ana34@runlime.test') as ana \gset
@@ -87,6 +87,7 @@ select is((select count(*)::int from public.community_board(:'race') where is_mi
 
 -- Postponement voids check-ins, and the times shared from them.
 select public.share_community_time(:'race', 5, 'typed', null, 1600);
+select is(public.export_my_data() -> 'community_times' -> 0 ->> 'source', 'typed', 'community times are in the data export');
 select tests.clear_authentication();
 update public.events set status = 'postponed', starts_at = now() + interval '7 days' where id = :'race';
 select is((select count(*)::int from public.community_times where event_id = :'race'), 0, 'postponing removes the race''s community times with the check-ins');

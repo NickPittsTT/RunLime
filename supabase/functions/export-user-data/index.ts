@@ -18,7 +18,8 @@ Deno.serve(async (req) => {
     let emergencyContact: unknown = null;
     const ct = rows[0]?.emergency_contact_ciphertext;
     if (ct) emergencyContact = JSON.parse(await decryptString(await keyFor(parseKeyVersion(ct)), ct, userId));
-    return new Response(JSON.stringify({ ...data, emergency_contact: emergencyContact }, null, 2), {
+    const photos = await withDownloadLinks(req, data.photos);
+    return new Response(JSON.stringify({ ...data, photos, emergency_contact: emergencyContact }, null, 2), {
       headers: {
         'content-type': 'application/json; charset=utf-8',
         'content-disposition': 'attachment; filename="runlime-my-data.json"',
@@ -31,3 +32,32 @@ Deno.serve(async (req) => {
     return json(req, { error: 'server_error' }, 500);
   }
 });
+
+const LINK_SECONDS = 24 * 60 * 60;
+
+// Adds a 24-hour download link to each of the user's photos, signed with the user's own token
+// (storage policies already let owners read their own files). A photo whose link can't be made keeps download_url null.
+async function withDownloadLinks(req: Request, photos: unknown): Promise<unknown> {
+  if (!Array.isArray(photos) || photos.length === 0) return photos;
+  const list = photos as { file?: string }[];
+  const paths = list.map((p) => p.file).filter((p): p is string => typeof p === 'string');
+  const links = new Map<string, string>();
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const res = await fetch(`${url}/storage/v1/object/sign/photos`, {
+    method: 'POST',
+    headers: {
+      authorization: req.headers.get('authorization') ?? '',
+      apikey: Deno.env.get('SUPABASE_ANON_KEY')!,
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ expiresIn: LINK_SECONDS, paths }),
+  });
+  if (res.ok) {
+    const signed = (await res.json()) as { path?: string; signedURL?: string | null }[];
+    for (const s of signed) if (s.path && s.signedURL) links.set(s.path, `${url}/storage/v1${s.signedURL}`);
+  } else {
+    console.error('export-user-data: photo links failed', res.status);
+  }
+  const expires = new Date(Date.now() + LINK_SECONDS * 1000).toISOString();
+  return list.map((p) => ({ ...p, download_url: (p.file && links.get(p.file)) ?? null, download_link_expires_at: expires }));
+}

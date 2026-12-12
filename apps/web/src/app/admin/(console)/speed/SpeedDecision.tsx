@@ -10,7 +10,7 @@ export function SpeedDecision({ runId, kind = 'run' }: { runId: string; kind?: '
     <form action={act} className="mt-2 grid gap-2 sm:grid-cols-[1fr_auto_auto] sm:items-end">
       <input type="hidden" name="run" value={runId} />
       <input type="hidden" name="kind" value={kind} />
-      <Field label="Note (kept in the audit log)" htmlFor={`sn-${runId}`}>
+      <Field label="Note (kept in the audit log)" hint="The runner sees this note in their data download." htmlFor={`sn-${runId}`}>
         <Input id={`sn-${runId}`} name="note" minLength={3} maxLength={500} required placeholder="e.g. Splits consistent, club 5K" />
       </Field>
       <Button type="submit" name="decision" value="approve" disabled={pending}>

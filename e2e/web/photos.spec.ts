@@ -130,3 +130,23 @@ test('photos: a hidden photo can be shown again after review; the owner can dele
   expect(del.status).toBe(200);
   expect((await viewer.client.rpc('photo_detail', { p_photo: id })).error).not.toBeNull();
 });
+
+test('photos: the data export lists own photos with a working 24-hour download link', async () => {
+  const version = await disclaimerVersion();
+  const owner = await signedInUser(`Export Runner ${Date.now() % 1_000_000}`);
+  const up = await fn(owner.token, { method: 'POST', body: photoForm(version, 'Export check') });
+  expect(up.status).toBe(200);
+  const { id } = (await up.json()) as { id: string };
+
+  const res = await fetch(`${SUPABASE_URL}/functions/v1/export-user-data`, { method: 'POST', headers: { authorization: `Bearer ${owner.token}` } });
+  expect(res.status).toBe(200);
+  const data = (await res.json()) as { photos: { id: string; caption: string; download_url: string | null }[] };
+  const mine = data.photos.find((p) => p.id === id);
+  expect(mine?.caption).toBe('Export check');
+  expect(mine?.download_url).toBeTruthy();
+  // Locally the function sees the internal gateway origin (http://kong:8000); hosted, it is the public project URL.
+  const link = new URL(mine!.download_url!);
+  const file = await fetch(`${SUPABASE_URL}${link.pathname}${link.search}`);
+  expect(file.ok).toBe(true);
+  expect(Buffer.from(await file.arrayBuffer()).subarray(0, 2).toString('hex')).toBe('ffd8');
+});

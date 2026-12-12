@@ -1,7 +1,7 @@
 -- Phase 6.7: photos (post-moderation), likes, comments, reports that hide at once, visibility, blocks.
 begin;
 \ir _helpers.psql
-select plan(41);
+select plan(44);
 
 select tests.create_user('admin35@runlime.test') as admin \gset
 select tests.create_user('ana35@runlime.test') as ana \gset
@@ -111,6 +111,10 @@ select ok(exists (select 1 from public.notifications where user_id = :'ana' and 
 -- ---------- Reports ----------
 select tests.authenticate_as(:'ben');
 select public.add_photo_comment(:'p1', 'nice') as c2 \gset
+select is(public.export_my_data() -> 'photo_comments_written' -> 0 ->> 'comment', 'nice', 'comments written are in the data export');
+select is(jsonb_array_length(public.export_my_data() -> 'photo_likes_given'), 1, 'likes given are in the data export');
+select tests.authenticate_as(:'ana');
+select is((select (x ->> 'likes')::int from jsonb_array_elements(public.export_my_data() -> 'photos') x where x ->> 'id' = :'p1'), 1, 'own photos are in the data export, with counts');
 select tests.authenticate_as(:'dan');
 select throws_ok(format($$select public.submit_report('photo_of_me', 'profile', %L, null, '')$$, :'ana'), '22023', null, '"photo of me" is only for photos');
 select tests.authenticate_as(:'ben');

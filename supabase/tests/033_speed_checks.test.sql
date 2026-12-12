@@ -1,7 +1,7 @@
 -- Phase 6.1: speed tiers (3:00 counted / 2:35-3:00 review / faster than 2:35 not counted), review queue, verified runners.
 begin;
 \ir _helpers.psql
-select plan(23);
+select plan(24);
 
 select tests.create_user('admin33@runlime.test') as admin \gset
 select tests.create_user('ana33@runlime.test') as ana \gset
@@ -75,6 +75,7 @@ select tests.authenticate_as(:'admin', 'aal2');
 select throws_ok(format($$select public.set_verified_runner(%L, true, 'ok')$$, :'vic'), '22023', null, 'verifying needs a note');
 select public.set_verified_runner(:'vic', true, 'National squad member, confirmed with the club');
 select tests.authenticate_as(:'vic');
+select ok(public.export_my_data() -> 'verified_runner' ->> 'verified_at' is not null, 'verified-runner status is in the data export');
 select public.upsert_run(jsonb_build_object('id', :'vrun', 'started_at', now() - interval '20 minutes', 'ended_at', now() - interval '4 minutes',
   'distance_m', 5000, 'moving_seconds', 850, 'elapsed_seconds', 850, 'avg_pace_sec_per_km', 170, 'splits', '[170,170,170,170,170]'::jsonb));
 select public.upsert_run(jsonb_build_object('id', gen_random_uuid(), 'started_at', now() - interval '16 minutes', 'ended_at', now() - interval '2 minutes',

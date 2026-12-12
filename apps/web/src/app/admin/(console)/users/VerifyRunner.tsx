@@ -15,6 +15,7 @@ export function VerifyRunner({ userId, verified, name }: { userId: string; verif
         Note for {name}
       </label>
       <Input id={`vr-${userId}`} name="note" minLength={5} maxLength={500} required placeholder={verified ? 'Why remove?' : 'Why verify? (e.g. national squad)'} />
+      <span className="text-ink-muted text-xs">The runner sees this note in their data download.</span>
       <Button type="submit" variant={verified ? 'secondary' : 'primary'} disabled={pending} aria-label={`${verified ? 'Remove verified runner from' : 'Verify'} ${name}`}>
         {verified ? 'Remove verified' : 'Verify runner'}
       </Button>

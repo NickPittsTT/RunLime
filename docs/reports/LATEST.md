@@ -21,7 +21,14 @@ Confidence: **High** = read in a log, response or file today; **Medium** = infer
   - Check-in + run (48971262198): **PASS on all 5 lines**. Live distance 1.00 km for a 1 km route, "Saved." within 20 s.
     - The first try (48969584014) died in the Gradle build before any test ran: a plugin download failed on GitHub's runner. It passed on the one re-run.
   - Postpone + side menu (48969696530): **PASS on all 3 lines**.
-- **Android UI check on this exact Expo APK:** check-in + run and swipe-away are running now. Results go here when they finish.
+- **Android UI check on this exact Expo APK: both checks failed on the "Saved." step. Investigating.** **High**
+  - Check-in + run (48974514245): the check-in, "too far" and live distance (0.99 km for 1 km) passed. After **Save run**, the page stayed on "Saved on this phone. It uploads when you're online." for 90 s, and the run had not reached staging 2 minutes later.
+  - Swipe-away (48975764427): auto-pause off, the unfinished-run prompt, and the run **reaching staging** (600 m, linked to the race) all passed. But the page still didn't show "Saved." within 90 s.
+  - **Your runs are not lost:** each run stays on the phone and keeps retrying the upload (every 20 s on the run page, and on every app start).
+  - **Likely cause (confidence 0.5):** the upload took longer than the app's 15 s limit. Both failures came after the 12:16 UTC staging deploy, and every GitHub-built pass came before it.
+  - The same symptom hit the 1e3d941c APK. It's an Expo APK versus GitHub APK difference I can't rule out yet.
+  - **Control run now:** check-in + run on a GitHub-built APK of the same code, then the Expo APK again. Results go here.
+  - **For your retest:** if the run page stays on "Saved on this phone…", go back to Runs and reopen it a minute later, then note it under R4. The run should show as saved.
 - **Staging:** main push deployed the database (one new setting, the off switch) and the website: both runs **success** (48972971470, 48972971548). **High**
 - **December Expo builds: 3 of 15** (194bdb62, 1e3d941c, d0b6bcf8). **High**
 - The link is also at the top of `docs/phase-4-5/RETEST.md` (updated for this APK: R4 now checks "Saved."; **R11 lock screen: not in this APK, skip**) and `docs/phase-4-5/TEST-SCRIPT.md`.
@@ -43,6 +50,8 @@ Confidence: **High** = read in a log, response or file today; **Medium** = infer
 3. **Go-live list:** `docs/phase-6/PILOT-READINESS.md` §0 now says: run `configure-photo-purge.yml` once to create `PHOTOS_PURGE_SECRET` (already approved) when Phase 6 reaches staging. **High**
 4. **Platform names kept on the Follow RunLime links** (your decision): recorded in the CLAUDE.md decisions log and the photos guardrail, and in `PHOTOS-DISTINCTIVENESS.md` §6. The links are text only; no platform logos ship. Lawyer question 6a stays open. **High**
 
+**Also noticed (wording only, next APK):** the onboarding card "Track your runs (coming soon)" and the profile note "…and run tracking (coming soon)" are left over from before Phase 5. Run tracking is in this APK. Not a test failure.
+
 ## 2026-12-12-01: your answers and the photo feature
 - **Recorded** in the CLAUDE.md decisions log and PROGRESS.md: retest APK, pilot notice approved, 12-month support retention, GPS-only leaderboard check-ins, lock-screen stats free, token renewal on 3 Jan with weekly January checks, backups held, shim, blocked words, no Stories button, `PHOTOS_PURGE_SECRET` approved, pilot race pending. **High**
 - **Pilot notice:** version `pilot-2026-12-12-v1`. **Support messages:** deleted 12 months after closing, by a setting and a daily job. Privacy draft filled in. These are on phase-6, with pgTAP 042. **High**
@@ -54,7 +63,8 @@ Confidence: **High** = read in a log, response or file today; **Medium** = infer
   - The photo page has a race card that opens the race. Everything is named "Race photos".
   - No avatar rings, no icon row, no Stories or Reels. The words Instagram, IG, Stories or Reels appear nowhere except the Follow link.
   - Record: `docs/phase-6/PHOTOS-DISTINCTIVENESS.md`, covering what's generic and free to use, what's risky and how RunLime avoids it, and what changed. Lawyer question 6a was added to `docs/legal/REVIEW-PACK.md`.
-- **Emulator screenshots of the photo screens: not done yet.** **High**
+- **Emulator screenshots of the photo screens: 7 of 8 done**, in `docs/phase-6/PHOTOS-DISTINCTIVENESS.md` §4 on `phase-6`: feed, photo, comments, race gallery, profile, and your own photo with Share. The "Post a photo" screen gets captured on the next run (the flow stopped on screen 7; fixed). **High**
+- Earlier attempt, for the record: **High**
   - Setup: an APK built on GitHub against a throwaway database on the runner, filled with made-up runners, races and pictures. No staging, no secrets, no Expo build.
   - The first run built the APK and loaded the data, but sign-in failed: the one-time code expired during the 20-minute build. Fixed.
   - The re-run is queued after the Expo-APK UI check. The screenshots go into the document when it finishes.

@@ -38,7 +38,7 @@ Pass if the **Time keeps counting** the whole minute (it stuck at 6 s before) an
 **R4. Calories (B5.1) and "Saved."**
 After a short run with your weight filled in, the summary says **About N kcal · Estimate based on your weight**. With the weight box empty it says **· General estimate**. The saved run page shows the same.
 
-With mobile data or Wi-Fi on, the run page changes to **Saved.** within about a minute of stopping (it no longer stays on "Saved on this phone. It uploads when you're online.").
+With mobile data or Wi-Fi on, the run page should change to **Saved.** within about a minute of stopping. **Known issue under investigation (12 Dec):** the emulator check on this APK saw it stay on "Saved on this phone. It uploads when you're online." If you see that, go back to Runs, wait a minute and reopen the run. Note whether it then shows as saved; that tells us whether the upload is slow or failing.
 
 ## Race check-in (indoors is fine)
 

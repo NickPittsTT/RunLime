@@ -45,8 +45,8 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
    - report and block are on everything;
    - "This is a photo of me" and "A child is identifiable in this photo" reports hide the photo at once until reviewed;
    - reports are reviewed within 48 h, child safety first.
-3. **Community times:** after a GPS check-in, runners can share a time (tracked or typed in) to a race board seen by signed-in users. There are speed checks with admin review. No prizes.
-4. **Leaderboards:** opt-in only; distance and races attended; weekly, monthly or yearly; everyone or people you follow. Club boards show totals only and are hidden below 5 members. No prizes.
+3. **Community times:** after a GPS check-in, runners can share a time (tracked or typed in) to a race board seen by signed-in users. There are speed checks with admin review. No prizes or rewards of value.
+4. **Leaderboards:** opt-in only; distance and races attended; weekly, monthly or yearly; everyone or people you follow. Club boards show totals only and are hidden below 5 members. Places 1–3 may show medal icons. No prizes or rewards of value (digital badges and rank icons are recognition only).
 5. **Finisher card and sharing:** made on the phone and shared through the phone's share sheet (Instagram, Facebook, X, TikTok, WhatsApp). There are no social logins, no auto-posting and no tracking pixels. Users may share only their own photos.
 
 ## 4. Questions for the lawyers

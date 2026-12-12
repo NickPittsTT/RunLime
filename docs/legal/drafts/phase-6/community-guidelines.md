@@ -28,7 +28,7 @@ version: 2026-12-11-draft1
 
 ## Times and leaderboards
 - Share only times you really ran. Impossible or clearly false times are removed, and repeated false times can lead to suspension.
-- No prizes or money are tied to times or leaderboards.
+- No prizes, rewards of value or money are tied to times, leaderboards or badges. Badges and the medal icons for places 1–3 are recognition only (bragging rights), with no value, transfer or redemption.
 
 ## Never allowed
 - Anything that sexualises, exploits or endangers a child. Zero tolerance: we remove it, close the account and report it to the authorities ([Child Safety Policy](/legal/child-safety)).

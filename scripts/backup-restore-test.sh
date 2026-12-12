@@ -13,6 +13,14 @@ tar -C "$work" -xzf "$work/backup.tar.gz"
 mkdir -p "$work/project/supabase"
 sed -e 's/^project_id = .*/project_id = "restore-test"/' supabase/config.toml > "$work/project/supabase/config.toml"
 cp -r supabase/templates "$work/project/supabase/"
+# Match the hosted service versions (Auth, REST, Storage, Postgres) that `supabase link` recorded, so the copy has the
+# same auth/storage tables as the dump (11 Dec 2026: hosted Auth added custom_oauth_providers.client_auth_method and the
+# restore into the CLI's older default Auth image failed). Version strings only; nothing secret is copied.
+if ls supabase/.temp/*-version > /dev/null 2>&1; then
+  mkdir -p "$work/project/supabase/.temp"
+  cp supabase/.temp/*-version "$work/project/supabase/.temp/"
+  for f in "$work/project/supabase/.temp/"*-version; do echo "restore copy uses $(basename "$f" -version) $(cat "$f")"; done
+fi
 python3 - "$work/project/supabase/config.toml" <<'PY'
 import re, sys
 p = sys.argv[1]; s = open(p).read()

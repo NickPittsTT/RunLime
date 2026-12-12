@@ -11,7 +11,7 @@
 - **Follow the [Community Guidelines](/legal/community-guidelines).** No unlawful, false, harassing, hateful or sexual content; nothing that exploits or endangers children; no impersonation, spam or misuse of the service.
 - **We may remove content and suspend or close accounts** that break these Terms or the Community Guidelines, with or without notice, and we may keep records as the law requires.
 - **We don't check content before it appears.** We act on reports. We aim to review reports within 48 hours, and reports that a child may be at risk come first (see the [Moderation Policy](/legal/moderation)).
-- Community times are self-recorded and unverified (see the [Community Times notice](/legal/community-times)). No prizes, rewards or money are tied to times, leaderboards, likes or anything else in RunLime.
+- Community times are self-recorded and unverified (see the [Community Times notice](/legal/community-times)). No prizes, rewards of value or money are tied to times, leaderboards, likes, badges or anything else in RunLime. Achievement badges and the medal icons shown for places 1–3 on leaderboards are recognition only: they have no monetary value and cannot be transferred, exchanged or redeemed.
 
 ## New §3A "Photos, likes and comments"
 - Photos are shown according to your account's privacy setting: on a Private account, only your approved followers; on a Public account, everyone signed in to RunLime. They are never shown on the public website or to people who aren't signed in.

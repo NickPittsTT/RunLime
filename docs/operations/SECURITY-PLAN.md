@@ -220,7 +220,7 @@ On GitHub Free, **environments and environment secrets don't work in private rep
 Revisit this plan at every phase gate and after any incident (`INCIDENT-RESPONSE.md`). Update the risk register when a feature adds new data (Phase 4: location attempts; Phase 5: run tracks).
 
 ## 9. Owner actions
-0. ~~Replace `SUPABASE_ACCESS_TOKEN`~~ **done 2026-10-30** (staging-only token, 90-day expiry; renew by 2027-01-21, PROGRESS "Waiting on the owner" item 8). Deploy database #64 applied the hardening migration.
+0. ~~Replace `SUPABASE_ACCESS_TOKEN`~~ **done 2026-10-30** (staging-only token). **Current token: replaced by the owner 2026-12-11, staging project only, expires about 2027-01-10; renewal reminder Sun 2027-01-03** (PROGRESS "Waiting on the owner" item 8). Earlier tokens: 2026-10-30 (90 days) and 2026-12-04 (stopped working 2026-12-11). Deploy database #64 applied the hardening migration.
 1. **Turn on Dependabot alerts and security updates:** GitHub → RunLime → Settings → Advanced Security (or "Code security") → **Dependency graph: On**, **Dependabot alerts: Enable**, **Dependabot security updates: Enable**. (GitHub refused these API calls from this session.)
 2. Confirm 2-Step Verification and recovery codes on runlimett@gmail.com (R11).
 3. Restrict the Firebase Android API key (R17), free:

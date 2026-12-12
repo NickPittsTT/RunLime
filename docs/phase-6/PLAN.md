@@ -10,20 +10,20 @@
 
 | When | What |
 |---|---|
-| By Thu 31 Dec 2026 | Built and on staging: the -01 fixes, slices 6.0–6.7, 6.8 if the logo is approved in time |
+| By Thu 31 Dec 2026 | Built and on staging: the -01 fixes, slices 6.0–6.7 and 6.9, 6.8 if the logo is approved in time |
 | 1–10 Jan 2027 | Owner's internal testing (checklist like Phase 4+5) and the fix round |
 | Mid to late January 2027 | Pilot at the first suitable race the owner's friend confirms (D1) |
 
 **Honest feasibility.**
 - Working days left in December (Mon 14 to Thu 31 Dec, without Christmas Day and Boxing Day): **13**.
-- The estimates in §2 add up to about **33–45 working days** (same units as every earlier plan).
+- The estimates in §2 add up to about **36–50 working days** with 6.9 (was 33–45; same units as every earlier plan).
 
 | Scope by 31 Dec | Probability |
 |---|---|
-| Everything (6.0–6.8) | about **0.2** |
+| Everything (6.0–6.9) | about **0.15** (was 0.2 before 6.9) |
 | The pilot core: 6.1, 6.2, 6.6, 6.7 and 6.0 | about **0.55** |
 
-The rest (6.3, 6.4, 6.5 and sharing) would then land during 1–10 Jan, alongside the owner's testing. In practice this session has moved faster than these units (the 11 items of -01 took one day), so the real date may be better. I won't promise it.
+The pilot core is unchanged by 6.9. The rest (6.3, 6.9, 6.4, 6.5 and sharing) would then land during 1–10 Jan, alongside the owner's testing. In practice this session has moved faster than these units (the 11 items of -01 took one day), so the real date may be better. I won't promise it.
 
 Not cut to hit the date (owner): security, privacy, the 18+ rule, tests.
 
@@ -41,6 +41,7 @@ Not cut to hit the date (owner): security, privacy, the 18+ rule, tests.
 | **6.3 Activity leaderboards** | Km (tracked, counted runs only) and races attended (GPS check-ins). Weekly / Monthly / Year, **weeks Monday–Sunday Port of Spain time (D6)**. Everyone / People I follow; top 20 + own rank. **Opt-in: one-time prompt after the first saved run, plus Settings (D7)**. Read only through an RPC; no prizes; impossible speeds excluded | 3–4 days |
 | **6.4 Club leaderboards** | Km, races attended, average members per race; total and per member; opted-in approved members of their primary club; **hidden below 5 members (setting, D9)** | 2–3 days |
 | **6.5 Finisher card + sharing (with -04)** | Card: race, date, distance, RunLime branding; **time off by default, the runner switches it on (D10)**; never a route or map. Made with **`react-native-view-shot` (approved, D14)**. Shared through the phone's share sheet. Sharing, Open Graph tags and "Follow RunLime" links: §4 | 2–3 days + 1.5–2 days for §4 |
+| **6.9 Achievement badges, bragging rights only (must; owner -06, IR-002 dispositions)** | Five badges: **First Stride** (first counted tracked run), **Road Regular** (10 counted tracked runs), **Century Club** (100 km of counted tracked runs), **Race Regular** (10 race check-ins), **Long Run 21K** (one counted tracked run of 21.1 km or more that passes the speed checks). No Personal Best badge; PBs show as stats labelled "Tracked", from counted runs only. Counted tracked runs and non-voided check-ins only; admin-confirmed check-ins count and are labelled. Awarded and revoked server-side (a run excluded or a check-in voided later revokes), audit-logged, thresholds in settings. Visibility follows account privacy; the runner can hide badges. No value, transfer or redemption; never ranked. In data export and account deletion; pgTAP for the table, triggers and RPCs. **Plain text labels until the Graphics Designer's artwork is reviewed and approved** (no placeholder images). Leaderboard ranks 1–3 may show medal icons (owner-accepted risk), text until artwork exists | 3–5 days (reviewer estimate) |
 | **6.8 Logo and app icon (must; gated on design approval)** | Only after the owner approves a final design: replace the app icon, adaptive icon, splash, favicon, website logo, email logo and store assets (the 10 Dec list of current uses). **No palette change** | 1–2 days after approval |
 | Also before the pilot | IR-15 header colour fix (about 1 day); backups running with the owner's keys plus a passed restore test; valid Supabase token and green keep-alive; Privacy Policy, Terms and Community Guidelines updates (drafts in `docs/legal/drafts/phase-6/`); lawyer review pack (`docs/legal/REVIEW-PACK.md`) | about 2–3 days |
 
@@ -118,7 +119,8 @@ The planning assistant estimated 12–16 days with pre-approval. Post-moderation
 - **Estimate: 1.5–2 days.**
 
 ## 5. Build order, builds and branches
-1. **Order** (-03, with one change): -01 fixes (done; retest pending) → 6.1 → 6.2 → 6.6 + 6.7 together → 6.0 → 6.3 → 6.4 → 6.5 + sharing → 6.8 when approved. IR-15 rides with 6.0.
+1. **Order** (-03, with one change): -01 fixes (done; retest pending) → 6.1 → 6.2 → 6.6 + 6.7 together → 6.0 → 6.3 → 6.9 → 6.4 → 6.5 + sharing → 6.8 when approved. IR-15 rides with 6.0.
+   - **6.9 after 6.3** (owner -06): badges and personal bests reuse the counted-run and check-in totals that the activity leaderboards build, so they come straight after them.
    - **The change:** 6.6 is built together with 6.7, because the photo and comment report reasons and blocks are most of 6.6's new work.
    - **Drafted early:** the pilot notice text, so the owner can approve it (D11) while the build continues.
 2. **Branches:** Phase 4+5 fixes go on `phase-4-5` first and are merged into `phase-6`. `phase-6` reaches `main` only after the Phase 4+5 approval.
@@ -166,7 +168,7 @@ The planning assistant estimated 12–16 days with pre-approval. Post-moderation
 | # | Decision |
 |---|---|
 | D1 | Race: pending (friend confirming); the first suitable race after Phase 6 approval, mid to late January |
-| D2 | Pilot scope: everything (6.0–6.6, 6.7 photos, 6.8 logo) |
+| D2 | Pilot scope: everything (6.0–6.6, 6.7 photos, 6.8 logo; 6.9 badges added by -06) |
 | D3 | Typed-in times allowed (need a check-in, labelled "Typed in", never count on leaderboards) |
 | D4 | A race's community board is visible to everyone signed in, never to signed-out visitors |
 | D5 | Name on boards: nickname if set, else display name; the runner can change it |
@@ -179,6 +181,7 @@ The planning assistant estimated 12–16 days with pre-approval. Post-moderation
 | D12 | Feedback: in-app support form |
 | D13 | Race day: owner checks queues at least every 2 h until midnight, plus admin alerts |
 | D14 | `react-native-view-shot` approved |
+| -06 | Badges in the pilot (6.9); medal icons on ranks 1–3 (owner-accepted risk); "no prizes or rewards of value (digital badges and rank icons are recognition only)"; PBs as "Tracked" stats; tagline "Run • Discover • Belong" approved |
 | -03 | Photos and comments appear immediately (post-moderation); "photo of me" and "child identifiable" reports hide at once |
 
 **Open for the owner:**

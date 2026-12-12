@@ -5,7 +5,8 @@
 # replay with emulator mock locations. flow=swipe-away (owner test B5.6, 11 Dec): swipe from recents, force-stop,
 # reopen; expects the unfinished-run prompt and saves it. flow=lock-screen (A5.3): checkin-run with the screen off during
 # the replay; reads the recording notification's time and distance. flow=long-run (12-03): checkin-run with a 15-minute
-# replay (4 km) and frame statistics; Stop → confirm → summary within 3 s. apk=github-build builds the staging APK here with Gradle (no Expo build used).
+# replay (4 km) and frame statistics; Stop → confirm → summary within 3 s. flow=long-swipe (12-03 §2b): 10-minute run with
+# auto-pause off and the screen off/on (timer must keep up), swipe away without force-stop, reopen within 5 s. apk=github-build builds the staging APK here with Gradle (no Expo build used).
 name: Android UI check
 
 on:
@@ -22,7 +23,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe]
         default: report-keyboard
 
 concurrency:
@@ -101,7 +102,7 @@ jobs:
       - name: Emulator (Android 14, Pixel 6) — ${{ inputs.flow }}
         # The emulator once hung for 23 min after "emu kill" (1 Nov); the flows themselves take under 10 min
         # (long-run: a 15-minute replay, so about 25 min).
-        timeout-minutes: ${{ inputs.flow == 'long-run' && 45 || 25 }}
+        timeout-minutes: ${{ (inputs.flow == 'long-run' || inputs.flow == 'long-swipe') && 45 || 25 }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -109,7 +110,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} UI_LONG_RUN=${{ inputs.flow == 'long-run' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen' || inputs.flow == 'long-run') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
+          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} UI_LONG_RUN=${{ inputs.flow == 'long-run' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen' || inputs.flow == 'long-run') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'long-swipe' && 'android-long-swipe-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
       - name: Result
         if: always()
         run: |

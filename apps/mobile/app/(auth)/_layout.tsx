@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router';
-import { colors } from '@runlime/ui-tokens';
+import { useHeaderOptions } from '@/lib/theme';
 
 export default function AuthLayout() {
+  const headerOptions = useHeaderOptions();
   return (
-    <Stack screenOptions={{ headerTintColor: colors.forest }}>
+    <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ title: 'Welcome to RunLime', headerShown: false }} />
       <Stack.Screen name="blocked" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />

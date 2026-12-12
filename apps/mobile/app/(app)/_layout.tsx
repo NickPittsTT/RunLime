@@ -6,7 +6,7 @@ import { notificationTarget, notificationUrl, type AppNotification } from '@/lib
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
 import { newAppSession } from '@/lib/tracker';
 import { useSession } from '@/state/session';
-import { colors } from '@runlime/ui-tokens';
+import { useHeaderOptions } from '@/lib/theme';
 
 configureForegroundNotifications();
 
@@ -46,10 +46,11 @@ function useOpenTappedNotifications() {
 export default function AppLayout() {
   // Before any screen's effects run: a fresh launch check for this app session (reopen after swipe-away included).
   useState(newAppSession);
+  const headerOptions = useHeaderOptions();
   useOpenTappedNotifications();
   useKeepPhoneRegistered();
   return (
-    <Stack screenOptions={{ headerTintColor: colors.forest, headerTitleStyle: { fontWeight: '700' } }}>
+    <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Races' }} />
       <Stack.Screen name="onboarding" options={{ title: 'Welcome' }} />
       <Stack.Screen name="race/[id]" options={{ title: 'Race details' }} />

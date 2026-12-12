@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
+import { readPublicSetting } from './settings';
 import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, saveRun, setState, type LocalRun } from './runDb';
 
 /**
@@ -23,6 +24,8 @@ interface ActiveRun {
   autoPause: boolean;
   /** "Link this run to [race]" on Start (owner A5.2): the race, null = switched off, absent = not offered. */
   link?: { eventId: string; name: string } | null;
+  /** Lock-screen stats for this run (setting tracker.lockscreen_stats_enabled, read at Start; absent = on). */
+  lockScreen?: boolean;
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
@@ -36,7 +39,13 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
  * notification shows the run's moving time and distance, updated at most every LOCK_SCREEN_EVERY_MS when fixes arrive.
  * Android only. It relies on our expo-location patch (patches/expo-location@57.0.21.patch), which updates the
  * notification text in place without restarting location updates. Errors are ignored: recording never depends on it.
+ * Off switch (message 2026-12-12-02): setting `tracker.lockscreen_stats_enabled` (default on), read when a run starts.
+ * When it is off the app never calls the patched code paths, so the notification behaves exactly as before the patch.
  */
+export const LOCK_SCREEN_SETTING = 'tracker.lockscreen_stats_enabled';
+export async function lockScreenStatsEnabled(): Promise<boolean> {
+  return (await readPublicSetting(LOCK_SCREEN_SETTING, true)) !== false;
+}
 export const LOCK_SCREEN_EVERY_MS = 5_000;
 let lastLockScreenUpdate = 0;
 export function lockScreenText(s: { movingS: number; distanceM: number; paused: boolean }): string {
@@ -44,6 +53,7 @@ export function lockScreenText(s: { movingS: number; distanceM: number; paused: 
 }
 export async function updateLockScreenStats(now = Date.now()): Promise<boolean> {
   if (Platform.OS !== 'android' || AppState.currentState === 'active') return false;
+  if (activeRun()?.lockScreen === false) return false;
   if (now - lastLockScreenUpdate < LOCK_SCREEN_EVERY_MS) return false;
   const live = liveSummary(now);
   if (!live) return false;
@@ -86,8 +96,9 @@ export async function startRun(autoPause: boolean, link?: { eventId: string; nam
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
+  const lockScreen = Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
   clearActive();
-  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
+  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
   try {
     await startUpdates();
     return { ok: true };

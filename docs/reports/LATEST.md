@@ -1,3 +1,77 @@
+# Owner inbox 2026-12-12-02 (DO FIRST) and 2026-12-12-01 (12 Dec 2026, Port of Spain)
+
+**No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.
+Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
+
+## ▶ APK for the Phase 4+5 re-test (2026-12-12-02; install soon: Expo links expire)
+**https://expo.dev/artifacts/eas/V4D_-oNeFTdIz6uGZ7nXQq7EAaZF1odRzqaIR7ViW9g.apk**
+- EAS build `d0b6bcf8`, staging profile, from main `b3af41d`. It replaces 1e3d941c, which you can skip. **High**
+- **What's in it:** every Phase 4+5 fix on `phase-4-5`: the 2026-12-11-01 fixes, the run-page "Saved." retry (`0eee879`) and the decode-uri-component replacement. **No Phase 6 code.** **High**
+- **Not in it: lock-screen live stats (A5.3).** The emulator check failed. **High**
+  - Run 48962034199: 80 s after the screen went off, the recording notification still had its normal text ("Tap to see your run…"), so the live time and distance never appeared.
+  - The same run also hit two bugs in my test script. It read the second sample from the wrong line, and it stopped before saving the run, so that run says nothing about recording with the screen off. Both are fixed.
+  - **What I did, following your rule:** took the expo-location patch out of the build (the file stays in the repo) and set `LOCK_SCREEN_IN_BUILD = false`, so the app records exactly as before.
+  - **The off switch is in place for when it comes back:** setting `tracker.lockscreen_stats_enabled`, on by default, read when a run starts. It's on staging now and does nothing while the feature is out.
+  - **Next:** find the cause from the emulator's log, fix it, pass the `lock-screen` flow, then switch it back on for the next APK. Still free, never Premium.
+- **Exact-value secret scan: none found.** 1457 files, 7 patterns, 5 real secret values (service-role key, database password, access token, Expo token, the "service_role" key). **High**
+- **Location permissions:** fine and coarse location plus the location foreground service. **No `ACCESS_BACKGROUND_LOCATION`**, so no "Allow all the time". **High**
+- Signing SHA-1: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (same as before). **High**
+- **Emulator checks on a GitHub-built APK of the same code (`b3af41d`), before the Expo build:** **High**
+  - Swipe-away + auto-pause off (run 48965782256): **PASS on all 4 lines**. Timer kept counting while standing still (76 s → 123 s), the unfinished-run prompt appeared, and the run was saved and uploaded ("Saved.").
+  - Check-in + run (48971262198): **PASS on all 5 lines**. Live distance 1.00 km for a 1 km route, "Saved." within 20 s.
+    - The first try (48969584014) died in the Gradle build before any test ran: a plugin download failed on GitHub's runner. It passed on the one re-run.
+  - Postpone + side menu (48969696530): **PASS on all 3 lines**.
+- **Android UI check on this exact Expo APK:** check-in + run and swipe-away are running now. Results go here when they finish.
+- **Staging:** main push deployed the database (one new setting, the off switch) and the website: both runs **success** (48972971470, 48972971548). **High**
+- **December Expo builds: 3 of 15** (194bdb62, 1e3d941c, d0b6bcf8). **High**
+- The link is also at the top of `docs/phase-4-5/RETEST.md` (updated for this APK: R4 now checks "Saved."; **R11 lock screen: not in this APK, skip**) and `docs/phase-4-5/TEST-SCRIPT.md`.
+
+## 2026-12-12-02: follow-ups
+1. **Shim against the original decode-uri-component 0.2.2:** **High**
+   - Tool: `packages/decode-uri-component-shim/compare-original.js`, using the original's 9 documented cases plus 200,000 fixed-seed random inputs.
+   - **The documented cases all match.** 12,809 random inputs differ, **all malformed** (well-formed input decodes the same in both).
+   - 12,801 of the differences come from a bug in the original: it drops a literal "%" written as `%25` when the text also holds a broken sequence (`a%25%A0` → original `a%A0`, shim `a%%A0`).
+   - 7 involve `%FE%FF` pairs inside a longer run, and 1 is a valid `%7B` that the original leaves undecoded.
+   - **I kept the shim.** Its output is closer to the text, and RunLime's links are always well-formed.
+   - The shim also got about 30× faster (one try per byte instead of four). It gives the same results as the previous shim on 200,000 inputs, and CI is green again.
+   - Recorded in SECURITY-PLAN.md §5.
+2. **Blocked words now catch simple disguises** (phase-6, migration `20261212001800`, pgTAP 043, 15 tests): **High**
+   - Matching ignores case and undoes `$ @ 0 1 3 4 5 7`, plus `!` when a letter follows (a closing "!" stays punctuation).
+   - Each letter can be repeated, but never fewer times than in the list word: "fuuuck" matches, "as" never matches "ass".
+   - Whole-word rule kept. "Scunthorpe", "shitake" and "5K finish" pass.
+   - The list stays in admin settings (`moderation.blocked_words`) for you to add local terms.
+3. **Go-live list:** `docs/phase-6/PILOT-READINESS.md` §0 now says: run `configure-photo-purge.yml` once to create `PHOTOS_PURGE_SECRET` (already approved) when Phase 6 reaches staging. **High**
+4. **Platform names kept on the Follow RunLime links** (your decision): recorded in the CLAUDE.md decisions log and the photos guardrail, and in `PHOTOS-DISTINCTIVENESS.md` §6. The links are text only; no platform logos ship. Lawyer question 6a stays open. **High**
+
+## 2026-12-12-01: your answers and the photo feature
+- **Recorded** in the CLAUDE.md decisions log and PROGRESS.md: retest APK, pilot notice approved, 12-month support retention, GPS-only leaderboard check-ins, lock-screen stats free, token renewal on 3 Jan with weekly January checks, backups held, shim, blocked words, no Stories button, `PHOTOS_PURGE_SECRET` approved, pilot race pending. **High**
+- **Pilot notice:** version `pilot-2026-12-12-v1`. **Support messages:** deleted 12 months after closing, by a setting and a daily job. Privacy draft filled in. These are on phase-6, with pgTAP 042. **High**
+- **Token checks:** weekly on Mondays in January, in `staging-keep-alive.yml`. Monthly again from February. **High**
+- **decode-uri-component shim:** built, and `pnpm audit` is clean. Review dates are in SECURITY-PLAN.md (zod exception review by 11 Jan 2027). **High**
+- **`PHOTOS_PURGE_SECRET`: not created yet.** The photo deletion function and table exist only on `phase-6`, and phase-6 can't reach staging before the Phase 4+5 approval (gate). The workflow that creates it is ready, and it's step 0 of the go-live list. **High**
+- **Photos are now RunLime's own** (phase-6). **High**
+  - Grouped by race and race day, with the race name and date on every photo, two across in 4:3 tiles with a forest-and-lime strip.
+  - The photo page has a race card that opens the race. Everything is named "Race photos".
+  - No avatar rings, no icon row, no Stories or Reels. The words Instagram, IG, Stories or Reels appear nowhere except the Follow link.
+  - Record: `docs/phase-6/PHOTOS-DISTINCTIVENESS.md`, covering what's generic and free to use, what's risky and how RunLime avoids it, and what changed. Lawyer question 6a was added to `docs/legal/REVIEW-PACK.md`.
+- **Emulator screenshots of the photo screens: not done yet.** **High**
+  - Setup: an APK built on GitHub against a throwaway database on the runner, filled with made-up runners, races and pictures. No staging, no secrets, no Expo build.
+  - The first run built the APK and loaded the data, but sign-in failed: the one-time code expired during the 20-minute build. Fixed.
+  - The re-run is queued after the Expo-APK UI check. The screenshots go into the document when it finishes.
+- **Reaction style:** your choice after you try the Phase 6 APK. A, "Like" (built); B, a lime "Cheer" 👏; C, a running-shoe icon. Not decided by me.
+
+## Credentials (credentials rule)
+- **The only change:** the documented build sync of public values. The Expo build set `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_WEB_URL` in the EAS "preview" environment from the existing GitHub values. **High**
+- **Nothing else created, changed or deleted.** `PHOTOS_PURGE_SECRET` is approved but not created yet (gate, above). **High**
+
+## Still with you
+- Install the APK above and run `docs/phase-4-5/RETEST.md`.
+- Reaction style, after the Phase 6 APK. Backup master key confirmation. Pilot race (D1).
+
+---
+
+# Earlier report
+
 # Owner inbox 2026-12-11-01 to -08 (11–12 Dec 2026, Port of Spain)
 
 **No phase approved.** Phases 4 and 5 wait for your re-test (`docs/phase-4-5/RETEST.md`). Phase 6 is being built on `phase-6` and stays off main and staging until you approve Phases 4+5.

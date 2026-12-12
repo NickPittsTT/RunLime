@@ -1,14 +1,14 @@
-# Phase 4 + 5 re-test (owner message 2026-12-11-01)
+# Phase 4 + 5 re-test (owner messages 2026-12-11-01 and 2026-12-12-02)
 
-**APK: https://expo.dev/artifacts/eas/3qGtmYLAR9_0sekd1RzMQSWDVPMNK0R6dsw3W4mJW9E.apk** (EAS build 1e3d941c, from main `7c90d32`; secret scan: none found; no "Allow all the time" permission in the APK)
+**APK: https://expo.dev/artifacts/eas/V4D_-oNeFTdIz6uGZ7nXQq7EAaZF1odRzqaIR7ViW9g.apk** (EAS build d0b6bcf8, from main `b3af41d`, 12 Dec 2026; secret scan: none found; no "Allow all the time" permission in the APK)
 
-**Known issue in this APK (cosmetic; fixed on main in `0eee879`, not in this APK):** after you stop and save a run, the page may keep saying "Saved on this phone. It uploads when you're online." even though the run has uploaded. Go back and reopen the run: it then shows as saved. Don't fail R1–R4 for this alone, but note it if you see it.
+This APK replaces 1e3d941c (not installed; skip that one). It has **every Phase 4+5 fix**: the 11 Dec fixes, the run-page "Saved." fix (`0eee879`) and the deep-link decoder replacement (decode-uri-component shim). **Not in this APK: live time and distance on the lock screen (A5.3)**: its emulator check failed, so it is held back for the next APK (see R11).
 
 Install it over the app already on your phone. Expo links expire, so install soon after the link is posted.
 
 Only the items below need re-checking. Everything else you passed on 11 Dec stays passed. Report pass or fail per item, with a screenshot for any failure. Phases 4 and 5 stay **not approved** until you say so.
 
-**Website and database changes are live on staging** (deployed 11 Dec 2026, about 21:40 Port of Spain).
+**Website and database changes are live on staging** (last deployed 12 Dec 2026, about 08:20 Port of Spain).
 
 ## Run tracker (outdoors or walking around)
 
@@ -35,8 +35,10 @@ On Start run, turn **Auto-pause** off, start, and stand still for 60 seconds.
 
 Pass if the **Time keeps counting** the whole minute (it stuck at 6 s before) and the distance stays near 0.
 
-**R4. Calories (B5.1)**
+**R4. Calories (B5.1) and "Saved."**
 After a short run with your weight filled in, the summary says **About N kcal · Estimate based on your weight**. With the weight box empty it says **· General estimate**. The saved run page shows the same.
+
+With mobile data or Wi-Fi on, the run page changes to **Saved.** within about a minute of stopping (it no longer stays on "Saved on this phone. It uploads when you're online.").
 
 ## Race check-in (indoors is fine)
 
@@ -77,5 +79,10 @@ Menu → **Your data** shows the line **Your data downloads as a JSON file (a st
 - Tapping **Open menu** never opens your profile by accident.
 - Leaderboards shows a chart icon, not a trophy.
 
+## Lock screen (A5.3)
+
+**R11. Live time and distance on the lock screen: NOT IN THIS APK, skip.**
+The emulator check failed (the notification kept its normal text with the screen off), so this APK leaves it out and records runs exactly as before. When it comes back in a later APK, the check will be: start a run, lock the phone and walk for 3 minutes; the recording notification on the lock screen shows the time and distance and they go up; unlock and stop: the run is saved with the whole walk. It will be free, never Premium.
+
 ## Not in this build
-- **Live time and distance on the lock screen (A5.3):** planned only. See `docs/phase-4-5/LOCK-SCREEN-STATS-PLAN.md`; your decision is needed.
+- **Live time and distance on the lock screen (A5.3):** built, but held back after a failed emulator check (`docs/phase-4-5/LOCK-SCREEN-STATS-PLAN.md`). Next APK.

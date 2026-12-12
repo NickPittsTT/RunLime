@@ -1,6 +1,6 @@
 # Owner inbox
 
-Do the open messages **in this order**. Each message is in `history/`. Report against each ID in `docs/reports/LATEST.md` on main.
+**First:** build the Phase 4+5 retest APK from main (the 2026-12-11-01 fixes), run the secret scan and Android UI check, and post the link at the top of LATEST.md and RETEST.md. **Then** do the open messages **in this order**. Each message is in `history/`. Report against each ID in `docs/reports/LATEST.md` on main.
 
 | Order | ID | Subject | Status |
 |---|---|---|---|
@@ -11,5 +11,6 @@ Do the open messages **in this order**. Each message is in `history/`. Report ag
 | 5 | [2026-12-11-05](history/2026-12-11-05.md) | Record independent review IR-002 + addendum IR-002A and the selected STRIDE v3 image on the design branch, unchanged | Open |
 | 6 | [2026-12-11-06](history/2026-12-11-06.md) | Owner decisions on IR-002: badges for the pilot (slice 6.9), medal rank icons, tagline; reviewer dispositions record | Open |
 | 7 | [2026-12-11-07](history/2026-12-11-07.md) | New Supabase access token: expires about 10 Jan 2027; verify; renewal reminder | Open |
+| 8 | [2026-12-11-08](history/2026-12-11-08.md) | Phase 7 direction (plan only): free vs Premium, pricing, organiser Featured model, direct brand sponsorships | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

@@ -1,4 +1,4 @@
-import { GENERAL_ESTIMATE_KG, SAMPLING, estimateCalories, encodePolyline, formatDuration, summarise, type RunSummary } from '@runlime/shared/runs';
+import { GENERAL_ESTIMATE_KG, SAMPLING, encodePolyline, estimateCalories, formatDuration, routeTimes, summarise, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -31,6 +31,8 @@ interface ActiveRun {
   /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
    *  app start stops the location service again if stopping it failed or hung this time. */
   stopRequestedAt?: number;
+  /** When "Continue recording" was last tapped (external review T1): the stall watchdog measures from here too. */
+  continuedAt?: number;
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
@@ -180,14 +182,18 @@ export function runLooksStalled(now = Date.now()): boolean {
   const a = activeRun();
   if (!a) return false;
   const hasFix = activePoints().length > 0;
-  return now - (lastFixAt() ?? now) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
+  const last = lastFixAt() ?? now;
+  // After "Continue recording" (external review T1, message 2026-12-12-03 §2e): measure from the tap, with the
+  // first-fix allowance, until a new fix arrives; otherwise the prompt came straight back.
+  if (a.continuedAt && a.continuedAt > last) return now - a.continuedAt > STALE_FIRST_FIX_MS;
+  return now - last > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
 }
 
 /** Restart recording for the same run (the gap counts as a pause). Only from the open app (foreground service rule). */
 export async function continueRun(): Promise<boolean> {
   const a = activeRun();
   if (!a) return false;
-  if (a.stopRequestedAt) setState('active', { ...a, stopRequestedAt: undefined } satisfies ActiveRun);
+  setState('active', { ...a, stopRequestedAt: undefined, continuedAt: Date.now() } satisfies ActiveRun);
   try {
     await startUpdates();
     return true;
@@ -264,6 +270,7 @@ function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps:
     calories_est: cal.kcal,
     calories_basis: cal.basis,
     route_polyline: encodePolyline(s.route),
+    route_times_s: routeTimes(s.route, a.startedAt),
     point_count: s.route.length,
     event_id: a.link === undefined ? null : a.link === null ? NOT_LINKED : a.link.eventId,
   };

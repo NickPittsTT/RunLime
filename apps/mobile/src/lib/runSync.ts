@@ -62,6 +62,7 @@ const serverRun = z.object({
   calories_est: z.number().nullable(),
   calories_basis: z.enum(['weight', 'general']).nullable(),
   route_polyline: z.string().nullable(),
+  route_times_s: z.array(z.number()).nullable().optional(),
   point_count: z.number(),
   event_id: z.string().nullable(),
   events: z.object({ name: z.string() }).nullable().optional(),
@@ -74,7 +75,7 @@ export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }>
   const { data, error } = await withTimeout<{ data: unknown; error: unknown }>(
     supabase
       .from('runs')
-      .select('id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, point_count, event_id, events(name)')
+      .select('id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, events(name)')
       .order('started_at', { ascending: false })
       .limit(500),
     LOAD_TIMEOUT_MS,

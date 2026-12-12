@@ -257,7 +257,7 @@ export default function RunScreen() {
         </View>
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">Recording continues with the screen locked. A notification shows while the run is on.</T>
-        <RaceMap key={Math.floor(route.length / 100)} label="Your route so far" height={260} route={route} showLabels={false} />
+        <RaceMap label="Your route so far" height={260} route={route} showLabels={false} refitEvery={100} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
           <Switch

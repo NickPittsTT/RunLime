@@ -1,4 +1,4 @@
-import { decodePolyline, toGpx } from '@runlime/shared/runs';
+import { decodePolyline, toGpx, withTimes } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { File, Paths } from 'expo-file-system';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -56,7 +56,7 @@ export default function RunDetail() {
   const exportGpx = async () => {
     try {
       const file = new File(Paths.cache, `runlime-run-${run.started_at.slice(0, 10)}-${run.id.slice(0, 8)}.gpx`);
-      file.write(toGpx({ name, startedAt: run.started_at, points }));
+      file.write(toGpx({ name, startedAt: run.started_at, points: withTimes(points, run.started_at, run.route_times_s) }));
       await Sharing.shareAsync(file.uri, { mimeType: 'application/gpx+xml', dialogTitle: 'Export run as GPX', UTI: 'com.topografix.gpx' });
     } catch {
       setMessage('The GPX file could not be shared. Please try again.');

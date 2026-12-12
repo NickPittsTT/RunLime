@@ -288,6 +288,17 @@ export function decodePolyline(str: string): { lat: number; lng: number }[] {
 }
 
 /** GPX 1.1 for one run (export per run). Times only when the points carry them. */
+/** Each route point's time as whole seconds from the start (review T3: GPX keeps <time> after upload). */
+export function routeTimes(route: TrackPoint[], startedAt: number): number[] {
+  return route.map((p) => Math.max(0, Math.round((p.t - startedAt) / 1000)));
+}
+/** Route points with their times again, when the stored times match the route (older runs have none). */
+export function withTimes(points: { lat: number; lng: number }[], startedAt: string, times: number[] | null | undefined): { lat: number; lng: number; t?: number }[] {
+  const start = Date.parse(startedAt);
+  if (!times || times.length !== points.length || Number.isNaN(start)) return points;
+  return points.map((p, i) => ({ ...p, t: start + times[i]! * 1000 }));
+}
+
 export function toGpx(run: { name: string; startedAt: string; points: { lat: number; lng: number; t?: number }[] }): string {
   const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
   const pts = run.points

@@ -31,7 +31,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { appSession, checkRunOnLaunch, newAppSession, resetLaunchCheck, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { appSession, checkRunOnLaunch, continueRun, newAppSession, resetLaunchCheck, runLooksStalled, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
@@ -107,5 +107,16 @@ describe('Stop always finishes', () => {
     expect(s2).toBe(s1 + 1);
     expect(appSession()).toBe(s2);
     await expect(checkRunOnLaunch(900_000)).resolves.toBe('unfinished');
+  });
+
+  it('Continue recording: the stalled prompt does not come straight back (measured from the tap until a new fix)', async () => {
+    // Last fix at 301 s; long after it the run looks stalled.
+    jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+    expect(runLooksStalled(1_000_000)).toBe(true);
+    await continueRun();
+    expect((mockState as { continuedAt?: number }).continuedAt).toBe(1_000_000);
+    expect(runLooksStalled(1_000_000 + 5_000)).toBe(false); // right after the tap
+    expect(runLooksStalled(1_000_000 + STALE_FIRST_FIX_MS - 1)).toBe(false);
+    expect(runLooksStalled(1_000_000 + STALE_FIRST_FIX_MS + 1)).toBe(true); // still no fix after the allowance
   });
 });

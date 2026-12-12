@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_MS, SAMPLING, acsmVo2, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { AUTO_PAUSE, GAP_MS, routeTimes, withTimes, SAMPLING, acsmVo2, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, privacyTrim, summarise, toGpx, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -54,6 +54,21 @@ describe('run summary', () => {
     const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
     const off = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, autoPause: false });
     expect(off.movingS - on.movingS).toBeGreaterThan(40);
+  });
+  it('auto-pause resume (external review T7): the fix that ends a pause adds only its own few seconds and metres', () => {
+    const run = straightRun(400, 3);
+    const end = run[run.length - 1]!;
+    for (let i = 1; i <= 30; i++) run.push({ ...end, t: end.t + i * 2000, lat: end.lat + (i % 2) * 0.000002 });
+    const after = straightRun(400, 3, { startT: end.t + 62_000 }).map((p) => ({ ...p, lat: p.lat + 400 / 111_195 }));
+    const all = [...run, ...after];
+    const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
+    const movingBothLegs = (end.t - run[0]!.t + (after[after.length - 1]!.t - after[0]!.t)) / 1000;
+    // Without the minute at the junction: at most the 10 s before auto-pause starts plus one resume step (a few s).
+    expect(on.movingS).toBeGreaterThanOrEqual(Math.floor(movingBothLegs) - 2);
+    expect(on.movingS).toBeLessThanOrEqual(Math.ceil(movingBothLegs) + AUTO_PAUSE.afterMs / 1000 + 4);
+    // True path: 396 m + 4 m + 396 m = 796 m. The pause must not add distance (never more than the true path).
+    expect(on.distanceM).toBeLessThanOrEqual(796);
+    expect(on.distanceM).toBeGreaterThan(780);
   });
 });
 
@@ -187,5 +202,24 @@ describe('calories label (owner test B5.1)', () => {
     expect(caloriesLabel(360, 'general')).toBe('About 360 kcal · General estimate');
     expect(caloriesLabel(360, null)).toBe('About 360 kcal · General estimate');
     expect(caloriesLabel(null, null)).toBe('');
+  });
+});
+
+describe('GPX keeps point times after upload (external review T3)', () => {
+  it('stores whole seconds from the start and puts <time> back on each point', () => {
+    const started = Date.parse('2026-12-12T10:00:00Z');
+    const route = straightRun(20, 3, { startT: started });
+    const times = routeTimes(route, started);
+    expect(times.slice(0, 3)).toEqual([0, 2, 4]);
+    const decoded = decodePolyline(encodePolyline(route));
+    const gpx = toGpx({ name: 'Walk', startedAt: '2026-12-12T10:00:00Z', points: withTimes(decoded, '2026-12-12T10:00:00Z', times) });
+    expect(gpx).toContain('<time>2026-12-12T10:00:00.000Z</time></trkpt>');
+    expect(gpx).toContain('<time>2026-12-12T10:00:04.000Z</time></trkpt>');
+    expect((gpx.match(/<trkpt /g) ?? []).length).toBe(route.length);
+  });
+  it('older runs without times (or a mismatch) export without <time>, as before', () => {
+    const pts = [{ lat: 10.6, lng: -61.5 }, { lat: 10.61, lng: -61.5 }];
+    expect(withTimes(pts, '2026-12-12T10:00:00Z', null)).toEqual(pts);
+    expect(withTimes(pts, '2026-12-12T10:00:00Z', [0])).toEqual(pts);
   });
 });

@@ -1,4 +1,4 @@
-> **⚠ 12 Dec, about 11:55 am: don't install 4fc6599e yet.** The Android UI check on this exact APK failed (details at the top of `docs/reports/LATEST.md`). I'm re-checking it now. This note will say "install" or name a newer APK when it's settled. Don't install d0b6bcf8 either.
+> **12 Dec, about 12:15 pm: OK to install 4fc6599e** (the APK below; not d0b6bcf8). The re-check on this exact APK passed **Stop → Stop run → summary within 3 seconds (R0)**. One known issue: the run page may stay on "Saved on this phone…" (see R4). Your runs are kept on the phone, so nothing is lost.
 
 # Phase 4 + 5 re-test (owner messages 2026-12-11-01, 2026-12-12-02 and 2026-12-12-03)
 

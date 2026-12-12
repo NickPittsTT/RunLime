@@ -1,20 +1,27 @@
 # Owner inbox 2026-12-12-03 (DO FIRST, HIGH): Stop did nothing (12 Dec 2026, Port of Spain)
 
-> **⚠ Don't install 4fc6599e yet:** its Android UI check failed (below). Re-checking now.
+> **OK to install 4fc6599e (about 12:15 pm):** the re-check on this exact APK passed Stop → summary within 3 s (R0). Known issue: "Saved." can be slow or not appear (below); runs stay on the phone.
 
 **No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
 
-## APK with the Stop fix: on hold (see the UI check below); do NOT install d0b6bcf8 either
+## ▶ APK with the Stop fix: OK to install (not d0b6bcf8)
 **https://expo.dev/artifacts/eas/IawTNvEtQEFhzjC6KA3MntJJ-Wt1uE3q5cq76wdx5a8.apk**
 - EAS build `4fc6599e`, staging profile, from main `9a1c2d0`. It replaces d0b6bcf8 and 1e3d941c. Start the re-test with **R0** in `docs/phase-4-5/RETEST.md`. **High**
 - **Exact-value secret scan: none found** (1457 files, 7 patterns, 5 real secret values). **High**
 - **Location permissions:** fine, coarse and the location foreground service. **No `ACCESS_BACKGROUND_LOCATION`** (no "Allow all the time"). Signing SHA-1 unchanged: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. **High**
-- **⚠ Don't install yet. Android UI check on this exact APK: both checks FAILED.** **High**
+- **Android UI check on this exact APK: Stop PASSES; "Saved." still fails.** **High**
+  - **Re-check, check-in + run (48992571251):**
+    - check-in, "too far" and the live distance (1.00 km for 1 km) passed;
+    - **Stop → "Stop this run?" → Stop run → summary within 3 s: PASS (R0)**;
+    - after **Save run**, the page stayed on "Saved on this phone…" and the run had not reached staging 2 minutes later: FAIL.
+    - This re-run used the test script with one Start tap and failure evidence (`595b3dc`); the app code and APK are the same.
+  - First tries, kept for the record:
   - Check-in + run (48990270252): the check-in and "too far" checks passed. After **Start**, the emulator ended up on Android's App info page for RunLime, so the run never started and **the Stop step was never reached**. My reading (confidence 0.5): Start didn't start the run, the page moved, and the test's automatic second tap hit "Open RunLime's phone settings" just above Start. Why Start failed on this APK is not known yet.
   - Swipe-away (48991129302): auto-pause off, the unfinished-run prompt and the run **reaching staging** all passed, but the page stayed on "Saved on this phone…" for 90 s. That's the same "Saved." symptom as d0b6bcf8.
   - **Correction:** earlier today I put the "Saved." problem down to the staging deploy (0.65). With this failure it has now shown up on 4 of 6 Expo-APK runs and on none of the GitHub-built runs, so **it does look specific to Expo-built APKs**. Cause not found yet.
-  - **Now:** re-running check-in + run on this APK once. I'm also comparing the two kinds of build to find what differs.
+  - The first try's Start failure did not happen again on the re-check (Start worked). Cause unknown. If Start ever does nothing on your phone, tap it again and note it.
+  - **What I'm looking at for "Saved." (confidence 0.4):** only Expo builds include Firebase (push notifications). Their logs show the background location task timing out again and again ("Tried to finish non-active task… Did it time out?") and other threads blocked behind Firebase and network threads. None of that appears in GitHub-built APKs, which never fail "Saved.". **Next:** one GitHub-built APK with Firebase included, to confirm or rule it out without spending an Expo build.
 - **December Expo builds: 4 of 15** (194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e). **High**
 - **Credentials:** the build's documented sync of the four public `EXPO_PUBLIC_*` values (Google web client ID, Supabase anon key, Supabase URL, web URL). Nothing else created, changed or deleted. **High**
 - No server changes in this APK, so no staging deploy.

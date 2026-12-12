@@ -1,12 +1,14 @@
-# Phase 5 emulator check: stop (confirm in the dialog), save, and see the run saved (uploaded to staging).
+# Phase 5 emulator check: Stop, confirm in the app's own "Stop this run?" panel (owner 2026-12-12-03: no system dialog),
+# the summary must appear within 3 seconds (R0), then save and see the run uploaded to staging.
 appId: tt.runlime.app.dev
 ---
 - tapOn: Stop
-- tapOn:
-    id: android:id/button1
+- assertVisible: Stop this run?
+- takeScreenshot: 22a-stop-confirm
+- tapOn: Stop run
 - extendedWaitUntil:
     visible: Save run
-    timeout: 30000
+    timeout: 3000
 - takeScreenshot: 22-summary
 - tapOn: Save run
 - extendedWaitUntil:

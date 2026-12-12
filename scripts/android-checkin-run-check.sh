@@ -4,7 +4,12 @@
 # and check the live distance is within 10%; stop, save, and see it uploaded. Results in /tmp/ui/result.txt.
 # UI_LOCK_SCREEN=1 (flow lock-screen, owner A5.3): turns the screen off during the replay and reads the recording
 # notification twice: it must show the run's time and distance, and the distance must grow.
+# UI_LONG_RUN=1 (flow long-run, owner 2026-12-12-03): a 15-minute replay (1000 fixes, 4 km) to load the JS thread the way
+# a real run does, with frame statistics, then Stop → confirm → the summary must appear within 3 seconds.
 set -euo pipefail
+fixes=250
+[ "${UI_LONG_RUN:-0}" = "1" ] && fixes=1000
+km=$(awk -v n="$fixes" 'BEGIN { printf "%.2f", n * 4 / 1000 }')
 mkdir -p /tmp/ui && cd /tmp/ui
 adb install -r /tmp/app.apk
 # A freshly booted CI emulator sometimes shows "Pixel Launcher isn't responding" over the app (run 6). Let it settle
@@ -42,8 +47,9 @@ if [ $status -eq 0 ]; then
       adb shell cmd location providers set-test-provider-enabled "$p" true >/dev/null 2>&1 || true
     done
     echo "INFO  test provider reply to the first fix: $(adb shell cmd location providers set-test-provider-location gps --location 10.650500,-61.500000 --accuracy 5 2>&1 | tr '\n' ' ')" | tee -a result.txt
+    adb shell dumpsys gfxinfo tt.runlime.app.dev reset >/dev/null 2>&1 || true
     t0=$(date +%s)
-    for i in $(seq 1 250); do
+    for i in $(seq 1 "$fixes"); do
       lat=$(awk -v i="$i" 'BEGIN { printf "%.6f", 10.6505 + i * 4 / 111195 }')
       for p in gps fused; do adb shell cmd location providers set-test-provider-location "$p" --location "$lat,-61.500000" --accuracy 5 >/dev/null 2>&1 || true; done
       if [ "${UI_LOCK_SCREEN:-0}" = "1" ]; then
@@ -68,9 +74,11 @@ if [ $status -eq 0 ]; then
         echo "FAIL  lock screen: the notification did not show growing time and distance" | tee -a result.txt; status=1
       fi
     fi
-    echo "INFO  route replay took $(( $(date +%s) - t0 )) s (250 fixes, 4 m apart, about one per second)" | tee -a result.txt
-    shot 21-after-1km
-    node "$GITHUB_WORKSPACE/scripts/android-run-distance.mjs" 1.0 0.1 40 | tee -a result.txt || status=1
+    echo "INFO  route replay took $(( $(date +%s) - t0 )) s ($fixes fixes, 4 m apart, about one per second)" | tee -a result.txt
+    # Frame statistics for the app during the replay (janky frames = the screen was slow to respond).
+    adb shell dumpsys gfxinfo tt.runlime.app.dev 2>/dev/null | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | sed 's/^/INFO  frames: /' | tee -a result.txt || true
+    shot 21-after-replay
+    node "$GITHUB_WORKSPACE/scripts/android-run-distance.mjs" "$km" 0.1 40 | tee -a result.txt || status=1
     shot 24-live-distance
   else
     echo "FAIL  run start or route replay stopped (see screenshot 00-run-stopped and the log)" | tee -a result.txt
@@ -83,7 +91,7 @@ fi
 if [ $run_ok -eq 1 ]; then
   t_save=$(date +%s)
   if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
-    echo "PASS  run stopped, saved and uploaded (\"Saved.\" within $(( $(date +%s) - t_save )) s of stopping)" | tee -a result.txt
+    echo "PASS  Stop → \"Stop run\" → summary within 3 s (R0); run saved and uploaded (\"Saved.\" within $(( $(date +%s) - t_save )) s of stopping)" | tee -a result.txt
   else
     # Evidence for a slow or failed upload: the app's own warnings and errors (Expo APK runs 17 and 20).
     app_pid=$(adb shell pidof -s tt.runlime.app.dev 2>/dev/null | tr -d '\r')

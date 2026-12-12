@@ -1,0 +1,98 @@
+// Message 2026-12-12-03 (owner's walk): Stop must always finish, even when Android's location service throws or never
+// answers. The summary comes first; stopping the service runs in the background with a 5 s limit.
+const mockStopUpdates = jest.fn<Promise<void>, []>();
+const mockRegistered = jest.fn<Promise<boolean>, []>(async () => true);
+jest.mock('expo-location', () => ({
+  stopLocationUpdatesAsync: () => mockStopUpdates(),
+  startLocationUpdatesAsync: jest.fn(async () => undefined),
+  hasStartedLocationUpdatesAsync: jest.fn(async () => true),
+  Accuracy: { High: 4 },
+  ActivityType: { Fitness: 3 },
+}));
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn(), isTaskRegisteredAsync: () => mockRegistered() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
+jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_k: string, f: unknown) => f }));
+let mockState: Record<string, unknown> | null = null;
+const mockSetState = jest.fn((_k: string, v: Record<string, unknown> | null) => {
+  mockState = v;
+});
+jest.mock('@/lib/runDb', () => ({
+  getState: () => mockState,
+  setState: (k: string, v: Record<string, unknown> | null) => mockSetState(k, v),
+  activePoints: () => [
+    { t: 1_000, lat: 10.65, lng: -61.5, acc: 5 },
+    { t: 301_000, lat: 10.6635, lng: -61.5, acc: 5 },
+  ],
+  appendPoints: jest.fn(),
+  clearActive: jest.fn(),
+  saveRun: jest.fn(),
+  NOT_LINKED: 'none',
+}));
+jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
+
+// eslint-disable-next-line import/first
+import { checkRunOnLaunch, resetLaunchCheck, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+
+const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
+beforeEach(() => {
+  jest.useRealTimers();
+  jest.clearAllMocks();
+  jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  mockState = run();
+  resetLaunchCheck();
+});
+
+describe('Stop always finishes', () => {
+  it('returns the summary at once and marks the run as stopped, before Android answers', async () => {
+    jest.useFakeTimers();
+    mockStopUpdates.mockReturnValue(new Promise(() => undefined)); // never answers
+    const r = stopRun({ steps: null, weightKg: null });
+    expect(r?.id).toBe('r1');
+    expect(r?.ended_at).toEqual(expect.any(String));
+    expect(mockState?.stopRequestedAt).toEqual(expect.any(Number));
+    await jest.advanceTimersByTimeAsync(5_000); // the background stop gives up and logs; recording is retried at next start
+    expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('timed out'));
+  });
+
+  it('stopping the service throws → Stop still returns the run; the safe stop reports false and logs', async () => {
+    mockStopUpdates.mockRejectedValue(new Error('MIUI said no'));
+    expect(stopRun({ steps: 10, weightKg: 70 })?.steps).toBe(10);
+    await new Promise((r) => setImmediate(r)); // let the background stop from stopRun finish
+    await expect(stopLocationUpdatesSafely()).resolves.toBe(false);
+    expect(console.warn).toHaveBeenCalled();
+  });
+
+  it('stopping the service never answers → the safe stop gives up after the time limit', async () => {
+    jest.useFakeTimers();
+    mockStopUpdates.mockReturnValue(new Promise(() => undefined));
+    const p = stopLocationUpdatesSafely(5_000);
+    await jest.advanceTimersByTimeAsync(5_000);
+    await expect(p).resolves.toBe(false);
+  });
+
+  it('normal case: the service stops → true', async () => {
+    mockStopUpdates.mockResolvedValue(undefined);
+    await expect(stopLocationUpdatesSafely()).resolves.toBe(true);
+  });
+
+  it('next app start after a Stop that was not saved: recording is stopped again and the run is offered as unfinished', async () => {
+    mockState = { ...run(), stopRequestedAt: 400_000 };
+    mockStopUpdates.mockResolvedValue(undefined);
+    await expect(checkRunOnLaunch()).resolves.toBe('unfinished');
+    expect(mockStopUpdates).toHaveBeenCalled();
+    expect(unfinishedSummary()?.endedAt).toBe(400_000); // ends when the runner stopped, not at the last fix
+  });
+
+  it('next app start after Save following a hung stop: recording still on with no run → stopped', async () => {
+    mockState = null; // saved: the active run is gone, but the service was never stopped
+    mockStopUpdates.mockResolvedValue(undefined);
+    await expect(checkRunOnLaunch()).resolves.toBe('none');
+    expect(mockStopUpdates).toHaveBeenCalled();
+  });
+
+  it('no active run → Stop returns null and touches nothing', () => {
+    mockState = null;
+    expect(stopRun({ steps: null, weightKg: null })).toBeNull();
+    expect(mockStopUpdates).not.toHaveBeenCalled();
+  });
+});

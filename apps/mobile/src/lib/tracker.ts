@@ -26,10 +26,16 @@ interface ActiveRun {
   link?: { eventId: string; name: string } | null;
   /** Lock-screen stats for this run (setting tracker.lockscreen_stats_enabled, read at Start; absent = on). */
   lockScreen?: boolean;
+  /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
+   *  app start stops the location service again if stopping it failed or hung this time. */
+  stopRequestedAt?: number;
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
+  // After Stop (or with no run at all) late fixes are dropped, even if the location service hasn't stopped yet.
+  const a = activeRun();
+  if (!a || a.stopRequestedAt) return;
   appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
   if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
 });
@@ -140,7 +146,8 @@ export function unfinishedSummary(): (RunSummary & { endedAt: number }) | null {
   const a = activeRun();
   if (!a) return null;
   const points = activePoints();
-  const endedAt = points.length ? points[points.length - 1]!.t : a.startedAt;
+  // After a confirmed Stop the run ends when the runner stopped it (no fixes are kept after that).
+  const endedAt = a.stopRequestedAt ?? (points.length ? points[points.length - 1]!.t : a.startedAt);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, endedAt]] : a.pauses;
   return { ...summarise(points, { startedAt: a.startedAt, now: endedAt, pauses, autoPause: a.autoPause }), endedAt };
 }
@@ -169,7 +176,9 @@ export function runLooksStalled(now = Date.now()): boolean {
 
 /** Restart recording for the same run (the gap counts as a pause). Only from the open app (foreground service rule). */
 export async function continueRun(): Promise<boolean> {
-  if (!activeRun()) return false;
+  const a = activeRun();
+  if (!a) return false;
+  if (a.stopRequestedAt) setState('active', { ...a, stopRequestedAt: undefined } satisfies ActiveRun);
   try {
     await startUpdates();
     return true;
@@ -192,7 +201,16 @@ let launchCheck: Promise<LaunchState> | null = null;
 export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
   launchCheck ??= (async () => {
     const a = activeRun();
-    if (!a) return 'none';
+    if (!a) {
+      // Recording still on with no run (a Stop whose service stop failed or hung, then Save or Discard): stop it now.
+      if (await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false)) await stopLocationUpdatesSafely();
+      return 'none';
+    }
+    // Stop was confirmed but the run wasn't saved or discarded (app closed in between): make sure recording is off.
+    if (a.stopRequestedAt) {
+      await stopLocationUpdatesSafely();
+      return 'unfinished';
+    }
     const running = await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false);
     const points = activePoints();
     const lastFix = points.length ? points[points.length - 1]!.t : a.startedAt;
@@ -237,14 +255,44 @@ export function finishUnfinishedRun(weightKg: number | null): Omit<LocalRun, 'sy
 }
 
 /** Stops recording and returns the finished run (not saved yet: the runner chooses Save or Discard). */
-export async function stopRun(opts: { steps: number | null; weightKg: number | null }): Promise<Omit<LocalRun, 'synced'> | null> {
-  if (await TaskManager.isTaskRegisteredAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
+/**
+ * Stop always finishes (owner's walk, message 2026-12-12-03): the summary is computed from what is already saved on the
+ * phone, straight away and without waiting for Android. Stopping the location service happens in the background with
+ * a time limit; if it fails or hangs, the run still ends here and the next app start stops the service again
+ * (checkRunOnLaunch: recording on with no run, or a confirmed Stop not yet saved).
+ */
+export const STOP_TIMEOUT_MS = 5_000;
+export function stopRun(opts: { steps: number | null; weightKg: number | null }): Omit<LocalRun, 'synced'> | null {
   const a = activeRun();
   if (!a) return null;
   const now = Date.now();
+  setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
   const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, autoPause: a.autoPause });
+  void stopLocationUpdatesSafely();
   return toLocalRun(a, s, now, opts);
+}
+
+/** Stops the location service; never throws and never waits longer than STOP_TIMEOUT_MS. true = stopped. */
+export async function stopLocationUpdatesSafely(timeoutMs = STOP_TIMEOUT_MS): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), timeoutMs);
+  });
+  const stop = (async () => {
+    if (await TaskManager.isTaskRegisteredAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
+    return 'stopped' as const;
+  })();
+  try {
+    const r = await Promise.race([stop, timeout]);
+    if (r === 'timeout') console.warn('[tracker] stopping location updates timed out; it is retried at the next app start');
+    return r === 'stopped';
+  } catch (e) {
+    console.warn('[tracker] stopping location updates failed; it is retried at the next app start', e);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
   saveRun(run);
@@ -257,5 +305,5 @@ export function discardActiveRun() {
 
 /** Stop any recording still registered (after Save or Discard on the unfinished-run prompt; a no-op otherwise). */
 export async function stopUpdates(): Promise<void> {
-  if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
+  await stopLocationUpdatesSafely();
 }

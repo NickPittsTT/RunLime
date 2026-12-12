@@ -106,15 +106,20 @@ describe('run tracker (Phase 5)', () => {
 
   it('live run: time, distance, pace; pause; stop → save uploads and opens the run', async () => {
     mockLive = { distanceM: 1234, movingS: 400, elapsedS: 420, avgPaceSPerKm: 324, splits: [], route: [], autoPaused: false, paused: false };
-    mockStop.mockResolvedValue(finished);
+    mockStop.mockReturnValue(finished);
     mockSync.mockResolvedValue({ uploaded: 1, waiting: 0 });
-    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Stop')?.onPress?.());
+    const alert = jest.spyOn(Alert, 'alert');
     mockLaunch = 'live';
     render(<RunScreen />);
     expect(await screen.findByText('1.23 km')).toBeTruthy();
     expect(screen.getByText('5:24 /km')).toBeTruthy();
     expect(screen.getByText('6:40')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+    // Message 2026-12-12-03: the confirmation is part of the screen, never an Android dialog.
+    expect(screen.getByTestId('stop-confirm')).toBeTruthy();
+    expect(screen.getByText('Stop this run?')).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
     act(() => {
       mockLive = null;
     });
@@ -128,18 +133,29 @@ describe('run tracker (Phase 5)', () => {
 
   it('a slow or missing connection never holds the runner on the summary: saved on the phone, straight to the run', async () => {
     mockLive = { distanceM: 10, movingS: 5, elapsedS: 5, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false };
-    mockStop.mockResolvedValue(finished);
+    mockStop.mockReturnValue(finished);
     mockSync.mockReturnValue(new Promise(() => undefined)); // the upload never answers
-    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Stop')?.onPress?.());
     mockLaunch = 'live';
     render(<RunScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
     act(() => {
       mockLive = null;
     });
     fireEvent.press(await screen.findByRole('button', { name: 'Save run' }));
     expect(mockKeep).toHaveBeenCalledWith(finished);
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
+  });
+
+  it('Stop → Keep running: the run carries on and nothing is stopped', async () => {
+    mockLive = { distanceM: 500, movingS: 200, elapsedS: 200, avgPaceSPerKm: 400, splits: [], route: [], autoPaused: false, paused: false };
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Keep running' }));
+    expect(screen.queryByTestId('stop-confirm')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
+    expect(mockStop).not.toHaveBeenCalled();
   });
 
   it('watchdog (B5.6 emulator check): a live run with no fix for a minute shows the unfinished prompt; Continue recording restarts it', async () => {

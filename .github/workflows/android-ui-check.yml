@@ -4,7 +4,8 @@
 # flow=checkin-run (Phase 4+5, owner 31 Oct 2026): GPS check-in next to / 2 km from a test race pin and a 1 km route
 # replay with emulator mock locations. flow=swipe-away (owner test B5.6, 11 Dec): swipe from recents, force-stop,
 # reopen; expects the unfinished-run prompt and saves it. flow=lock-screen (A5.3): checkin-run with the screen off during
-# the replay; reads the recording notification's time and distance. apk=github-build builds the staging APK here with Gradle (no Expo build used).
+# the replay; reads the recording notification's time and distance. flow=long-run (12-03): checkin-run with a 15-minute
+# replay (4 km) and frame statistics; Stop → confirm → summary within 3 s. apk=github-build builds the staging APK here with Gradle (no Expo build used).
 name: Android UI check
 
 on:
@@ -21,7 +22,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run]
         default: report-keyboard
 
 concurrency:
@@ -98,8 +99,9 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Emulator (Android 14, Pixel 6) — ${{ inputs.flow }}
-        # The emulator once hung for 23 min after "emu kill" (1 Nov); the flows themselves take under 10 min.
-        timeout-minutes: 25
+        # The emulator once hung for 23 min after "emu kill" (1 Nov); the flows themselves take under 10 min
+        # (long-run: a 15-minute replay, so about 25 min).
+        timeout-minutes: ${{ inputs.flow == 'long-run' && 45 || 25 }}
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -107,17 +109,17 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
+          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} UI_LONG_RUN=${{ inputs.flow == 'long-run' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen' || inputs.flow == 'long-run') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
       - name: Result
         if: always()
         run: |
           cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"
           { echo '```'; cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Saved run on staging (numbers only)
-        if: always() && (inputs.flow == 'checkin-run' || inputs.flow == 'swipe-away' || inputs.flow == 'lock-screen')
+        if: always() && (inputs.flow == 'checkin-run' || inputs.flow == 'swipe-away' || inputs.flow == 'lock-screen' || inputs.flow == 'long-run')
         run: |
           set -o pipefail
-          node scripts/ui-check-account.mjs report --expect-m ${{ inputs.flow == 'swipe-away' && '600' || '1000' }} | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/ui-check-account.mjs report --expect-m ${{ inputs.flow == 'swipe-away' && '600' || inputs.flow == 'long-run' && '4000' || '1000' }} | tee -a "$GITHUB_STEP_SUMMARY"
         env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - uses: actions/upload-artifact@v7

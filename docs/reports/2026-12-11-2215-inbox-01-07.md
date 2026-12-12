@@ -84,6 +84,21 @@ Also: Next.js 16.4.3 → 16.4.5 (7 moderate advisories cleared; patch policy).
   - the pilot date is unchanged.
 - No new dependencies and no spending.
 
+## 2026-12-11-08: Phase 7 direction (plan only)
+- `docs/phase-7/DIRECTION.md` written:
+  - free vs Premium, with the never-paywalled list;
+  - pricing options A/B/C (B recommended, final after the pilot);
+  - the organiser free + Featured model and sponsorship rules (no ad networks);
+  - effort: about **33–50 working days**;
+  - six store and policy checks to redo before Phase 7;
+  - seven questions for you after the pilot.
+- Also: a note in PROGRESS.md, and lawyer questions 15 (sponsorships) and 16 (subscriptions) in `docs/legal/REVIEW-PACK.md`.
+- **Nothing built, no settings changed** (the seed prices stay until you choose). **High**
+- **Two things to flag:**
+  1. **Lock-screen stats (A5.3)** is a Phase 4+5 item you asked for, but -08 lists it as Premium. If it ships free now, making it Premium later takes away a free feature. Please decide free or Premium before I build A5.3.
+  2. **Featured paid on the web and shown in the app** should be allowed by Apple and Google (businesses buying promotion, not app users buying digital content), but it needs checking before Phase 7. Confidence 0.6.
+- "Last 90 days" for free users hides older runs; it never deletes them. Leaderboards, badges and "Download my data" still use the full history.
+
 ## Changes made (credentials rule: every change listed)
 | Change | Where | Credential? |
 |---|---|---|
@@ -91,7 +106,7 @@ Also: Next.js 16.4.3 → 16.4.5 (7 moderate advisories cleared; patch policy).
 | One Expo build (1e3d941c) | Expo | No |
 | Re-ran Deploy database and Deploy web for `7c90d32` (failed earlier on the old token) | Supabase staging, Cloudflare | No |
 | `scripts/backup-restore-test.sh`: restore copy uses the hosted service versions | main `31042c6` | No |
-| Docs for -06/-07 | main `94bc788` | No |
+| Docs for -06/-07; Phase 7 direction (-08) | main `94bc788` and later | No |
 | IR-002 records | `design/in-app-graphics` `825076a`, `8105381` | No |
 | Comment on PR #7 | GitHub | No |
 | `phase-4-5` merged into `phase-6`; 6.7 server/admin commit | `phase-6` | No |

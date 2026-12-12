@@ -1,6 +1,6 @@
 # Phase 4 + 5 phone test script
 
-**Re-test APK (12 Dec 2026): https://expo.dev/artifacts/eas/V4D_-oNeFTdIz6uGZ7nXQq7EAaZF1odRzqaIR7ViW9g.apk** (EAS build d0b6bcf8 from main `b3af41d` with every Phase 4+5 fix; lock-screen stats not included; no secrets found by the exact-value scan; no background location permission). It replaces 1e3d941c. **For the re-test, follow `docs/phase-4-5/RETEST.md`**; this full script is for reference. Install it over the app already on your phone.
+**Re-test APK (12 Dec 2026, with the Stop fix): https://expo.dev/artifacts/eas/IawTNvEtQEFhzjC6KA3MntJJ-Wt1uE3q5cq76wdx5a8.apk** (EAS build 4fc6599e from main `9a1c2d0` with every Phase 4+5 fix and the Stop fix from message 2026-12-12-03; lock-screen stats not included). It replaces d0b6bcf8 and 1e3d941c. **For the re-test, follow `docs/phase-4-5/RETEST.md`** (start with R0); this full script is for reference. Install it over the app already on your phone.
 
 > **Expo download links expire** (the 1 Nov link for 4e591520 now answers "NoSuchKey"). Install as soon as a link is posted; once installed, the app keeps working. If a link has expired, ask for a fresh build rather than reusing an old link.
 Phase 4/5 is **live on staging** (database + website, deployed 1 Nov 2026 after your R2 pass). The emulator already passed check-in near/far and a 1 km route (1000 m saved); this outing tests what an emulator can't: real GPS, the locked screen, the notification, steps, battery and swipe-away.

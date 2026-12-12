@@ -1,18 +1,28 @@
-> **⚠ 12 Dec, message 2026-12-12-03: do NOT install APK d0b6bcf8.** It has the same Stop problem you hit on your walk. Wait for the next APK with the Stop fix; its link will replace this note. Report for 2026-12-12-03 is in progress.
+> **12 Dec, message 2026-12-12-03: install this APK, not d0b6bcf8.** It has the Stop fix. Start with **R0**.
 
-# Phase 4 + 5 re-test (owner messages 2026-12-11-01 and 2026-12-12-02)
+# Phase 4 + 5 re-test (owner messages 2026-12-11-01, 2026-12-12-02 and 2026-12-12-03)
 
-**APK: https://expo.dev/artifacts/eas/V4D_-oNeFTdIz6uGZ7nXQq7EAaZF1odRzqaIR7ViW9g.apk** (EAS build d0b6bcf8, from main `b3af41d`, 12 Dec 2026; secret scan: none found; no "Allow all the time" permission in the APK)
+**APK: https://expo.dev/artifacts/eas/IawTNvEtQEFhzjC6KA3MntJJ-Wt1uE3q5cq76wdx5a8.apk** (EAS build 4fc6599e, from main `9a1c2d0`, 12 Dec 2026; checks on this exact APK are listed at the top of `docs/reports/LATEST.md`)
 
-This APK replaces 1e3d941c (not installed; skip that one). It has **every Phase 4+5 fix**: the 11 Dec fixes, the run-page "Saved." fix (`0eee879`) and the deep-link decoder replacement (decode-uri-component shim). **Not in this APK: live time and distance on the lock screen (A5.3)**: its emulator check failed, so it is held back for the next APK (see R11).
+This APK replaces d0b6bcf8 and 1e3d941c (skip both). It has **every Phase 4+5 fix** plus the **Stop fix** from your walk (message 2026-12-12-03). **Not in this APK: live time and distance on the lock screen (A5.3)** (see R11).
 
 Install it over the app already on your phone. Expo links expire, so install soon after the link is posted.
 
 Only the items below need re-checking. Everything else you passed on 11 Dec stays passed. Report pass or fail per item, with a screenshot for any failure. Phases 4 and 5 stay **not approved** until you say so.
 
-**Website and database changes are live on staging** (last deployed 12 Dec 2026, about 08:20 Port of Spain).
+**Website and database changes are live on staging** (last deployed 12 Dec 2026, about 08:20 Port of Spain; this APK needed no new server changes).
 
 ## Run tracker (outdoors or walking around)
+
+**R0. Stop works (message 2026-12-12-03)**
+1. Start a run and walk for at least 15 minutes, as on your walk. Turn the screen off and on a few times along the way.
+2. Tap **Stop**. The run screen itself shows **Stop this run?** with **Stop run** and **Keep running** (no pop-up box any more).
+3. Tap **Stop run**.
+
+Pass if the summary (**Save run** / **Discard**) appears **within 3 seconds**. Then tap **Save run** and check the run is saved.
+Also try once: Stop → **Keep running**; the run carries on.
+Fail if nothing happens, the panel doesn't appear, or the summary takes longer than 3 seconds. If it fails, note your battery level and take a screenshot.
+
 
 **R1. Swipe-away (B5.6), first with your phone's settings as they are now**
 1. Start a run and walk for about 2 minutes.
@@ -40,7 +50,7 @@ Pass if the **Time keeps counting** the whole minute (it stuck at 6 s before) an
 **R4. Calories (B5.1) and "Saved."**
 After a short run with your weight filled in, the summary says **About N kcal · Estimate based on your weight**. With the weight box empty it says **· General estimate**. The saved run page shows the same.
 
-With mobile data or Wi-Fi on, the run page should change to **Saved.** within about a minute of stopping. **Known issue under investigation (12 Dec):** the emulator check on this APK saw it stay on "Saved on this phone. It uploads when you're online." If you see that, go back to Runs, wait a minute and reopen the run. Note whether it then shows as saved; that tells us whether the upload is slow or failing.
+With mobile data or Wi-Fi on, the run page should change to **Saved.** within about a minute of stopping. If it stays on "Saved on this phone. It uploads when you're online.", go back to Runs, wait a minute and reopen the run, and note whether it then shows as saved. (The emulator saw this once on d0b6bcf8 during a staging deploy; the same APK passed when re-checked, and the Stop-fix APK passed it too.)
 
 ## Race check-in (indoors is fine)
 
@@ -87,4 +97,5 @@ Menu → **Your data** shows the line **Your data downloads as a JSON file (a st
 The emulator check failed (the notification kept its normal text with the screen off), so this APK leaves it out and records runs exactly as before. When it comes back in a later APK, the check will be: start a run, lock the phone and walk for 3 minutes; the recording notification on the lock screen shows the time and distance and they go up; unlock and stop: the run is saved with the whole walk. It will be free, never Premium.
 
 ## Not in this build
+- **A Stop button in the recording notification:** planned only, not a small change (`docs/phase-4-5/NOTIFICATION-STOP-PLAN.md`).
 - **Live time and distance on the lock screen (A5.3):** built, but held back after a failed emulator check (`docs/phase-4-5/LOCK-SCREEN-STATS-PLAN.md`). Next APK.

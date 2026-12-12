@@ -1,11 +1,63 @@
-> **⚠ 12 Dec, message 2026-12-12-03: do NOT install APK d0b6bcf8.** It has the same Stop problem you hit on your walk. Wait for the next APK with the Stop fix; its link will replace this note. Report for 2026-12-12-03 is in progress.
+# Owner inbox 2026-12-12-03 (DO FIRST, HIGH): Stop did nothing (12 Dec 2026, Port of Spain)
+
+**No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.
+Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
+
+## ▶ APK with the Stop fix (install this one, NOT d0b6bcf8)
+**https://expo.dev/artifacts/eas/IawTNvEtQEFhzjC6KA3MntJJ-Wt1uE3q5cq76wdx5a8.apk**
+- EAS build `4fc6599e`, staging profile, from main `9a1c2d0`. It replaces d0b6bcf8 and 1e3d941c. Start the re-test with **R0** in `docs/phase-4-5/RETEST.md`. **High**
+- **Exact-value secret scan: none found** (1457 files, 7 patterns, 5 real secret values). **High**
+- **Location permissions:** fine, coarse and the location foreground service. **No `ACCESS_BACKGROUND_LOCATION`** (no "Allow all the time"). Signing SHA-1 unchanged: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. **High**
+- **Android UI check on this exact APK:** check-in + run (with the Stop step) and swipe-away are **running now**; results replace this line. If either fails, a "don't install yet" note goes here.
+- **December Expo builds: 4 of 15** (194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e). **High**
+- **Credentials:** the build's documented sync of the four public `EXPO_PUBLIC_*` values (Google web client ID, Supabase anon key, Supabase URL, web URL). Nothing else created, changed or deleted. **High**
+- No server changes in this APK, so no staging deploy.
+
+## Cause (§2)
+- **Most likely (confidence 0.6, not reproduced on a phone):** the old Stop used Android's system dialog (`Alert.alert`) for "Stop this run?". That kind of dialog can fail to appear without any error after the screen has been off, when Android has saved and restored the screen's state. MIUI does this aggressively, especially on low battery. This matches what you saw: no box, while the Auto-pause switch on the same screen still worked (that switch is drawn by the app itself, not by Android).
+- **Made it worse:** even after the dialog, Stop waited for Android to stop the location service with no time limit and no error handling. A slow or stuck answer from Android would also look like "Stop did nothing".
+- **Load on the screen:** every second, the live screen re-read every saved GPS point and handed the whole route to the map, and the map was rebuilt every 30 points. After 13 minutes that's 700+ points per second of work. That can make the screen slow to respond. **Medium**
+- **Frozen timer at 12:55:** that was the old B5.3 bug, already fixed in this APK (the swipe-away check below shows the timer counting while standing still with auto-pause off). I can't prove it was linked to the silent Stop; the new APK fixes both. **Medium**
+- **What I could not check:** a real MIUI phone. The emulator is stock Android, so the dialog failure itself can't be reproduced there. Hence the fix removes the dialog instead of relying on it.
+
+## Fix (§3)
+1. **Stop always finishes** (`apps/mobile/src/lib/tracker.ts`): the summary is computed straight away from what is already saved on the phone. Stopping Android's location service runs in the background with a **5 s limit**, never throws, and logs a warning on failure. If it fails or hangs, the next app start stops it again. That covers both cases: you saved the run, or you hadn't saved it yet. GPS points arriving after Stop are ignored. **High**
+2. **No Android dialog:** Stop now opens a **Stop this run?** panel in the run screen itself, with **Stop run** and **Keep running**. **High**
+3. **Lighter live screen:** the map redraws at most every **5 s** with a simplified line (points at least 8 m apart, at most 400). It is rebuilt every 100 points instead of 30. **High**
+4. **Stop button in the recording notification: planned, not built.** expo-location's notification can't have buttons without a native patch (the same kind that failed for lock-screen stats), so it is not small. Plan and estimate (1–2 days): `docs/phase-4-5/NOTIFICATION-STOP-PLAN.md`. **High**
+
+## Test evidence
+- **Unit tests: 191 of 191 pass** (CI run on `9a1c2d0`: green). New cases: **High**
+  - Android's stop throws, and Stop still returns the run;
+  - Android's stop never answers, and it gives up after 5 s;
+  - the next app start after an unsaved Stop stops recording again, and the run ends at the Stop time;
+  - the next app start after Save following a hung stop turns recording off;
+  - the panel appears instead of a dialog;
+  - Stop → Keep running.
+- **Emulator checks on a GitHub-built APK of the same code (before the Expo build):** **High**
+  - **15-minute run, new `long-run` flow (run 48981591628): PASS.** 1,000 GPS fixes over 846 s, 4.00 km shown for a 4.00 km route. **Stop → Stop run → summary within 3 s (R0).** "Saved." 21 s after saving; the run reached staging (within 10% of 4,000 m).
+    - Screen frames during the run: half drew in 17 ms or less, 99% within 65 ms, and 6.3% janky by Android's legacy measure. Android's newer measure flags 86% as janky, which is normal on a CI emulator with no graphics card.
+    - I have no "before" number from the old code, so this shows the screen stayed responsive enough for Stop. It does not measure your Redmi. **Medium**
+  - **Check-in + run (48984598075): PASS on all 5 lines**, including Stop → summary within 3 s and "Saved." within 21 s.
+  - **Swipe-away + auto-pause off (48986660046): PASS on all 4 lines** (timer 73 s → 120 s standing still; unfinished-run prompt; run saved and uploaded).
+  - The first CI run on the fix failed on a test timeout: the first run-screen test was slow on GitHub's runner. I added the project's usual warm-up render (`9a1c2d0`), and it passed. **High**
+
+## "Saved." upload issue (§3.5)
+- **Control results:** **High**
+  - GitHub-built APK after the deploy (48978492055): PASS, "Saved." in 21 s.
+  - **The same Expo APK d0b6bcf8, checked again (48980307542): PASS, "Saved." in 26 s.**
+- **Conclusion (confidence 0.65):** it is **not** an Expo-APK problem. The two earlier failures most likely overlapped the 12:16 UTC staging deploy, when the database was briefly being updated. Your runs were never at risk: they stay on the phone and retry.
+- R4 still asks you to note it if a run page stays on "Saved on this phone…".
+
+## Also noticed (for the next APK, not changed now)
+- Leftover "(coming soon)" wording in onboarding and on profiles. It will be tidied on the next APK.
 
 # Owner inbox 2026-12-12-02 (DO FIRST) and 2026-12-12-01 (12 Dec 2026, Port of Spain)
 
 **No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
 
-## ▶ APK for the Phase 4+5 re-test (2026-12-12-02; install soon: Expo links expire)
+## APK for the Phase 4+5 re-test (2026-12-12-02): **replaced by 4fc6599e above, do not install d0b6bcf8**
 **https://expo.dev/artifacts/eas/V4D_-oNeFTdIz6uGZ7nXQq7EAaZF1odRzqaIR7ViW9g.apk**
 - EAS build `d0b6bcf8`, staging profile, from main `b3af41d`. It replaces 1e3d941c, which you can skip. **High**
 - **What's in it:** every Phase 4+5 fix on `phase-4-5`: the 2026-12-11-01 fixes, the run-page "Saved." retry (`0eee879`) and the decode-uri-component replacement. **No Phase 6 code.** **High**

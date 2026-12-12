@@ -1,0 +1,3 @@
+# Asset register
+All assets are original SVG design masters, not runtime assets. Seven pairs, 240×180 viewBox, transparent outside decorative ellipse: calendar, runs, notifications, followers, clubs, leaderboard, finish; each suffix -light.svg and -dark.svg. Six 120×120 badge masters: badge-first.svg, badge-five.svg, badge-ten.svg, badge-fifty.svg, badge-pb.svg, badge-regular.svg. Badge text must be rendered or outlined at export. See assets/ for source. No third-party imagery.
+Pending: individual detailed hero/onboarding art, race-category icons, map marker set, profile layout, finisher template, native PNG exports and visual validation. Reuse existing functional icon library. Badge concepts are not entitlement or verified achievement logic.

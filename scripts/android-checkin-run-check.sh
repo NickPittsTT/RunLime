@@ -83,6 +83,11 @@ if [ $status -eq 0 ]; then
   else
     echo "FAIL  run start or route replay stopped (see screenshot 00-run-stopped and the log)" | tee -a result.txt
     shot 00-run-stopped; logs; status=1
+    # Evidence for a failed Start: the app's own warnings and errors (Expo APK run 48990270252).
+    app_pid=$(adb shell pidof -s tt.runlime.app.dev 2>/dev/null | tr -d '\r')
+    echo "--- app warnings/errors (pid ${app_pid:-none})"
+    [ -n "$app_pid" ] && adb logcat -d --pid="$app_pid" '*:W' | grep -vE 'MapLibre|Mbgl|chatty' | tail -80 || true
+    echo "--- location permission state"; adb shell dumpsys package tt.runlime.app.dev | grep -E 'LOCATION|ACTIVITY_RECOGNITION|POST_NOTIFICATIONS' | head -10 || true
   fi
   kill $sampler 2>/dev/null || true
   node "$GITHUB_WORKSPACE/scripts/android-fix-summary.mjs" /tmp/ui/fixes.txt | tee -a result.txt || true

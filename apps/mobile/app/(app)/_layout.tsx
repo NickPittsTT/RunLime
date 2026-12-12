@@ -50,6 +50,7 @@ export default function AppLayout() {
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Races' }} />
       <Stack.Screen name="onboarding" options={{ title: 'Welcome' }} />
+      <Stack.Screen name="leaderboards" options={{ title: 'Leaderboards' }} />
       <Stack.Screen name="support" options={{ title: 'Contact support' }} />
       <Stack.Screen name="pilot-notice" options={{ title: 'Before you start', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="race/[id]" options={{ title: 'Race details' }} />

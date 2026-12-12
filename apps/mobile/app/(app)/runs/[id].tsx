@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, T } from '@/components/ui';
+import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
 import { localRuns } from '@/lib/runDb';
 import { deleteRun, loadRuns, syncRuns, type RunItem } from '@/lib/runSync';
 
@@ -19,6 +20,7 @@ export default function RunDetail() {
     return local ? { ...local, raceName: null } : undefined;
   });
   const [message, setMessage] = useState<string>();
+  useLeaderboardPrompt(saved === '1');
 
   useEffect(() => {
     let active = true;

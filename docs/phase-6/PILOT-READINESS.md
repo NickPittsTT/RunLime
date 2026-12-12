@@ -52,7 +52,15 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] Your data → download: photos (with 24-hour download links), comments, likes, community times, support messages.
 - [ ] Delete account (test account only): photos, likes, comments go too.
 
-**Later slices** (added to this list as they land): 6.3 activity leaderboards, 6.9 badges, 6.4 club leaderboards, 6.5 finisher card and sharing, 6.8 logo once approved.
+**Activity leaderboards (6.3)**
+- [ ] After your first saved run, the app asks once "Join the leaderboards?". "Not now" doesn't ask again; "Join" opens Leaderboards.
+- [ ] Menu → Leaderboards: Km / Races, Week / Month / Year, Everyone / People I follow. Your row is highlighted; places 1–3 say 1st, 2nd, 3rd.
+- [ ] Km counts only tracked runs that pass the speed checks; a run in speed review doesn't count until approved.
+- [ ] Races counts GPS check-ins (not check-ins an admin added by hand).
+- [ ] The switch "Show me on leaderboards" takes you off at once; B no longer sees you.
+- [ ] B blocks you: neither of you sees the other on any board.
+
+**Later slices** (added to this list as they land): 6.9 badges, 6.4 club leaderboards, 6.5 finisher card and sharing, 6.8 logo once approved.
 
 ## 3. Race-day admin checklist (D13)
 

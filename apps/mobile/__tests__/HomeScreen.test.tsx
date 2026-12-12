@@ -103,7 +103,7 @@ describe('home: race calendar', () => {
     expect(mockPush).toHaveBeenCalledWith('/inbox');
   });
 
-  it('side menu: profile header, built items open screens, unbuilt items say coming soon', async () => {
+  it('side menu: profile header; items open their screens', async () => {
     // Each tap comes well after the menu opened (the 0.3 s tap guard is tested in SideMenu.test.tsx).
     let t = Date.now();
     const now = jest.spyOn(Date, 'now').mockImplementation(() => (t += 1000));
@@ -112,7 +112,9 @@ describe('home: race calendar', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.getByText('AL')).toBeTruthy();
     expect(screen.getByText('Speedy')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Leaderboards, coming soon' })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Leaderboards' }));
+    expect(mockPush).toHaveBeenCalledWith('/leaderboards');
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     fireEvent.press(screen.getByRole('button', { name: 'Run history' }));
     expect(mockPush).toHaveBeenCalledWith('/runs');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));

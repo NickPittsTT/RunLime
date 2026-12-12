@@ -35,6 +35,26 @@ interface Props {
 export function EventForm({ initial, areas, organisations, back, suggestionId }: Props) {
   const [state, action, pending] = useActionState(saveEventAction, {});
   const [v, setV] = useState<EventFormValues>(initial);
+  // Start pin from this device's location (owner retest R9, 12 Dec: make a test race where you stand, from a phone).
+  // Read once in the browser; only the pin coordinates go into the form.
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
+  const fillMyLocation = () => {
+    setLocError(null);
+    if (!('geolocation' in navigator)) return setLocError('This browser cannot share its location. Tap the map instead.');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false);
+        setV((st) => ({ ...st, startLat: Number(p.coords.latitude.toFixed(6)), startLng: Number(p.coords.longitude.toFixed(6)) }));
+      },
+      () => {
+        setLocating(false);
+        setLocError('Your location could not be read. Allow location for this site in the browser, or tap the map instead.');
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+    );
+  };
   const [mapMode, setMapMode] = useState<'pin' | 'route'>('pin');
   const [gpxNote, setGpxNote] = useState<string | null>(null);
   const [found, setFound] = useState<FoundVenue | null>(null);
@@ -225,6 +245,12 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
             onChange={(e) => set('startLng', e.target.value === '' ? null : Number(e.target.value))}
           />
         </Field>
+      </div>
+      <div className="mt-3">
+        <Button type="button" variant="secondary" onClick={fillMyLocation} disabled={locating}>
+          {locating ? 'Finding your location…' : 'Use my current location'}
+        </Button>
+        {locError ? <Notice tone="danger">{locError}</Notice> : null}
       </div>
       <p className="text-sm mt-2 mb-3" aria-live="polite">
         {v.startLat !== null && v.startLng !== null ? `Start pin: ${v.startLat.toFixed(5)}, ${v.startLng.toFixed(5)}` : 'No start pin yet.'}

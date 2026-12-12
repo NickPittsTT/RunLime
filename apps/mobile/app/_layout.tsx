@@ -3,7 +3,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors } from '@runlime/ui-tokens';
+import { useHeaderOptions } from '@/lib/theme';
 import { SessionProvider, useSession } from '@/state/session';
 // Registers the run-tracking background task at start-up (Android may start the app headless to deliver fixes).
 import '@/lib/tracker';
@@ -11,13 +11,14 @@ import '@/lib/tracker';
 void SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
+  const headerOptions = useHeaderOptions();
   const { status } = useSession();
   useEffect(() => {
     if (status !== 'loading') void SplashScreen.hideAsync();
   }, [status]);
   if (status === 'loading') return null;
   return (
-    <Stack screenOptions={{ headerTintColor: colors.forest, headerTitleStyle: { fontWeight: '700' } }}>
+    <Stack screenOptions={headerOptions}>
       <Stack.Protected guard={status === 'signedOut'}>
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
       </Stack.Protected>

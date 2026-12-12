@@ -5,7 +5,7 @@ import { Linking } from 'react-native';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
 import { useSession } from '@/state/session';
-import { colors } from '@runlime/ui-tokens';
+import { useHeaderOptions } from '@/lib/theme';
 
 configureForegroundNotifications();
 
@@ -43,10 +43,11 @@ function useOpenTappedNotifications() {
 }
 
 export default function AppLayout() {
+  const headerOptions = useHeaderOptions();
   useOpenTappedNotifications();
   useKeepPhoneRegistered();
   return (
-    <Stack screenOptions={{ headerTintColor: colors.forest, headerTitleStyle: { fontWeight: '700' } }}>
+    <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Races' }} />
       <Stack.Screen name="onboarding" options={{ title: 'Welcome' }} />
       <Stack.Screen name="support" options={{ title: 'Contact support' }} />

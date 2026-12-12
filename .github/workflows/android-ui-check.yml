@@ -3,7 +3,8 @@
 # can sit fully above the keyboard. Screenshots are uploaded as an artifact. Staging only; prints no secrets.
 # flow=checkin-run (Phase 4+5, owner 31 Oct 2026): GPS check-in next to / 2 km from a test race pin and a 1 km route
 # replay with emulator mock locations. flow=swipe-away (owner test B5.6, 11 Dec): swipe from recents, force-stop,
-# reopen; expects the unfinished-run prompt and saves it. apk=github-build builds the staging APK here with Gradle (no Expo build used).
+# reopen; expects the unfinished-run prompt and saves it. flow=lock-screen (A5.3): checkin-run with the screen off during
+# the replay; reads the recording notification's time and distance. apk=github-build builds the staging APK here with Gradle (no Expo build used).
 name: Android UI check
 
 on:
@@ -20,7 +21,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen]
         default: report-keyboard
 
 concurrency:
@@ -106,14 +107,14 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: bash scripts/${{ inputs.flow == 'checkin-run' && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
+          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
       - name: Result
         if: always()
         run: |
           cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"
           { echo '```'; cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Saved run on staging (numbers only)
-        if: always() && (inputs.flow == 'checkin-run' || inputs.flow == 'swipe-away')
+        if: always() && (inputs.flow == 'checkin-run' || inputs.flow == 'swipe-away' || inputs.flow == 'lock-screen')
         run: |
           set -o pipefail
           node scripts/ui-check-account.mjs report --expect-m ${{ inputs.flow == 'swipe-away' && '600' || '1000' }} | tee -a "$GITHUB_STEP_SUMMARY"

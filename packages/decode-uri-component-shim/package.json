@@ -1,0 +1,9 @@
+{
+  "name": "decode-uri-component",
+  "version": "0.2.2-runlime.1",
+  "private": true,
+  "description": "RunLime's CommonJS stand-in for decode-uri-component 0.2.2 (GHSA-qr28-fpjm-wq7f): same API, linear time on malformed input. Used through a pnpm override until the Expo SDK 58 upgrade removes query-string.",
+  "main": "index.js",
+  "license": "MIT",
+  "scripts": { "test": "node --test" }
+}

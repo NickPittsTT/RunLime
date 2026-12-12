@@ -12,15 +12,16 @@
 | Followers, clubs, community times | Personal-best trends and a year-in-review summary |
 | Leaderboards and badges (taking part and viewing; never pay-to-win) | Extra finisher-card designs |
 | Photos, feed, likes, comments | GPX export per run |
-| Sharing to social media | Lock-screen live stats (when built; see §7, question 2) |
+| Sharing to social media | |
+| Lock-screen live stats (owner, 12 Dec: free, never Premium; built in Phase 4+5, A5.3) | |
 | Safety (emergency contact), privacy settings, "Download my data" | No sponsor cards (Premium is sponsor-free) |
 
-**Never behind the paywall:** leaderboards, badges, the basic tracker, safety, privacy and data download.
+**Never behind the paywall:** leaderboards, badges, the basic tracker, lock-screen live stats, safety, privacy and data download.
 
 How the limits work (to keep them fair and lawful):
 - **"Last 90 days" hides older runs in the free app. It never deletes them.** Upgrading shows them again. Leaderboards, badges and totals keep counting every run. "Download my data" always includes the full history.
 - **Reminders:** a free runner keeps up to 3 active race reminders. Existing reminders are never removed silently when a plan ends; the runner chooses which 3 to keep.
-- **Entitlements:** today's `feature.tracker` / `feature.tracker_free` become feature-level entitlements: `feature.history_full`, `feature.analysis`, `feature.reminders_unlimited`, `feature.pb_trends`, `feature.card_designs`, `feature.gpx_export`, `feature.sponsor_free`, plus `feature.lock_screen_stats` if §7 question 2 makes it Premium. The server checks them (RLS / RPCs), not only the app. RevenueCat maps store products to plans; plans map to entitlements in settings.
+- **Entitlements:** today's `feature.tracker` / `feature.tracker_free` become feature-level entitlements: `feature.history_full`, `feature.analysis`, `feature.reminders_unlimited`, `feature.pb_trends`, `feature.card_designs`, `feature.gpx_export`, `feature.sponsor_free`. (Lock-screen stats are free: no entitlement.) The server checks them (RLS / RPCs), not only the app. RevenueCat maps store products to plans; plans map to entitlements in settings.
 - **Cancelling stays as easy as subscribing** (CLAUDE.md): a "Manage or cancel subscription" link on the paywall and in Settings opens the store page in one tap. No confirm-shaming and no retention screen.
 
 ## 2. Premium pricing (proposal; final after the pilot)
@@ -69,7 +70,6 @@ How the limits work (to keep them fair and lawful):
 | PB trends and year in review | 3–4 |
 | Extra finisher-card designs (after the designer's artwork) | 1–2 |
 | GPX export per run | 1–1.5 |
-| Lock-screen live stats (if not built in Phase 4+5; plan option A) | 1–1.5 |
 | Organiser claim/verify for free listings | 3–4 |
 | Featured: area alert, placement, media, messages, post-race report | 4–6 |
 | Refund Policy and listing settings rewrite | 1 |
@@ -88,7 +88,7 @@ How the limits work (to keep them fair and lawful):
 
 ## 7. Questions for you after the pilot
 1. Price: A, B or C? Trial length (30 days, or shorter)?
-2. **Lock-screen live stats: free or Premium?** You asked for it as a Phase 4+5 fix (A5.3, option A waiting on your decision), and here it's listed as Premium. If it ships free in Phase 4+5, making it Premium later takes away a free feature, which runners notice. Recommended: decide before A5.3 is built. Either keep it free (simplest, and good for safety while running) or build it as Premium in Phase 7 only.
+2. ~~Lock-screen live stats: free or Premium?~~ **Decided (owner, 12 Dec, message 2026-12-12-01): free, never Premium.** Built as option A in Phase 4+5.
 3. Free limits: 90 days of history and 3 reminders. Right, or more generous?
 4. Featured price per race, and when the free period for organisers ends.
 5. Confirm TT$100 Basic is retired.

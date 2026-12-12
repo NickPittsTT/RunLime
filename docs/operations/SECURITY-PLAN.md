@@ -120,12 +120,16 @@ Claude never creates, changes or deletes credentials, keys, tokens or environmen
 - **Exceptions** only when no fix exists or the code never ships (developer tooling). Each needs a reason, a review date at most 30 days out, and an entry in `package.json` → `pnpm.auditConfig.ignoreGhsas`.
 - A failing audit on an unrelated change is still work now: fix, or record an exception with a reason.
 
-**Current exceptions** (review dates per row; the first two by **2026-11-23**):
+**Current exceptions** (reviewed 2026-12-12, owner message 2026-12-12-01; next review by **2027-01-11**):
 | Advisory | Package | Why it's accepted for now |
 |---|---|---|
-| GHSA-86w9-cpqp-85rv (high) | node-forge 1.4.0 via `expo` → `@expo/cli` | No patched version exists. Used only by Expo's developer CLI on a developer machine/EAS builder (local HTTPS certs); not in the app or website |
-| GHSA-mrhx-c7xc-m3w5 (high) | zod 3.25.76 via `@expo/cli` | Fix only in zod 4 (breaking for Expo's CLI). Memory exhaustion while the CLI validates its own config; not reachable by users. Our code uses zod 4.6.6 |
-| GHSA-qr28-fpjm-wq7f (high, found by CI 2026-10-30) | decode-uri-component 0.2.2 via `expo-router` → `query-string` 7 | Ships in the app, but **no compatible fix exists for Expo SDK 57**: the only fixed version (0.5.1) is ESM-only, and overriding it made `query-string` crash at runtime (verified: "decodeComponent is not a function"; Jest and the Metro bundle did not catch it). Impact: a crafted RunLime deep link with a huge malformed `%` sequence could make the app slow to respond; no data exposure. Fixed by the Expo SDK 58 upgrade (`expo-router` 58 no longer uses `query-string`). **Review by 2026-11-29**; alternative if the owner prefers: a small vetted CommonJS replacement (shim) now |
+| GHSA-mrhx-c7xc-m3w5 (high) | zod 3.25.76 via `@expo/cli` | Fix only in zod 4 (breaking for Expo's CLI). Memory exhaustion while the CLI validates its own config; not reachable by users. Our code uses zod 4.6.6. Reviewed 2026-12-12: still no zod-3 fix; goes away with the Expo SDK 58 upgrade. **Review by 2027-01-11** |
+
+**Closed exceptions:**
+| Advisory | Closed | How |
+|---|---|---|
+| GHSA-qr28-fpjm-wq7f (high) decode-uri-component 0.2.2 via `expo-router` → `query-string` 7 | 2026-12-12 (owner chose the shim, message 2026-12-12-01) | `packages/decode-uri-component-shim`: a small CommonJS stand-in with the same API and the same results on the original's documented cases, linear time on malformed input (a 50,000-token crafted string decodes in well under a second; unit tests in the package). A pnpm override (`decode-uri-component@<0.5.1` → the shim) makes `query-string` use it. Checked: `query-string.parse` works with it; the app's tests pass; the APK's navigation runs in the Android UI check. Remove the shim and the override at the Expo SDK 58 upgrade. Reviews were due 2026-11-23 and 2026-11-29 and were late (flagged in the 12 Dec report) |
+| GHSA-86w9-cpqp-85rv (high) node-forge 1.4.0 via `@expo/cli` | 2026-12-12 | The existing override (`node-forge` ^1.4.1) now installs 1.4.2, which `pnpm audit` no longer flags. Removed from `ignoreGhsas` |
 
 ## 6. CI security gates (all free)
 1. gitleaks — whole history (checks job)

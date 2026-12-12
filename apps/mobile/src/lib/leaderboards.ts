@@ -37,3 +37,18 @@ export async function dismissPrompt(): Promise<void> {
 }
 
 export const formatValue = (metric: Metric, v: number) => (metric === 'km' ? `${v.toFixed(1)} km` : `${v} ${v === 1 ? 'race' : 'races'}`);
+
+// Slice 6.4: club leaderboards (primary club, approved, opted-in members; hidden below the minimum size).
+export type ClubMetric = 'km' | 'races' | 'turnout';
+export type Basis = 'total' | 'per_member';
+const clubRowSchema = z.object({ rank: z.number(), club_id: z.string(), club_name: z.string(), value: z.coerce.number(), members: z.number(), is_mine: z.boolean() });
+export type ClubRow = z.infer<typeof clubRowSchema>;
+
+export async function loadClubBoard(metric: ClubMetric, period: Period, basis: Basis): Promise<ClubRow[] | null> {
+  const { data, error } = await supabase.rpc('club_leaderboard', { p_metric: metric, p_period: period, p_basis: basis });
+  const parsed = z.array(clubRowSchema).safeParse(data);
+  return error || !parsed.success ? null : parsed.data;
+}
+
+export const formatClubValue = (metric: ClubMetric, basis: Basis, v: number) =>
+  metric === 'km' ? `${v.toFixed(1)} km` : metric === 'races' ? `${basis === 'per_member' ? v.toFixed(1) : v} races` : `${v.toFixed(1)} per race`;

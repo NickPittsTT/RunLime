@@ -67,6 +67,11 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] B (approved follower) sees your earned badges; a stranger to your Private account doesn't; "Hide my badges from others" hides them from B.
 - [ ] Your data download lists your badges.
 
+**Club leaderboards (6.4)** (`clubs.leaderboard_min_members` is 5; lower it on staging to test with friends)
+- [ ] Leaderboards → Clubs: Km / Races / Members per race, Week / Month / Year, Total / Per member. Your primary club is marked.
+- [ ] Only approved members whose primary club it is and who chose "Show me on leaderboards" count ("N members counted").
+- [ ] A club with fewer counted members than the minimum isn't listed.
+
 **Later slices** (added to this list as they land):, 6.4 club leaderboards, 6.5 finisher card and sharing, 6.8 logo once approved.
 
 ## 3. Race-day admin checklist (D13)

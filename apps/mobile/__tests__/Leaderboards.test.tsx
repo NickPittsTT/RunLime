@@ -86,3 +86,31 @@ describe('activity leaderboards (6.3)', () => {
     expect(alert).not.toHaveBeenCalled();
   });
 });
+
+describe('club leaderboards (6.4)', () => {
+  it('switches to clubs: members counted, your club marked, per-member basis, members per race', async () => {
+    mockRpc.mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
+      if (fn === 'club_leaderboard')
+        return {
+          data: [
+            { rank: 1, club_id: 'k1', club_name: 'Harriers', value: args?.p_basis === 'per_member' ? 12.5 : 125, members: 10, is_mine: false },
+            { rank: 2, club_id: 'k2', club_name: 'Lime Striders', value: 80, members: 6, is_mine: true },
+          ],
+          error: null,
+        };
+      return rpcImpl({ opted_in: true, prompted: true })(fn, args);
+    });
+    render(<LeaderboardsScreen />);
+    await screen.findByText('Ben');
+    fireEvent.press(screen.getByText('Clubs'));
+    expect(await screen.findByText('Lime Striders (your club)')).toBeTruthy();
+    expect(screen.getByText('10 members counted')).toBeTruthy();
+    expect(screen.getByText('125.0 km')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'km', p_period: 'month', p_basis: 'total' });
+    fireEvent.press(screen.getByText('Per member'));
+    expect(await screen.findByText('12.5 km')).toBeTruthy();
+    fireEvent.press(screen.getByText('Members per race'));
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'turnout', p_period: 'month', p_basis: 'per_member' }));
+    expect(screen.queryByText('Per member')).toBeNull();
+  });
+});

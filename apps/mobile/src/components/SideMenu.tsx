@@ -56,7 +56,7 @@ export function SideMenu({
         >
           <View
             accessible
-            accessibilityLabel={`${name}${nickname ? `, ${nickname}` : ''}. ${stat}`}
+            accessibilityLabel={`${name}${nickname ? `, ${nickname}` : ''}${stat ? `. ${stat}` : ''}`}
             style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, backgroundColor: c.surface, borderBottomWidth: 1, borderColor: c.border }}
           >
             <Avatar name={name} path={avatarPath} />
@@ -69,7 +69,7 @@ export function SideMenu({
                   {nickname}
                 </T>
               ) : null}
-              <T variant="caption">{stat}</T>
+              {stat ? <T variant="caption">{stat}</T> : null}
             </View>
           </View>
           <Pressable

@@ -22,12 +22,18 @@ import { useRsvpCounts } from '@/lib/rsvp';
 import { fetchUnreadCount } from '@/lib/notifications';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
+import { loadTotals } from '@/lib/runSync';
 import { appSession, checkRunOnLaunch } from '@/lib/tracker';
 import { useSession } from '@/state/session';
 
 const TT = 'America/Port_of_Spain';
 
 let routedSession = -1;
+
+/** "1 race · 5.0 km" (km from tracked runs, races from GPS check-ins). */
+export function menuStatText(races: number, distanceM: number): string {
+  return `${races} ${races === 1 ? 'race' : 'races'} · ${(distanceM / 1000).toFixed(1)} km`;
+}
 
 /** N1–N4 + M13/M14: Home = race calendar (month view + upcoming list), filters, search, near me, Start run. */
 export default function HomeScreen() {
@@ -40,6 +46,18 @@ export default function HomeScreen() {
   const cal = useCalendar();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  // Side menu quick stat from the account's real totals (external review T7: no placeholder "0 races · 0 km").
+  const [menuStat, setMenuStat] = useState('');
+  useEffect(() => {
+    if (!menuOpen) return;
+    let active = true;
+    void loadTotals().then((t) => {
+      if (active && t) setMenuStat(menuStatText(t.races_attended, t.distance_m));
+    });
+    return () => {
+      active = false;
+    };
+  }, [menuOpen]);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<RaceFilters>(NO_FILTERS);
   const [text, setText] = useState('');
@@ -252,7 +270,7 @@ export default function HomeScreen() {
         name={profile?.display_name ?? ''}
         nickname={profile?.nickname ?? null}
         avatarPath={profile?.avatar_path ?? null}
-        stat="0 races · 0 km"
+        stat={menuStat}
         onProfile={() => {
           setMenuOpen(false);
           router.push('/profile');

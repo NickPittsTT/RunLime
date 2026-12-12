@@ -23,6 +23,7 @@ jest.mock('@/state/session', () => ({
 }));
 jest.mock('@/lib/supabase', () => ({ supabase: { from: (t: string) => mockFrom(t) } }));
 jest.mock('@/lib/tracker', () => ({ checkRunOnLaunch: async () => 'none', appSession: () => 1 }));
+jest.mock('@/lib/runSync', () => ({ loadTotals: async () => ({ runs: 3, distance_m: 12_345, moving_seconds: 4000, races_attended: 1, per_race: [] }) }));
 jest.mock('react-native-safe-area-context', () => {
   const { View } = jest.requireActual('react-native');
   return { SafeAreaView: View, useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) };
@@ -112,6 +113,7 @@ describe('home: race calendar', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.getByText('AL')).toBeTruthy();
     expect(screen.getByText('Speedy')).toBeTruthy();
+    expect(await screen.findByText('1 race · 12.3 km')).toBeTruthy(); // real totals, not a placeholder (review T7)
     expect(screen.getByRole('button', { name: 'Leaderboards, coming soon' })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Run history' }));
     expect(mockPush).toHaveBeenCalledWith('/runs');

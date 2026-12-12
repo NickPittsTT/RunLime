@@ -31,7 +31,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { checkRunOnLaunch, resetLaunchCheck, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { appSession, checkRunOnLaunch, newAppSession, resetLaunchCheck, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
@@ -94,5 +94,18 @@ describe('Stop always finishes', () => {
     mockState = null;
     expect(stopRun({ steps: null, weightKg: null })).toBeNull();
     expect(mockStopUpdates).not.toHaveBeenCalled();
+  });
+
+  it('reopen after swipe-away with the process still alive: a new app session checks again (not the stale answer)', async () => {
+    // Session 1: run recording, fresh fix → live.
+    const s1 = newAppSession();
+    await expect(checkRunOnLaunch(301_500)).resolves.toBe('live');
+    // Same session: the cached answer, even if fixes stop (a tunnel never triggers the prompt).
+    await expect(checkRunOnLaunch(900_000)).resolves.toBe('live');
+    // The app's screens are created again (reopen): a fresh check sees recording went stale.
+    const s2 = newAppSession();
+    expect(s2).toBe(s1 + 1);
+    expect(appSession()).toBe(s2);
+    await expect(checkRunOnLaunch(900_000)).resolves.toBe('unfinished');
   });
 });

@@ -69,27 +69,20 @@ pid=$(adb shell pidof -s "$APP" 2>/dev/null | tr -d '\r')
 say "INFO  after swipe-away: process ${pid:-not running}"
 replay 601 660
 
-# 3. Reopen and time it: the run screen ("Distance") or the prompt ("unfinished run") must show within 5 s.
+# 3. Reopen and time it: the run screen ("Distance") or the prompt ("unfinished run") must show within 5 s of launch.
+# Maestro launches the app (without stopping it) and waits up to 5 s; it reads the screen without waiting for idle.
 adb logcat -c || true
 t0=$(date +%s%N)
-comp=$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER "$APP" 2>/dev/null | tail -1 | tr -d '\r')
-adb shell am start -W -n "$comp" 2>&1 | grep -E "Status|TotalTime|WaitTime" | sed 's/^/INFO  launch: /' | tee -a result.txt
-shown=""
-for i in $(seq 1 30); do
-  shot 41-reopened
-  if grep -qE 'Distance|unfinished run' /tmp/ui/41-reopened.txt; then shown=$(( ($(date +%s%N) - t0) / 1000000 )); break; fi
-  sleep 0.5
-done
-if [ -n "$shown" ] && [ "$shown" -le 5000 ]; then
-  say "PASS  reopened after the swipe: the run screen or prompt showed in ${shown} ms (limit 5000 ms)"
-elif [ -n "$shown" ]; then
-  say "FAIL  reopened after the swipe, but it took ${shown} ms (limit 5000 ms)"; status=1
+if maestro test "$GITHUB_WORKSPACE/.maestro/reopen-5s.yaml" > /tmp/ui/reopen.log 2>&1; then
+  took=$(( ($(date +%s%N) - t0) / 1000000 ))
+  say "PASS  reopened after the swipe: the run screen or prompt showed within 5000 ms of launch (whole Maestro step incl. its own start-up: ${took} ms)"
 else
-  say "FAIL  the app did not show the run screen or prompt within about 30 s of reopening (see 41-reopened)"; status=1
-  head -20 /tmp/ui/41-reopened.txt | sed 's/^/  screen: /'
+  say "FAIL  reopened after the swipe, but neither the run screen nor the unfinished-run prompt showed within 5000 ms of launch"; status=1
+  tail -15 /tmp/ui/reopen.log | sed 's/^/  maestro: /'
 fi
+shot 41-reopened
 grep -E 'unfinished run|Distance' /tmp/ui/41-reopened.txt | head -2 | sed 's/^ */INFO  shown: /' | tee -a result.txt
 echo "--- ANR / crash / slow-start evidence"
-adb logcat -d | grep -E "ANR in|Application Not Responding|FATAL|AndroidRuntime: |Displayed $APP|HeadlessJsTaskSupportModule|ReactNativeJS" | tail -40 || true
+adb logcat -d | grep -E "ANR in|Application Not Responding|FATAL|E AndroidRuntime|Displayed $APP|HeadlessJsTaskSupportModule|ReactNativeJS" | tail -40 || true
 adb logcat -d -b crash | tail -20 || true
 exit $status

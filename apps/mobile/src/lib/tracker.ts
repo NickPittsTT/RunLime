@@ -200,12 +200,27 @@ export async function continueRun(): Promise<boolean> {
 export const STALE_AFTER_MS = 60_000;
 export type LaunchState = 'none' | 'live' | 'unfinished';
 let launchCheck: Promise<LaunchState> | null = null;
+let session = 0;
+
+/**
+ * A new app session starts each time the app's screens are created (AppLayout mounts), including when RunLime is
+ * reopened after a swipe-away while the recording service kept its process (and JavaScript) alive. Owner's walk,
+ * message 2026-12-12-03: once-per-process flags then skipped the launch check, so the reopened app showed the
+ * calendar instead of the run or the unfinished-run prompt.
+ */
+export function newAppSession(): number {
+  launchCheck = null;
+  return ++session;
+}
+export function appSession(): number {
+  return session;
+}
 
 /**
  * Once per app start: is there a run in progress, and is it still recording? If the location service is no longer
  * running, or no fix arrived for STALE_AFTER_MS, recording stopped while the app was closed: stop any leftover
  * updates (nothing records behind the runner's back) and report 'unfinished' so the app offers Save / Discard.
- * Later calls in the same app session return the same answer (a tunnel mid-run never triggers the prompt).
+ * Later calls in the same app session (see newAppSession) return the same answer (a tunnel mid-run never triggers the prompt).
  */
 export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
   launchCheck ??= (async () => {

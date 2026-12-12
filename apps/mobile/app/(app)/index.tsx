@@ -22,12 +22,12 @@ import { useRsvpCounts } from '@/lib/rsvp';
 import { fetchUnreadCount } from '@/lib/notifications';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
-import { checkRunOnLaunch } from '@/lib/tracker';
+import { appSession, checkRunOnLaunch } from '@/lib/tracker';
 import { useSession } from '@/state/session';
 
 const TT = 'America/Port_of_Spain';
 
-let launchRouted = false;
+let routedSession = -1;
 
 /** N1–N4 + M13/M14: Home = race calendar (month view + upcoming list), filters, search, near me, Start run. */
 export default function HomeScreen() {
@@ -63,8 +63,8 @@ export default function HomeScreen() {
   // Owner test B5.6: a run in progress or one stopped by the phone (app swiped away, battery saver) opens the run
   // screen once per app start, where an unfinished run offers Save / Discard.
   useEffect(() => {
-    if (launchRouted) return;
-    launchRouted = true;
+    if (routedSession === appSession()) return;
+    routedSession = appSession();
     void checkRunOnLaunch().then((state) => {
       if (state !== 'none') router.push('/run');
     });

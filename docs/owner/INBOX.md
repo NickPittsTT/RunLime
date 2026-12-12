@@ -12,6 +12,7 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 6 | [2026-12-11-06](history/2026-12-11-06.md) | Owner decisions on IR-002: badges for the pilot (slice 6.9), medal rank icons, tagline; reviewer dispositions record | Done (reported 12 Dec) |
 | 7 | [2026-12-11-07](history/2026-12-11-07.md) | New Supabase access token: expires about 10 Jan 2027; verify; renewal reminder | Done (reported 12 Dec) |
 | 8 | [2026-12-11-08](history/2026-12-11-08.md) | Phase 7 direction (plan only): free vs Premium, pricing, organiser Featured model, direct brand sponsorships | Done (reported 12 Dec) |
+| 0 | [2026-12-12-02](history/2026-12-12-02.md) | **DO FIRST:** one new Phase 4+5 retest APK with all Phase 4+5 fixes (incl. run-page retry, lock-screen stats with off switch); Phase 6 stays on its branch; small follow-ups | Open |
 | 9 | [2026-12-12-01](history/2026-12-12-01.md) | Owner answers to the 12 Dec report; photo feature must be RunLime's own (not an Instagram look-alike) | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

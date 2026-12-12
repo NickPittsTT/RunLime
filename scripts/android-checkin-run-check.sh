@@ -2,6 +2,8 @@
 # Runs inside the emulator step of "Android UI check" (flow: checkin-run). Phase 4+5 with emulator mock locations:
 # check in 2 km from a test race pin (expect "too far"), then next to it (expect "Checked in"); replay a 1 km route
 # and check the live distance is within 10%; stop, save, and see it uploaded. Results in /tmp/ui/result.txt.
+# UI_LOCK_SCREEN=1 (flow lock-screen, owner A5.3): turns the screen off during the replay and reads the recording
+# notification twice: it must show the run's time and distance, and the distance must grow.
 set -euo pipefail
 mkdir -p /tmp/ui && cd /tmp/ui
 adb install -r /tmp/app.apk
@@ -44,8 +46,26 @@ if [ $status -eq 0 ]; then
     for i in $(seq 1 250); do
       lat=$(awk -v i="$i" 'BEGIN { printf "%.6f", 10.6505 + i * 4 / 111195 }')
       for p in gps fused; do adb shell cmd location providers set-test-provider-location "$p" --location "$lat,-61.500000" --accuracy 5 >/dev/null 2>&1 || true; done
+      if [ "${UI_LOCK_SCREEN:-0}" = "1" ]; then
+        [ "$i" -eq 60 ] && adb shell input keyevent 26
+        if [ "$i" -eq 140 ] || [ "$i" -eq 235 ]; then
+          adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A40 "pkg=tt.runlime.app" | grep -a -m1 -oE "android.text=String \([^)]*\)" | sed 's/android.text=String (//; s/)$//' >> /tmp/ui/lock-text.txt || true
+          echo "" >> /tmp/ui/lock-text.txt
+        fi
+      fi
       sleep 0.8
     done
+    if [ "${UI_LOCK_SCREEN:-0}" = "1" ]; then
+      adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 3
+      first=$(sed -n 1p /tmp/ui/lock-text.txt); second=$(sed -n 2p /tmp/ui/lock-text.txt)
+      echo "INFO  recording notification with the screen off: \"$first\", then \"$second\"" | tee -a result.txt
+      km1=$(echo "$first" | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1); km2=$(echo "$second" | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1)
+      if [ -n "$km1" ] && [ -n "$km2" ] && awk -v a="$km1" -v b="$km2" 'BEGIN { exit !(b > a) }'; then
+        echo "PASS  lock screen: the recording notification shows time and distance, and the distance grows ($km1 → $km2 km)" | tee -a result.txt
+      else
+        echo "FAIL  lock screen: the notification did not show growing time and distance" | tee -a result.txt; status=1
+      fi
+    fi
     echo "INFO  route replay took $(( $(date +%s) - t0 )) s (250 fixes, 4 m apart, about one per second)" | tee -a result.txt
     shot 21-after-1km
     node "$GITHUB_WORKSPACE/scripts/android-run-distance.mjs" 1.0 0.1 40 | tee -a result.txt || status=1

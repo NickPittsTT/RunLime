@@ -2,6 +2,8 @@
 # activity, so every 2 days this makes one small public read on staging (anon key, one row of a public table).
 # On the 2nd of each month it also checks that SUPABASE_ACCESS_TOKEN still works against the Management API and
 # fails on 401/403, so an expired or revoked token is caught before deploys, backups and diagnostics need it.
+# In January (the owner's test month; the token is renewed on 3 Jan 2027) the token check also runs every Monday;
+# the January-only schedule switches itself off in February (owner, message 2026-12-12-01).
 # A failed scheduled run makes GitHub email the account that last changed this file's schedule (Settings →
 # Notifications → Actions: "Send notifications for failed workflows only").
 # Read-only. Prints status codes only: no keys, no tokens, no data.
@@ -13,6 +15,7 @@ on:
   schedule:
     - cron: '43 10 */2 * *'  # every 2 days, 06:43 Port of Spain
     - cron: '23 11 2 * *'    # 2nd of each month, 07:23 Port of Spain: also the access-token check
+    - cron: '23 11 * 1 1'    # every Monday in January only, 07:23 Port of Spain: weekly token check (owner, 12 Dec 2026)
   workflow_dispatch:
     inputs:
       token_check:
@@ -46,7 +49,7 @@ jobs:
           echo "- Staging REST read: HTTP $code" >> "$GITHUB_STEP_SUMMARY"
           [ "$code" = 200 ] || { echo "::error::Staging did not answer 200 (paused, down, or key changed). See docs/operations/SECURITY-PLAN.md."; exit 1; }
       - name: Supabase access token still valid (Management API)
-        if: github.event.schedule == '23 11 2 * *' || (github.event_name == 'workflow_dispatch' && inputs.token_check)
+        if: github.event.schedule == '23 11 2 * *' || github.event.schedule == '23 11 * 1 1' || (github.event_name == 'workflow_dispatch' && inputs.token_check)
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: |

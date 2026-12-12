@@ -1,6 +1,6 @@
 # Lock-screen stats while recording: plan (owner item A5.3, message 2026-12-11-01)
 
-**Status: plan only. Not built.** Owner decision needed (below).
+**Status: option A built (owner, 12 Dec 2026, message 2026-12-12-01: free, never Premium).** Patch: `patches/expo-location@57.0.21.patch`; app side: `updateLockScreenStats` in `apps/mobile/src/lib/tracker.ts`; emulator check: Android UI check, flow `lock-screen`. It rides on the next APK. Re-check the patch at every Expo SDK upgrade (pnpm refuses to install if it no longer applies).
 
 ## What the owner asked
 Show live time and distance in the recording notification (so they are visible on the lock screen), updated about every 5 s.

@@ -1,0 +1,62 @@
+// Lock-screen stats (owner A5.3, free; message 2026-12-12-01): the recording notification shows moving time and
+// distance while the app is in the background, at most every 5 s. The native side is our expo-location patch.
+const mockStart = jest.fn(async () => undefined);
+jest.mock('expo-location', () => ({
+  startLocationUpdatesAsync: (...a: unknown[]) => mockStart(...(a as [])),
+  Accuracy: { High: 4 },
+  ActivityType: { Fitness: 3 },
+}));
+jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
+const mockActive = { id: 'r', startedAt: 0, pauses: [], pausedSince: null, autoPause: false };
+jest.mock('@/lib/runDb', () => ({
+  getState: () => mockActive,
+  activePoints: () => [
+    { t: 0, lat: 10.65, lng: -61.5, acc: 5 },
+    { t: 300_000, lat: 10.6635, lng: -61.5, acc: 5 },
+  ],
+  appendPoints: jest.fn(),
+  setState: jest.fn(),
+  clearActive: jest.fn(),
+  saveRun: jest.fn(),
+  NOT_LINKED: 'none',
+}));
+let mockAppState = 'background';
+jest.mock('react-native', () => ({
+  Platform: { OS: 'android' },
+  AppState: {
+    get currentState() {
+      return mockAppState;
+    },
+  },
+}));
+
+// eslint-disable-next-line import/first
+import { LOCK_SCREEN_EVERY_MS, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
+
+beforeEach(() => mockStart.mockClear());
+
+describe('lock-screen stats', () => {
+  it('text: moving time and distance, and Paused when paused', () => {
+    expect(lockScreenText({ movingS: 754, distanceM: 2345, paused: false })).toBe('12:34 · 2.35 km');
+    expect(lockScreenText({ movingS: 3725, distanceM: 10000, paused: true })).toBe('1:02:05 · 10.00 km · Paused');
+  });
+
+  it('in the background: updates the notification body only, at most every 5 s', async () => {
+    expect(await updateLockScreenStats(400_000)).toBe(true);
+    const opts = (mockStart.mock.calls[0] as unknown as [string, { foregroundService: { notificationTitle: string; notificationBody: string }; timeInterval: number }])[1];
+    expect(opts.foregroundService.notificationTitle).toBe('RunLime is recording your run');
+    expect(opts.foregroundService.notificationBody).toMatch(/^\d+:\d\d · \d+\.\d\d km$/);
+    expect(await updateLockScreenStats(400_000 + LOCK_SCREEN_EVERY_MS - 1)).toBe(false);
+    expect(await updateLockScreenStats(400_000 + LOCK_SCREEN_EVERY_MS)).toBe(true);
+    expect(mockStart).toHaveBeenCalledTimes(2);
+  });
+
+  it('not while the app is open (the run screen shows the numbers), and errors never break recording', async () => {
+    mockAppState = 'active';
+    expect(await updateLockScreenStats(900_000)).toBe(false);
+    mockAppState = 'background';
+    mockStart.mockRejectedValueOnce(new Error('unpatched'));
+    expect(await updateLockScreenStats(1_000_000)).toBe(false);
+  });
+});

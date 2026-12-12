@@ -1,0 +1,88 @@
+diff --git a/android/src/main/java/expo/modules/location/LocationModule.kt b/android/src/main/java/expo/modules/location/LocationModule.kt
+index b286ea277f3658b62ab9fd9ed1df67359cea46fc..5a172c0076d79f33e52693b4bfc43757e5426622 100644
+--- a/android/src/main/java/expo/modules/location/LocationModule.kt
++++ b/android/src/main/java/expo/modules/location/LocationModule.kt
+@@ -323,7 +323,10 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+       if (!shouldUseForegroundService && isMissingBackgroundPermissions()) {
+         throw LocationBackgroundUnauthorizedException()
+       }
+-      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null) {
++      // RunLime patch (lock-screen stats): a task that is already running may update its notification text from the
++      // background; starting a new foreground service from the background is still refused.
++      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null &&
++        !mTaskManager.taskHasConsumerOfClass(taskName, LocationTaskConsumer::class.java)) {
+         throw ForegroundServiceStartNotAllowedException()
+       }
+ 
+diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..e0ae6be11f6846d44aaabfa03538a50b47872cb1 100644
+--- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
++++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
+@@ -64,6 +64,13 @@ class LocationTaskService : Service() {
+     startForeground(mServiceId, notification)
+   }
+ 
++  // RunLime patch (lock-screen stats): same notification id, new text; no sound or vibration.
++  fun updateNotification(serviceOptions: Bundle) {
++    if (!::mParentContext.isInitialized) return
++    val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
++    manager.notify(mServiceId, buildServiceNotification(serviceOptions))
++  }
++
+   //region private
+   @TargetApi(26)
+   private fun buildServiceNotification(serviceOptions: Bundle): Notification {
+@@ -106,6 +113,8 @@ class LocationTaskService : Service() {
+     }
+ 
+     return builder.setCategory(Notification.CATEGORY_SERVICE)
++      .setOnlyAlertOnce(true)
++      .setVisibility(Notification.VISIBILITY_PUBLIC)
+       .setSmallIcon(iconsResId)
+       .build()
+   }
+diff --git a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
+index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..832d388d9f1dbfd89d738e1bd2a3a0ec6351c5a6 100644
+--- a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
++++ b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
+@@ -55,11 +55,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+ 
+   override fun didRegister(task: TaskInterface) {
+     mTask = task
++    mStartedOptions = task.options
+     startLocationUpdates()
+     maybeStartForegroundService()
+   }
+ 
+   override fun didUnregister() {
++    mStartedOptions = null
+     stopLocationUpdates()
+     stopForegroundService()
+     mTask = null
+@@ -67,8 +69,26 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+     mLocationRequest = null
+   }
+ 
++  // RunLime patch (lock-screen stats): the options the location updates were last started with.
++  private var mStartedOptions: Map<String, Any>? = null
++
++  // Everything except the notification settings: these decide how location updates run.
++  private fun locationPart(options: Map<String, Any>): Map<String, Any> = options.filterKeys { it != FOREGROUND_SERVICE_KEY }
++
+   override fun setOptions(options: Map<String, Any>) {
++    val started = mStartedOptions
++    val service = mService
++    if (!AppForegroundedSingleton.isForegrounded && started != null && service != null && locationPart(started) == locationPart(options)) {
++      // In the background, only the notification changed (the run's live time and distance): update it in place,
++      // without restarting location updates or the foreground service. In the foreground the original restart runs
++      // (the app uses it to recover a stopped run).
++      super.setOptions(options)
++      mStartedOptions = options
++      service.updateNotification(MapArguments(options).getArguments(FOREGROUND_SERVICE_KEY).toBundle())
++      return
++    }
+     super.setOptions(options)
++    mStartedOptions = options
+ 
+     // Restart location updates
+     stopLocationUpdates()

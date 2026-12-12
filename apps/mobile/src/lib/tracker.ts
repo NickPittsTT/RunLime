@@ -1,7 +1,8 @@
-import { SAMPLING, estimateCalories, encodePolyline, summarise, type RunSummary } from '@runlime/shared/runs';
+import { SAMPLING, estimateCalories, encodePolyline, formatDuration, summarise, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
+import { AppState, Platform } from 'react-native';
 import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, saveRun, setState, type LocalRun } from './runDb';
 
 /**
@@ -27,7 +28,33 @@ interface ActiveRun {
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
   appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
+  await updateLockScreenStats();
 });
+
+/**
+ * Lock-screen stats (owner A5.3, free; message 2026-12-12-01): while the app is in the background, the recording
+ * notification shows the run's moving time and distance, updated at most every LOCK_SCREEN_EVERY_MS when fixes arrive.
+ * Android only. It relies on our expo-location patch (patches/expo-location@57.0.21.patch), which updates the
+ * notification text in place without restarting location updates. Errors are ignored: recording never depends on it.
+ */
+export const LOCK_SCREEN_EVERY_MS = 5_000;
+let lastLockScreenUpdate = 0;
+export function lockScreenText(s: { movingS: number; distanceM: number; paused: boolean }): string {
+  return `${formatDuration(s.movingS)} · ${(s.distanceM / 1000).toFixed(2)} km${s.paused ? ' · Paused' : ''}`;
+}
+export async function updateLockScreenStats(now = Date.now()): Promise<boolean> {
+  if (Platform.OS !== 'android' || AppState.currentState === 'active') return false;
+  if (now - lastLockScreenUpdate < LOCK_SCREEN_EVERY_MS) return false;
+  const live = liveSummary(now);
+  if (!live) return false;
+  lastLockScreenUpdate = now;
+  try {
+    await Location.startLocationUpdatesAsync(RUN_TASK, { ...UPDATE_OPTIONS, foregroundService: { ...UPDATE_OPTIONS.foregroundService!, notificationBody: lockScreenText(live) } });
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export function activeRun(): ActiveRun | null {
   return getState<ActiveRun>('active');

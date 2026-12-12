@@ -60,7 +60,14 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] The switch "Show me on leaderboards" takes you off at once; B no longer sees you.
 - [ ] B blocks you: neither of you sees the other on any board.
 
-**Later slices** (added to this list as they land): 6.9 badges, 6.4 club leaderboards, 6.5 finisher card and sharing, 6.8 logo once approved.
+**Badges (6.9)** (thresholds are settings; lower them on staging to test quickly)
+- [ ] Profile → Badges lists all five in text, how to earn each, and your progress; admin-confirmed check-ins are labelled.
+- [ ] First counted run → First Stride ticked. A run waiting for speed review earns nothing until approved.
+- [ ] Deleting the run that earned a badge removes it; a postponed race's voided check-in removes Race Regular if you drop below the threshold.
+- [ ] B (approved follower) sees your earned badges; a stranger to your Private account doesn't; "Hide my badges from others" hides them from B.
+- [ ] Your data download lists your badges.
+
+**Later slices** (added to this list as they land):, 6.4 club leaderboards, 6.5 finisher card and sharing, 6.8 logo once approved.
 
 ## 3. Race-day admin checklist (D13)
 

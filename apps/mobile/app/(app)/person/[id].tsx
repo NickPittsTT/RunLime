@@ -4,6 +4,7 @@ import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-rou
 import { useCallback, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { Avatar } from '@/components/Avatar';
+import { BadgesSection } from '@/components/BadgesSection';
 import { ProfilePhotos } from '@/components/ProfilePhotos';
 import { ReportButton } from '@/components/ReportButton';
 import { Button, LinkRow, Notice, Row, Screen, T } from '@/components/ui';
@@ -125,6 +126,7 @@ export default function PersonScreen() {
           <T>This account is private. When {card.display_name} approves your request you&apos;ll see their race passport and the races they&apos;re going to.</T>
         </Notice>
       ) : null}
+      <BadgesSection userId={card.id} isMe={card.is_me} />
       <ProfilePhotos userId={card.id} isMe={card.is_me} />
       {!card.is_me ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 16, marginTop: 8 }}>

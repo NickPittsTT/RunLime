@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 // ---- mocks: tracker (native location + task manager), sensors, sync, prefs, router ----
@@ -73,6 +73,13 @@ beforeEach(() => {
   mockAllowed = true;
   mockStart.mockResolvedValue({ ok: true });
 });
+
+// One warm-up render (project decision: RN lazy requires make the first render slow on CI's runner).
+beforeAll(async () => {
+  render(<RunScreen />);
+  await screen.findByRole('button', { name: 'Start' }, { timeout: 60_000 });
+  cleanup();
+}, 60_000);
 
 describe('run tracker (Phase 5)', () => {
   it('first run: asks for the step permission at Start (not at app start), then starts with auto-pause on', async () => {

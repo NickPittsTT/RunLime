@@ -7,6 +7,8 @@
 - **Community times** you choose to share to a race board (tracked or typed in), and the result of our speed checks.
 - **Leaderboards:** only if you opt in. We use your counted runs (distance) and GPS check-ins (races attended); we record when you opted in or out.
 - **Reports** you make about photos, comments, times or names, and our review notes. A reported person is never told who reported them.
+- **Support messages** you send from the app (Help & legal → Contact support): what it's about, your message, the app version and the type of phone (Android or iPhone). Never your location. Administrators read them and may add a closing note.
+- **Pilot notice (test version only):** while we run a test at a real race, we record that you ticked the pilot notice, and which version of it.
 - **Finisher card:** made on your phone. We don't keep a copy. If you share it, the app you share to receives it under its own terms.
 
 ## §3 Who can see what: add
@@ -20,9 +22,11 @@
 ## §5 How long we keep data: add
 - Photos: until you delete them or your account, or automatically after {{photos_retention_months}} months, whichever comes first. Comments and likes are deleted with the photo.
 - Reports and moderation records: as stated for existing reports.
+- Support messages: until you delete your account, or {{support_retention}} after they are closed, whichever comes first. _(Retention period to be decided by the owner; deletion is automatic with the account today.)_
+- Pilot data: may be deleted when the test ends; we tell you first so you can download it.
 
 ## §6 Your rights and choices: add
-- Your data download includes your photos (files), comments, likes, community times and leaderboard choices. Deleting your account deletes all of them.
+- Your data download includes your photos (download links valid for 24 hours), comments, likes, community times, leaderboard choices, support messages, your pilot-notice acceptance, speed-check results on your runs and times, and any notes an administrator wrote when reviewing them or verifying you as a runner. Deleting your account deletes all of them.
 - Sharing outside RunLime happens only when you choose to share, through your phone's share options. We don't post to any social network for you, and we don't use social media tracking.
 
 _Questions for the lawyers: see `docs/legal/REVIEW-PACK.md` §3._

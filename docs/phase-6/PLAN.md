@@ -36,7 +36,7 @@ Not cut to hit the date (owner): security, privacy, the 18+ rule, tests.
 | **6.1 Speed checks + one review queue + verified runners** | `runs.leaderboard_status` set by trigger. Every 1 km split and the average ≥ 3:00/km → counted; 2:35–3:00 → admin review; < 2:35 → not counted (stays in private history). The admin queue shows pace and split numbers only, never routes. Approve or exclude with a note. **Verified runner: admin judgement with a required, audited note (D8)**; verified runners skip the review tier only. All thresholds are settings | 3–4 days |
 | **6.2 Community times** | After a check-in, share a time to the race's board: **Tracked** (linked run) or **Typed in** (D3: allowed, needs a check-in, never counts on leaderboards). Same speed tiers; flagged times hidden until approved. Withdraw at any time. Report a time, block a person. Disclaimer always shown; no prizes. **Board visible to everyone signed in, never signed out (D4).** **Name: nickname if set, else display name; the runner can change it (D5)** | 4–5 days |
 | **6.6 Reporting and blocking for new content** | Report categories and the admin queue cover community times, leaderboard names, **photos and comments** (built together with 6.7). Blocked people disappear from each other's boards, feeds, grids and comments | 1–1.5 days |
-| **6.7 Photos, Instagram-style (must; -02 §2 as amended by -03 §1)** | See §3 | 11–15 days |
+| **6.7 Race photos (must; -02 §2 as amended by -03 §1; RunLime's own look per 2026-12-12-01 §2: `PHOTOS-DISTINCTIVENESS.md`)** | See §3 | 11–15 days |
 | **6.0 Pilot readiness** | Pilot notice (**I draft it, the owner approves it before 6.0 ships: D11**) and recorded `pilot_terms` consent (setting `pilot.enabled`). Phase 6 test checklist. Race-day admin checklist: **the owner checks the review queues at least every 2 hours until midnight, plus admin alerts (D13)**. Feedback through the **in-app support form (D12)**. Pilot data-wipe plan | 1.5–2 days |
 | **6.3 Activity leaderboards** | Km (tracked, counted runs only) and races attended (GPS check-ins). Weekly / Monthly / Year, **weeks Monday–Sunday Port of Spain time (D6)**. Everyone / People I follow; top 20 + own rank. **Opt-in: one-time prompt after the first saved run, plus Settings (D7)**. Read only through an RPC; no prizes; impossible speeds excluded | 3–4 days |
 | **6.4 Club leaderboards** | Km, races attended, average members per race; total and per member; opted-in approved members of their primary club; **hidden below 5 members (setting, D9)** | 2–3 days |
@@ -186,5 +186,5 @@ The planning assistant estimated 12–16 days with pre-approval. Post-moderation
 
 **Open for the owner:**
 1. ~~Confirm Phase 6 may start on `phase-6` before the Phase 4+5 approval~~ **Yes (owner, in chat, 11 Dec).**
-2. A blocked-words filter for comments and captions (recommended, for Apple 1.2).
-3. "Share to Instagram Stories" button (needs a Meta app ID; recommended: skip).
+2. ~~A blocked-words filter for comments and captions~~ **Yes (owner, 2026-12-12-01): built, whole-word list in settings `moderation.blocked_words`.**
+3. ~~Direct-to-Stories share button~~ **Skipped (owner, 2026-12-12-01).** The phone's share sheet stays.

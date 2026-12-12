@@ -44,6 +44,9 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] Signed out on the website: no board.
 
 **Photos (6.6 + 6.7)**
+- [ ] Race photos (side menu): photos sit under their race with the race name and race day, two across; "View race" opens the race. Photos without a race sit under "Other photos".
+- [ ] Every photo tile shows the race name and date; the photo page shows "Posted …" and a race card that opens the race.
+- [ ] The look feels like RunLime (forest and lime, race first), not like another app (`PHOTOS-DISTINCTIVENESS.md`). Note any changes you want, including the reaction style (Like / Cheer / shoe icon).
 - [ ] Post a photo: the statement box is unticked every time; Post stays off until ticked.
 - [ ] Private account: B (not following) can't see it; after you approve B's follow, B sees it in Photos (feed), on your profile and in the race gallery.
 - [ ] B likes and comments; you get a comment notification; likes arrive as one daily summary.

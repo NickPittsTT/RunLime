@@ -2,6 +2,9 @@
 begin;
 \ir _helpers.psql
 select plan(24);
+-- Start from an empty review queue (a local database may hold e2e leftovers; rolled back at the end).
+update public.runs set speed_status = 'excluded' where speed_status = 'review';
+update public.community_times set speed_status = 'excluded' where speed_status = 'review';
 
 select tests.create_user('admin33@runlime.test') as admin \gset
 select tests.create_user('ana33@runlime.test') as ana \gset

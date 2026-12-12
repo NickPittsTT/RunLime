@@ -15,6 +15,7 @@ import { TopBar } from '@/components/TopBar';
 import { Button, Chip, LinkRow, Notice, Segmented, T, TextButton, TextField } from '@/components/ui';
 import { calendarWindow, formatUpdated, useCalendar } from '@/lib/calendar';
 import { getNearMe } from '@/lib/location';
+import { loadPilotStatus } from '@/lib/pilot';
 import { loadPreferences } from '@/lib/preferences';
 import { raceDayMarks, selectRaces } from '@/lib/raceQuery';
 import { useAreas } from '@/lib/regions';
@@ -70,21 +71,30 @@ export default function HomeScreen() {
     });
   }, [router]);
 
-  // First run: onboarding (M8/M9). Its answers become the default filters.
+  // First run: pilot notice (6.0, while the pilot is on), then onboarding (M8/M9). Its answers become the default filters.
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void loadPreferences().then((p) => {
-        if (!active) return;
-        if (!p.onboarded) {
-          router.replace('/onboarding');
-          return;
-        }
-        if (!prefsLoaded) {
-          setFilters({ ...NO_FILTERS, regionIds: p.regionIds, distanceKm: p.distanceKm });
-          setPrefsLoaded(true);
-        }
-      });
+      // Slice 6.0: while the pilot is on, the pilot notice comes before everything else.
+      void loadPilotStatus()
+        .then((pilot) => {
+          if (active && pilot.required) {
+            router.replace('/pilot-notice');
+            return null;
+          }
+          return loadPreferences();
+        })
+        .then((p) => {
+          if (!active || !p) return;
+          if (!p.onboarded) {
+            router.replace('/onboarding');
+            return;
+          }
+          if (!prefsLoaded) {
+            setFilters({ ...NO_FILTERS, regionIds: p.regionIds, distanceKm: p.distanceKm });
+            setPrefsLoaded(true);
+          }
+        });
       return () => {
         active = false;
       };

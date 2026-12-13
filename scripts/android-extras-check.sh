@@ -51,7 +51,7 @@ t0=$(livetime); stand 200 35; t1=$(livetime); shot 41-autopaused
 replay 200 400; t2=$(livetime)
 if grep -q 'Auto-paused' 41-autopaused.txt && [ "$t0" != none ] && [ "$t1" != none ] && [ $(( t1 - t0 )) -le 6 ] && [ $(( t2 - t1 )) -ge 15 ]; then
   say "PASS  (f) auto-pause on: standing still ${t0}→${t1} s with \"Auto-paused\"; moving again ${t1}→${t2} s"
-else fail "(f) auto-pause on: standing still ${t0:-?}→${t1:-?} s, moving ${t1:-?}→${t2:-?} s, Auto-paused shown: $(grep -c 'Auto-paused' 41-autopaused.txt)"; fi
+else fail "(f) auto-pause on: standing still ${t0:-?}→${t1:-?} s, moving ${t1:-?}→${t2:-?} s, Auto-paused shown: $(grep -c 'Auto-paused' 41-autopaused.txt)"; sed 's/^/  /' 41-autopaused.txt; fi
 # Auto-pause OFF: standing still → time keeps counting.
 say "INFO  auto-pause switch: $(node "$W/scripts/android-live-time.mjs" tap-switch) before the tap"; sleep 2
 t0=$(livetime); stand 400 40; t1=$(livetime); shot 42-autopause-off
@@ -64,7 +64,7 @@ sleep 75; shot 43-stalled
 if grep -q 'Continue recording' 43-stalled.txt; then
   if flow continue-recording.yaml; then
     sleep 20; shot 44-after-continue
-    if grep -q 'Continue recording' 44-after-continue.txt; then fail "(e) the prompt came back within 20 s of Continue recording"
+    if grep -q 'Continue recording' 44-after-continue.txt; then fail "(e) the prompt came back within 20 s of Continue recording"; sed 's/^/  /' 44-after-continue.txt
     else
       replay 400 500; shot 45-continued
       if grep -q 'Distance' 45-continued.txt; then say "PASS  (e) Continue recording: the prompt went, stayed away for 20 s without GPS, and the run carried on"
@@ -80,21 +80,27 @@ if flow stop-summary-2s.yaml; then say "PASS  (b) Stop with location off: summar
 else fail "(b) Stop with location off: no summary within 2 s (see 00-stop-no-gps)"; shot 00-stop-no-gps; fi
 adb shell cmd location set-location-enabled true >/dev/null 2>&1 || adb shell settings put secure location_mode 3
 
-# (d) Swiped away after Stop, before Save: reopening offers the run within 5 s; Save → "Saved.".
-adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
-adb shell input swipe 540 1300 540 150 200; sleep 3
-adb shell input keyevent KEYCODE_HOME; sleep 3
+# (d) Swiped away after Stop, before Save. On Android the recents swipe keeps the process (seen on the emulator: same
+# pid after the swipe), so reopening returns to the summary with "Save run". Then the harder case: the process is
+# killed (what battery savers do); a cold start must offer the stopped run within 5 s, and Save must work ("Saved.").
+swipe_away() { adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; adb shell input swipe 540 1300 540 150 200; sleep 3; adb shell input keyevent KEYCODE_HOME; sleep 3; }
+swipe_away; say "INFO  after swipe-away: process $(adb shell pidof "$APP" | tr -d '\r' || echo none)"
 if flow reopen-5s.yaml; then
   shot 47-reopened
-  if grep -q 'unfinished run' 47-reopened.txt && flow swipe-away-save.yaml; then say "PASS  (d) swiped away after Stop: reopened within 5 s, run offered and saved (\"Saved.\")"; shot 48-saved
-  else fail "(d) after reopening, the stopped run was not offered or not saved (47-reopened)"; fi
-else fail "(d) reopening after Stop did not show the run within 5 s"; shot 00-reopen-after-stop; fi
-# ... and swiped away after saving: the normal home screen within 5 s.
-adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
-adb shell input swipe 540 1300 540 150 200; sleep 3
-adb shell input keyevent KEYCODE_HOME; sleep 3
-if flow reopen-home-5s.yaml; then say "PASS  (d) swiped away after saving: reopened to the home screen within 5 s, no unfinished-run prompt"
-else fail "(d) reopening after saving: no home screen within 5 s, or an unfinished-run prompt"; shot 00-reopen-home; fi
+  if grep -qE 'Save run|unfinished run' 47-reopened.txt; then say "PASS  (d) swiped away after Stop: reopened within 5 s with the stopped run offered ($(grep -oE 'Save run|unfinished run' 47-reopened.txt | head -1))"
+  else fail "(d) swiped away after Stop: reopened, but the stopped run was not offered (47-reopened)"; sed 's/^/  /' 47-reopened.txt; fi
+else fail "(d) reopening after Stop did not show the app within 5 s"; shot 00-reopen-after-stop; fi
+adb shell am force-stop "$APP"; sleep 3
+if flow reopen-unfinished-5s.yaml && flow swipe-away-save.yaml; then say "PASS  (d) app killed after Stop: a cold start offered the run within 5 s, and it saved (\"Saved.\")"; shot 48-saved
+else fail "(d) app killed after Stop: the run was not offered within 5 s or did not save (see 00-killed-after-stop)"; shot 00-killed-after-stop; sed 's/^/  /' 00-killed-after-stop.txt; fi
+# ... and after saving: swiped away and reopened (process kept), then killed and reopened: no unfinished-run prompt,
+# and a cold start lands on the home screen within 5 s.
+swipe_away
+if flow reopen-warm-no-prompt.yaml; then say "PASS  (d) swiped away after saving: reopened within 5 s, no unfinished-run prompt"
+else fail "(d) swiped away after saving: not shown within 5 s, or an unfinished-run prompt (see 00-reopen-warm)"; shot 00-reopen-warm; sed 's/^/  /' 00-reopen-warm.txt; fi
+adb shell am force-stop "$APP"; sleep 3
+if flow reopen-home-5s.yaml; then say "PASS  (d) killed after saving: a cold start opened the home screen within 5 s, no unfinished-run prompt"
+else fail "(d) killed after saving: no home screen within 5 s, or an unfinished-run prompt (see 00-reopen-home)"; shot 00-reopen-home; sed 's/^/  /' 00-reopen-home.txt; fi
 
 # (h) Dark mode: the run screen's header title.
 adb shell cmd uimode night yes; sleep 2

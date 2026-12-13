@@ -7,5 +7,5 @@ appId: tt.runlime.app.dev
     appId: tt.runlime.app.dev
     stopApp: false
 - extendedWaitUntil:
-    visible: ".*(Distance|unfinished run).*"
+    visible: ".*(Distance|unfinished run|Save run).*"
     timeout: 5000

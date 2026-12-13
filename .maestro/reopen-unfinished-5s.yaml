@@ -1,0 +1,10 @@
+# Message 2026-12-12-03 §5 (d): the app was closed after Stop and before Save (process gone). A cold start must offer
+# the stopped run (the unfinished-run prompt) within 5 s.
+appId: tt.runlime.app.dev
+---
+- launchApp:
+    appId: tt.runlime.app.dev
+    stopApp: false
+- extendedWaitUntil:
+    visible: ".*unfinished run.*"
+    timeout: 5000

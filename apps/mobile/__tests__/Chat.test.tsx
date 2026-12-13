@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, Modal } from 'react-native';
 import ChatListScreen from '../app/(app)/chat/index';
 import ChatScreen from '../app/(app)/chat/[id]';
 import ChatReportScreen from '../app/(app)/chat/report';
 import ChatSettingsScreen from '../app/(app)/chat/settings';
+import { ActionSheet } from '@/components/ActionSheet';
 import { canDeleteForEveryone, CHAT_HELP, linkParts, openLinkWithWarning, previewText, type ChatMessage, type InboxItem } from '@/lib/chat';
 import { friendlyError } from '@/lib/errors';
 import { notificationTarget } from '@/lib/notifications';
@@ -145,6 +146,17 @@ describe('a chat', () => {
     expect(screen.getByText('Message deleted')).toBeTruthy();
   });
 
+  it('long-press menu: every action shows (Android alerts drop all but three buttons, so chat uses its own sheet)', async () => {
+    mockParams = { id: 'c1' };
+    rpcWith({ chat_messages: thread({}, [msg()]), my_chat_settings: settings });
+    render(<ChatScreen />);
+    fireEvent(await screen.findByTestId('chat-message-m1'), 'longPress');
+    expect(screen.getByText('Delete for me')).toBeTruthy();
+    expect(screen.getByText('Report this message')).toBeTruthy();
+    fireEvent.press(screen.getByText('Delete for me'));
+    await waitFor(() => expect(screen.queryByText('Report this message')).toBeNull());
+  });
+
   it('suspended or removed: no box to send', async () => {
     mockParams = { id: 'c1' };
     rpcWith({ chat_messages: thread({ can_send: false }), my_chat_settings: settings });
@@ -177,5 +189,20 @@ describe('report and settings', () => {
     fireEvent.press(screen.getByText('Nobody'));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('set_chat_privacy', { p_who: 'nobody' }));
     expect(await screen.findByText(/No one can start a new chat with you/)).toBeTruthy();
+  });
+});
+
+describe('action sheet', () => {
+  it('shows every action and Cancel; Back closes it', () => {
+    const onClose = jest.fn();
+    const onPress = jest.fn();
+    const names = ['Mute', 'Report this chat', 'Block', 'Delete chat', 'Leave group'];
+    render(<ActionSheet open title="Cara" actions={names.map((text) => ({ text, onPress }))} onClose={onClose} />);
+    for (const n of [...names, 'Cancel']) expect(screen.getByText(n)).toBeTruthy();
+    fireEvent.press(screen.getByText('Leave group'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    fireEvent(screen.UNSAFE_getByType(Modal), 'requestClose');
+    expect(onClose).toHaveBeenCalledTimes(2);
   });
 });

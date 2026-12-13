@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { ActionSheet, type SheetAction } from '@/components/ActionSheet';
 import { Button, Notice, T, TextButton } from '@/components/ui';
 import {
   answerRequest,
@@ -50,6 +51,7 @@ export default function ChatScreen() {
   const [busy, setBusy] = useState(false);
   const [deleteMinutes, setDeleteMinutes] = useState(15);
   const [maxChars, setMaxChars] = useState(2000);
+  const [sheet, setSheet] = useState<{ title: string; message?: string; actions: SheetAction[] } | null>(null);
 
   const refresh = useCallback(() => {
     if (!id) return;
@@ -122,42 +124,33 @@ export default function ChatScreen() {
 
   function messageMenu(m: ChatMessage) {
     if (m.deleted || m.removed) return;
-    const options: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [];
+    const actions: SheetAction[] = [];
     if (canDeleteForEveryone(m, deleteMinutes)) {
-      options.push({ text: 'Delete for everyone', style: 'destructive', onPress: () => void act(() => deleteMessage(m.id, true)) });
+      actions.push({ text: 'Delete for everyone', destructive: true, onPress: () => void act(() => deleteMessage(m.id, true)) });
     }
-    options.push({ text: 'Delete for me', onPress: () => void act(() => deleteMessage(m.id, false)) });
-    if (!m.mine) options.push({ text: 'Report this message', onPress: () => report({ messageId: m.id }) });
-    options.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert('Message', m.mine ? `You can delete a message for everyone for ${deleteMinutes} minutes after sending it.` : undefined, options);
+    actions.push({ text: 'Delete for me', onPress: () => void act(() => deleteMessage(m.id, false)) });
+    if (!m.mine) actions.push({ text: 'Report this message', onPress: () => report({ messageId: m.id }) });
+    setSheet({ title: 'Message', message: m.mine ? `You can delete a message for everyone for ${deleteMinutes} minutes after sending it.` : undefined, actions });
   }
 
   function chatMenu() {
     if (!conv || !id) return;
-    const options: { text: string; style?: 'cancel' | 'destructive'; onPress?: () => void }[] = [
+    const actions: SheetAction[] = [
       { text: conv.muted ? 'Unmute' : 'Mute', onPress: () => void act(() => setMuted(id, !conv.muted)) },
       { text: 'Report this chat', onPress: () => report({}) },
     ];
-    if (conv.kind === 'direct' && otherId) options.push({ text: 'Block', style: 'destructive', onPress: block });
+    if (conv.kind === 'direct' && otherId) actions.push({ text: 'Block', destructive: true, onPress: block });
     if (conv.kind === 'group') {
-      options.push({
-        text: 'Leave group',
-        style: 'destructive',
-        onPress: () => void act(() => leaveGroup(id), () => router.back()),
-      });
+      actions.push({ text: 'Leave group', destructive: true, onPress: () => void act(() => leaveGroup(id), () => router.back()) });
     } else {
-      options.push({ text: 'Delete chat', style: 'destructive', onPress: () => void act(() => hideChat(id), () => router.back()) });
+      actions.push({ text: 'Delete chat', destructive: true, onPress: () => void act(() => hideChat(id), () => router.back()) });
     }
-    options.push({ text: 'Cancel', style: 'cancel' });
-    Alert.alert(conv.title ?? 'Chat', conv.muted ? 'Muted: no notifications from this chat.' : undefined, options);
+    setSheet({ title: conv.title ?? 'Chat', message: conv.muted ? 'Muted: no notifications from this chat.' : undefined, actions });
   }
 
   function memberMenu(userId: string, name: string) {
     if (!id || conv?.role !== 'admin') return;
-    Alert.alert(name, undefined, [
-      { text: 'Remove from group', style: 'destructive', onPress: () => void act(() => removeGroupMember(id, userId)) },
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    setSheet({ title: name, actions: [{ text: 'Remove from group', destructive: true, onPress: () => void act(() => removeGroupMember(id, userId)) }] });
   }
 
   const bubble = (m: ChatMessage) => {
@@ -289,6 +282,7 @@ export default function ChatScreen() {
           <T variant="muted">{'You can\'t send messages in this chat right now.'}</T>
         </View>
       )}
+      <ActionSheet open={sheet !== null} title={sheet?.title ?? ''} message={sheet?.message} actions={sheet?.actions ?? []} onClose={() => setSheet(null)} />
     </KeyboardAvoidingView>
   );
 }

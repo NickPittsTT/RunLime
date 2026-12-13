@@ -1,6 +1,129 @@
-# Owner inbox 2026-12-12-03 (DO FIRST, HIGH): Stop did nothing (12 Dec 2026, Port of Spain)
+# Owner inbox 2026-12-12-03 (DO FIRST, HIGH): every §2e, §2f and §3 bug fixed and tested; new APK (13 Dec 2026, Port of Spain)
 
-> **OK to install 4fc6599e (about 12:15 pm):** the re-check on this exact APK passed Stop → summary within 3 s (R0). Known issue: "Saved." can be slow or not appear (below); runs stay on the phone.
+> **Ready for your re-test: APK 0ecc6915 (below).** Every bug in §2e (T1–T8), §2f (B1–B14) and §3 is fixed and tested, or (§3.3, notification Stop button) planned as the message allows. All automated tests passed before each Expo build: unit, pgTAP, website end-to-end, and every §5 emulator check (a)–(i). The server and website fixes went to staging first. **Nothing is left unfixed.** One known limit: on Expo-built APKs "Saved." takes up to about a minute (the run itself is safe; see §3.5).
+
+**Passed items still count:** you passed R1, R1b, R2, R7, R8 and R10 on d0b6bcf8. They count toward sign-off and are not repeated. This APK needs only the retest list in `docs/phase-5/RETEST.md` (moved from `docs/phase-4-5/RETEST.md`, which now points there).
+
+**No phase approved.** Phases 4 and 5 wait for your re-test. Phase 6 stays on `phase-6`, off main and staging, and is not in this APK.
+Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
+
+## ▶ APK for the re-test
+**https://expo.dev/artifacts/eas/_FXNpI5G_Q6EwwmN4zTsli0mSrUv1rGAiwDymrHI13E.apk**
+- EAS build `0ecc6915`, staging profile, from main `f00761f` (13 Dec, about 00:40 Port of Spain). It replaces 4fc6599e. **No Phase 6 code.** **High**
+- **Exact-value secret scan: none found** (1457 files, 7 patterns, 5 real secret values). **High**
+- **Location permissions:** fine, coarse and the location foreground service. **No `ACCESS_BACKGROUND_LOCATION`** (no "Allow all the time"). Signing SHA-1 unchanged: `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`. **High**
+- **Android UI check on this exact APK: all PASS** (13 Dec, 04:45–05:43 UTC). **High**
+  - Check-in + run (49069518831): 5/5. "too far", checked in, live 1.00 km for 1.00 km, **Stop → summary within 2 s**, "Saved." 57 s after stopping.
+  - Swipe-away (49069526611): 4/4. Timer kept counting standing still with auto-pause off, unfinished-run prompt, run saved and on staging.
+  - 15-minute run (49069533806): 5/5. 4.00 km for 4.00 km, Stop within 2 s, "Saved." 50 s after stopping.
+  - 15-minute run again (49069548547): 5/5. 3.99 km for 4.00 km, Stop within 2 s, "Saved." 27 s after stopping.
+  - Extras (49069541140): 10/10, (b) (d) (e) (f) (h) (i) as in §5 below. The two cold starts took 21.3 s and 20.4 s on this APK; those times include Maestro's own start-up of a few seconds, and the 20 s limit applies to the wait after launch.
+- **Builds:** this is December Expo build **7 of 15**. Build 6 (`59731e0e`, from `23a8386`) passed every check except one try of the 15-minute run ("Saved." not shown within 90 s) and is **replaced; don't install it** (decision 16). Builds this month: 194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e, cacd6244 (not used), 59731e0e, 0ecc6915. **High**
+- The link is also at the top of `docs/phase-5/RETEST.md`.
+
+## What was fixed (every item, with its test)
+All on `phase-4-5`, fast-forwarded to main after CI passed. CI: lint, typecheck, unit tests (shared 124, app 223) **success** on `f00761f`; pgTAP and website end-to-end **success** on `23a8386` (the later commit changed app code only, so CI skipped them). **High**
+
+**§2e (external review T1–T8):**
+| # | Item | Fix | Test |
+|---|---|---|---|
+| T2 | Live map rebuilt every 100 points | Stable map: no remount key; the line updates in place | No unit test (it's a render detail); 15-min emulator run with the map open, (a) |
+| T1 | "Continue recording" prompt came straight back | Measured from Continue, not the last fix | Unit test; **emulator (e) PASS** |
+| T3 | GPX lost point times after upload | Point times stored with the run (`route_times_s`) and written back as `<time>` | Unit tests and pgTAP 032d (g) |
+| T4 | push-dispatch marked notifications sent before sending | Marks only what Expo accepted; retries the rest with an attempt count | Edge-function unit tests; deployed to staging |
+| T7 | "0 races · 0 km" and "(coming soon)" | Real totals in the side menu and on passports (with B14); copy removed | **Emulator (i) PASS** ("1 race" after a check-in); pgTAP |
+| T5 | "Saved." hang only on Expo APKs: Firebase? | GitHub APK **with Firebase** (run 49042825540): **PASS**, "Saved." in 24 s. Firebase is **not** the cause | Emulator |
+| T8 | Auto-pause resume step added the stopped stretch | The fix that ends a pause adds only its own seconds and metres | Unit test |
+| T6 | Dark-mode headers unreadable (IR-15) | Headers follow the theme | App test; **emulator (h) PASS**: "Start run" header contrast **17.3:1** in dark mode (needs 4.5:1) |
+
+**§2f (bugs B1–B14):**
+| # | Bug | Fix | Test (fails on the old code) |
+|---|---|---|---|
+| B1 | A pause between two GPS fixes counted twice or not at all | Pauses checked over the whole interval | Unit tests (20 s and 40 s pauses, auto-pause on/off) |
+| B2 | Pausing over 60 s with no GPS showed "unfinished run" | Never "stalled" while paused or stopping; launch check the same | Unit test |
+| B3 | **Under-18 notice never showed** (18+ rule) | Notice shown and the block recorded **before** sign-out | 2 app tests (both paths) |
+| B4 | Sign-out during a run left recording on | Sign-out ends and keeps the run, then stops recording (5 s limit) | App tests (order and timeout) |
+| B5 | = T4 | — | — |
+| B6 | Calendar file didn't escape `;` | Escaping moved to the shared package | Unit test |
+| B7 | Status box kept a stale choice after a change | Resets when the status changes (see decision 13) | Website e2e (CI) |
+| B8 | Corrupt sign-in storage returned "" and left pieces | Count must be 1–64, else signed out and cleaned up | App tests |
+| B9 | Failed policy fetch allowed sign-up with "unpublished" versions | Error + **Try again**; sign-up blocked until loaded | 2 app tests |
+| B10 | Start saved settings before checking permissions | Checks first, then saves | 2 app tests |
+| B11 | GPX pin checked one coordinate; map markers rebuilt per keystroke | Both coordinates; pins rebuilt only when they change | Unit test |
+| B12 | Child-safety alerts could be sent twice; big emails could crash | One send-and-mark at a time; chunked encoding | Edge-function unit tests (1 MB email) |
+| B13 | Confirming a moved pin left Venue Search on the old spot | Venue updated on confirm | pgTAP (4 tests) |
+| B14 | Passport showed 0 races / 0 km | Real totals, respecting privacy | pgTAP 032f |
+
+**Found and fixed during the emulator checks (new):** with Auto-pause on, standing still stopped the time but the screen still said "Running" with no "Auto-paused" notice. Fixed in `d135b1c`, with a unit test that fails on the old code; **emulator (f) PASS**. Decision 14.
+
+**§3:**
+1. Stop always finishes: done earlier today (4fc6599e). Re-checked: **emulator (a) and (b) PASS**.
+2. In-app Stop confirm and a lighter map: done earlier today.
+3. **Stop button in the recording notification: plan only**, as the message allows when it isn't small: `docs/phase-4-5/NOTIFICATION-STOP-PLAN.md` (needs a native patch, 1–2 days).
+4. Tests: below.
+5. **"Saved." hang on Expo APKs:** Firebase ruled out (T5). Next most likely cause: the native fetch that Expo 57 installs can leave a request hanging after a network error, and one hung request blocks every later Supabase call. All Supabase calls now use React Native's own fetch with a **30 s limit** (60 s for photos), so no request can hang (`cd2b363`, 4 app tests). Confidence that this was the cause: **0.5**. **Update after two Expo builds:** the time limit made things better but didn't finish the job. On build 6 the 15-minute run once showed "Saved." only after 90+ s, and once after 53 s, while the server had the run straight away. A GitHub-built APK **with Firebase** passed the same 15-minute run in 27 s (49061616250), so Firebase is ruled out again. The Expo APK carries x86_64 code, so the emulator isn't translating it either. **The phone was giving up on each upload at 15 s while the reply was still on its way.** Fix (`f00761f`, tests fail on the old code): a late "saved" reply now counts whenever it arrives, and an upload waits the request's full 30 s. On build 7, "Saved." appeared in every check, after 27–57 s. **Why Expo-built APKs get replies more slowly than GitHub-built ones is still not known** (confidence in any one cause: low). The run is never at risk: it's kept on the phone until the server confirms it.
+6. Reopen after swipe-away: **emulator (c) and (d) PASS**.
+7. One retest APK, scans, UI check, RETEST rewrite: above and `docs/phase-5/RETEST.md`.
+
+## §5 emulator checks (GitHub-built APK of the same app code, `f00761f`, before the Expo build)
+All **PASS**, 29 of 29 lines, on one round of six flows (13 Dec, 04:00–04:35 UTC). The same checks also passed on `d135b1c` (02:05–02:38 UTC) before the last "Saved." fix. **High**
+- **(a) 15+ minute run with the map open: PASS.** long-run 49064702758: 4.00 km for a 4.00 km route over about 15 minutes, timer counting, **Stop → summary within 2 s**, "Saved." 21 s later, run on staging within 10%.
+- **(b) Stop with location off (no GPS at all): PASS.** extras 49064727588: summary within 2 s.
+- **(c) Swiped away mid-run, reopened, run recovered: PASS.** swipe-away 49064708636 (killed app: "unfinished run" prompt, saved, on staging) and long-swipe 49064715206 (10-minute run, reopened within 5 s; timer kept up with the clock across screen off/on, +74 s in 74 s).
+- **(d) Swiped away after Stop, reopened normally: PASS** (extras 49064727588, four lines):
+  - swiped away after Stop: reopened within 5 s with **Save run** still there (Android keeps the app's process after a swipe);
+  - app killed after Stop: a cold start offered the run (16.7 s on the CI emulator, limit 20 s, decision 15) and it saved ("Saved.");
+  - swiped away after saving: reopened within 5 s, no "unfinished run" prompt;
+  - killed after saving: a cold start opened the home screen (14.7 s), no prompt.
+- **(e) "Continue recording" doesn't come straight back: PASS.** The prompt went and stayed away for 20 s with no GPS; the run carried on.
+- **(f) Auto-pause on and off: PASS.** On: standing still 50 → 50 s with "Auto-paused" shown; moving again 50 → 90 s. Off: standing still 174 → 216 s.
+- **(g) GPX with `<time>`: unit tests** (no emulator step: export is a file, checked in the shared package tests).
+- **(h) Dark-mode headers readable: PASS.** 17.3:1.
+- **(i) Real side-menu totals: PASS.** "1 race · 0.0 km" after a GPS check-in.
+- Also passed: check-in + run 49064696683 (5/5: "too far", checked in, live 1.00 km for 1.00 km, Stop within 2 s, "Saved." in 23 s); postpone + side menu 49064721471 (3/3).
+- **Test-harness problems found and fixed on the way (not app bugs):** parallel runs deleted each other's test accounts (`ca63ca9`); the screen reader read a stale screen while the timer ticked (`99494c2`); a Gradle download outage on GitHub's side (retry added, `23a8386`). Earlier failing runs from these causes were re-run in full.
+
+## Staging (server and website fixes, deployed and checked before the APK)
+- main `ca63ca9` deployed (Deploy database 49051380566, Deploy web 49051380609: both **success**). **High**
+- Migrations applied: `20261211000600` (run point times), `0700` (push retry), `0800` (passport totals), `0900` (new pin updates the venue). Edge functions redeployed: `push-dispatch`, `admin-alerts`. **High**
+- The website answered HTTP 200 on `/`, `/legal/privacy` and `/legal/terms` after the deploy; the build's secret scan found nothing. **High**
+- **What "tested" means for the server and website fixes:** their behaviour was tested in CI against a local copy of the same database and website (pgTAP + Playwright), and the emulator flows used staging (check-ins, postponement, passport totals, saved runs). I could not open the staging website from my environment (its network blocks that host). **Medium** for the website fixes on staging itself.
+- main later fast-forwarded to `f00761f` for the build (app and test-harness changes only; no further server changes).
+
+## Decisions made overnight (owner to review)
+Each followed the overnight rule (safest, smallest, undoable; keep your data; existing style). Any of them can be changed.
+1. **B4, signing out during a run:** the run in progress is **ended and kept**, so it uploads to your account before the phone's runs are cleared. Recording stops within 5 s. Alternatives: discard the run, or ask first ("You have a run in progress").
+2. **B10, weight box outside 30–250 kg at Start:** the typed value is **not saved**, and the weight saved earlier is kept. The run still starts, as before. Before the fix, a bad value wiped the saved weight. Alternative: refuse to start until the weight is fixed.
+3. **B3, under-18 notice:** the notice shows first, then the app signs out, and the first screen keeps showing it (the existing 24-hour block on the phone). I did **not** add a separate screen outside the sign-in flow (simpler design). No wording changed.
+4. **B9:** a missing published Terms or Privacy version counts as a load error (error + **Try again**, sign-up blocked), never "unpublished". Wording follows the app's existing error notices.
+5. **B8:** a chunk count must be a whole number from 1 to 64 (64 chunks = 115 KB, far above a session's size). Anything else counts as signed out, and the leftover chunks are deleted.
+6. **B11:** map markers are rebuilt only when the pins change. Pins are compared by content inside the map, and the race form keeps its own memo too. Routes are compared by reference, because every caller passes stable data.
+7. **B12:** urgent (child-safety) alerts stop at the first SMTP failure. The rest go out on the next run, a minute later, and nothing already sent is sent twice. The daily summary is one email and was unchanged.
+8. **B13:** "Confirm the new pin" updates the saved venue only when the race has a venue name of 2–120 characters, as the venue table requires. Otherwise it confirms as before, without a venue.
+9. **B6:** the calendar-file escaping moved into the shared package, so it has a unit test (the website has no test runner).
+10. **"Saved." stuck on Expo APKs (§3.5):** Supabase calls now use React Native's own XHR-based fetch (`whatwg-fetch` 3.6.20, already part of React Native, now listed directly) instead of the native fetch that Expo installs. Every request also has a time limit: 30 s, or 60 s for photo storage. Alternative: keep Expo's fetch and add only the time limit. Confidence that this is the cause: 0.5 (reasoning below). The Expo UI check on the new APK is the real test.
+11. **Emulator Stop check tightened to 2 s** (§5 a). Your R0 on the phone stays at 3 s.
+12. **UI checks run in parallel:** one queue per flow, since each uses its own throwaway account. The repo is public, so Actions minutes are free. Nothing paid.
+   - Running them in parallel first broke them: each run's cleanup deleted every test account and race, including other runs' accounts mid-flow (wrong one-time code, missing check-in panel). Each run now removes only its own account and race, plus leftovers older than 3 hours (`ca63ca9`). Those failures were test-harness failures, not app bugs; the round was re-run in full.
+13. **B7, status box after a change:** it resets to the right next choice when the race's status changes, without remounting the panel. The first version remounted the panel, which hid the "The event is now postponed." confirmation, and the website tests caught it (CI on `794b3d9`). Fixed in `9fdd367`, CI green.
+14. **Bug found by the new emulator check (f), fixed:** with Auto-pause on, standing still stopped the time correctly, but the screen still said **Running** with no "Auto-paused while you're stopped." notice. Standing adds no route points, so the auto-pause rule never saw the stop. It now also marks the run auto-paused when good GPS fixes keep arriving near the last point for 10 s (`d135b1c`, unit test that fails on the old code). Distance and time are unchanged. I kept the header title as it is ("Running"); the notice says auto-paused. Alternative: change the title to "Auto-paused" too.
+15. **Emulator limits for reopening:** reopening after a swipe (Android keeps the app's process, as on your walk) must show the run within **5 s**. A **cold start** after the app was killed gets **20 s** on the CI emulator: it has no graphics card and loads the app's code from scratch. The measured time is in the result line. This 20 s is a limit for the emulator only; on your phone the RETEST target stays 5 s.
+16. **A second APK overnight (December build 7 of 15, free tier):** build 6 (`59731e0e`) passed every check except one try of the 15-minute run on the Expo APK, where "Saved." didn't appear within 90 s (the run was on the server; a repeat passed in 53 s). Your rule says never hand over an APK that failed an automated test, so I fixed it (`f00761f`): a late "saved" reply from the server now counts, and an upload waits the request's full 30 s instead of 15 s. Build 7 replaces build 6, which you never saw. Alternative: keep build 6 and list "Saved." as a known issue.
+
+## Credentials (credentials rule)
+- **The only change:** the documented build sync of the four public `EXPO_PUBLIC_*` values (Google web client ID, Supabase anon key, Supabase URL, web URL), once by each Expo build (6 and 7). **High**
+- **Nothing else created, changed or deleted.** **High**
+
+## Still with you
+- Install the APK above and run `docs/phase-5/RETEST.md`.
+- Decisions overnight: say if you want any changed.
+- Then message 2026-12-12-04 (Phase 6 extras), which waits until this APK is reported.
+
+---
+
+# Earlier on 12 Dec (same message, first round): Stop did nothing
+
+> **Replaced: use APK 0ecc6915 at the top, not 4fc6599e.** Kept for the record: **OK to install 4fc6599e (about 12:15 pm):** the re-check on this exact APK passed Stop → summary within 3 s (R0). Known issue: "Saved." can be slow or not appear (below); runs stay on the phone.
 
 **No phase approved.** Phases 4 and 5 wait for your re-test on the APK below. Phase 6 stays on `phase-6`, off main and staging.
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.

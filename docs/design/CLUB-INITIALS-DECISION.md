@@ -1,0 +1,2 @@
+# Owner decision — 13 December 2026
+Supersedes generic club crest requirements in OWNER-BRIEF-2026-12-13.md and PHASE-6-VISUAL-ACCEPTANCE.md. Use actual authorized uploaded club logo when available; otherwise render actual club initials in a circular placeholder, consistent with runner avatar style. No generated club marks. Initials rendered dynamically, not baked into SVG. Both themes, minimum 4.5:1 text contrast, accessible full club name. Four generic crest designs removed from scope. No runtime changes or merge authorized.

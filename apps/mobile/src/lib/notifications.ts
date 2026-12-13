@@ -14,14 +14,14 @@ const row = z.object({
 export type AppNotification = z.infer<typeof row>;
 
 export async function fetchNotifications(): Promise<AppNotification[]> {
-  const { data, error } = await supabase.from('notifications').select('id, kind, title, body, data, created_at, read_at').order('created_at', { ascending: false }).limit(100);
+  const { data, error } = await supabase.from('notifications').select('id, kind, title, body, data, created_at, read_at').neq('kind', 'chat_message').order('created_at', { ascending: false }).limit(100);
   if (error) throw error;
   return z.array(row).parse(data ?? []);
 }
 
 export async function fetchUnreadCount(): Promise<number> {
   try {
-    const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null);
+    const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null).neq('kind', 'chat_message');
     return error ? 0 : (count ?? 0);
   } catch {
     return 0;
@@ -70,8 +70,10 @@ export async function saveNotificationSettings(userId: string, s: NotificationSe
 
 /** Where tapping a notification goes. */
 export function notificationTarget(n: AppNotification): { pathname: string; params?: Record<string, string> } | null {
-  const d = n.data as { event_id?: string; person_id?: string; club_id?: string };
+  const d = n.data as { event_id?: string; person_id?: string; club_id?: string; conversation_id?: string };
   if (n.kind === 'follow_request') return { pathname: '/people' };
+  // Chat (6.27): chat messages have their own unread badge (side menu), so they stay out of the bell list.
+  if (n.kind === 'chat_message' && d.conversation_id) return { pathname: '/chat/[id]', params: { id: d.conversation_id } };
   if (d.event_id) return { pathname: '/race/[id]', params: { id: d.event_id } };
   if (d.club_id) return { pathname: '/club/[id]', params: { id: d.club_id } };
   if (d.person_id) return { pathname: '/person/[id]', params: { id: d.person_id } };

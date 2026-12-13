@@ -13,8 +13,8 @@ import { supabase } from './supabase';
  */
 const SIGNED_SECONDS = 600;
 const REUSE_MS = 8 * 60_000;
-/** Private buckets the app reads through signed links: profile photos and shared photos (slice 6.7). */
-export type PhotoBucket = 'avatars' | 'photos';
+/** Private buckets the app reads through signed links: profile photos, shared photos (6.7) and chat images (6.27). */
+export type PhotoBucket = 'avatars' | 'photos' | 'chat-images';
 const cache = new Map<string, { url: string; at: number }>();
 const pending = new Map<PhotoBucket, Map<string, ((url: string | null) => void)[]>>();
 const key = (bucket: PhotoBucket, path: string) => `${bucket}:${path}`;

@@ -1,5 +1,7 @@
-export function friendlyError(error: { message?: string; code?: string } | null | undefined): string {
+export function friendlyError(error: { message?: string; code?: string; hint?: string | null } | null | undefined): string {
   const msg = error?.message ?? '';
+  // Chat refusals (6.27) carry a hint and a message written for people ("Chat is turned off at the moment", …).
+  if (/^(chat_|blocked_words$|group_full$|too_late$)/.test(error?.hint ?? '') && msg && msg.length < 200) return msg;
   if (/18 and over/i.test(msg)) return 'RunLime accounts are for adults aged 18 and over.';
   if (/expired|invalid/i.test(msg) && /token|otp|code/i.test(msg)) return 'That code is wrong or has expired. Request a new one.';
   if (/network|fetch/i.test(msg)) return 'No connection. Check your internet and try again.';

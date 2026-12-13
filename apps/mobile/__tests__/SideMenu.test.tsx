@@ -63,3 +63,27 @@ describe('side menu (OBS-01, owner 11 Dec)', () => {
     now.mockRestore();
   });
 });
+
+describe('chat badge (6.27)', () => {
+  it('Chat in the Community group shows its unread count', () => {
+    let t = 1_000_000;
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => t);
+    render(
+      <SideMenu
+        open
+        onClose={() => undefined}
+        name="Ana"
+        nickname={null}
+        stat=""
+        onProfile={() => undefined}
+        items={[]}
+        groups={[{ key: 'community', title: 'Community', icon: 'people-outline', items: [{ key: 'chat', label: 'Chat', icon: 'chatbubbles-outline', badge: 4, onPress: () => undefined }] }]}
+      />,
+    );
+    t += MENU_TAP_GUARD_MS + 100;
+    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    expect(screen.getByTestId('menu-badge-chat')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Chat, 4 unread' })).toBeTruthy();
+    now.mockRestore();
+  });
+});

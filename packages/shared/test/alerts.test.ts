@@ -31,12 +31,31 @@ describe('admin alert emails', () => {
 
 describe('photo reports (6.7)', () => {
   it('"photo of me" and "child identifiable" are urgent and say the photo is hidden', () => {
-    expect(URGENT_CATEGORIES).toEqual(['child_safety', 'child_identifiable', 'photo_of_me']);
+    expect(URGENT_CATEGORIES).toEqual(['child_safety', 'child_identifiable', 'photo_of_me', 'minor_involved', 'chat_sexual_content']);
     const e = urgentEmail({ id: 'r2', category: 'child_identifiable', target_kind: 'photo', created_at: '2026-12-12T14:05:00Z' }, q);
     expect(e.subject).toBe('Urgent RunLime report: a child is identifiable in this photo (photo hidden)');
     expect(e.text).toContain('about a photo');
     expect(e.text).toContain('stays hidden until you review it');
     expect(urgentEmail({ id: 'r3', category: 'photo_of_me', target_kind: 'photo', created_at: '2026-12-12T14:05:00Z' }, q).subject).toContain('this is a photo of me');
+  });
+});
+
+describe('chat reports (6.27, message 2026-12-13-05)', () => {
+  it('"may involve a minor" uses the child-safety alert and links to the chat reports page', () => {
+    const e = urgentEmail({ id: 'r4', category: 'minor_involved', target_kind: 'message', created_at: '2026-12-14T14:05:00Z' }, q);
+    expect(e.subject).toBe('Urgent RunLime report: a child may be at risk');
+    expect(e.text).toContain('"May involve a minor"');
+    expect(e.text).toContain('about a chat message');
+    expect(e.text).toContain('https://site.example/admin/chat-reports');
+    expect(e.text).toContain('999');
+  });
+  it('sexual content in a chat is urgent, says only the reported messages are shown, and never mentions a hidden photo', () => {
+    const e = urgentEmail({ id: 'r5', category: 'chat_sexual_content', target_kind: 'conversation', created_at: '2026-12-14T14:05:00Z' }, q);
+    expect(e.subject).toBe('Urgent RunLime report: sexual content in a chat');
+    expect(e.text).toContain('about a chat conversation');
+    expect(e.text).toContain('Only the reported messages');
+    expect(e.text).not.toContain('photo');
+    expect(e.text).toContain('/admin/chat-reports');
   });
 });
 

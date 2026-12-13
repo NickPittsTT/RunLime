@@ -13,6 +13,8 @@ export interface MenuItem {
   /** Undefined = not built yet ("Coming soon", not tappable). */
   onPress?: () => void;
   danger?: boolean;
+  /** Unread count shown after the label (chat, 6.27); hidden at 0. */
+  badge?: number;
 }
 
 /** Slice 6.14: a heading that opens to show its items (one group open at a time; all closed when the menu opens). */
@@ -71,7 +73,7 @@ export function SideMenu({
     <Pressable
       key={it.key}
       accessibilityRole="button"
-      accessibilityLabel={it.onPress ? it.label : `${it.label}, coming soon`}
+      accessibilityLabel={!it.onPress ? `${it.label}, coming soon` : it.badge ? `${it.label}, ${it.badge} unread` : it.label}
       accessibilityState={{ disabled: !it.onPress }}
       disabled={!it.onPress}
       onPress={() => {
@@ -91,6 +93,11 @@ export function SideMenu({
     >
       <Ionicons name={it.icon} size={22} color={it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted} />
       <T style={{ flex: 1, color: it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted, fontWeight: '600' }}>{it.label}</T>
+      {it.badge ? (
+        <View testID={`menu-badge-${it.key}`} style={{ minWidth: 24, paddingHorizontal: 6, height: 24, borderRadius: 12, backgroundColor: c.leaf, alignItems: 'center', justifyContent: 'center' }}>
+          <T style={{ color: c.onLeaf, fontWeight: '800', fontSize: 13 }}>{it.badge > 99 ? '99+' : String(it.badge)}</T>
+        </View>
+      ) : null}
       {!it.onPress ? <T variant="caption">Coming soon</T> : null}
     </Pressable>
   );

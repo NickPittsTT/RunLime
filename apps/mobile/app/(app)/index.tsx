@@ -22,6 +22,7 @@ import { raceDayMarks, selectRaces } from '@/lib/raceQuery';
 import { useAreas } from '@/lib/regions';
 import { useRsvpCounts } from '@/lib/rsvp';
 import { fetchUnreadCount } from '@/lib/notifications';
+import { loadUnread } from '@/lib/chat';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
 import { loadTotals } from '@/lib/runSync';
@@ -70,11 +71,13 @@ export default function HomeScreen() {
   const [nearMsg, setNearMsg] = useState<string>();
   const [prefsLoaded, setPrefsLoaded] = useState(false);
   const [unread, setUnread] = useState(0);
-  // Bell badge: refreshed whenever Home is shown again and after each calendar refresh.
+  const [chatUnread, setChatUnread] = useState(0);
+  // Bell badge and the chat badge (6.27): refreshed whenever Home is shown again and after each calendar refresh.
   useFocusEffect(
     useCallback(() => {
       let active = true;
       void fetchUnreadCount().then((n) => active && setUnread(n));
+      void loadUnread().then((r) => active && r.ok && setChatUnread(r.data.chats + r.data.requests));
       return () => {
         active = false;
       };
@@ -158,6 +161,7 @@ export default function HomeScreen() {
   };
 
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
+  const chatOn = settings?.['chat.enabled'] !== false;
   // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
@@ -192,6 +196,8 @@ export default function HomeScreen() {
         { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
         { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
         { key: 'followers', label: 'Followers', icon: 'person-add-outline', onPress: () => router.push('/people') },
+        // 6.27: hidden at once when an admin turns chat off (chat.enabled).
+        ...(chatOn ? [{ key: 'chat', label: 'Chat', icon: 'chatbubbles-outline', badge: chatUnread, onPress: () => router.push('/chat') } satisfies MenuItem] : []),
       ],
     },
     {

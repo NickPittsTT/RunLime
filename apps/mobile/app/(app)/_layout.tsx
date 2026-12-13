@@ -84,6 +84,11 @@ export default function AppLayout() {
       <Stack.Screen name="club/[id]" options={{ title: 'Club' }} />
       <Stack.Screen name="request-club" options={{ title: 'Ask for a new club' }} />
       <Stack.Screen name="inbox" options={{ title: 'Notifications' }} />
+      <Stack.Screen name="chat/index" options={{ title: 'Chat' }} />
+      <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
+      <Stack.Screen name="chat/new" options={{ title: 'New chat' }} />
+      <Stack.Screen name="chat/settings" options={{ title: 'Chat settings' }} />
+      <Stack.Screen name="chat/report" options={{ title: 'Report' }} />
       <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
       <Stack.Screen name="notifications-explainer" options={{ title: 'Notifications' }} />
     </Stack>

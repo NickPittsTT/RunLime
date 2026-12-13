@@ -18,11 +18,16 @@ export const CATEGORY_LABELS: Record<string, string> = {
   hate_or_violence: 'Hate or violence',
   impersonation: 'Pretending to be someone else',
   spam: 'Spam or scam',
+  minor_involved: 'May involve a minor',
+  chat_sexual_content: 'Sexual content in a chat',
   other: 'Something else',
 };
-const TARGETS: Record<string, string> = { general: 'a general safety concern', profile: 'a profile', profile_photo: 'a profile photo', club: 'a club', event: 'a race listing', photo: 'a photo', comment: 'a comment on a photo' };
+const TARGETS: Record<string, string> = { general: 'a general safety concern', profile: 'a profile', profile_photo: 'a profile photo', club: 'a club', event: 'a race listing', photo: 'a photo', comment: 'a comment on a photo', message: 'a chat message', conversation: 'a chat conversation' };
 /** Sent at once (the photo is hidden until reviewed for the two photo reasons). Same list as public.report_is_urgent. */
-export const URGENT_CATEGORIES = ['child_safety', 'child_identifiable', 'photo_of_me'];
+export const URGENT_CATEGORIES = ['child_safety', 'child_identifiable', 'photo_of_me', 'minor_involved', 'chat_sexual_content'];
+/** Child-safety wording (police number, "come first"): the photo reason and the chat reason "May involve a minor". */
+const CHILD_SAFETY = ['child_safety', 'minor_involved'];
+const CHAT_TARGETS = ['message', 'conversation'];
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat('en-TT', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
@@ -33,7 +38,24 @@ export interface Email {
 }
 
 export function urgentEmail(r: AlertReport, queueUrl: string): Email {
-  if (r.category !== 'child_safety') {
+  const chat = CHAT_TARGETS.includes(r.target_kind);
+  // Chat reports go to their own admin page (reported messages only; every view is logged).
+  const queue = chat ? queueUrl.replace(/\/admin\/reports$/, '/admin/chat-reports') : queueUrl;
+  if (chat && !CHILD_SAFETY.includes(r.category)) {
+    const label = CATEGORY_LABELS[r.category] ?? r.category;
+    return {
+      subject: `Urgent RunLime report: ${label.toLowerCase()}`,
+      text: [
+        `A report "${label}" was received ${when(r.created_at)} (Port of Spain time).`,
+        `It is about ${TARGETS[r.target_kind]}. Only the reported messages and the ones just before them are shown to admins.`,
+        '',
+        `Review it now in the admin console: ${queue}`,
+        '',
+        'The report details are only in the admin console. Please do not forward this email.',
+      ].join('\n'),
+    };
+  }
+  if (!CHILD_SAFETY.includes(r.category)) {
     // Photo reasons (owner 2026-12-11-03): the photo is already hidden; it stays hidden until an admin reviews it.
     const label = CATEGORY_LABELS[r.category] ?? r.category;
     return {
@@ -51,10 +73,10 @@ export function urgentEmail(r: AlertReport, queueUrl: string): Email {
   return {
     subject: 'Urgent RunLime report: a child may be at risk',
     text: [
-      `A report in the category "${CATEGORY_LABELS.child_safety}" was received ${when(r.created_at)} (Port of Spain time).`,
+      `A report in the category "${CATEGORY_LABELS[r.category] ?? CATEGORY_LABELS.child_safety}" was received ${when(r.created_at)} (Port of Spain time).`,
       `It is about ${TARGETS[r.target_kind] ?? 'something in the app'}.`,
       '',
-      `Review it now in the admin console: ${queueUrl}`,
+      `Review it now in the admin console: ${queue}`,
       'Child-safety reports come first (Moderation Policy). If a child is in immediate danger, call the police on 999.',
       '',
       'The report details are only in the admin console. Please do not forward this email.',

@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { securityHeaders } from '../security-headers';
 
 const PROTECTED = ['/account', '/organiser', '/admin', '/complete-profile'];
 
@@ -25,7 +26,10 @@ export async function proxy(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = '/sign-in';
     url.search = `?next=${encodeURIComponent(path)}`;
-    return NextResponse.redirect(url);
+    const redirect = NextResponse.redirect(url);
+    // On Cloudflare (OpenNext) a redirect made here doesn't get the next.config headers, so add them (6.25).
+    for (const { key, value } of securityHeaders) redirect.headers.set(key, value);
+    return redirect;
   }
   return response;
 }

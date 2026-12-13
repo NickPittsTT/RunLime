@@ -65,6 +65,8 @@ jobs:
           [ -n "$url" ] || { echo "build $BUILD_ID has no APK (not finished?)"; exit 1; }
           curl -fsSL "$url" -o /tmp/app.apk
           echo "### Android UI check: EAS build $BUILD_ID" >> "$GITHUB_STEP_SUMMARY"
+          # Which native code the APK carries: without x86_64 the emulator runs the ARM code through slow translation.
+          echo "APK native ABIs: $(unzip -l /tmp/app.apk | grep -oE 'lib/[^/]+/' | sort -u | sed 's#lib/##; s#/##' | paste -sd, -)" | tee -a "$GITHUB_STEP_SUMMARY"
       # Staging APK built on this runner (no Expo build used): same app config and public values as the EAS staging
       # profile, signed with the public React Native debug key, x86_64 only (the emulator). Never distributed.
       - uses: actions/setup-java@v6

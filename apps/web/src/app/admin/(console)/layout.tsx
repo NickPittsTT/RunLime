@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const checkinHelp = (checkinQueue ?? []).length;
   return (
     <div>
+      <div className="rl-workspace rl-workspace-admin"><strong>RunLime Internal Administration</strong><p className="text-sm">Authorised RunLime employees only</p></div>
       <nav aria-label="Admin" className="flex flex-wrap gap-x-5 gap-y-2 mb-8 pb-4 border-b border-line">
         <Link href="/admin">Overview</Link>
         <Link href="/admin/organisers">Organisers</Link>

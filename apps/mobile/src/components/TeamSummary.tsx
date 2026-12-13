@@ -2,7 +2,7 @@ import { formatEventDate } from '@runlime/shared/events';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Row, T } from '@/components/ui';
-import { loadTeamSummary, type TeamSummary as Summary } from '@/lib/leaderboards';
+import { loadTeamSummary, type TeamSummary as Summary, RACE_ONLY_SHORT } from '@/lib/leaderboards';
 
 const monthName = (ym: string) => new Intl.DateTimeFormat('en-TT', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${ym}-01T12:00:00Z`));
 
@@ -38,7 +38,7 @@ export function TeamSummary({ teamId }: { teamId: string }) {
           ))}
         </>
       ) : null}
-      <T variant="caption">From members who chose to be on leaderboards: tracked runs that pass the speed checks and GPS race check-ins. For fun only: no prizes or rewards of value.</T>
+      <T variant="caption">{`From members who chose to be on leaderboards. ${RACE_ONLY_SHORT} For fun only: no prizes or rewards of value.`}</T>
     </View>
   );
 }

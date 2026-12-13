@@ -2,12 +2,14 @@ import { z } from 'zod';
 import { supabase } from './supabase';
 
 // Slice 6.9: achievement badges, bragging rights only. Plain text labels until approved artwork exists.
+// Owner rule 2026-12-13-06: badges count race activity only (a tracked run at a race you checked in to, or your official result).
+// Everyday runs and walks never count. counted_runs / counted_km in the progress mean race activity.
 export const BADGES = {
-  first_stride: { name: 'First Stride', how: 'Your first counted tracked run' },
-  road_regular: { name: 'Road Regular', how: (p: Progress) => `${p.road_regular_runs} counted tracked runs` },
-  century_club: { name: 'Century Club', how: (p: Progress) => `${p.century_km} km of counted tracked runs` },
+  first_stride: { name: 'First Stride', how: 'Your first race: a tracked run at a race you checked in to, or your official result' },
+  road_regular: { name: 'Road Regular', how: (p: Progress) => `${p.road_regular_runs} races run` },
+  century_club: { name: 'Century Club', how: (p: Progress) => `${p.century_km} km run at races` },
   race_regular: { name: 'Race Regular', how: (p: Progress) => `${p.race_regular_checkins} race check-ins` },
-  long_run_21k: { name: 'Long Run 21K', how: (p: Progress) => `One counted tracked run of ${p.long_run_km} km or more` },
+  long_run_21k: { name: 'Long Run 21K', how: (p: Progress) => `One race of ${p.long_run_km} km or more` },
 } as const;
 export type BadgeKey = keyof typeof BADGES;
 export const BADGE_ORDER: BadgeKey[] = ['first_stride', 'road_regular', 'century_club', 'race_regular', 'long_run_21k'];

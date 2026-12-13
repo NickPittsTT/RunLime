@@ -49,6 +49,7 @@ describe('activity leaderboards (6.3)', () => {
     expect(screen.queryByText('1')).toBeNull();
     expect(screen.getByText('AnaRuns (you)')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
+    expect(screen.getByText(/Counts only races you checked in to.*Everyday runs and walks never count/)).toBeTruthy(); // owner rule 2026-12-13-06
     expect(screen.getByText(/no prizes or rewards of value/)).toBeTruthy();
     expect(mockRpc).toHaveBeenCalledWith('activity_leaderboard', { p_metric: 'km', p_period: 'week', p_scope: 'everyone' });
     fireEvent.press(screen.getByText('Races'));
@@ -56,6 +57,7 @@ describe('activity leaderboards (6.3)', () => {
     fireEvent.press(screen.getByText('People I follow'));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('activity_leaderboard', { p_metric: 'races', p_period: 'month', p_scope: 'following' }));
     expect(await screen.findByText('2 races')).toBeTruthy();
+    expect(screen.getByText(/A check-in alone doesn’t count/)).toBeTruthy();
   });
 
   it('6.26: no own-rank row unless opted in', async () => {

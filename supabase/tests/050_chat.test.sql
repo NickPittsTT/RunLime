@@ -171,11 +171,13 @@ select is((select count(*)::int from audit.log a join public.chat_report_views v
 select tests.authenticate_as(:'admin', 'aal2');
 select throws_ok(format($$select public.admin_remove_chat_message(%L, %L, 'not in report')$$, :'m_ac1', :'rep'), '42501', null,
                  'only messages in the report''s snapshot can be removed');
+select tests.clear_authentication();
+select count(*) as rm0 from audit.log where table_name = 'messages' and action = 'update' and reason like 'Removed by an admin%' \gset
 select tests.authenticate_as(:'admin', 'aal2');
 select public.admin_remove_chat_message(:'m_g2', :'rep', 'Breaks the community rules');
 select public.admin_suspend_chat(:'ana', 7, 'Repeated rule breaking in chat');
 select tests.clear_authentication();
-select is((select count(*)::int from audit.log where table_name = 'messages' and action = 'update' and reason like 'Removed by an admin%'), 1, 'removal is audit-logged with the reason');
+select is((select count(*)::int from audit.log where table_name = 'messages' and action = 'update' and reason like 'Removed by an admin%'), :rm0 + 1, 'removal is audit-logged with the reason');
 select is((select count(*)::int from audit.log where table_name = 'chat_suspensions' and reason = 'Repeated rule breaking in chat'), 1, 'chat suspension is audit-logged');
 select tests.authenticate_as(:'cara');
 select is(public.chat_messages(:'grp') -> 'messages' -> 1 ->> 'body', null, 'removed message shows no text');

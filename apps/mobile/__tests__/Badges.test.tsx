@@ -28,8 +28,10 @@ describe('badges (6.9)', () => {
     expect(screen.getByTestId('badge-art-first_stride', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.getByTestId('badge-art-century_club-locked', { includeHiddenElements: true })).toBeTruthy();
     expect(screen.queryByTestId('badges-empty', { includeHiddenElements: true })).toBeNull();
-    expect(screen.getByText('100 km of counted tracked runs')).toBeTruthy();
-    expect(screen.getByText('One counted tracked run of 21.1 km or more')).toBeTruthy();
+    // Owner rule 2026-12-13-06: badges count races only.
+    expect(screen.getByText('100 km run at races')).toBeTruthy();
+    expect(screen.getByText('One race of 21.1 km or more')).toBeTruthy();
+    expect(screen.getByText(/Everyday runs and walks stay in your own stats/)).toBeTruthy();
     expect(screen.getByText(/2 race check-ins \(1 confirmed by an admin\)/)).toBeTruthy();
     expect(screen.getByText(/no prizes, value or rewards/)).toBeTruthy();
     expect(mockRpc).toHaveBeenCalledWith('user_badges_for', { p_user: 'me' });

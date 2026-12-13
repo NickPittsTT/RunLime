@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Notice, Segmented, T } from '@/components/ui';
-import { formatClubValue, loadClubBoard, type Basis, type ClubKind, type ClubMetric, type ClubRow, type Period } from '@/lib/leaderboards';
+import { formatClubValue, loadClubBoard, type Basis, type ClubKind, type ClubMetric, type ClubRow, type Period, RACE_ONLY_SHORT } from '@/lib/leaderboards';
 import { useTheme } from '@/lib/theme';
 import { EmptyArt, Graphic } from '@/components/Graphic';
 import type { GraphicSlot } from '@/lib/graphics';
@@ -78,8 +78,8 @@ export function ClubBoard() {
       ) : null}
       <T variant="caption">
         {kind === 'team'
-          ? 'Counts every approved team member who chose to be on leaderboards. Small teams aren’t listed, so no one’s own numbers can be picked out.'
-          : 'Counts members whose primary club it is and who chose to be on leaderboards. Small clubs aren’t listed, so no one’s own numbers can be picked out.'}
+          ? `Counts every approved team member who chose to be on leaderboards. ${RACE_ONLY_SHORT} Small teams aren’t listed, so no one’s own numbers can be picked out.`
+          : `Counts members whose primary club it is and who chose to be on leaderboards. ${RACE_ONLY_SHORT} Small clubs aren’t listed, so no one’s own numbers can be picked out.`}
       </T>
       {rows === undefined ? (
         <T variant="muted">Loading…</T>

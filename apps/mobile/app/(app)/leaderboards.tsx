@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Switch, View } from 'react-native';
 import { Notice, Screen, Segmented, T } from '@/components/ui';
 import { ClubBoard } from '@/components/ClubBoard';
-import { formatValue, loadBoard, loadChoice, setOptIn, type BoardRow, type Metric, type Period, type Scope } from '@/lib/leaderboards';
+import { formatValue, loadBoard, loadChoice, setOptIn, type BoardRow, type Metric, type Period, type Scope, RACE_ONLY_KM, RACE_ONLY_RACES } from '@/lib/leaderboards';
 import { useTheme } from '@/lib/theme';
 import { EmptyArt, Graphic } from '@/components/Graphic';
 import type { GraphicSlot } from '@/lib/graphics';
@@ -96,8 +96,8 @@ export default function LeaderboardsScreen() {
           />
           <T variant="caption">
             {metric === 'km'
-              ? 'Distance from your tracked runs that pass the speed checks. Typed-in times never count.'
-              : 'Races you checked in to by GPS at the start.'}{' '}
+              ? RACE_ONLY_KM
+              : RACE_ONLY_RACES}{' '}
             Weeks run Monday to Sunday.
           </T>
 

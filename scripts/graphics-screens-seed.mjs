@@ -44,14 +44,14 @@ async function person(first, optIn = true) {
 
 // A tracked run this week (counted: every split slower than 3:00 /km).
 const now = Date.now();
-async function run(u, km, paceS, hoursAgo) {
+async function run(u, km, paceS, hoursAgo, link = null) {
   const start = new Date(now - hoursAgo * 3_600_000);
   const moving = Math.round(km * paceS);
   const splits = Array.from({ length: Math.floor(km) }, (_, i) => paceS + ((i * 7) % 11) - 5);
   await call('/rest/v1/runs', {
     method: 'POST',
     headers: prefer,
-    body: JSON.stringify({ id: crypto.randomUUID(), user_id: u.id, started_at: start.toISOString(), ended_at: new Date(start.getTime() + (moving + 60) * 1000).toISOString(), distance_m: Math.round(km * 1000), moving_seconds: moving, elapsed_seconds: moving + 60, avg_pace_sec_per_km: paceS, splits, point_count: 0 }),
+    body: JSON.stringify({ id: crypto.randomUUID(), user_id: u.id, started_at: start.toISOString(), ended_at: new Date(start.getTime() + (moving + 60) * 1000).toISOString(), distance_m: Math.round(km * 1000), moving_seconds: moving, elapsed_seconds: moving + 60, avg_pace_sec_per_km: paceS, splits, point_count: 0, event_id: link?.event ?? null, check_in_id: link?.checkIn ?? null }),
   });
 }
 async function race(name, daysAgo) {
@@ -62,7 +62,11 @@ async function race(name, daysAgo) {
   });
   return ev.id;
 }
-const checkIn = (u, ev) => call('/rest/v1/check_ins', { method: 'POST', headers: prefer, body: JSON.stringify({ user_id: u.id, event_id: ev, status: 'gps', lat: 10.67, lng: -61.51, accuracy_m: 5, distance_m: 12 }) });
+// Owner rule 2026-12-13-06: only race activity counts on boards and badges, so the sample runs are race runs.
+async function checkIn(u, ev) {
+  const [c] = await call('/rest/v1/check_ins?select=id', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ user_id: u.id, event_id: ev, status: 'gps', lat: 10.67, lng: -61.51, accuracy_m: 5, distance_m: 12 }) });
+  return { event: ev, checkIn: c.id };
+}
 async function club(name, members) {
   const [c] = await call('/rest/v1/clubs?select=id', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name, region_id: area.id }) });
   for (const m of members) await call('/rest/v1/club_members', { method: 'POST', headers: prefer, body: JSON.stringify({ club_id: c.id, user_id: m.id, status: 'approved', is_primary: true }) });
@@ -72,14 +76,17 @@ const people = {};
 for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay', 'Gia', 'Hal', 'Ida', 'Jo']) people[n] = await person(n);
 const p = people;
 // Ana (the app user): 4 runs incl. a 21.2 km long run (First Stride, Long Run 21K); 3 races (Race Regular needs the setting's count).
-await run(p.Ana, 5.2, 330, 30);
-await run(p.Ana, 10.1, 345, 54);
-await run(p.Ana, 21.2, 360, 80);
+const races = [await race('Sample Savannah 5K', 3), await race('Sample Coast 10K', 10), await race('Sample Hills 15K', 17)];
+const links = {};
+for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay']) links[n] = await Promise.all(races.map((ev) => checkIn(p[n], ev)));
+for (const n of ['Gia', 'Hal', 'Ida', 'Jo']) links[n] = [await checkIn(p[n], races[0])];
+// Ana: three race runs (one 21.2 km: Long Run 21K) and one everyday 3 km run (saved, never counted).
+await run(p.Ana, 5.2, 330, 30, links.Ana[0]);
+await run(p.Ana, 10.1, 345, 54, links.Ana[1]);
+await run(p.Ana, 21.2, 360, 80, links.Ana[2]);
 await run(p.Ana, 3.0, 400, 6);
 const km = { Ben: 48, Cara: 31, Dev: 27, Eli: 22, Fay: 18, Gia: 15, Hal: 12, Ida: 9, Jo: 6 };
-for (const [n, d] of Object.entries(km)) await run(p[n], d, 300 + d, 20);
-const races = [await race('Sample Savannah 5K', 3), await race('Sample Coast 10K', 10), await race('Sample Hills 15K', 17)];
-for (const ev of races) for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay']) await checkIn(p[n], ev);
+for (const [n, d] of Object.entries(km)) await run(p[n], d, 300 + d, 20, links[n][0]);
 await club(`Sample Harriers ${RUN}`, [p.Ana, p.Ben, p.Cara, p.Dev, p.Eli]);
 await club(`Sample Striders ${RUN}`, [p.Fay, p.Gia, p.Hal, p.Ida, p.Jo]);
 

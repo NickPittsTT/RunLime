@@ -1,3 +1,4 @@
+import { RACE_ONLY_SHORT } from '@/lib/leaderboards';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Switch, View } from 'react-native';
@@ -43,7 +44,7 @@ export function BadgesSection({ userId, isMe }: { userId: string; isMe: boolean 
       <T variant="title">Badges</T>
       {isMe && earned.size === 0 ? (
         <EmptyArt slot="empty/no-badges" testID="badges-empty">
-          <T variant="muted" style={{ textAlign: 'center' }}>No badges yet. Your first counted run earns First Stride.</T>
+          <T variant="muted" style={{ textAlign: 'center' }}>No badges yet. Your first race earns First Stride.</T>
         </EmptyArt>
       ) : null}
       {(isMe ? BADGE_ORDER : BADGE_ORDER.filter((k) => earned.has(k))).map((k) => (
@@ -63,7 +64,7 @@ export function BadgesSection({ userId, isMe }: { userId: string; isMe: boolean 
       ))}
       {isMe && p ? (
         <T variant="caption">
-          {`So far: ${p.counted_runs} counted runs, ${p.counted_km} km, ${p.check_ins} race check-ins${p.admin_confirmed_check_ins ? ` (${p.admin_confirmed_check_ins} confirmed by an admin)` : ''}. Runs count once they pass the speed checks; typed-in times never count.`}
+          {`So far: ${p.counted_runs} races run, ${p.counted_km} km at races, ${p.check_ins} race check-ins${p.admin_confirmed_check_ins ? ` (${p.admin_confirmed_check_ins} confirmed by an admin)` : ''}. ${RACE_ONLY_SHORT}`}
         </T>
       ) : null}
       {isMe ? (

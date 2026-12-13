@@ -71,3 +71,9 @@ export async function loadTeamSummary(teamId: string): Promise<TeamSummary | nul
     return null;
   }
 }
+
+// Owner rule 2026-12-13-06: only race activity counts on leaderboards, club and team boards and badges.
+export const RACE_ONLY_SHORT =
+  'Only races count: tracked runs at races you checked in to (passing the speed checks) and official results, each race once. Everyday runs and walks stay in your own stats.';
+export const RACE_ONLY_KM = 'Counts only races you checked in to: the km of your tracked run there (passing the speed checks), or your official result. Everyday runs and walks never count.';
+export const RACE_ONLY_RACES = 'Races where you ran with RunLime after checking in, or matched your official result. A check-in alone doesn’t count.';

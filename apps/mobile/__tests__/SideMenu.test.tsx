@@ -30,4 +30,36 @@ describe('side menu (OBS-01, owner 11 Dec)', () => {
     expect(onClose).toHaveBeenCalled();
     now.mockRestore();
   });
+
+  it('6.14: groups open one at a time and respect the tap guard', () => {
+    let t = 1_000_000;
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => t);
+    const onClubs = jest.fn();
+    render(
+      <SideMenu
+        open
+        onClose={() => undefined}
+        name="Ana"
+        nickname={null}
+        stat=""
+        onProfile={() => undefined}
+        items={[]}
+        groups={[
+          { key: 'community', title: 'Community', icon: 'people-outline', items: [{ key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: onClubs }] },
+          { key: 'run', title: 'Run', icon: 'walk-outline', items: [{ key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => undefined }] },
+        ]}
+      />,
+    );
+    t += 100;
+    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    expect(screen.queryByRole('button', { name: 'Clubs' })).toBeNull(); // guard
+    t += MENU_TAP_GUARD_MS;
+    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Clubs' }));
+    expect(onClubs).toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Run' }));
+    expect(screen.queryByRole('button', { name: 'Clubs' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Pacing calculator' })).toBeTruthy();
+    now.mockRestore();
+  });
 });

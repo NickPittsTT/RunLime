@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useRef, type ComponentProps } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
@@ -15,12 +15,24 @@ export interface MenuItem {
   danger?: boolean;
 }
 
+/** Slice 6.14: a heading that opens to show its items (one group open at a time; all closed when the menu opens). */
+export interface MenuGroup {
+  key: string;
+  title: string;
+  icon: ComponentProps<typeof Ionicons>['name'];
+  items: MenuItem[];
+}
+
 export { initials } from './Avatar';
 
 /** OBS-01 (owner, 11 Dec): taps in the first moment after the menu opens are ignored (the opening tap can land on it). */
 export const MENU_TAP_GUARD_MS = 300;
 
-/** N2: side menu. Header (avatar, name, nickname, quick stat) with a small "View profile" link (OBS-01). */
+/**
+ * N2: side menu. Header (avatar, name, nickname, quick stat) with a small "View profile" link (OBS-01). Slice 6.14:
+ * the most-used items stay one tap away at the top; everything else sits in about five groups that open and close, so
+ * the closed menu fits a typical phone without scrolling. The hamburger menu stays (owner, 12 Dec: no bottom tabs).
+ */
 export function SideMenu({
   open,
   onClose,
@@ -30,6 +42,7 @@ export function SideMenu({
   stat,
   onProfile,
   items,
+  groups = [],
 }: {
   open: boolean;
   onClose: () => void;
@@ -39,16 +52,50 @@ export function SideMenu({
   stat: string;
   onProfile: () => void;
   items: MenuItem[];
+  groups?: MenuGroup[];
 }) {
   const { c, minTouchTarget, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const openedAt = useRef(0);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   useEffect(() => {
     if (open) openedAt.current = Date.now();
   }, [open]);
-  const settled = () => Date.now() - openedAt.current >= MENU_TAP_GUARD_MS;
+  // Groups are closed again next time: every way out of the menu goes through here.
+  const close = () => {
+    setOpenGroup(null);
+    onClose();
+  };
+  const settled = useCallback(() => Date.now() - openedAt.current >= MENU_TAP_GUARD_MS, []);
+  const row = (it: MenuItem, indent = false) => (
+    <Pressable
+      key={it.key}
+      accessibilityRole="button"
+      accessibilityLabel={it.onPress ? it.label : `${it.label}, coming soon`}
+      accessibilityState={{ disabled: !it.onPress }}
+      disabled={!it.onPress}
+      onPress={() => {
+        if (!settled()) return;
+        close();
+        it.onPress?.();
+      }}
+      style={({ pressed }) => ({
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: spacing.md,
+        minHeight: minTouchTarget + 4,
+        paddingLeft: indent ? spacing.lg + spacing.xl : spacing.lg,
+        paddingRight: spacing.lg,
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Ionicons name={it.icon} size={22} color={it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted} />
+      <T style={{ flex: 1, color: it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted, fontWeight: '600' }}>{it.label}</T>
+      {!it.onPress ? <T variant="caption">Coming soon</T> : null}
+    </Pressable>
+  );
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
+    <Modal visible={open} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View
           accessibilityViewIsModal
@@ -75,42 +122,40 @@ export function SideMenu({
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="View profile"
-            onPress={() => settled() && onProfile()}
+            onPress={() => {
+              if (!settled()) return;
+              setOpenGroup(null);
+              onProfile();
+            }}
             hitSlop={8}
             style={({ pressed }) => ({ alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center', paddingHorizontal: spacing.lg, opacity: pressed ? 0.7 : 1 })}
           >
             <T style={{ color: c.leaf, fontWeight: '800', textDecorationLine: 'underline' }}>View profile</T>
           </Pressable>
           <ScrollView>
-            {items.map((it) => (
-              <Pressable
-                key={it.key}
-                accessibilityRole="button"
-                accessibilityLabel={it.onPress ? it.label : `${it.label}, coming soon`}
-                accessibilityState={{ disabled: !it.onPress }}
-                disabled={!it.onPress}
-                onPress={() => {
-                  if (!settled()) return;
-                  onClose();
-                  it.onPress?.();
-                }}
-                style={({ pressed }) => ({
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: spacing.md,
-                  minHeight: minTouchTarget + 4,
-                  paddingHorizontal: spacing.lg,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Ionicons name={it.icon} size={22} color={it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted} />
-                <T style={{ flex: 1, color: it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted, fontWeight: '600' }}>{it.label}</T>
-                {!it.onPress ? <T variant="caption">Coming soon</T> : null}
-              </Pressable>
-            ))}
+            {items.map((it) => row(it))}
+            {groups.map((g) => {
+              const expanded = openGroup === g.key;
+              return (
+                <View key={g.key} testID={`menu-group-${g.key}`} style={{ borderTopWidth: 1, borderColor: c.border }}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={g.title}
+                    accessibilityState={{ expanded }}
+                    onPress={() => settled() && setOpenGroup(expanded ? null : g.key)}
+                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouchTarget + 4, paddingHorizontal: spacing.lg, opacity: pressed ? 0.7 : 1 })}
+                  >
+                    <Ionicons name={g.icon} size={22} color={c.ink} />
+                    <T style={{ flex: 1, fontWeight: '800' }}>{g.title}</T>
+                    <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.inkMuted} />
+                  </Pressable>
+                  {expanded ? g.items.map((it) => row(it, true)) : null}
+                </View>
+              );
+            })}
           </ScrollView>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
       </View>
     </Modal>
   );

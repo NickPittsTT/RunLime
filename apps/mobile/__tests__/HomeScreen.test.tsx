@@ -114,6 +114,10 @@ describe('home: race calendar', () => {
     expect(screen.getByText('AL')).toBeTruthy();
     expect(screen.getByText('Speedy')).toBeTruthy();
     expect(await screen.findByText('1 race · 12.3 km')).toBeTruthy(); // real totals, not a placeholder (review T7)
+    // 6.14: groups start closed; opening one shows its items
+    expect(screen.queryByRole('button', { name: 'Leaderboards' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    expect(screen.getByRole('button', { name: 'Community' }).props.accessibilityState).toMatchObject({ expanded: true });
     fireEvent.press(screen.getByRole('button', { name: 'Leaderboards' }));
     expect(mockPush).toHaveBeenCalledWith('/leaderboards');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
@@ -123,8 +127,12 @@ describe('home: race calendar', () => {
     fireEvent.press(screen.getByRole('button', { name: 'My races' }));
     expect(mockPush).toHaveBeenCalledWith('/my-races');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Settings and help' }));
     fireEvent.press(screen.getByRole('button', { name: 'Emergency contact' }));
     expect(mockPush).toHaveBeenCalledWith('/emergency-contact');
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+    expect(screen.queryByRole('button', { name: 'Emergency contact' })).toBeNull(); // groups close again when the menu reopens
+    for (const g of ['Races', 'Run', 'Community', 'Me', 'Settings and help']) expect(screen.getByRole('button', { name: g })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.queryByRole('button', { name: /Ana Lopez, Speedy/ })).toBeNull(); // the header is not a button (OBS-01)
     expect(screen.getByLabelText(/Ana Lopez, Speedy/)).toBeTruthy();

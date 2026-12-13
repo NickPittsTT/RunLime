@@ -10,7 +10,7 @@ import { FilterSheet, NO_FILTERS, activeFilterCount, filterSummary, type RaceFil
 import { MonthPager } from '@/components/MonthPager';
 import { RaceCard } from '@/components/RaceCard';
 import { RaceMap } from '@/components/RaceMap';
-import { SideMenu, type MenuItem } from '@/components/SideMenu';
+import { SideMenu, type MenuGroup, type MenuItem } from '@/components/SideMenu';
 import { TopBar } from '@/components/TopBar';
 import { Button, Chip, LinkRow, Notice, Segmented, T, TextButton, TextField } from '@/components/ui';
 import { calendarWindow, formatUpdated, useCalendar } from '@/lib/calendar';
@@ -157,21 +157,63 @@ export default function HomeScreen() {
   };
 
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
+  // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
-    { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
-    { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
-    { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
-    { key: 'followers', label: 'Followers', icon: 'people-outline', onPress: () => router.push('/people') },
-    { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
-    { key: 'suggest', label: 'Suggest a race', icon: 'add-circle-outline', onPress: () => router.push('/suggest-race') },
-    { key: 'edit-profile', label: 'Edit profile & privacy', icon: 'person-circle-outline', onPress: () => router.push('/edit-profile') },
-    { key: 'emergency', label: 'Emergency contact', icon: 'medkit-outline', onPress: () => router.push('/emergency-contact') },
-    { key: 'data', label: 'Your data', icon: 'document-text-outline', onPress: () => router.push('/your-data') },
-    { key: 'legal', label: 'Help & legal', icon: 'help-circle-outline', onPress: () => router.push('/legal') },
-    ...(premiumOn ? [{ key: 'premium', label: 'Premium', icon: 'star-outline', onPress: () => router.push('/premium') } satisfies MenuItem] : []),
-    { key: 'sign-out', label: 'Sign out', icon: 'log-out-outline', danger: true, onPress: () => void signOut() },
+    { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
+  ];
+  const menuGroups: MenuGroup[] = [
+    {
+      key: 'races',
+      title: 'Races',
+      icon: 'calendar-outline',
+      items: [
+        { key: 'calendar', label: 'Race calendar', icon: 'calendar-outline', onPress: () => undefined },
+        { key: 'suggest', label: 'Suggest a race', icon: 'add-circle-outline', onPress: () => router.push('/suggest-race') },
+      ],
+    },
+    {
+      key: 'run',
+      title: 'Run',
+      icon: 'walk-outline',
+      items: [
+        { key: 'start', label: 'Start a run', icon: 'play-circle-outline', onPress: () => router.push('/run') },
+        { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
+      ],
+    },
+    {
+      key: 'community',
+      title: 'Community',
+      icon: 'people-outline',
+      items: [
+        { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
+        { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
+        { key: 'followers', label: 'Followers', icon: 'person-add-outline', onPress: () => router.push('/people') },
+      ],
+    },
+    {
+      key: 'me',
+      title: 'Me',
+      icon: 'person-circle-outline',
+      items: [
+        { key: 'profile', label: 'Profile and badges', icon: 'person-circle-outline', onPress: () => router.push('/profile') },
+        { key: 'data', label: 'Your data', icon: 'document-text-outline', onPress: () => router.push('/your-data') },
+        ...(premiumOn ? [{ key: 'premium', label: 'Premium', icon: 'star-outline', onPress: () => router.push('/premium') } satisfies MenuItem] : []),
+      ],
+    },
+    {
+      key: 'settings',
+      title: 'Settings and help',
+      icon: 'settings-outline',
+      items: [
+        { key: 'settings', label: 'Settings', icon: 'settings-outline', onPress: () => router.push('/settings') },
+        { key: 'emergency', label: 'Emergency contact', icon: 'medkit-outline', onPress: () => router.push('/emergency-contact') },
+        { key: 'support', label: 'Contact support', icon: 'chatbubble-ellipses-outline', onPress: () => router.push('/support') },
+        { key: 'legal', label: 'Help & legal', icon: 'help-circle-outline', onPress: () => router.push('/legal') },
+        { key: 'sign-out', label: 'Sign out', icon: 'log-out-outline', danger: true, onPress: () => void signOut() },
+      ],
+    },
   ];
 
   const fc = activeFilterCount(filters);
@@ -291,6 +333,7 @@ export default function HomeScreen() {
           router.push('/profile');
         }}
         items={menu}
+        groups={menuGroups}
       />
       <FilterSheet open={filtersOpen} value={filters} areas={areas} onChange={setFilters} onClose={() => setFiltersOpen(false)} />
     </View>

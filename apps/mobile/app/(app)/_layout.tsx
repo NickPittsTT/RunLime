@@ -66,6 +66,8 @@ export default function AppLayout() {
       <Stack.Screen name="runs/[id]" options={{ title: 'Run' }} />
       <Stack.Screen name="pacing" options={{ title: 'Pacing calculator' }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
+      <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack.Screen name="pilot-notice-view" options={{ title: 'Pilot notice' }} />
       <Stack.Screen name="suggest-race" options={{ title: 'Suggest a race' }} />
       <Stack.Screen name="profile" options={{ title: 'Profile' }} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />

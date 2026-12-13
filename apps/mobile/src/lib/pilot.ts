@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { supabase } from './supabase';
 
 // Slice 6.0: pilot notice (D11). While the pilot is on, each runner ticks the current version once.
-const noticeSchema = z.object({
+export const noticeSchema = z.object({
   title: z.string(),
   intro: z.string(),
   points: z.array(z.string()),

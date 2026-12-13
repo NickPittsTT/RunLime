@@ -41,4 +41,16 @@ describe('finisher card (6.5)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Share finisher card' }));
     expect(await screen.findByText('The card could not be shared. Please try again.')).toBeTruthy();
   });
+
+  it('6.18: square by default (1080×1080); tall gives 1080×1920; no third-party story wording', async () => {
+    render(<FinisherCard {...props} />);
+    expect(screen.getByTestId('finisher-card-square')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Share finisher card' }));
+    await waitFor(() => expect(mockCapture).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ width: 1080, height: 1080 })));
+    fireEvent.press(screen.getByText('Tall'));
+    expect(screen.getByTestId('finisher-card-tall')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Share finisher card' }));
+    await waitFor(() => expect(mockCapture).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ width: 1080, height: 1920 })));
+    expect(screen.queryByText(/Stories|Reels|Instagram/)).toBeNull();
+  });
 });

@@ -5,8 +5,11 @@ import { Notice, Screen, Segmented, T } from '@/components/ui';
 import { ClubBoard } from '@/components/ClubBoard';
 import { formatValue, loadBoard, loadChoice, setOptIn, type BoardRow, type Metric, type Period, type Scope } from '@/lib/leaderboards';
 import { useTheme } from '@/lib/theme';
+import { EmptyArt, Graphic } from '@/components/Graphic';
+import type { GraphicSlot } from '@/lib/graphics';
 
-// Slice 6.3. Ranks 1–3 are labelled in text until approved medal artwork exists (IR-002).
+// Slice 6.3 + 6.26: ranks 1–3 show the approved medals (recognition only, no value; owner-accepted IR2-12), with
+// the place in real text for screen readers.
 const PLACE = ['1st', '2nd', '3rd'];
 
 export default function LeaderboardsScreen() {
@@ -114,10 +117,13 @@ export default function LeaderboardsScreen() {
           ) : rows === null ? (
             <Notice tone="info">The leaderboard couldn’t load. Check your connection and pull down to try again.</Notice>
           ) : rows.length === 0 ? (
-            <T variant="muted">No one on this board yet.</T>
+            <EmptyArt slot="empty/empty-leaderboard" testID="board-empty">
+              <T variant="muted" style={{ textAlign: 'center' }}>No one on this board yet.</T>
+            </EmptyArt>
           ) : (
             <View accessibilityRole="list" style={{ gap: 4 }}>
-              {rows.map((r) => (
+              {/* Own-rank row only when opted in: the server already leaves out anyone who isn't; this is belt and braces. */}
+              {rows.filter((r) => !r.is_me || optedIn !== false).map((r) => (
                 <View
                   key={r.user_id}
                   testID={r.is_me ? 'board-me' : undefined}
@@ -133,7 +139,11 @@ export default function LeaderboardsScreen() {
                     backgroundColor: r.is_me ? c.surface : 'transparent',
                   }}
                 >
-                  <T style={{ width: 44, fontWeight: '700' }}>{r.rank <= 3 ? PLACE[r.rank - 1] : String(r.rank)}</T>
+                  {r.rank <= 3 ? (
+                <Graphic slot={`medals/rank-${r.rank}` as GraphicSlot} size={44} testID={`medal-${r.rank}`} />
+              ) : (
+                <T style={{ width: 44, fontWeight: '700', textAlign: 'center' }}>{String(r.rank)}</T>
+              )}
                   <T style={{ flex: 1, fontWeight: r.is_me ? '700' : '400' }}>{r.is_me ? `${r.name} (you)` : r.name}</T>
                   <T style={{ fontWeight: '700' }}>{formatValue(metric, r.value)}</T>
                 </View>

@@ -1,0 +1,52 @@
+# Slice 6.26 graphics screenshots (owner messages 2026-12-13-01 and -04). Runs after sign-in.yaml against a throwaway
+# local Supabase with sample data (scripts/graphics-screens-seed.mjs). Screenshots only; ${MODE} is light or dark.
+appId: tt.runlime.app.dev
+---
+- openLink: runlime://leaderboards
+- extendedWaitUntil:
+    visible: Ben (sample)
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-01-leaderboard-runners
+- scrollUntilVisible:
+    element: Ana (sample) (you)
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-02-leaderboard-runners-own-rank
+- scrollUntilVisible:
+    element: Clubs
+    direction: UP
+- tapOn: Clubs
+- extendedWaitUntil:
+    visible: Club board
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-03-leaderboard-clubs
+- scrollUntilVisible:
+    element: .*Sample Striders.*
+    direction: DOWN
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-04-club-board
+- openLink: runlime://runs
+- extendedWaitUntil:
+    visible: My stats
+    timeout: 30000
+- scrollUntilVisible:
+    element: Personal bests
+    direction: DOWN
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-05-my-stats
+- openLink: runlime://profile
+- extendedWaitUntil:
+    visible: Run • Discover • Belong
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-06-profile-header
+- scrollUntilVisible:
+    element: Long Run 21K
+    direction: DOWN
+    timeout: 30000
+- scroll
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-07-badge-grid

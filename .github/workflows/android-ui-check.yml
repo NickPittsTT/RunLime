@@ -10,6 +10,9 @@
 # flow=photo-screens (owner message 2026-12-12-01 §2): screenshots of every photo screen from an APK built here against a
 # throwaway Supabase on the runner with synthetic sample data (separate job: no staging, no secrets; the apk input is
 # ignored). apk=github-build builds the staging APK here with Gradle (no Expo build used).
+# flow=graphics-screens (owner messages 2026-12-13-01/-04): the same throwaway setup with sample data
+# (scripts/graphics-screens-seed.mjs), screenshots of the slice 6.26 screens in light and dark mode on a low-memory
+# emulator (2 GB RAM).
 name: Android UI check
 
 on:
@@ -30,7 +33,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens]
         default: report-keyboard
 
 concurrency:
@@ -39,7 +42,7 @@ concurrency:
 
 jobs:
   emulator:
-    if: inputs.flow != 'photo-screens'
+    if: inputs.flow != 'photo-screens' && inputs.flow != 'graphics-screens'
     runs-on: ubuntu-24.04
     environment: staging
     timeout-minutes: 90
@@ -248,5 +251,87 @@ jobs:
         if: always()
         with:
           name: photo-screens
+          path: /tmp/ui/*.png
+          retention-days: 14
+
+  graphics-screens:
+    if: inputs.flow == 'graphics-screens'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.120.0
+      - name: Throwaway local Supabase (runner only; edge function key generated here and discarded)
+        run: |
+          set -euo pipefail
+          printf 'EMERGENCY_CONTACT_KEY_VERSION=1\nEMERGENCY_CONTACT_KEY_V1=%s\nALLOWED_ORIGINS=http://localhost:3000\n' "$(openssl rand -base64 32)" > supabase/functions/.env
+          supabase start -x realtime,imgproxy,postgres-meta,supavisor,vector,logflare,studio
+          supabase status -o env | grep -E '^(ANON_KEY|SERVICE_ROLE_KEY)=' | sed 's/"//g' | while IFS='=' read -r k v; do echo "::add-mask::$v"; echo "LOCAL_$k=$v" >> "$GITHUB_ENV"; done
+      - name: Sample data (10 sample runners, 3 races, 2 clubs; badges awarded by the database)
+        run: |
+          command -v convert >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq imagemagick; }
+          SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      # Same app config as the staging APK, pointed at the runner's local Supabase (10.0.2.2 from the emulator); plain
+      # http is allowed only in this throwaway build. Signed with the public React Native debug key; never distributed.
+      - name: Build the APK with Gradle (local Supabase, public values only)
+        working-directory: apps/mobile
+        env:
+          APP_ENV: staging
+          EXPO_PUBLIC_SUPABASE_URL: http://10.0.2.2:54321
+          EXPO_PUBLIC_WEB_URL: http://localhost:3000
+        run: |
+          set -euo pipefail
+          export EXPO_PUBLIC_SUPABASE_ANON_KEY="$LOCAL_ANON_KEY"
+          bash "$GITHUB_WORKSPACE/scripts/check-public-key.sh" "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          npx expo prebuild --platform android --no-install --clean
+          sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
+          grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
+          cd android
+          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
+          cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+          echo "### Graphics screens: APK built on GitHub against a local Supabase (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
+      - name: Install Maestro (pinned)
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION=1.40.0 bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Fresh one-time code for the sample runner (codes last 10 minutes)
+        run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
+      - name: Emulator (Android 14, Pixel 6, low memory 2 GB) — graphics screens light and dark
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          script: bash scripts/android-graphics-screens.sh
+      - name: Result
+        if: always()
+        run: |
+          cat /tmp/ui/result.txt 2>/dev/null || echo "no result (the flow stopped earlier; see the log)"
+          { echo '```'; cat /tmp/ui/result.txt 2>/dev/null || echo "no result"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: graphics-screens
           path: /tmp/ui/*.png
           retention-days: 14

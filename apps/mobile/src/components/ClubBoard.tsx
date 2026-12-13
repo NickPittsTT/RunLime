@@ -4,6 +4,8 @@ import { View } from 'react-native';
 import { Notice, Segmented, T } from '@/components/ui';
 import { formatClubValue, loadClubBoard, type Basis, type ClubMetric, type ClubRow, type Period } from '@/lib/leaderboards';
 import { useTheme } from '@/lib/theme';
+import { EmptyArt, Graphic } from '@/components/Graphic';
+import type { GraphicSlot } from '@/lib/graphics';
 
 const PLACE = ['1st', '2nd', '3rd'];
 
@@ -25,6 +27,10 @@ export function ClubBoard() {
   );
   return (
     <View style={{ gap: 12 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+        <Graphic slot="icons/club" size={32} />
+        <T variant="title">Club board</T>
+      </View>
       <Segmented
         label="What to count"
         options={[
@@ -67,7 +73,9 @@ export function ClubBoard() {
       ) : rows === null ? (
         <Notice tone="info">The club leaderboard couldn’t load. Check your connection and try again.</Notice>
       ) : rows.length === 0 ? (
-        <T variant="muted">No clubs on this board yet.</T>
+        <EmptyArt slot="empty/no-club" testID="club-board-empty">
+          <T variant="muted" style={{ textAlign: 'center' }}>No clubs on this board yet.</T>
+        </EmptyArt>
       ) : (
         <View accessibilityRole="list" style={{ gap: 4 }}>
           {rows.map((r) => (
@@ -85,7 +93,11 @@ export function ClubBoard() {
                 backgroundColor: r.is_mine ? c.surface : 'transparent',
               }}
             >
-              <T style={{ width: 44, fontWeight: '700' }}>{r.rank <= 3 ? PLACE[r.rank - 1] : String(r.rank)}</T>
+              {r.rank <= 3 ? (
+                <Graphic slot={`medals/rank-${r.rank}` as GraphicSlot} size={44} testID={`medal-${r.rank}`} />
+              ) : (
+                <T style={{ width: 44, fontWeight: '700', textAlign: 'center' }}>{String(r.rank)}</T>
+              )}
               <View style={{ flex: 1 }}>
                 <T style={{ fontWeight: r.is_mine ? '700' : '400' }}>{r.is_mine ? `${r.club_name} (your club)` : r.club_name}</T>
                 <T variant="caption">{`${r.members} members counted`}</T>

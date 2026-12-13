@@ -39,12 +39,14 @@ beforeEach(() => {
 });
 
 describe('activity leaderboards (6.3)', () => {
-  it('shows ranks with 1st–3rd in text, highlights you, says no prizes, and asks the server for the chosen board', async () => {
+  it('shows ranks 1–3 with medals (place in the spoken label), highlights you, says no prizes, and asks the server for the chosen board', async () => {
     mockRpc.mockImplementation(rpcImpl({ opted_in: true, prompted: true }));
     render(<LeaderboardsScreen />);
     expect(await screen.findByText('42.5 km')).toBeTruthy();
-    expect(screen.getByText('1st')).toBeTruthy();
-    expect(screen.getByText('3rd')).toBeTruthy();
+    expect(screen.getByTestId('medal-1', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('medal-3', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByLabelText(/^1st, /)).toBeTruthy();
+    expect(screen.queryByText('1')).toBeNull();
     expect(screen.getByText('AnaRuns (you)')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
     expect(screen.getByText(/no prizes or rewards of value/)).toBeTruthy();
@@ -54,6 +56,14 @@ describe('activity leaderboards (6.3)', () => {
     fireEvent.press(screen.getByText('People I follow'));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('activity_leaderboard', { p_metric: 'races', p_period: 'month', p_scope: 'following' }));
     expect(await screen.findByText('2 races')).toBeTruthy();
+  });
+
+  it('6.26: no own-rank row unless opted in', async () => {
+    mockRpc.mockImplementation(rpcImpl({ opted_in: false, prompted: true }));
+    render(<LeaderboardsScreen />);
+    expect(await screen.findByText('42.5 km')).toBeTruthy();
+    expect(screen.queryByTestId('board-me')).toBeNull();
+    expect(screen.queryByText('AnaRuns (you)')).toBeNull();
   });
 
   it('the switch opts out (and in) through the server', async () => {

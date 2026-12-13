@@ -430,3 +430,36 @@ export function parseRaceTime(text: string): number | null {
   const total = h * 3600 + min * 60 + s;
   return total >= 60 && total <= 86400 ? total : null;
 }
+
+/**
+ * Personal bests (owner 2026-12-11 / IR-002): stats labelled "Tracked", from counted tracked runs only (speed status
+ * counted or approved; runs waiting for review, excluded or rejected never count; typed-in times are never runs).
+ * The best time for each distance is the fastest run of whole-km splits in a row, so a 5 km best can come from km 3–7
+ * of a 10 km run. Not a badge, never ranked.
+ */
+export type PersonalBest = { km: number; seconds: number; runId: string; startedAt: string };
+export const PB_DISTANCES_KM = [1, 5, 10] as const;
+export function personalBests(
+  runs: { id: string; started_at: string; splits: number[]; speedStatus?: SpeedStatus | null }[],
+  distancesKm: readonly number[] = PB_DISTANCES_KM,
+): PersonalBest[] {
+  const out: PersonalBest[] = [];
+  for (const km of distancesKm) {
+    let best: PersonalBest | null = null;
+    for (const r of runs) {
+      if (r.speedStatus !== 'counted' && r.speedStatus !== 'approved') continue;
+      const s = r.splits.filter((x) => Number.isFinite(x) && x > 0);
+      if (s.length !== r.splits.length || s.length < km) continue;
+      let sum = s.slice(0, km).reduce((a, b) => a + b, 0);
+      let min = sum;
+      for (let i = km; i < s.length; i++) {
+        sum += s[i]! - s[i - km]!;
+        if (sum < min) min = sum;
+      }
+      const secs = Math.round(min);
+      if (!best || secs < best.seconds) best = { km, seconds: secs, runId: r.id, startedAt: r.started_at };
+    }
+    if (best) out.push(best);
+  }
+  return out;
+}

@@ -1,0 +1,88 @@
+// Sample data for the slice 6.26 graphics screenshots (Android UI check, flow graphics-screens; owner messages
+// 2026-12-13-01 and -04). Runs ONLY against a throwaway local Supabase on the CI runner (127.0.0.1). Every name is a
+// sample name marked "(sample)"; no real people, no faces. Writes the app user's email to $GITHUB_ENV;
+// `node scripts/graphics-screens-seed.mjs otp` then writes a fresh one-time code (masked). Prints no secrets.
+// Badges are awarded by the database's own triggers from the sample runs and check-ins (server-side, as in the app).
+import { appendFileSync } from 'node:fs';
+
+const { SUPABASE_URL: url, SUPABASE_ANON_KEY: anon, SUPABASE_SERVICE_ROLE_KEY: key, GITHUB_ENV } = process.env;
+if (!url || !anon || !key) throw new Error('SUPABASE_URL, SUPABASE_ANON_KEY and SUPABASE_SERVICE_ROLE_KEY are required');
+if (!/^http:\/\/(127\.0\.0\.1|localhost):54321$/.test(url)) throw new Error('Graphics-screen sample data is only made on a local Supabase');
+const RUN = Date.now().toString(36);
+const service = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
+const prefer = { prefer: 'return=minimal' };
+
+async function call(path, init = {}, auth = service) {
+  const res = await fetch(`${url}${path}`, { ...init, headers: { ...auth, ...(init.headers ?? {}) } });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${init.method ?? 'GET'} ${path.split('?')[0]}: HTTP ${res.status} ${text.slice(0, 200)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+if (process.argv[2] === 'otp') {
+  const email = process.env.UI_EMAIL;
+  if (!email) throw new Error('UI_EMAIL is required');
+  const link = await call('/auth/v1/admin/generate_link', { method: 'POST', body: JSON.stringify({ type: 'magiclink', email }) });
+  const otp = link.email_otp ?? link.properties?.email_otp;
+  if (!otp) throw new Error('no one-time code returned');
+  console.log(`::add-mask::${otp}`);
+  if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_OTP=${otp}\n`);
+  console.log('one-time code ready');
+  process.exit(0);
+}
+
+const [area] = await call('/rest/v1/regions?kind=eq.area&select=id&order=sort&limit=1');
+
+async function person(first, optIn = true) {
+  const email = `graphics-screens-${first.toLowerCase()}-${RUN}@example.com`;
+  const user = await call('/auth/v1/admin/users', { method: 'POST', body: JSON.stringify({ email, password: `Pw-${Math.random().toString(36).slice(2)}-${Date.now()}`, email_confirm: true, user_metadata: { date_of_birth: '1990-01-01' } }) });
+  await call('/rest/v1/profiles', { method: 'POST', headers: prefer, body: JSON.stringify({ id: user.id, display_name: `${first} (sample)`, date_of_birth: '1990-01-01', home_region_id: area.id, account_privacy: 'public', leaderboard_opt_in: optIn, leaderboard_prompted_at: new Date().toISOString() }) });
+  await call('/rest/v1/user_roles', { method: 'POST', headers: prefer, body: JSON.stringify({ user_id: user.id, role: 'participant' }) });
+  await call('/rest/v1/user_preferences', { method: 'POST', headers: prefer, body: JSON.stringify({ user_id: user.id, region_ids: [], distance_km: [], onboarded_at: new Date().toISOString() }) });
+  return { id: user.id, email };
+}
+
+// A tracked run this week (counted: every split slower than 3:00 /km).
+const now = Date.now();
+async function run(u, km, paceS, hoursAgo) {
+  const start = new Date(now - hoursAgo * 3_600_000);
+  const moving = Math.round(km * paceS);
+  const splits = Array.from({ length: Math.floor(km) }, (_, i) => paceS + ((i * 7) % 11) - 5);
+  await call('/rest/v1/runs', {
+    method: 'POST',
+    headers: prefer,
+    body: JSON.stringify({ id: crypto.randomUUID(), user_id: u.id, started_at: start.toISOString(), ended_at: new Date(start.getTime() + (moving + 60) * 1000).toISOString(), distance_m: Math.round(km * 1000), moving_seconds: moving, elapsed_seconds: moving + 60, avg_pace_sec_per_km: paceS, splits, point_count: 0 }),
+  });
+}
+async function race(name, daysAgo) {
+  const [ev] = await call('/rest/v1/events?select=id', {
+    method: 'POST',
+    headers: { prefer: 'return=representation' },
+    body: JSON.stringify({ listing_source: 'runlime', slug: `graphics-${RUN}-${name.replace(/\W+/g, '-').toLowerCase()}`, name, starts_at: new Date(now - daysAgo * 86_400_000).toISOString(), region_id: area.id, venue_name: 'Sample venue', start_lat: 10.67, start_lng: -61.51, registration_url: 'https://example.org/register', status: 'published', published_at: new Date().toISOString() }),
+  });
+  return ev.id;
+}
+const checkIn = (u, ev) => call('/rest/v1/check_ins', { method: 'POST', headers: prefer, body: JSON.stringify({ user_id: u.id, event_id: ev, status: 'gps', lat: 10.67, lng: -61.51, accuracy_m: 5, distance_m: 12 }) });
+async function club(name, members) {
+  const [c] = await call('/rest/v1/clubs?select=id', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ name, region_id: area.id }) });
+  for (const m of members) await call('/rest/v1/club_members', { method: 'POST', headers: prefer, body: JSON.stringify({ club_id: c.id, user_id: m.id, status: 'approved', is_primary: true }) });
+}
+
+const people = {};
+for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay', 'Gia', 'Hal', 'Ida', 'Jo']) people[n] = await person(n);
+const p = people;
+// Ana (the app user): 4 runs incl. a 21.2 km long run (First Stride, Long Run 21K); 3 races (Race Regular needs the setting's count).
+await run(p.Ana, 5.2, 330, 30);
+await run(p.Ana, 10.1, 345, 54);
+await run(p.Ana, 21.2, 360, 80);
+await run(p.Ana, 3.0, 400, 6);
+const km = { Ben: 48, Cara: 31, Dev: 27, Eli: 22, Fay: 18, Gia: 15, Hal: 12, Ida: 9, Jo: 6 };
+for (const [n, d] of Object.entries(km)) await run(p[n], d, 300 + d, 20);
+const races = [await race('Sample Savannah 5K', 3), await race('Sample Coast 10K', 10), await race('Sample Hills 15K', 17)];
+for (const ev of races) for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay']) await checkIn(p[n], ev);
+await club(`Sample Harriers ${RUN}`, [p.Ana, p.Ben, p.Cara, p.Dev, p.Eli]);
+await club(`Sample Striders ${RUN}`, [p.Fay, p.Gia, p.Hal, p.Ida, p.Jo]);
+
+const badges = await call(`/rest/v1/user_badges?user_id=eq.${p.Ana.id}&select=badge`);
+if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_EMAIL=${p.Ana.email}\n`);
+console.log(`sample data ready: 10 sample runners, 3 races, 2 clubs; the app user has ${badges.length} badge(s): ${badges.map((b) => b.badge).join(', ')}`);

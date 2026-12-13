@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Runs inside the emulator step of "Android UI check" (flow: graphics-screens). Signs in as the sample runner on the
+# runner-local Supabase and screenshots the slice 6.26 screens in light mode, then dark mode (system night mode).
+# Each screenshot is also printed to the log as a small base64 JPEG between markers (artifact downloads are blocked in
+# the build environment). Sample data only; nothing secret is on screen. Low-memory emulator: see the workflow.
+set -uo pipefail
+mkdir -p /tmp/ui && cd /tmp/ui
+adb install -r /tmp/app.apk
+sleep 20
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+status=0
+say() { echo "$1" | tee -a result.txt; }
+say "emulator memory: $(adb shell cat /proc/meminfo | head -1 | tr -s ' ')"
+adb shell cmd uimode night no
+if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
+  say "FAIL  sign-in stopped"; adb exec-out screencap -p > /tmp/ui/00-signin-stopped.png || true; status=1
+else
+  for mode in light dark; do
+    adb shell cmd uimode night "$([ "$mode" = dark ] && echo yes || echo no)"
+    sleep 3
+    if maestro test "$GITHUB_WORKSPACE/.maestro/graphics-screens.yaml" -e MODE="$mode"; then
+      say "PASS  $mode: all graphics screens captured"
+    else
+      say "FAIL  $mode: flow stopped (screens captured so far are below)"; adb exec-out screencap -p > "/tmp/ui/$mode-99-stopped.png" || true; status=1
+    fi
+  done
+fi
+for f in /tmp/ui/*.png; do
+  [ -e "$f" ] || continue
+  n=$(basename "$f" .png)
+  convert "$f" -resize 540x -quality 72 "/tmp/ui/$n.jpg"
+  echo "=====SHOT $n BEGIN====="; base64 -w 0 "/tmp/ui/$n.jpg"; echo; echo "=====SHOT $n END====="
+done
+exit $status

@@ -21,8 +21,13 @@ describe('badges (6.9)', () => {
   it('your own: all five in text, earned ticked, how to earn from settings, progress with admin-confirmed labelled, no value', async () => {
     mockRpc.mockResolvedValue({ data: { visible: true, hidden: false, badges: [{ badge: 'first_stride', awarded_at: '2026-12-01T10:00:00Z' }], progress }, error: null });
     render(<BadgesSection userId="me" isMe />);
-    expect(await screen.findByText('✓ First Stride')).toBeTruthy();
-    expect(screen.getByText('Century Club')).toBeTruthy();
+    expect(await screen.findByText('First Stride')).toBeTruthy();
+    expect(screen.getByLabelText('First Stride, earned')).toBeTruthy();
+    expect(screen.getByLabelText('Century Club, not earned yet')).toBeTruthy();
+    // 6.26: approved art, earned vs locked; names stay real text (asserted above)
+    expect(screen.getByTestId('badge-art-first_stride', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.getByTestId('badge-art-century_club-locked', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('badges-empty', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByText('100 km of counted tracked runs')).toBeTruthy();
     expect(screen.getByText('One counted tracked run of 21.1 km or more')).toBeTruthy();
     expect(screen.getByText(/2 race check-ins \(1 confirmed by an admin\)/)).toBeTruthy();
@@ -34,13 +39,16 @@ describe('badges (6.9)', () => {
     mockRpc.mockResolvedValue({ data: { visible: true, hidden: false, badges: [], progress }, error: null });
     render(<BadgesSection userId="me" isMe />);
     fireEvent(await screen.findByLabelText('Hide my badges from others'), 'valueChange', true);
+    expect(screen.getByTestId('badges-empty', { includeHiddenElements: true })).toBeTruthy(); // 6.26 empty-state art when none earned yet
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('set_badges_hidden', { p_hidden: true }));
   });
 
   it('someone else: only earned badges, no progress; nothing when not visible', async () => {
     mockRpc.mockResolvedValue({ data: { visible: true, hidden: null, badges: [{ badge: 'race_regular', awarded_at: '2026-12-01T10:00:00Z' }], progress: null }, error: null });
     const { unmount } = render(<BadgesSection userId="ben" isMe={false} />);
-    expect(await screen.findByText('✓ Race Regular')).toBeTruthy();
+    expect(await screen.findByText('Race Regular')).toBeTruthy();
+    expect(screen.getByTestId('badge-art-race_regular', { includeHiddenElements: true })).toBeTruthy();
+    expect(screen.queryByTestId('badges-empty', { includeHiddenElements: true })).toBeNull();
     expect(screen.queryByText('First Stride')).toBeNull();
     expect(screen.queryByText(/So far/)).toBeNull();
     unmount();

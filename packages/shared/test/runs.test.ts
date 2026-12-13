@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, parseRaceTime, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, withTimes, type TrackPoint } from '../src/runs';
+import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -336,5 +336,22 @@ describe('C1: auto-pause switched during a run (owner retest, message 2026-12-13
     const saved = summarise(pts, { startedAt: 0, now: 600_000, autoPause: true, autoPauseChanges: switches });
     expect(Math.abs(saved.movingS - live(600_000, switches).movingS)).toBeLessThanOrEqual(2);
     expect(saved.distanceM).toBeGreaterThan(1150);
+  });
+});
+
+describe('personalBests (Tracked, counted runs only)', () => {
+  const run = (id: string, splits: number[], speedStatus: SpeedStatus | null = 'counted') => ({ id, started_at: `2026-12-0${id.length}T06:00:00Z`, splits, speedStatus });
+  it('finds the fastest whole-km stretch inside longer runs', () => {
+    const pbs = personalBests([run('a', [330, 320, 300, 300, 300, 300, 300, 340]), run('bb', [310, 310, 310, 310, 310])]);
+    expect(pbs.find((p) => p.km === 1)).toMatchObject({ seconds: 300, runId: 'a' });
+    expect(pbs.find((p) => p.km === 5)).toMatchObject({ seconds: 1500, runId: 'a' });
+    expect(pbs.find((p) => p.km === 10)).toBeUndefined();
+  });
+  it('ignores runs waiting for review, excluded, rejected or not yet checked', () => {
+    for (const s of ['review', 'excluded', 'rejected', null] as const) expect(personalBests([run('a', [200, 200, 200, 200, 200], s)])).toEqual([]);
+    expect(personalBests([run('a', [400], 'approved')])).toEqual([{ km: 1, seconds: 400, runId: 'a', startedAt: '2026-12-01T06:00:00Z' }]);
+  });
+  it('skips runs with broken splits', () => {
+    expect(personalBests([run('a', [300, Number.NaN, 300, 300, 300])])).toEqual([]);
   });
 });

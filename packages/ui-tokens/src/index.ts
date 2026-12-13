@@ -16,6 +16,8 @@ export const colors = {
   warning: '#92400E',
   success: '#166534',
   white: '#FFFFFF',
+  onLeaf: '#FFFFFF', // text on a leaf fill (selected segment, primary button)
+  onDanger: '#FFFFFF', // text on a danger fill
 } as const;
 
 export const darkColors = {
@@ -31,6 +33,8 @@ export const darkColors = {
   warning: '#FBBF24',
   success: '#4ADE80',
   white: '#FFFFFF',
+  onLeaf: '#0B1210', // dark mode: leaf is lime, so text on it is dark (white on lime is 1.5:1)
+  onDanger: '#0B1210',
 } as const;
 
 export type ColorName = keyof typeof colors;

@@ -149,7 +149,7 @@ export default function EditProfileScreen() {
         style={{ minHeight: minTouchTarget, flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: c.border }}
       >
         <View style={{ width: 24, height: 24, borderRadius: 4, borderWidth: 2, borderColor: c.leaf, backgroundColor: clubTurnout ? c.leaf : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
-          {clubTurnout ? <T style={{ color: '#FFFFFF', fontWeight: '900' }}>✓</T> : null}
+          {clubTurnout ? <T style={{ color: c.onLeaf, fontWeight: '900' }}>✓</T> : null}
         </View>
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>Count me in my clubs&apos; race turnout</T>

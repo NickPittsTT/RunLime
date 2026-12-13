@@ -22,7 +22,7 @@ export function TopBar({ title, onMenu, onBell, unread = 0 }: { title: string; o
           <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={24} color={c.ink} />
           {unread ? (
             <View testID="bell-badge" style={{ position: 'absolute', top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
-              <T style={{ color: '#FFFFFF', fontSize: 11, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</T>
+              <T style={{ color: c.onDanger, fontSize: 11, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</T>
             </View>
           ) : null}
         </Pressable>

@@ -145,7 +145,7 @@ export function Button({
 }) {
   const { c, radius, minTouchTarget, fontSize } = useTheme();
   const bg = variant === 'primary' ? c.leaf : variant === 'danger' ? c.danger : c.background;
-  const fg = variant === 'secondary' ? c.ink : '#FFFFFF';
+  const fg = variant === 'secondary' ? c.ink : variant === 'danger' ? c.onDanger : c.onLeaf;
   return (
     <Pressable
       accessibilityRole="button"
@@ -302,7 +302,7 @@ export function Segmented<V extends string>({ options, value, onChange, label, s
             onPress={() => onChange(o.value)}
             style={{ minHeight: 44, minWidth: 72, paddingHorizontal: stretch ? 6 : 16, flex: stretch ? 1 : undefined, justifyContent: 'center', alignItems: 'center', backgroundColor: selected ? c.leaf : c.background }}
           >
-            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: selected ? '#FFFFFF' : c.leaf, fontWeight: '800' }}>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={{ color: selected ? c.onLeaf : c.leaf, fontWeight: '800' }}>
               {o.label}
             </Text>
           </Pressable>

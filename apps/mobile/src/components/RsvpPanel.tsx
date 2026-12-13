@@ -87,7 +87,7 @@ export function RsvpPanel({ eventId, eventStatus, startsAt }: { eventId: string;
                   }}
                   style={{ flex: 1, minHeight: minTouchTarget, borderRadius: radius.pill, borderWidth: 2, borderColor: c.leaf, backgroundColor: selected ? c.leaf : c.background, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 }}
                 >
-                  <T style={{ color: selected ? '#FFFFFF' : c.leaf, fontWeight: '800' }}>{o.label}</T>
+                  <T style={{ color: selected ? c.onLeaf : c.leaf, fontWeight: '800' }}>{o.label}</T>
                 </Pressable>
               );
             })}

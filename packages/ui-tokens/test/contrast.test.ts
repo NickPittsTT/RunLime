@@ -15,6 +15,10 @@ describe('Direction A contrast (WCAG AA 4.5:1 for text)', () => {
     ['dark: inkMuted on surface', darkColors.inkMuted, darkColors.surface],
     ['dark: lime links on background', darkColors.leaf, darkColors.background],
     ['dark: danger on background', darkColors.danger, darkColors.background],
+    ['text on leaf fills (selected, primary)', colors.onLeaf, colors.leaf],
+    ['dark: text on lime fills (selected, primary)', darkColors.onLeaf, darkColors.leaf],
+    ['text on danger fills', colors.onDanger, colors.danger],
+    ['dark: text on danger fills', darkColors.onDanger, darkColors.danger],
   ])('%s ≥ 4.5', (_label, fg, bg) => {
     expect(contrastRatio(fg, bg)).toBeGreaterThanOrEqual(4.5);
   });

@@ -6,8 +6,9 @@ const mockCapture = jest.fn(async () => 'file:///cache/card.png');
 const mockShare = jest.fn(async () => undefined);
 jest.mock('react-native-view-shot', () => ({ captureRef: (...a: unknown[]) => mockCapture(...(a as [])) }));
 jest.mock('expo-sharing', () => ({ shareAsync: (...a: unknown[]) => mockShare(...(a as [])) }));
+const mockRpc = jest.fn(async (..._a: unknown[]) => ({ data: null as unknown, error: null }));
 jest.mock('@/lib/supabase', () => ({
-  supabase: { from: () => ({ select: async () => ({ data: [{ key: 'share.hashtag', value: '#RunLimeTT' }], error: null }) }) },
+  supabase: { from: () => ({ select: async () => ({ data: [{ key: 'share.hashtag', value: '#RunLimeTT' }], error: null }) }), rpc: (...a: unknown[]) => mockRpc(...a) },
 }));
 
 const props = { raceName: 'Savannah 5K', date: 'Sun 1 Feb 2027', distanceM: 5020, movingSeconds: 1745 };
@@ -52,5 +53,16 @@ describe('finisher card (6.5)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Share finisher card' }));
     await waitFor(() => expect(mockCapture).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ width: 1080, height: 1920 })));
     expect(screen.queryByText(/Stories|Reels|Instagram/)).toBeNull();
+  });
+
+  it('6.23: a race sponsor appears only when the server returns one (switch on); never without an event', async () => {
+    mockRpc.mockResolvedValueOnce({ data: { name: 'Lime Juice Co', line: 'Proud supporter', logo_path: null }, error: null });
+    render(<FinisherCard {...props} eventId="e1" />);
+    expect(await screen.findByText('Lime Juice Co')).toBeTruthy();
+    expect(screen.getByText('Sponsored by')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('finisher_sponsor', { p_event: 'e1' });
+    mockRpc.mockClear();
+    render(<FinisherCard {...props} />);
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });

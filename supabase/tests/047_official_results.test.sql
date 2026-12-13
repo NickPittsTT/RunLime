@@ -19,8 +19,8 @@ select ok((select relrowsecurity from pg_class where oid = 'public.official_resu
 select throws_ok(format($$select public.admin_import_results(%L, %L::jsonb, false)$$, :'race', :'rows'), '22023', null, 'no upload without the organiser''s permission ticked');
 select is(public.admin_import_results(:'race', :'rows'::jsonb, true, 'Official sheet from the organiser'), 3, 'admin uploads 3 results');
 select tests.clear_authentication();
-select is((select count(*)::int from audit.log where table_name = 'official_result_sets'), 1, 'the upload is audited');
-select is((select reason from audit.log where table_name = 'official_result_sets' order by id desc limit 1), 'Official results uploaded (organiser permission recorded)', 'with the reason');
+select is((select count(*)::int from audit.log where table_name = 'official_result_sets' and row_id = :'race'), 1, 'the upload is audited');
+select is((select reason from audit.log where table_name = 'official_result_sets' and row_id = :'race' order by id desc limit 1), 'Official results uploaded (organiser permission recorded)', 'with the reason');
 
 -- Not before publication; then public (signed out too)
 select is(public.event_results(:'race'), null, 'a race that is not listed shows no results');

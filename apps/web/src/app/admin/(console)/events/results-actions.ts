@@ -48,3 +48,29 @@ export async function removeResultsAction(_prev: ActionResult, formData: FormDat
   revalidatePath(`/admin/events/${eventId.data}`);
   redirect(`/admin/events/${eventId.data}?results=removed`);
 }
+
+// Slice 6.23: sponsored finisher cards (off for everyone until `share.sponsored_cards_enabled` is on).
+export async function setFinisherSponsorAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const eventId = z.uuid().safeParse(formData.get('event'));
+  if (!eventId.success) return { error: 'Race not found.' };
+  if (formData.get('permission') !== 'yes') return { error: 'Tick that the sponsor and the organiser agreed to this.' };
+  const name = String(formData.get('name') ?? '').trim();
+  if (name.length < 1 || name.length > 60) return { error: 'Sponsor name: 1 to 60 characters.' };
+  const line = String(formData.get('line') ?? '').trim().slice(0, 80);
+  const logo = String(formData.get('logo') ?? '');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('admin_set_finisher_sponsor', { p_event: eventId.data, p_name: name, p_line: line || null, p_logo_path: logo || null, p_permission: true });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/admin/events/${eventId.data}`);
+  redirect(`/admin/events/${eventId.data}?sponsor=saved`);
+}
+
+export async function clearFinisherSponsorAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const eventId = z.uuid().safeParse(formData.get('event'));
+  if (!eventId.success) return { error: 'Race not found.' };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('admin_clear_finisher_sponsor', { p_event: eventId.data });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(`/admin/events/${eventId.data}`);
+  redirect(`/admin/events/${eventId.data}?sponsor=removed`);
+}

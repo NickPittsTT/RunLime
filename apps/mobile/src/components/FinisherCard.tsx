@@ -1,17 +1,34 @@
 import { formatDuration } from '@runlime/shared/runs';
 import { colors } from '@runlime/ui-tokens';
 import * as Sharing from 'expo-sharing';
-import { useRef, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Image, Switch, Text, View } from 'react-native';
+import { z } from 'zod';
 import { captureRef } from 'react-native-view-shot';
 import { Button, Notice, Segmented, T } from '@/components/ui';
 import { markFinisherShared } from '@/lib/raceDay';
+import { eventMediaUrl } from '@/lib/raceDetail';
+import { supabase } from '@/lib/supabase';
 import { settingText, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
 
 export type CardShape = 'square' | 'tall';
 /** Pixel size of the shared image: square for chats, tall for full-screen status posts. */
 export const CARD_SIZE: Record<CardShape, { width: number; height: number }> = { square: { width: 1080, height: 1080 }, tall: { width: 1080, height: 1920 } };
+
+const sponsorSchema = z.object({ name: z.string(), line: z.string().nullable(), logo_path: z.string().nullable() }).nullable();
+type Sponsor = z.infer<typeof sponsorSchema>;
+
+/** Slice 6.23: the race's sponsor slot, only while `share.sponsored_cards_enabled` is on (the server decides). */
+async function loadSponsor(eventId: string): Promise<Sponsor> {
+  try {
+    const { data, error } = await supabase.rpc('finisher_sponsor', { p_event: eventId });
+    const parsed = sponsorSchema.safeParse(data ?? null);
+    return !error && parsed.success ? parsed.data : null;
+  } catch {
+    return null;
+  }
+}
 
 export type FinisherCardProps = { raceName: string; date: string; distanceM: number; movingSeconds: number; eventId?: string | null };
 
@@ -27,6 +44,14 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
   const hashtag = settingText(settings, 'share.hashtag');
   const [showTime, setShowTime] = useState(false);
   const [shape, setShape] = useState<CardShape>('square');
+  const [sponsor, setSponsor] = useState<Sponsor>(null);
+  useEffect(() => {
+    let active = true;
+    if (eventId) void loadSponsor(eventId).then((sp) => active && setSponsor(sp));
+    return () => {
+      active = false;
+    };
+  }, [eventId]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const card = useRef<View>(null);
@@ -52,7 +77,7 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
         ref={card}
         collapsable={false}
         accessible
-        accessibilityLabel={`Finisher card: ${raceName}, ${date}, ${(distanceM / 1000).toFixed(2)} km${showTime ? `, ${formatDuration(movingSeconds)}` : ''}`}
+        accessibilityLabel={`Finisher card: ${raceName}, ${date}, ${(distanceM / 1000).toFixed(2)} km${showTime ? `, ${formatDuration(movingSeconds)}` : ''}${sponsor ? `, sponsored by ${sponsor.name}` : ''}`}
         testID={`finisher-card-${shape}`}
         style={{ backgroundColor: colors.forest, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs, aspectRatio: shape === 'square' ? 1 : 9 / 16, justifyContent: 'center', alignSelf: 'center', width: shape === 'square' ? '100%' : '70%' }}
       >
@@ -65,6 +90,16 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
         <Text style={{ color: colors.white, fontSize: 32, fontWeight: '800', marginTop: spacing.sm }}>{`${(distanceM / 1000).toFixed(2)} km`}</Text>
         {showTime ? <Text style={{ color: colors.white, fontSize: 18, fontWeight: '700' }}>{`Time ${formatDuration(movingSeconds)} (Tracked)`}</Text> : null}
         {hashtag ? <Text style={{ color: colors.lime, fontSize: 14, marginTop: spacing.sm }}>{hashtag}</Text> : null}
+        {sponsor ? (
+          <View testID="finisher-sponsor" style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.md, backgroundColor: colors.white, borderRadius: radius.md, padding: spacing.sm }}>
+            {sponsor.logo_path ? <Image source={{ uri: eventMediaUrl(sponsor.logo_path) }} accessibilityIgnoresInvertColors style={{ width: 40, height: 40 }} resizeMode="contain" /> : null}
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.ink, fontSize: 11 }}>Sponsored by</Text>
+              <Text style={{ color: colors.ink, fontSize: 15, fontWeight: '800' }}>{sponsor.name}</Text>
+              {sponsor.line ? <Text style={{ color: colors.ink, fontSize: 13 }}>{sponsor.line}</Text> : null}
+            </View>
+          </View>
+        ) : null}
       </View>
       <Segmented
         label="Card shape"

@@ -1,0 +1,1 @@
+Single canonical shoe geometry: shoe.svg. Locked palette maps lime→CBD5E1, leaf→64748B, forest→334155; white unchanged. Inline copies for standalone rendering; no external references. All ten consumers regenerated from this master. Logo speed lines separate. Historical stripe evidence only in parent revision, not active assets.

@@ -65,6 +65,7 @@ export default function AppLayout() {
       <Stack.Screen name="runs/index" options={{ title: 'My runs' }} />
       <Stack.Screen name="runs/[id]" options={{ title: 'Run' }} />
       <Stack.Screen name="pacing" options={{ title: 'Pacing calculator' }} />
+      <Stack.Screen name="shoes" options={{ title: 'Shoes' }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="pilot-notice-view" options={{ title: 'Pilot notice' }} />

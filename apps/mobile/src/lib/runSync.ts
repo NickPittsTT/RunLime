@@ -77,8 +77,9 @@ const serverRun = z.object({
   event_id: z.string().nullable(),
   events: z.object({ name: z.string(), timezone: z.string().optional() }).nullable().optional(),
   speed_status: z.enum(['counted', 'review', 'approved', 'excluded', 'rejected']).optional(),
+  shoe_id: z.string().nullable().optional(),
 });
-export type RunItem = LocalRun & { raceName: string | null; raceTimezone?: string; speedStatus?: SpeedStatus };
+export type RunItem = LocalRun & { raceName: string | null; raceTimezone?: string; speedStatus?: SpeedStatus; shoeId?: string | null };
 
 /** History: runs on the server plus any on this phone that are still waiting to upload. Newest first. */
 export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }> {
@@ -86,7 +87,7 @@ export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }>
   const { data, error } = await withTimeout<{ data: unknown; error: unknown }>(
     supabase
       .from('runs')
-      .select('id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, events(name, timezone), speed_status')
+      .select('id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, events(name, timezone), speed_status, shoe_id')
       .order('started_at', { ascending: false })
       .limit(500),
     LOAD_TIMEOUT_MS,
@@ -94,7 +95,7 @@ export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }>
   );
   if (error || !Array.isArray(data)) return { runs: local.map((r) => ({ ...r, raceName: null })), offline: true };
   const server = z.array(serverRun).safeParse(data);
-  const fromServer: RunItem[] = (server.success ? server.data : []).map((r) => ({ ...r, route_polyline: r.route_polyline ?? '', synced: true, raceName: r.events?.name ?? null, raceTimezone: r.events?.timezone, speedStatus: r.speed_status }));
+  const fromServer: RunItem[] = (server.success ? server.data : []).map((r) => ({ ...r, route_polyline: r.route_polyline ?? '', synced: true, raceName: r.events?.name ?? null, raceTimezone: r.events?.timezone, speedStatus: r.speed_status, shoeId: r.shoe_id ?? null }));
   const ids = new Set(fromServer.map((r) => r.id));
   const waiting = local.filter((r) => !r.synced && !ids.has(r.id)).map((r) => ({ ...r, raceName: null }));
   return { runs: [...waiting, ...fromServer].sort((a, b) => b.started_at.localeCompare(a.started_at)), offline: false };

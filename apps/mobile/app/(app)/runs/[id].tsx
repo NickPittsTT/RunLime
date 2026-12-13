@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { FinisherCard } from '@/components/FinisherCard';
 import { RaceMap } from '@/components/RaceMap';
+import { RunShoePicker } from '@/components/RunShoePicker';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
 import { localRuns } from '@/lib/runDb';
@@ -77,6 +78,7 @@ export default function RunDetail() {
       {run.steps !== null ? <T variant="muted">{`${run.steps} steps`}</T> : null}
       {points.length > 1 ? <RaceMap label="Run route" height={260} route={points.map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} /> : null}
       <T variant="caption">Only you can see this route.</T>
+      {run.synced ? <RunShoePicker key={`${run.id}-${run.shoeId ?? ''}`} runId={run.id} shoeId={run.shoeId} /> : null}
       {run.raceName && run.synced && (run.speedStatus === 'counted' || run.speedStatus === 'approved') ? (
         <FinisherCard raceName={run.raceName} date={formatEventDate(run.started_at, run.raceTimezone ?? 'America/Port_of_Spain')} distanceM={run.distance_m} movingSeconds={run.moving_seconds} />
       ) : null}

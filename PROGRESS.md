@@ -1,6 +1,6 @@
 # RunLime — Progress
 
-**Last updated:** 2026-12-11 (Phase 4 + 5 phone test on 11 Dec: **not approved**, fixes on `phase-4-5` and a retest list; Phase 6 re-planned as **everything before the pilot**, built by 31 Dec, owner testing 1–10 Jan, pilot mid to late January 2027; **no phase approved since Phase 3**)
+**Last updated:** 2026-12-13 (**Phases 4 and 5 approved by the owner** after the retest of APK 0ecc6915; carry-overs C1–C5 go into Phase 6; Phase 6 stays on `phase-6` until the owner approves it)
 
 ## Phases
 
@@ -10,8 +10,8 @@
 | 1 | Setup, environments, auth + 18+ age gate, roles, RLS, seed, legal drafts | Approved by owner (2026-10-11) | 100% |
 | 2 | Events: organiser portal, admin approval, onboarding, calendar, event page, public web | **Approved by the owner (17 Oct 2026)** after phone checks C1–C5 | 100% |
 | 3 | RSVP, followers, clubs (leaders, approvals, requests, turnout), runner level, profile photos, notifications/broadcasts, attendance dashboard | **Scope approved by the owner (2026-10-18)**; all 6 slices built, deployed to staging; **Approved by the owner (31 Oct 2026)** | 100% |
-| 4 | GPS check-in | Built on branch `phase-4-5`, deployed to staging; **owner phone test 10–11 Dec 2026; not approved** | 90% |
-| 5 | Run tracker, history, totals | Built on branch `phase-4-5`, deployed to staging; **owner phone test 10–11 Dec 2026; not approved** | 90% |
+| 4 | GPS check-in | **Approved by the owner (13 Dec 2026)** after the retest of APK 0ecc6915; carry-overs C1–C5 into Phase 6 (`docs/phase-4-5/SIGN-OFF.md`) | 100% |
+| 5 | Run tracker, history, totals | **Approved by the owner (13 Dec 2026)** after the retest of APK 0ecc6915; carry-overs C1–C5 into Phase 6 (`docs/phase-4-5/SIGN-OFF.md`) | 100% |
 | 6 | Community times, activity + club leaderboards, verified runners, finisher card + sharing, reporting/blocking, **6.7 Instagram-style photos** (galleries, profile grid, following feed, likes, comments; post-moderation), **6.8 new logo/icon** (after design approval), **6.9 achievement badges** (bragging rights only; owner 11 Dec, message -06) → pilot mid to late January 2027 (owner, 11 Dec). Plan: `docs/phase-6/PLAN.md` | Plan updated 11 Dec; building on `phase-6` from 11 Dec (owner confirmed in chat): 6.1 and 6.2 built, 6.7 server + admin built (app screens next); nothing reaches main/staging before the Phase 4+5 approval | ~25% |
 | 6b | ~~Race photo sharing after the pilot~~ → **moved into Phase 6 as slice 6.7** (owner, 11 Dec 2026; post-moderation, no admin pre-approval). `docs/plans/C4-RACE-PHOTOS.md` kept for its decisions on check-in, retention and metadata | Merged into 6 | — |
 | 7 | Plans/entitlements, store subscriptions, organiser payments, settings, support inbox, audit UI | Not started | 0% |

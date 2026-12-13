@@ -16,16 +16,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:p-3 focus:bg-white">
           Skip to content
         </a>
-        <header className="bg-forest text-white">
+        <header className="rl-topnav">
           <nav aria-label="Main" className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link href="/" className="text-white no-underline text-xl font-bold">
+            <Link href="/" className="text-white no-underline text-2xl font-black italic tracking-tight">
               run<span className="text-lime">lime</span>
             </Link>
             <Link href="/races" className="text-white">
               Races
             </Link>
             <Link href="/organiser" prefetch={false} className="text-white">
-              Organisers
+              Race organiser workspace
             </Link>
             <Link href="/account" prefetch={false} className="text-white">
               Account

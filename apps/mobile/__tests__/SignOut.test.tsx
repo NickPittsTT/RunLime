@@ -36,6 +36,7 @@ const mockGoogleModule = {
   isErrorWithCode: () => false,
   statusCodes: {},
 };
+jest.mock('@/lib/tracker', () => ({ endRecordingForSignOut: async () => void mockOrder.push('stop recording') }));
 jest.mock('@/lib/config', () => ({ config: { googleWebClientId: 'web', googleIosClientId: 'ios' } }));
 
 let signOut: () => Promise<void> = async () => undefined;
@@ -61,7 +62,7 @@ describe('signing out (owner retest B1 + B6)', () => {
     );
     expect(mockRetry).toHaveBeenCalled();
     await act(() => signOut());
-    expect(mockOrder).toEqual(['detach phone', 'forget Google account', 'end session']);
+    expect(mockOrder).toEqual(['detach phone', 'stop recording', 'forget Google account', 'end session']); // B4: recording stops before the wipe
   });
 
   it('a Google sign-out that hangs or fails never blocks signing out', async () => {

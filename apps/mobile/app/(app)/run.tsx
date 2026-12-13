@@ -22,6 +22,7 @@ import {
   startRun,
   stopRun,
   unfinishedSummary,
+  preflightStart,
   runLooksStalled,
   continueRun,
   type LaunchState,
@@ -110,12 +111,19 @@ export default function RunScreen() {
 
   const onStart = async () => {
     setMessage(undefined);
+    // B10 (message 2026-12-12-03 §2f): validate first (unsaved run, location permission, location on); only then
+    // save preferences and ask for the step permission. A weight outside 30–250 kg is not saved (as before, the run
+    // still starts and uses the default weight) and no longer wipes a weight saved earlier.
+    const typed = weight.trim() === '' ? null : Number(weight);
+    const kgValid = typed !== null && Number.isFinite(typed) && typed >= 30 && typed <= 250;
     setBusy(true);
-    const kg = weight.trim() === '' ? null : Number(weight);
-    await setWeightKg(kg !== null && kg >= 30 && kg <= 250 ? kg : null);
-    await setAutoPausePref(autoPause);
-    await watchSteps();
-    const r = await startRun(autoPause, race ? (linkOn ? race : null) : undefined);
+    const pre = await preflightStart();
+    const r = pre ?? (await (async () => {
+      if (typed === null || kgValid) await setWeightKg(typed);
+      await setAutoPausePref(autoPause);
+      await watchSteps();
+      return startRun(autoPause, race ? (linkOn ? race : null) : undefined);
+    })());
     setBusy(false);
     if (!r.ok) {
       stepSub.current?.remove();

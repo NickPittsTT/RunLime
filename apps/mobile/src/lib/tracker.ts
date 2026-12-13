@@ -111,6 +111,18 @@ function startUpdates() {
 
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };
 
+/**
+ * B10 (message 2026-12-12-03 §2f): the checks Start needs, with no side effects, so the run screen validates before
+ * it saves preferences or asks for the step permission. startRun repeats them (cheap once granted).
+ */
+export async function preflightStart(): Promise<StartResult | null> {
+  if (activeRun()) return { ok: false, reason: 'unfinished' };
+  const perm = await Location.requestForegroundPermissionsAsync();
+  if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
+  if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
+  return null;
+}
+
 export async function startRun(autoPause: boolean, link?: { eventId: string; name: string } | null): Promise<StartResult> {
   // Never wipe a run that hasn't been saved or discarded yet.
   if (activeRun()) return { ok: false, reason: 'unfinished' };
@@ -180,13 +192,16 @@ export function lastFixAt(): number | null {
 export const STALE_FIRST_FIX_MS = 180_000;
 export function runLooksStalled(now = Date.now()): boolean {
   const a = activeRun();
-  if (!a) return false;
+  // B2 (message 2026-12-12-03 §2f): never while paused (standing indoors with no fix is fine) or while stopping.
+  if (!a || a.pausedSince || a.stopRequestedAt) return false;
   const hasFix = activePoints().length > 0;
   const last = lastFixAt() ?? now;
   // After "Continue recording" (external review T1, message 2026-12-12-03 §2e): measure from the tap, with the
   // first-fix allowance, until a new fix arrives; otherwise the prompt came straight back.
   if (a.continuedAt && a.continuedAt > last) return now - a.continuedAt > STALE_FIRST_FIX_MS;
-  return now - last > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
+  // After Resume, measure from the Resume tap: a pause with no fixes is not a stall.
+  const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
+  return now - Math.max(last, resumedAt) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
 }
 
 /** Restart recording for the same run (the gap counts as a pause). Only from the open app (foreground service rule). */
@@ -242,8 +257,11 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
       return 'unfinished';
     }
     const running = await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false);
+    // B2: a paused run whose recording service is still on is live, however long ago the last fix was.
+    if (running && a.pausedSince) return 'live';
     const points = activePoints();
-    const lastFix = points.length ? points[points.length - 1]!.t : a.startedAt;
+    const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
+    const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0);
     if (running && now - lastFix <= STALE_AFTER_MS) return 'live';
     if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
     return 'unfinished';
@@ -324,6 +342,21 @@ export async function stopLocationUpdatesSafely(timeoutMs = STOP_TIMEOUT_MS): Pr
   } finally {
     clearTimeout(timer);
   }
+}
+/**
+ * B4 (message 2026-12-12-03 §2f): signing out during a run. The run in progress is ended and kept (it then uploads to
+ * the account that recorded it before the phone's runs are cleared; nothing is lost), and the location service is
+ * stopped with the same 5 s limit as Stop, so no recording or "RunLime is recording" notification is left behind.
+ * Never throws; never waits longer than STOP_TIMEOUT_MS for Android.
+ */
+export async function endRecordingForSignOut(): Promise<void> {
+  try {
+    const run = activeRun() ? stopRun({ steps: null, weightKg: null }) : null;
+    if (run) keepFinishedRun(run);
+  } catch (e) {
+    console.warn('[tracker] could not keep the run in progress at sign-out', e);
+  }
+  await stopLocationUpdatesSafely();
 }
 export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
   saveRun(run);

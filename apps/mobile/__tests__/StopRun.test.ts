@@ -31,7 +31,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { appSession, checkRunOnLaunch, continueRun, newAppSession, resetLaunchCheck, runLooksStalled, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
@@ -118,5 +118,34 @@ describe('Stop always finishes', () => {
     expect(runLooksStalled(1_000_000 + 5_000)).toBe(false); // right after the tap
     expect(runLooksStalled(1_000_000 + STALE_FIRST_FIX_MS - 1)).toBe(false);
     expect(runLooksStalled(1_000_000 + STALE_FIRST_FIX_MS + 1)).toBe(true); // still no fix after the allowance
+  });
+  it('B2: never stalled while paused or stopping; after Resume it measures from the Resume tap', async () => {
+    // Paused since 400 s (last fix 301 s): ten minutes later still not stalled, and a reopen finds it live.
+    mockState = { ...run(), pausedSince: 400_000 };
+    expect(runLooksStalled(1_000_000)).toBe(false);
+    newAppSession();
+    await expect(checkRunOnLaunch(1_000_000)).resolves.toBe('live');
+    // Stop confirmed: no stalled prompt.
+    mockState = { ...run(), stopRequestedAt: 400_000 };
+    expect(runLooksStalled(1_000_000)).toBe(false);
+    // Resumed at 950 s after a long pause with no fixes: not stalled 30 s later, stalled after STALE_AFTER_MS.
+    mockState = { ...run(), pauses: [[400_000, 950_000]] };
+    expect(runLooksStalled(980_000)).toBe(false);
+    expect(runLooksStalled(950_000 + 60_001)).toBe(true);
+    newAppSession();
+    await expect(checkRunOnLaunch(980_000)).resolves.toBe('live');
+  });
+  it('B4: signing out during a run keeps the run and stops recording, within the 5 s limit even if Android hangs', async () => {
+    jest.useFakeTimers();
+    const db = jest.requireMock('@/lib/runDb') as { saveRun: jest.Mock; clearActive: jest.Mock };
+    mockStopUpdates.mockReturnValue(new Promise(() => undefined)); // never answers
+    let done = false;
+    void endRecordingForSignOut().then(() => (done = true));
+    await jest.advanceTimersByTimeAsync(0);
+    expect(db.saveRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' })); // kept, so it uploads before the wipe
+    expect(db.clearActive).toHaveBeenCalled();
+    expect(mockStopUpdates).toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(done).toBe(true);
   });
 });

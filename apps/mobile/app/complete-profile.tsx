@@ -28,18 +28,42 @@ export default function CompleteProfileScreen() {
   const [busy, setBusy] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [versions, setVersions] = useState<{ terms: string; privacy: string } | null>(null);
+  const [versionsError, setVersionsError] = useState(false);
+  const [versionsTry, setVersionsTry] = useState(0);
 
+  // B9 (message 2026-12-12-03 §2f): the account records the exact Terms and Privacy versions accepted. If they can't
+  // be loaded, nothing is guessed: an error with Try again, and "Create my account" stays blocked.
   useEffect(() => {
+    let active = true;
     void supabase
       .from('legal_documents')
       .select('slug, version')
       .in('slug', ['terms', 'privacy'])
       .order('published_at', { ascending: false })
-      .then(({ data }) => {
-        const v = (slug: string) => data?.find((d) => d.slug === slug)?.version ?? 'unpublished';
-        setVersions({ terms: v('terms'), privacy: v('privacy') });
-      });
-  }, []);
+      .then(
+        ({ data, error }) => {
+          if (!active) return;
+          const v = (slug: string) => data?.find((d) => d.slug === slug)?.version;
+          const terms = v('terms');
+          const privacy = v('privacy');
+          if (error || !terms || !privacy) return setVersionsError(true);
+          setVersions({ terms, privacy });
+        },
+        () => active && setVersionsError(true),
+      );
+    return () => {
+      active = false;
+    };
+  }, [versionsTry]);
+
+  // B3 (message 2026-12-12-03 §2f, LEGAL): show the under-18 notice first, then sign out. Signing out first unmounted
+  // this screen before the notice could show. The block is recorded on the phone, so the signed-out first screen
+  // keeps showing the notice too.
+  async function blockAndSignOut() {
+    await recordBlocked();
+    setBlocked(true);
+    await signOut();
+  }
 
   if (blocked) {
     return (
@@ -66,8 +90,7 @@ export default function CompleteProfileScreen() {
                 p_terms_version: '-',
                 p_privacy_version: '-',
               });
-              await signOut();
-              setBlocked(true);
+              await blockAndSignOut();
             } else setFormError('Please enter a valid date of birth.');
           }}
         />
@@ -78,7 +101,7 @@ export default function CompleteProfileScreen() {
 
   async function submit() {
     if (!accepted) return setErrors({ accept: 'Please accept the Terms of Use and Privacy Policy to continue.' });
-    if (!versions) return setFormError('Still loading the Terms of Use and Privacy Policy. Check your connection and try again.');
+    if (!versions) return setFormError(versionsError ? 'Could not load the Terms of Use and Privacy Policy. Tap Try again.' : 'Still loading the Terms of Use and Privacy Policy. Check your connection and try again.');
     const parsed = completeSignupSchema.safeParse({
       dateOfBirth: passedDob,
       displayName,
@@ -103,9 +126,7 @@ export default function CompleteProfileScreen() {
     setBusy(false);
     if (error) return setFormError(friendlyError(error));
     if ((data as { status: string }).status === 'blocked') {
-      await recordBlocked();
-      await signOut();
-      return setBlocked(true);
+      return blockAndSignOut();
     }
     setPassedDob(null);
     await refreshProfile();
@@ -116,6 +137,15 @@ export default function CompleteProfileScreen() {
       <T variant="muted">A few details and you&apos;re in.</T>
       {formError ? <Notice tone="danger">{formError}</Notice> : null}
       {areasError ? <Notice tone="danger">Could not load areas. Check your connection.</Notice> : null}
+      {versionsError ? (
+        <>
+          <Notice tone="danger">Could not load the Terms of Use and Privacy Policy. Check your connection.</Notice>
+          <Button label="Try again" variant="secondary" onPress={() => {
+              setVersionsError(false);
+              setVersionsTry((n) => n + 1);
+            }} />
+        </>
+      ) : null}
       <TextField label="Display name" hint="Shown to people you choose to share with." value={displayName} onChangeText={edit('displayName', setDisplayName)} maxLength={50} error={errors.displayName} autoComplete="name" />
       <TextField label="Nickname (optional)" hint="Used on community boards if you prefer not to show your name." value={nickname} onChangeText={edit('nickname', setNickname)} maxLength={30} error={errors.nickname} autoCapitalize="none" />
       {areas ? <AreaPicker areas={areas} value={areaId} onChange={edit('homeRegionId', setAreaId)} error={errors.homeRegionId} /> : null}
@@ -141,7 +171,7 @@ export default function CompleteProfileScreen() {
         </T>
       </View>
       {errors.accept ? <T style={{ color: c.danger }}>{errors.accept}</T> : null}
-      <Button label="Create my account" busy={busy} onPress={() => void submit()} />
+      <Button label="Create my account" busy={busy} disabled={!versions} onPress={() => void submit()} />
       <Button label="Cancel and sign out" variant="secondary" onPress={() => void signOut()} />
     </Screen>
   );

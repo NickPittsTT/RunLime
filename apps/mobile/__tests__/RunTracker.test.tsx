@@ -12,7 +12,9 @@ const mockFinishUnfinished = jest.fn();
 const mockDiscard = jest.fn();
 let mockStalled = false;
 const mockContinue = jest.fn();
+const mockPreflight = jest.fn();
 jest.mock('@/lib/tracker', () => ({
+  preflightStart: () => mockPreflight(),
   checkRunOnLaunch: async () => mockLaunch,
   unfinishedSummary: () => mockUnfinished,
   finishUnfinishedRun: (...a: unknown[]) => mockFinishUnfinished(...a),
@@ -72,6 +74,7 @@ beforeEach(() => {
   mockAsked = false;
   mockAllowed = true;
   mockStart.mockResolvedValue({ ok: true });
+  mockPreflight.mockResolvedValue(null);
 });
 
 // One warm-up render (project decision: RN lazy requires make the first render slow on CI's runner).
@@ -103,6 +106,27 @@ describe('run tracker (Phase 5)', () => {
     render(<RunScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Start' }));
     expect(await screen.findByText(/needs your location while the app is open/)).toBeTruthy();
+  });
+
+  it('B10: location refused at Start → no preferences saved, no step permission asked, no run started', async () => {
+    mockPreflight.mockResolvedValue({ ok: false, reason: 'denied' });
+    const prefs = jest.requireMock('@/lib/runPrefs') as { setWeightKg: jest.Mock; setAutoPausePref: jest.Mock };
+    render(<RunScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByText(/needs your location while the app is open/)).toBeTruthy();
+    expect(prefs.setWeightKg).not.toHaveBeenCalled();
+    expect(prefs.setAutoPausePref).not.toHaveBeenCalled();
+    expect(mockReqSteps).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it('B10: an invalid weight does not wipe the saved weight; the run still starts', async () => {
+    const prefs = jest.requireMock('@/lib/runPrefs') as { setWeightKg: jest.Mock };
+    render(<RunScreen />);
+    fireEvent.changeText(screen.getByLabelText('Body weight in kg (optional)'), '7');
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
+    expect(prefs.setWeightKg).not.toHaveBeenCalled();
   });
 
   it('weight is optional and stays on the phone (never part of the run that is uploaded)', () => {

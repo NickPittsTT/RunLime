@@ -72,14 +72,19 @@ export function summarise(
 ): RunSummary {
   const pauses = opts.pauses ?? [];
   const inPause = (t: number) => pauses.some(([a, b]) => t >= a && t <= b);
+  // B1 (owner 2026-12-12-03 §2f): a pause can fall wholly between two fixes, so intervals are checked for overlap,
+  // not only their end points. pausedWithin = ms of [a, b] covered by manual pauses (pauses never overlap each other).
+  const pausedWithin = (a: number, b: number) =>
+    pauses.reduce((s, [p0, p1]) => s + Math.max(0, Math.min(b, p1) - Math.max(a, p0)), 0);
+  const overlapsPause = (a: number, b: number) => pauses.some(([p0, p1]) => p0 <= b && p1 >= a);
   const fixes = [...raw].sort((a, b) => a.t - b.t).filter((p, i, arr) => i === 0 || p.t > arr[i - 1]!.t);
 
-  // Recording gaps: consecutive fixes of any quality more than GAP_MS apart, unless the stretch is a manual pause.
+  // Recording gaps: consecutive fixes of any quality more than GAP_MS apart once manual pause time is taken out.
   const gaps: [number, number][] = [];
   for (let i = 1; i < fixes.length; i++) {
     const a = fixes[i - 1]!.t;
     const b = fixes[i]!.t;
-    if (b - a > GAP_MS && !(inPause(a) || inPause(b))) gaps.push([a, b]);
+    if (b - a - pausedWithin(a, b) > GAP_MS) gaps.push([a, b]);
   }
   const spansGap = (a: number, b: number) => gaps.some(([g0, g1]) => g0 >= a && g1 <= b);
 
@@ -93,14 +98,14 @@ export function summarise(
   }
 
   // Moving time for auto-pause off: clock time between consecutive fixes, without gaps and manual pauses.
-  const counted = (a: number, b: number) => !(inPause(a) || inPause(b)) && b - a <= GAP_MS;
+  const counted = (a: number, b: number) => b - a - pausedWithin(a, b) <= GAP_MS;
   const clockMovingUpTo = (t: number) => {
     let sum = 0;
     for (let i = 1; i < fixes.length; i++) {
       const a = fixes[i - 1]!.t;
       if (a >= t) break;
       const b = Math.min(fixes[i]!.t, t);
-      if (counted(a, fixes[i]!.t)) sum += b - a;
+      if (counted(a, fixes[i]!.t)) sum += b - a - pausedWithin(a, b);
     }
     return sum / 1000;
   };
@@ -116,7 +121,7 @@ export function summarise(
   for (let i = 1; i < route.length; i++) {
     const a = route[i - 1]!;
     const b = route[i]!;
-    if (inPause(a.t) || inPause(b.t) || spansGap(a.t, b.t)) {
+    if (overlapsPause(a.t, b.t) || spansGap(a.t, b.t)) {
       slowSince = null;
       continue;
     }
@@ -150,7 +155,7 @@ export function summarise(
   }
   const last = fixes[fixes.length - 1] ?? null;
   const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
-  const gapMs = gaps.reduce((s, [a, b]) => s + (b - a), 0);
+  const gapMs = gaps.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);
   if (!autoPause) {
     // Owner 2026-12-12-03 (§2c R3): with auto-pause off the live timer is wall-clock time from Start minus manual
     // pauses, refreshed every second whatever the GPS does (late or batched fixes can't freeze it). The saved run

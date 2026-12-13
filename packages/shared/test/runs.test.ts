@@ -45,6 +45,27 @@ describe('run summary', () => {
     expect(Math.abs(s.distanceM - 1000)).toBeLessThan(15);
     expect(s.elapsedS).toBeLessThan(Math.round(second[second.length - 1]!.t / 1000) - 55);
   });
+  for (const pauseS of [20, 40]) {
+    it(`B1: a ${pauseS} s manual pause wholly between two fixes is not a gap and its time is not counted`, () => {
+      const first = straightRun(500, 3);
+      const lastT = first[first.length - 1]!.t;
+      const p0 = lastT + 5_000; // Pause 5 s after the last fix, Resume pauseS later, next fix 5 s after Resume
+      const p1 = p0 + pauseS * 1000;
+      const second = straightRun(500, 3, { startT: p1 + 5_000 }).map((p) => ({ ...p, lat: p.lat + 500 / 111_195 }));
+      const all = [...first, ...second];
+      const end = all[all.length - 1]!.t;
+      for (const autoPause of [true, false]) {
+        const s = summarise(all, { startedAt: 0, now: end, pauses: [[p0, p1]], autoPause });
+        expect(s.gaps).toEqual([]);
+        expect(Math.abs(s.distanceM - 1000)).toBeLessThan(15);
+        expect(s.elapsedS).toBe(Math.round((end - pauseS * 1000) / 1000));
+        if (!autoPause) expect(s.movingS).toBe(Math.round((end - pauseS * 1000) / 1000));
+      }
+      // the same stretch without the pause is a recording gap (pause time excluded, not the whole interval)
+      const unpaused = summarise(all, { startedAt: 0, now: end, autoPause: false });
+      expect(unpaused.gaps).toHaveLength(pauseS + 10 > GAP_MS / 1000 ? 1 : 0);
+    });
+  }
   it('auto-pause: standing at a junction for a minute adds no moving time; turning it off counts it', () => {
     const run = straightRun(400, 3);
     const end = run[run.length - 1]!;

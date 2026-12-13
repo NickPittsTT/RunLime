@@ -1,8 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { parseGpx } from '@runlime/shared/events';
+import { gpxStartPin, parseGpx } from '@runlime/shared/events';
 import dynamic from 'next/dynamic';
-import { useActionState, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import { Button, Field, Input, Notice, Select, Textarea } from '@/components/ui';
 import { saveEventAction } from '@/lib/events/actions';
 import type { EventFormValues } from './eventValues';
@@ -77,12 +77,19 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
     else setV((s) => ({ ...s, route: [...(s.route ?? []), [r(lng), r(lat)]] }));
   };
 
+  // B11: the same array while the pin hasn't moved, so typing in other fields doesn't rebuild the map markers.
+  const startPins = useMemo(
+    () => (v.startLat !== null && v.startLng !== null ? [{ id: 'start', lat: v.startLat, lng: v.startLng, label: 'Start' }] : []),
+    [v.startLat, v.startLng],
+  );
+
   const onGpx = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 5_000_000) return setGpxNote('That file is too large (5 MB max).');
     const pts = parseGpx(await file.text());
     if (pts.length < 2) return setGpxNote('No track points found in that file.');
-    setV((s) => ({ ...s, route: pts, ...(s.startLat === null ? { startLng: pts[0]![0], startLat: pts[0]![1] } : {}) }));
+    // B11 (message 2026-12-12-03 §2f): the start pin is taken from the GPX only when neither coordinate is set.
+    setV((s) => ({ ...s, route: pts, ...(gpxStartPin({ lat: s.startLat, lng: s.startLng }, pts) ?? {}) }));
     setGpxNote(`Route loaded: ${pts.length} points.`);
   };
 
@@ -219,7 +226,7 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
       <MapView
         label="Event location map"
         onMapClick={onMapClick}
-        pins={v.startLat !== null && v.startLng !== null ? [{ id: 'start', lat: v.startLat, lng: v.startLng, label: 'Start' }] : []}
+        pins={startPins}
         route={v.route}
         fit={false}
         height={360}

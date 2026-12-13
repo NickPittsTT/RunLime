@@ -62,3 +62,26 @@ export function dailySummaryEmail(reports: AlertReport[], queueUrl: string): Ema
     ].join('\n'),
   };
 }
+
+/**
+ * B12 (message 2026-12-12-03 §2f): send each urgent alert on its own and mark it emailed straight after, so an SMTP
+ * failure part-way never re-sends the alerts that already went out. Stops at the first failure (the rest are retried
+ * on the next run, a minute later). Returns how many were sent and marked, and the first error if any.
+ */
+export async function sendEachThenMark<T>(
+  items: T[],
+  send: (item: T) => Promise<void>,
+  mark: (item: T) => Promise<void>,
+): Promise<{ sent: number; error: unknown }> {
+  let sent = 0;
+  for (const item of items) {
+    try {
+      await send(item);
+    } catch (error) {
+      return { sent, error };
+    }
+    await mark(item);
+    sent++;
+  }
+  return { sent, error: null };
+}

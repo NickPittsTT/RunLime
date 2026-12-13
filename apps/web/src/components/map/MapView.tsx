@@ -3,7 +3,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAP_ATTRIBUTION_LINKS, MAP_STYLE_URL, TT_CENTER } from '@runlime/shared/events';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Marker } from 'maplibre-gl';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 
 // The worker is served from public/maplibre (copied at build time; see scripts/copy-maplibre-worker.mjs).
 if (typeof window !== 'undefined') maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
@@ -28,7 +28,12 @@ interface Props {
 }
 
 /** MapLibre + OpenFreeMap tiles (free, no key). Client-only; load with next/dynamic(ssr: false). */
-export default function MapView({ pins = [], route, onMapClick, fit = true, height = 320, label }: Props) {
+export default function MapView({ pins: pinsProp, route, onMapClick, fit = true, height = 320, label }: Props) {
+  // B11 (message 2026-12-12-03 §2f): callers often pass a new pins array on every render (and the default [] was new
+  // each time), which rebuilt every marker on each keystroke. Markers are rebuilt only when the pins' content changes.
+  // Routes are passed as stable state or props, so the route is compared by reference.
+  const pinsSig = JSON.stringify(pinsProp ?? []);
+  const pins = useMemo<MapPin[]>(() => JSON.parse(pinsSig) as MapPin[], [pinsSig]);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<Marker[]>([]);

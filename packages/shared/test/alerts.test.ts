@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailySummaryEmail, urgentEmail } from '../../../supabase/functions/_shared/alerts';
+import { dailySummaryEmail, sendEachThenMark, urgentEmail } from '../../../supabase/functions/_shared/alerts';
 
 const q = 'https://site.example/admin/reports';
 
@@ -26,5 +26,25 @@ describe('admin alert emails', () => {
     expect(e.text).toMatch(/• Spam or scam: 2\n• Bullying or harassment: 1/);
     expect(e.text).toContain('Oldest: received Sun, 18 Oct, 5:00 am');
     expect(e.text).toContain('48 hours');
+  });
+});
+
+describe('urgent alerts are sent and marked one at a time (B12, message 2026-12-12-03 §2f)', () => {
+  it('an SMTP failure part-way keeps the alerts already sent marked, so they are never sent twice', async () => {
+    const sent: number[] = [];
+    const marked: number[] = [];
+    const send = async (n: number) => {
+      if (n === 3) throw new Error('SMTP 451');
+      sent.push(n);
+    };
+    const mark = async (n: number) => void marked.push(n);
+    const first = await sendEachThenMark([1, 2, 3, 4], send, mark);
+    expect(first.sent).toBe(2);
+    expect(String(first.error)).toContain('451');
+    expect(marked).toEqual([1, 2]);
+    // next run: only the unmarked ones are queued again
+    const second = await sendEachThenMark([3, 4].filter((n) => !marked.includes(n)), async (n) => void sent.push(n), mark);
+    expect(second).toEqual({ sent: 2, error: null });
+    expect(sent).toEqual([1, 2, 3, 4]); // each exactly once
   });
 });

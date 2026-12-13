@@ -70,7 +70,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
           <NewPinPanel event={e} admin />
           <ReviewPanel id={e.id} status={e.status} pinOnStartLine={Boolean(e.pin_start_line_at)} pinChecked={Boolean(e.pin_checked_at)} pin={{ lat: e.start_lat, lng: e.start_lng }} />
           <CheckinPanel event={e} count={(await supabase.rpc('event_checkin_count', { p_event: e.id })).data ?? 0} />
-          <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />
+          <StatusChangePanel key={e.status} id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/admin/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           {isListing && (
             <section className="rounded-xl border border-line p-5 mb-6" aria-labelledby="listing-media">

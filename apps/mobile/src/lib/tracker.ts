@@ -1,4 +1,4 @@
-import { GENERAL_ESTIMATE_KG, SAMPLING, encodePolyline, estimateCalories, formatDuration, routeTimes, summarise, type RunSummary } from '@runlime/shared/runs';
+import { GENERAL_ESTIMATE_KG, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -57,11 +57,10 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
  */
 export const LOCK_SCREEN_SETTING = 'tracker.lockscreen_stats_enabled';
 /**
- * NOT in the 12 Dec 2026 retest APK (message 2026-12-12-02): the emulator check failed (the notification text did not
- * change with the screen off), so the expo-location patch is out of this build and nothing here runs. Turn this on
- * together with patches/expo-location@57.0.21.patch in package.json once the lock-screen emulator flow passes.
+ * Back in for the Phase 6 build (message 2026-12-13-06 §1.5), with patches/expo-location@57.0.21.patch in package.json.
+ * It must pass the lock-screen emulator flow (10+ minutes locked); if it does not, set this to false and report first.
  */
-export const LOCK_SCREEN_IN_BUILD = false;
+export const LOCK_SCREEN_IN_BUILD = true;
 export const DEFAULT_WEIGHT_SETTING = 'runs.default_weight_kg';
 export async function defaultWeightKg(): Promise<number> {
   const v = Number(await readPublicSetting(DEFAULT_WEIGHT_SETTING, GENERAL_ESTIMATE_KG));
@@ -72,8 +71,11 @@ export async function lockScreenStatsEnabled(): Promise<boolean> {
 }
 export const LOCK_SCREEN_EVERY_MS = 5_000;
 let lastLockScreenUpdate = 0;
-export function lockScreenText(s: { movingS: number; distanceM: number; paused: boolean }): string {
-  return `${formatDuration(s.movingS)} · ${(s.distanceM / 1000).toFixed(2)} km${s.paused ? ' · Paused' : ''}`;
+/** "12:34 · 2.35 km · 5:20 /km" (time, distance, average pace), then "· Paused" or "· Auto-paused" when stopped. */
+export function lockScreenText(s: { movingS: number; distanceM: number; avgPaceSPerKm: number | null; paused: boolean; autoPaused?: boolean }): string {
+  const pace = s.avgPaceSPerKm === null ? '' : ` · ${formatPace(s.avgPaceSPerKm)} /km`;
+  const state = s.paused ? ' · Paused' : s.autoPaused ? ' · Auto-paused' : '';
+  return `${formatDuration(s.movingS)} · ${(s.distanceM / 1000).toFixed(2)} km${pace}${state}`;
 }
 export async function updateLockScreenStats(now = Date.now()): Promise<boolean> {
   if (Platform.OS !== 'android' || AppState.currentState === 'active') return false;
@@ -85,7 +87,9 @@ export async function updateLockScreenStats(now = Date.now()): Promise<boolean> 
   try {
     await Location.startLocationUpdatesAsync(RUN_TASK, { ...UPDATE_OPTIONS, foregroundService: { ...UPDATE_OPTIONS.foregroundService!, notificationBody: lockScreenText(live) } });
     return true;
-  } catch {
+  } catch (e) {
+    // Recording never depends on this; the warning shows in the device log for the emulator check.
+    console.warn(`lock-screen stats: ${e instanceof Error ? e.message : String(e)}`);
     return false;
   }
 }

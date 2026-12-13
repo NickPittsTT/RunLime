@@ -13,10 +13,8 @@ let mockSetting: unknown = true;
 jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_k: string, fallback: unknown) => (mockSetting === undefined ? fallback : mockSetting) }));
 jest.mock('@/lib/runDb', () => ({
   getState: () => mockActive,
-  activePoints: () => [
-    { t: 0, lat: 10.65, lng: -61.5, acc: 5 },
-    { t: 300_000, lat: 10.6635, lng: -61.5, acc: 5 },
-  ],
+  // 5 minutes north at 4 m/s, one fix every 2 s (8 m apart): about 1.2 km at about 4:10 /km.
+  activePoints: () => Array.from({ length: 151 }, (_, i) => ({ t: i * 2_000, lat: 10.65 + (i * 8) / 111_195, lng: -61.5, acc: 5 })),
   appendPoints: jest.fn(),
   setState: jest.fn(),
   clearActive: jest.fn(),
@@ -39,16 +37,19 @@ import { LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLoc
 beforeEach(() => mockStart.mockClear());
 
 describe('lock-screen stats', () => {
-  it('text: moving time and distance, and Paused when paused', () => {
-    expect(lockScreenText({ movingS: 754, distanceM: 2345, paused: false })).toBe('12:34 · 2.35 km');
-    expect(lockScreenText({ movingS: 3725, distanceM: 10000, paused: true })).toBe('1:02:05 · 10.00 km · Paused');
+  it('text: moving time, distance and average pace (message 2026-12-13-06 §1.5); Paused / Auto-paused when stopped', () => {
+    expect(lockScreenText({ movingS: 754, distanceM: 2345, avgPaceSPerKm: 322, paused: false })).toBe('12:34 · 2.35 km · 5:22 /km');
+    expect(lockScreenText({ movingS: 3725, distanceM: 10000, avgPaceSPerKm: 373, paused: true })).toBe('1:02:05 · 10.00 km · 6:13 /km · Paused');
+    expect(lockScreenText({ movingS: 600, distanceM: 1900, avgPaceSPerKm: 316, paused: false, autoPaused: true })).toBe('10:00 · 1.90 km · 5:16 /km · Auto-paused');
+    // No pace before 100 m (the run screen shows none either).
+    expect(lockScreenText({ movingS: 20, distanceM: 50, avgPaceSPerKm: null, paused: false })).toBe('0:20 · 0.05 km');
   });
 
   it('in the background: updates the notification body only, at most every 5 s', async () => {
     expect(await updateLockScreenStats(400_000)).toBe(true);
     const opts = (mockStart.mock.calls[0] as unknown as [string, { foregroundService: { notificationTitle: string; notificationBody: string }; timeInterval: number }])[1];
     expect(opts.foregroundService.notificationTitle).toBe('RunLime is recording your run');
-    expect(opts.foregroundService.notificationBody).toMatch(/^\d+:\d\d · \d+\.\d\d km$/);
+    expect(opts.foregroundService.notificationBody).toMatch(/^\d+:\d\d · \d+\.\d\d km · \d+:\d\d \/km$/);
     expect(await updateLockScreenStats(400_000 + LOCK_SCREEN_EVERY_MS - 1)).toBe(false);
     expect(await updateLockScreenStats(400_000 + LOCK_SCREEN_EVERY_MS)).toBe(true);
     expect(mockStart).toHaveBeenCalledTimes(2);
@@ -59,7 +60,10 @@ describe('lock-screen stats', () => {
     expect(await updateLockScreenStats(900_000)).toBe(false);
     mockAppState = 'background';
     mockStart.mockRejectedValueOnce(new Error('unpatched'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await updateLockScreenStats(1_000_000)).toBe(false);
+    expect(warn).toHaveBeenCalledWith('lock-screen stats: unpatched');
+    warn.mockRestore();
   });
 
   it('off switch: tracker.lockscreen_stats_enabled false → the notification is never touched (message 2026-12-12-02)', async () => {

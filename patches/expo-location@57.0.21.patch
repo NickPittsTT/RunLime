@@ -15,24 +15,28 @@ index b286ea277f3658b62ab9fd9ed1df67359cea46fc..5a172c0076d79f33e52693b4bfc43757
        }
  
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..e0ae6be11f6846d44aaabfa03538a50b47872cb1 100644
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..b1f76600ac3af921d3e379bdb7380a7989b0bfda 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -64,6 +64,13 @@ class LocationTaskService : Service() {
+@@ -64,6 +64,17 @@ class LocationTaskService : Service() {
      startForeground(mServiceId, notification)
    }
  
 +  // RunLime patch (lock-screen stats): same notification id, new text; no sound or vibration.
 +  fun updateNotification(serviceOptions: Bundle) {
-+    if (!::mParentContext.isInitialized) return
++    if (!::mParentContext.isInitialized) {
++      android.util.Log.w("RunLimeLock", "updateNotification: no parent context")
++      return
++    }
 +    val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
 +    manager.notify(mServiceId, buildServiceNotification(serviceOptions))
++    android.util.Log.i("RunLimeLock", "updateNotification: posted id=$mServiceId")
 +  }
 +
    //region private
    @TargetApi(26)
    private fun buildServiceNotification(serviceOptions: Bundle): Notification {
-@@ -106,6 +113,8 @@ class LocationTaskService : Service() {
+@@ -106,6 +117,8 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
@@ -42,7 +46,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..e0ae6be11f6846d44aaabfa03538a50b
        .build()
    }
 diff --git a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..832d388d9f1dbfd89d738e1bd2a3a0ec6351c5a6 100644
+index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..ff5f0f28cb48a03e5385469fa7d3ddb082356b3d 100644
 --- a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -55,11 +55,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
@@ -59,7 +63,7 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..832d388d9f1dbfd89d738e1bd2a3a0ec
      stopLocationUpdates()
      stopForegroundService()
      mTask = null
-@@ -67,8 +69,26 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -67,8 +69,29 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      mLocationRequest = null
    }
  
@@ -72,7 +76,10 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..832d388d9f1dbfd89d738e1bd2a3a0ec
    override fun setOptions(options: Map<String, Any>) {
 +    val started = mStartedOptions
 +    val service = mService
-+    if (!AppForegroundedSingleton.isForegrounded && started != null && service != null && locationPart(started) == locationPart(options)) {
++    val inPlace = !AppForegroundedSingleton.isForegrounded && started != null && service != null && locationPart(started) == locationPart(options)
++    // Diagnostics for the lock-screen check (no personal data: only which path ran).
++    Log.i("RunLimeLock", "setOptions foreground=${AppForegroundedSingleton.isForegrounded} started=${started != null} service=${service != null} sameLocation=${started != null && locationPart(started) == locationPart(options)} inPlace=$inPlace")
++    if (inPlace && started != null && service != null) {
 +      // In the background, only the notification changed (the run's live time and distance): update it in place,
 +      // without restarting location updates or the foreground service. In the foreground the original restart runs
 +      // (the app uses it to recover a stopped run).

@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Runs inside the emulator step of "Android UI check" (flow: phase6-run), against the runner-local Supabase with the
+# Phase 6 migrations (nothing touches staging). Message 2026-12-13-06 §1.5, lock-screen stats in the Phase 6 build:
+#   A. auto-pause OFF before Start (R3); lock the screen; replay about 3 km over 11+ minutes, then stand still 60 s, all
+#      locked. The recording notification must show time · distance · pace, the distance must grow, and the time must
+#      keep counting while standing still (R3). Locked at least 10 minutes. Unlock; Stop → summary within 2 s (R0); save.
+#   B. battery note: the same run, 5 minutes locked, with tracker.lockscreen_stats_enabled = false (local database
+#      only), to compare the app's CPU time per locked minute with and without the updates.
+#   C. RO: start a run, replay 300 m, swipe RunLime away from recents, force-stop, reopen: the unfinished-run prompt
+#      appears and the run saves.
+# Results in /tmp/ui/result.txt; screenshots printed as base64 JPEG between markers (artifact downloads are blocked).
+set -uo pipefail
+mkdir -p /tmp/ui && cd /tmp/ui
+APP=tt.runlime.app.dev
+adb install -r /tmp/app.apk
+sleep 20
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+status=0
+say() { echo "$1" | tee -a result.txt; }
+shot() { adb exec-out screencap -p > "/tmp/ui/$1.png" || true; node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" > "/tmp/ui/$1.txt" 2>/dev/null || true; }
+fix() { # $1 = metres north of the start
+  local lat; lat=$(awk -v m="$1" 'BEGIN { printf "%.6f", 10.6505 + m / 111195 }')
+  for p in gps fused; do adb shell cmd location providers set-test-provider-location "$p" --location "$lat,-61.500000" --accuracy 5 >/dev/null 2>&1 || true; done
+}
+note_text() { adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A40 "pkg=$APP" | grep -a -m1 -oE "android.text=String \([^)]*\)" | sed 's/android.text=String (//; s/)$//' || true; }
+cpu_ticks() { local pid; pid=$(adb shell pidof -s "$APP" 2>/dev/null | tr -d '\r'); [ -n "$pid" ] && adb shell cat "/proc/$pid/stat" 2>/dev/null | awk '{ print $14 + $15 }' || echo 0; }
+secs() { echo "$1" | awk -F: '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print s }'; }
+start_run_autopause_off() { # $1 = label
+  maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-open.yaml" || { say "FAIL  $1: run screen did not open"; shot "00-$1-open"; return 1; }
+  local sw; sw=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true)
+  sleep 1
+  say "INFO  $1: auto-pause switch $sw before the tap (now off)"
+  [ "$sw" = "was on" ] || { say "FAIL  $1: expected auto-pause to be on before the tap"; return 1; }
+  maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-start.yaml" || { say "FAIL  $1: run did not start"; shot "00-$1-start"; return 1; }
+}
+adb shell appops set com.android.shell android:mock_location allow
+for p in gps fused; do
+  adb shell cmd location providers add-test-provider "$p" >/dev/null 2>&1 || true
+  adb shell cmd location providers set-test-provider-enabled "$p" true >/dev/null 2>&1 || true
+done
+fix 0
+if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
+  say "FAIL  sign-in stopped"; shot 00-signin-stopped; exit 1
+fi
+say "INFO  background location permission requested: $(adb shell dumpsys package "$APP" | grep -c 'ACCESS_BACKGROUND_LOCATION' || true) mentions (must be 0)"
+
+# ---- A. lock-screen stats, 10+ minutes locked, R3 standing still, R0 Stop
+if start_run_autopause_off A; then
+  adb logcat -c || true
+  for m in $(seq 4 4 160); do fix "$m"; sleep 0.8; done
+  adb shell input keyevent 26; lock0=$(date +%s); cpu0=$(cpu_ticks)
+  : > lock-text.txt
+  m=160; n=0
+  while [ $(( $(date +%s) - lock0 )) -lt 660 ]; do
+    m=$(( m + 4 )); n=$(( n + 1 )); fix "$m"; sleep 0.8
+    if [ $(( n % 120 )) -eq 0 ]; then echo "$(( $(date +%s) - lock0 )) $(note_text)" >> lock-text.txt; fi
+  done
+  before_still=$(note_text)
+  for i in $(seq 1 75); do fix "$m"; sleep 0.8; done
+  after_still=$(note_text)
+  lock1=$(date +%s); cpu1=$(cpu_ticks)
+  adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 3
+  locked=$(( lock1 - lock0 ))
+  posts=$(adb logcat -d -s RunLimeLock:I 2>/dev/null | grep -c 'posted' || true)
+  say "INFO  locked for ${locked} s; replay ${m} m; notification samples (seconds after locking, text):"
+  sed 's/^/INFO    /' lock-text.txt | tee -a result.txt
+  say "INFO  standing still 60 s while locked: \"$before_still\" → \"$after_still\""
+  say "INFO  notification updates posted while locked: ${posts}; app CPU while locked: $(( cpu1 - cpu0 )) ticks (1/100 s) = $(awk -v c=$(( cpu1 - cpu0 )) -v s="$locked" 'BEGIN { printf "%.2f", c / 100 / (s / 60) }') CPU-s per minute"
+  echo "$(( cpu1 - cpu0 )) $locked" > cpu-on.txt
+  echo "--- RunLimeLock log (first and last lines)"; { adb logcat -d -s RunLimeLock:* | head -8; echo ...; adb logcat -d -s RunLimeLock:* | tail -4; } || true
+  echo "--- JS warnings"; adb logcat -d | grep -E "ReactNativeJS.*lock-screen" | tail -5 || true
+  kms=$(awk '{ print $0 }' lock-text.txt | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1 | tr '\n' ' ')
+  good=$(grep -cE '[0-9]+:[0-9]{2} · [0-9]+\.[0-9]{2} km · [0-9]+:[0-9]{2} /km' lock-text.txt || true)
+  samples=$(wc -l < lock-text.txt)
+  growing=$(echo "$kms" | awk '{ ok = NF >= 2; for (i = 2; i <= NF; i++) if ($i <= $(i - 1)) ok = 0; print ok }')
+  if [ "$locked" -ge 600 ] && [ "$samples" -ge 4 ] && [ "$good" -eq "$samples" ] && [ "$growing" = "1" ]; then
+    say "PASS  lock screen: ${samples} samples over ${locked} s locked all show time · distance · pace, and the distance grows ($kms km)"
+  else
+    say "FAIL  lock screen: locked ${locked} s, ${good}/${samples} samples with time · distance · pace, distances: ${kms:-none}"; status=1
+  fi
+  t_before=$(secs "$(echo "$before_still" | grep -oE '^[0-9:]+' || echo 0)"); t_after=$(secs "$(echo "$after_still" | grep -oE '^[0-9:]+' || echo 0)")
+  if [ $(( t_after - t_before )) -ge 45 ]; then
+    say "PASS  R3 (auto-pause off, standing still, locked): time kept counting (${t_before} s → ${t_after} s)"
+  else
+    say "FAIL  R3: time went from ${t_before} s to ${t_after} s while standing still locked (expected at least 45 s more)"; status=1
+  fi
+  shot 41-unlocked
+  t_stop=$(date +%s)
+  if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
+    say "PASS  R0: Stop → \"Stop run\" → summary within 2 s; run saved (\"Saved.\" $(( $(date +%s) - t_stop )) s after Stop)"
+  else
+    say "FAIL  R0: Stop/summary/save stopped"; shot 00-A-stop; status=1
+  fi
+else
+  status=1
+fi
+
+# ---- B. same run with lock-screen stats off (setting read at Start), for the battery note
+if curl -fsS -X PATCH "http://127.0.0.1:54321/rest/v1/app_settings?key=eq.tracker.lockscreen_stats_enabled" \
+     -H "apikey: $LOCAL_SERVICE_ROLE_KEY" -H "Authorization: Bearer $LOCAL_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' \
+     -d '{"value": false}' >/dev/null && start_run_autopause_off B; then
+  for m in $(seq 4 4 80); do fix "$m"; sleep 0.8; done
+  adb logcat -c || true
+  adb shell input keyevent 26; lock0=$(date +%s); cpu0=$(cpu_ticks); m=80
+  while [ $(( $(date +%s) - lock0 )) -lt 300 ]; do m=$(( m + 4 )); fix "$m"; sleep 0.8; done
+  off_text=$(note_text); lock1=$(date +%s); cpu1=$(cpu_ticks)
+  adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 3
+  posts=$(adb logcat -d -s RunLimeLock:I 2>/dev/null | grep -c 'posted' || true)
+  say "INFO  setting off: notification \"$off_text\"; updates posted ${posts}; app CPU $(awk -v c=$(( cpu1 - cpu0 )) -v s=$(( lock1 - lock0 )) 'BEGIN { printf "%.2f", c / 100 / (s / 60) }') CPU-s per minute locked"
+  if [ "$posts" -eq 0 ] && ! echo "$off_text" | grep -qE ' km'; then say "PASS  off switch: no notification updates with tracker.lockscreen_stats_enabled = false"; else say "FAIL  off switch: the notification still changed"; status=1; fi
+  maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml" >/dev/null 2>&1 || say "INFO  B: saving the comparison run stopped (not part of the check)"
+else
+  say "INFO  B (battery comparison) skipped: the local setting could not be changed or the run did not start"
+fi
+curl -fsS -X PATCH "http://127.0.0.1:54321/rest/v1/app_settings?key=eq.tracker.lockscreen_stats_enabled" \
+  -H "apikey: $LOCAL_SERVICE_ROLE_KEY" -H "Authorization: Bearer $LOCAL_SERVICE_ROLE_KEY" -H 'Content-Type: application/json' -d '{"value": true}' >/dev/null || true
+
+# ---- C. RO: reopen after swipe-away and force-stop
+if start_run_autopause_off C; then
+  for m in $(seq 4 4 300); do fix "$m"; sleep 0.8; done
+  adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3
+  adb shell input swipe 540 1300 540 150 200; sleep 3
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  for m in $(seq 304 4 500); do fix "$m"; sleep 0.8; done
+  adb shell am force-stop "$APP"; sleep 3
+  adb shell monkey -p "$APP" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  waited=0
+  while :; do sleep 10; waited=$((waited + 10)); shot 42-reopened; if grep -q 'unfinished run' /tmp/ui/42-reopened.txt || [ "$waited" -ge 120 ]; then break; fi; done
+  if grep -q 'unfinished run' /tmp/ui/42-reopened.txt && maestro test "$GITHUB_WORKSPACE/.maestro/swipe-away-save.yaml"; then
+    say "PASS  RO: after swipe-away and force-stop, reopening shows the unfinished-run prompt and the run saves"
+  else
+    say "FAIL  RO: no unfinished-run prompt or the save stopped (screen text: 42-reopened)"; status=1
+  fi
+else
+  status=1
+fi
+
+for f in /tmp/ui/*.png; do
+  [ -e "$f" ] || continue
+  n=$(basename "$f" .png)
+  convert "$f" -resize 540x -quality 72 "/tmp/ui/$n.jpg"
+  echo "=====SHOT $n BEGIN====="; base64 -w 0 "/tmp/ui/$n.jpg"; echo; echo "=====SHOT $n END====="
+done
+exit $status

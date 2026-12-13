@@ -1,0 +1,11 @@
+# Phase 6 run check (local Supabase): open the run screen and wait for Start. The script then switches auto-pause off
+# (R3: "Auto-pause off before starting") and runs phase6-run-start.yaml.
+appId: tt.runlime.app.dev
+---
+- setLocation:
+    latitude: 10.6505
+    longitude: -61.5000
+- openLink: runlime://run
+- extendedWaitUntil:
+    visible: Start
+    timeout: 30000

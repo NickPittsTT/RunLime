@@ -1,0 +1,2 @@
+# Review evidence
+Before/after logo SVG layouts at 48 and 192 CSS px both themes. Historical stripes only in before panel, never a shipping asset. Adaptive guide diagrams at 48/72/96 output px, 108-unit canvas with 66-unit safe circle, 48-unit artwork. Not actual device tests or PNG exports. All ten active consumers updated in 14f7b4a; additional before/after consumer renders remain outstanding.

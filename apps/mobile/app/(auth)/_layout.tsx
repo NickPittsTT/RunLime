@@ -9,6 +9,8 @@ export default function AuthLayout() {
       <Stack.Screen name="blocked" options={{ title: '', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
       <Stack.Screen name="code" options={{ title: 'Enter your code' }} />
+      <Stack.Screen name="browse" options={{ title: 'Races' }} />
+      <Stack.Screen name="browse-race" options={{ title: 'Race details' }} />
     </Stack>
   );
 }

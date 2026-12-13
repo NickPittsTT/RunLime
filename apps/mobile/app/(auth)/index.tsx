@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { AgeBlocked } from '@/components/AgeBlocked';
 import { DateOfBirthInput } from '@/components/DateOfBirthInput';
-import { Notice, Screen, T } from '@/components/ui';
+import { Notice, Screen, T, TextButton } from '@/components/ui';
 import { isRecentlyBlocked, runAgeGate } from '@/lib/ageGate';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -55,6 +55,7 @@ export default function AgeGateScreen() {
               }
             }}
           />
+          <TextButton label="Look at races first (no account needed)" onPress={() => router.push('/browse')} />
         </>
       )}
     </Screen>

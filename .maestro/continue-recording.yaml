@@ -1,0 +1,7 @@
+# Message 2026-12-12-03 §5 (e) / external review T1: tap "Continue recording" on the no-GPS prompt; the live run returns.
+appId: tt.runlime.app.dev
+---
+- tapOn: Continue recording
+- extendedWaitUntil:
+    visible: Stop
+    timeout: 10000

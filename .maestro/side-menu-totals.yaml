@@ -1,0 +1,14 @@
+# Message 2026-12-12-03 §5 (i) / external review T7: the side menu shows the runner's real totals (races from GPS
+# check-ins, km from tracked runs), not "0 races · 0 km". Starts after checkin-run-1 (one GPS check-in, no runs yet).
+appId: tt.runlime.app.dev
+---
+- repeat:
+    times: 4
+    while:
+      notVisible: Open menu
+    commands:
+      - back
+- tapOn: Open menu
+- extendedWaitUntil:
+    visible: ".*1 race · 0\\.0 km.*"
+    timeout: 15000

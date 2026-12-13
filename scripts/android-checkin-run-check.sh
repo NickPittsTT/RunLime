@@ -5,7 +5,7 @@
 # UI_LOCK_SCREEN=1 (flow lock-screen, owner A5.3): turns the screen off during the replay and reads the recording
 # notification twice: it must show the run's time and distance, and the distance must grow.
 # UI_LONG_RUN=1 (flow long-run, owner 2026-12-12-03): a 15-minute replay (1000 fixes, 4 km) to load the JS thread the way
-# a real run does, with frame statistics, then Stop → confirm → the summary must appear within 3 seconds.
+# a real run does, with frame statistics, then Stop → confirm → the summary must appear within 2 seconds (§5 a).
 set -euo pipefail
 fixes=250
 [ "${UI_LONG_RUN:-0}" = "1" ] && fixes=1000
@@ -96,7 +96,7 @@ fi
 if [ $run_ok -eq 1 ]; then
   t_save=$(date +%s)
   if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
-    echo "PASS  Stop → \"Stop run\" → summary within 3 s (R0); run saved and uploaded (\"Saved.\" within $(( $(date +%s) - t_save )) s of stopping)" | tee -a result.txt
+    echo "PASS  Stop → \"Stop run\" → summary within 2 s (§5 a; R0 allows 3 s); run saved and uploaded (\"Saved.\" within $(( $(date +%s) - t_save )) s of stopping)" | tee -a result.txt
   else
     # Evidence for a slow or failed upload: the app's own warnings and errors (Expo APK runs 17 and 20).
     app_pid=$(adb shell pidof -s tt.runlime.app.dev 2>/dev/null | tr -d '\r')

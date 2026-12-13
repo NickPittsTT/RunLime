@@ -84,7 +84,7 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
         <EventForm initial={toFormValues(e)} areas={areas} back="/organiser/events" />
         <aside>
           <NewPinPanel event={e} admin={false} />
-          <StatusChangePanel key={e.status} id={e.id} status={e.status} timezone={e.timezone} back={`/organiser/events/${e.id}`} />
+          <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/organiser/events/${e.id}`} />
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/organiser/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           <section className="rounded-xl border border-line p-5 mb-6">
             <h2 className="text-lg font-bold mb-3">Flyer and photos</h2>

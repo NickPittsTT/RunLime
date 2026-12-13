@@ -103,7 +103,14 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/check-public-key.sh" "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
           npx expo prebuild --platform android --no-install --clean
           cd android
-          ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q
+          # Maven Central / the Gradle plugin portal sometimes answer "not found" for artifacts that exist (seen
+          # 13 Dec 2026, before any test ran). One retry after 60 s, with --refresh-dependencies so the failed
+          # lookups aren't served from Gradle's cache. A real build error fails both tries.
+          if ! ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then
+            echo "::warning::Gradle build failed; retrying once in 60 s (dependency download errors are usually transient)"
+            sleep 60
+            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
+          fi
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Throwaway staging account (one-time code, no email sent)

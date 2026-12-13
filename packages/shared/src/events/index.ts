@@ -182,6 +182,24 @@ export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; l
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
+/**
+ * Slice 6.20: course facts from a route ([lng, lat] points, e.g. an admin-uploaded GPX): length and where it finishes.
+ * A course whose end is within 100 m of its start is a loop: one "Start and finish" point.
+ */
+export function courseInfo(route: [number, number][] | null | undefined): { km: number; finish: { lat: number; lng: number } | null; loop: boolean } | null {
+  if (!route || route.length < 2) return null;
+  let km = 0;
+  for (let i = 1; i < route.length; i++) {
+    const [lng0, lat0] = route[i - 1]!;
+    const [lng1, lat1] = route[i]!;
+    km += haversineKm({ lat: lat0, lng: lng0 }, { lat: lat1, lng: lng1 });
+  }
+  const [sLng, sLat] = route[0]!;
+  const [fLng, fLat] = route[route.length - 1]!;
+  const loop = haversineKm({ lat: sLat, lng: sLng }, { lat: fLat, lng: fLng }) <= 0.1;
+  return { km: Math.round(km * 100) / 100, finish: loop ? null : { lat: fLat, lng: fLng }, loop };
+}
+
 export interface EventFilters {
   from?: string; // YYYY-MM-DD (inclusive, local)
   to?: string; // YYYY-MM-DD (inclusive, local)

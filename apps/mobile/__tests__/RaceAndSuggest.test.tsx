@@ -93,6 +93,10 @@ describe('race details (M16)', () => {
     expect(await screen.findByText(NOTICE)).toBeTruthy();
     expect(screen.getByText(/Under-18s must be with an adult\./)).toBeTruthy();
     expect(screen.getByText('Friday at the club')).toBeTruthy();
+    // 6.20: course length from the route, with Start and Finish points on the map
+    expect(screen.getByText('Course on the map')).toBeTruthy();
+    expect(screen.getByText('1.56 km')).toBeTruthy();
+    expect(screen.getByLabelText('Finish')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Register with the organiser' }));
     expect(WebBrowser.openBrowserAsync).toHaveBeenCalledWith('https://example.org/register');
     fireEvent.press(screen.getByRole('button', { name: 'Full-screen route map' }));

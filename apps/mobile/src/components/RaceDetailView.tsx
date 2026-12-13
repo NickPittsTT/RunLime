@@ -1,5 +1,5 @@
 import { raceShareText } from '@runlime/shared/community';
-import { feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
+import { courseInfo, feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image, Linking, RefreshControl, Share, View } from 'react-native';
@@ -57,6 +57,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
   const sponsors = [...e.event_sponsors].sort((a, b) => a.sort - b.sort);
   const web = raceWebUrl(e.slug);
   const postponed = postponementInfo(e);
+  const course = courseInfo(e.route); // 6.20: course length and finish from the route (e.g. the admin's GPX)
 
   return (
     <Screen refreshControl={refresh} testID="race-scroll">
@@ -111,6 +112,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
       <View>
         <Row label="Distances" value={e.distances.map((d) => d.label).join(' · ')} />
         <Row label="Entry" value={`${feeLabel(e)} (paid to the organiser)`} />
+        {course ? <Row label="Course on the map" value={`${course.km.toFixed(2)} km${course.loop ? ' (loop)' : ''}`} /> : null}
         {e.walk_friendly ? <Row label="Walkers" value="Walkers welcome" /> : null}
         {e.cause || e.charity_name ? <Row label="Cause" value={[e.cause, e.charity_name].filter(Boolean).join(' · ')} /> : null}
       </View>
@@ -124,7 +126,10 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
         </Notice>
       ) : null}
 
-      <RaceMap height={220} interactive={false} label={`Map of the start${e.route ? ' and route' : ''}`} pins={[{ id: e.id, lat: e.start_lat, lng: e.start_lng, label: `Start: ${e.venue_name}` }]} route={e.route} />
+      <RaceMap height={220} interactive={false} label={`Map of the start${e.route ? ' and route' : ''}`} pins={[
+          { id: e.id, lat: e.start_lat, lng: e.start_lng, label: course?.loop ? `Start and finish: ${e.venue_name}` : `Start: ${e.venue_name}` },
+          ...(course?.finish ? [{ id: `${e.id}-finish`, ...course.finish, label: 'Finish' }] : []),
+        ]} route={e.route} />
       {guest ? null : <LinkRow label={e.route ? 'Full-screen route map' : 'Full-screen map'} onPress={() => router.push({ pathname: '/race/map', params: { id: e.id } })} />}
 
       {e.description ? <T>{e.description}</T> : null}

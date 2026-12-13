@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FUN_WALK_KM, icsEscape, gpxStartPin, MAP_ATTRIBUTION, MAP_ATTRIBUTION_LINKS, addMonths, eventsByDay, feeLabel, filterEvents, haversineKm, localDateKey, monthGrid, movedFromDateKey, parseCalendarEvents, postponementInfo, sortEvents, type CalendarEvent } from '../src/events';
+import { FUN_WALK_KM, courseInfo, icsEscape, gpxStartPin, MAP_ATTRIBUTION, MAP_ATTRIBUTION_LINKS, addMonths, eventsByDay, feeLabel, filterEvents, haversineKm, localDateKey, monthGrid, movedFromDateKey, parseCalendarEvents, postponementInfo, sortEvents, type CalendarEvent } from '../src/events';
 import { eventInputSchema, raceSuggestionSchema, isoToZonedLocal, parseGpx, toSaveEventPayload, zonedLocalToIso } from '../src/schemas/event';
 
 const TT = 'America/Port_of_Spain';
@@ -190,5 +190,24 @@ describe('GPX start pin (B11, message 2026-12-12-03 §2f)', () => {
     expect(gpxStartPin({ lat: 10.7, lng: null }, track)).toBeNull();
     expect(gpxStartPin({ lat: 10.7, lng: -61.4 }, track)).toBeNull();
     expect(gpxStartPin({ lat: null, lng: null }, [])).toBeNull();
+  });
+});
+
+describe('courseInfo (6.20 course maps)', () => {
+  it('measures the course and finds the finish', () => {
+    // About 1.11 km north along a meridian, then back east a little.
+    const c = courseInfo([[-61.5, 10.66], [-61.5, 10.67], [-61.49, 10.67]]);
+    expect(c?.km).toBeCloseTo(1.11 + 1.09, 1);
+    expect(c?.loop).toBe(false);
+    expect(c?.finish).toEqual({ lat: 10.67, lng: -61.49 });
+  });
+  it('a loop has one start-and-finish point', () => {
+    const c = courseInfo([[-61.5, 10.66], [-61.5, 10.67], [-61.5004, 10.6601]]);
+    expect(c?.loop).toBe(true);
+    expect(c?.finish).toBeNull();
+  });
+  it('no course: nothing', () => {
+    expect(courseInfo(null)).toBeNull();
+    expect(courseInfo([[-61.5, 10.66]])).toBeNull();
   });
 });

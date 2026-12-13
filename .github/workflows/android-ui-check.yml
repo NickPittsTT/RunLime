@@ -12,7 +12,7 @@
 # ignored). apk=github-build builds the staging APK here with Gradle (no Expo build used).
 # flow=graphics-screens (owner messages 2026-12-13-01/-04): the same throwaway setup with sample data
 # (scripts/graphics-screens-seed.mjs), screenshots of the slice 6.26 screens in light and dark mode on a low-memory
-# emulator (2 GB RAM).
+# emulator (2 GB RAM), plus the slice 6.27 chat screens (.maestro/chat-screens.yaml).
 name: Android UI check
 
 on:
@@ -321,8 +321,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
       - name: Fresh one-time code for the sample runner (codes last 10 minutes)
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
-      - name: Emulator (Android 14, Pixel 6, low memory 2 GB) — graphics screens light and dark
-        timeout-minutes: 25
+      - name: Emulator (Android 14, Pixel 6, low memory 2 GB) — graphics and chat screens, light and dark
+        timeout-minutes: 35
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34

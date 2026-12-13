@@ -1,0 +1,55 @@
+# Slice 6.27 chat screenshots (owner message 2026-12-13-05). Runs after graphics-screens.yaml against the same throwaway
+# local Supabase with sample data (scripts/graphics-screens-seed.mjs). Screenshots only; ${MODE} is light or dark.
+appId: tt.runlime.app.dev
+---
+- openLink: runlime://chat
+- extendedWaitUntil:
+    visible: .*Ben \(sample\).*
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-20-chat-list
+- tapOn: Requests.*
+- extendedWaitUntil:
+    visible: .*Gia \(sample\).*
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-21-chat-requests
+- tapOn: .*Gia \(sample\).*
+- extendedWaitUntil:
+    visible: Delete request
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-22-chat-request-open
+- pressKey: back
+- tapOn: Chats
+- extendedWaitUntil:
+    visible: .*Ben \(sample\).*
+    timeout: 30000
+- tapOn: .*Ben \(sample\).*
+- extendedWaitUntil:
+    visible: .*sunday-route.*
+    timeout: 30000
+- hideKeyboard
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-23-chat-conversation
+- tapOn: Options
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-24-chat-options
+- pressKey: back
+- pressKey: back
+- extendedWaitUntil:
+    visible: .*Sunday long run crew.*
+    timeout: 30000
+- tapOn: .*Sunday long run crew.*
+- extendedWaitUntil:
+    visible: .*bring water.*
+    timeout: 30000
+- hideKeyboard
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-25-chat-group
+- openLink: runlime://chat/settings
+- extendedWaitUntil:
+    visible: Who can message you
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-26-chat-settings

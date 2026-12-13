@@ -48,6 +48,7 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
 3. **Community times:** after a GPS check-in, runners can share a time (tracked or typed in) to a race board seen by signed-in users. There are speed checks with admin review. No prizes or rewards of value.
 4. **Leaderboards:** opt-in only; distance and races attended; weekly, monthly or yearly; everyone or people you follow. Club boards show totals only and are hidden below 5 members. Places 1–3 may show medal icons. No prizes or rewards of value (digital badges and rank icons are recognition only).
 5. **Finisher card and sharing:** made on the phone and shared through the phone's share sheet to whatever apps the user has installed (for example WhatsApp or other social networks). There are no social logins, no auto-posting and no tracking pixels. Users may share only their own photos.
+6. **In-app chat (slice 6.27, owner message 13 Dec):** one-to-one and group chats (up to 25 people) between adult users. Users choose who may message them (default: people who follow each other); anyone else arrives as a message request with no notification. Text, emoji and the user's own photos only (location data removed); links show a "leaving RunLime" warning. Block, report, mute, leave, and delete for everyone within 15 minutes. **Not end-to-end encrypted**, which the Privacy Policy and the in-app help say plainly. Administrators never read chats routinely; on a report they see only the reported messages plus the 20 before them, and every view is audit-logged. Draft wording: `docs/legal/drafts/phase-6/chat-phase-6.md`.
 
 ## 4. Questions for the lawyers
 **Users and content**
@@ -80,6 +81,16 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
 
 15. **Direct brand sponsorships.** RunLime plans labelled "Sponsored" placements (calendar card, "Supported by" on race pages, "presented by" on the monthly leaderboard, an opt-in logo on finisher cards). They are contextual only, never targeted with run, location or health data; sponsors get aggregate view counts only; some categories are blocked (gambling, betting, alcohol at races, unproven health products). What terms should sponsors sign? What labelling and advertising-standards rules apply in Trinidad and Tobago? Which categories should be added to the blocked list?
 16. **Subscriptions.** Premium is an auto-renewing store subscription with a free trial. Are there Trinidad and Tobago consumer rules on auto-renewal, trial disclosure or cancellation beyond the store's own?
+
+**In-app chat (slice 6.27)**
+
+17. **Not end-to-end encrypted.** Is the plain statement in the Privacy Policy and the in-app help enough? Are there Trinidad and Tobago rules on private messaging services (interception, lawful access requests, data-retention duties) that RunLime must meet?
+18. **Admin access on reports.** On a report, administrators see the reported messages plus up to the 20 before them, including messages from the person who did not report. Is that lawful and proportionate under the Data Protection Act, and does the Privacy Policy describe it well enough?
+19. **Keeping reported messages** for 12 months after a report closes, even after the users delete them or their accounts. Is that justified, and is 12 months right?
+20. **Suspected child sexual abuse material or grooming.** If a report "may involve a minor", what must RunLime do in Trinidad and Tobago: whom to notify (police, the Children's Authority), how fast, and what to preserve? Google Play's child-safety standards also need a named contact and a published process.
+21. **Moderation actions** (warn, remove message, suspend chat, suspend account): does the Terms wording give enough basis? Is notice or an appeal route required?
+22. **Harassment between users.** What is RunLime's exposure if a user is harassed in chat, and what records should be kept for the police or a court?
+23. **Deleted accounts in group chats.** We delete the person's messages and show "Deleted user" in the member list. Is that enough, or should group messages be kept for the other members?
 
 ## 5. How to send feedback
 Comments go to the owner. Changes are made in the source files listed above, as new draft versions, and recorded in the decisions log.

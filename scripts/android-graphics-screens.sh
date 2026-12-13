@@ -23,6 +23,12 @@ else
     else
       say "FAIL  $mode: flow stopped (screens captured so far are below)"; adb exec-out screencap -p > "/tmp/ui/$mode-99-stopped.png" || true; status=1
     fi
+    # Slice 6.27 chat screens (message 2026-12-13-05). Opening a chat marks it read, so the dark list shows no unread.
+    if maestro test "$GITHUB_WORKSPACE/.maestro/chat-screens.yaml" -e MODE="$mode"; then
+      say "PASS  $mode: all chat screens captured"
+    else
+      say "FAIL  $mode: chat flow stopped (screens captured so far are below)"; adb exec-out screencap -p > "/tmp/ui/$mode-98-chat-stopped.png" || true; status=1
+    fi
   done
 fi
 for f in /tmp/ui/*.png; do

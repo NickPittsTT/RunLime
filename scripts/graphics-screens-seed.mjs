@@ -83,6 +83,29 @@ for (const ev of races) for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fa
 await club(`Sample Harriers ${RUN}`, [p.Ana, p.Ben, p.Cara, p.Dev, p.Eli]);
 await club(`Sample Striders ${RUN}`, [p.Fay, p.Gia, p.Hal, p.Ida, p.Jo]);
 
+// Slice 6.27 chat screens: a 1-to-1 chat with Ben (two unread, one link), a group Ana runs, and a message request
+// from Gia (outside Ana's default "people who follow each other" setting). Written with the service key (sample data only).
+const iso = (minAgo) => new Date(now - minAgo * 60_000).toISOString();
+async function conversation(kind, members, title, msgs) {
+  const direct_key = kind === 'direct' ? members.map((m) => m.u.id).sort().join(':') : null;
+  const [c] = await call('/rest/v1/conversations?select=id', { method: 'POST', headers: { prefer: 'return=representation' }, body: JSON.stringify({ kind, title, created_by: members[0].u.id, direct_key, created_at: iso(300), last_message_at: iso(msgs.at(-1)[2]) }) });
+  for (const m of members) await call('/rest/v1/conversation_members', { method: 'POST', headers: prefer, body: JSON.stringify({ conversation_id: c.id, user_id: m.u.id, role: m.role ?? 'member', status: m.status ?? 'active', joined_at: iso(300), last_read_at: iso(m.readAgo ?? 0), last_delivered_at: iso(m.deliveredAgo ?? 0) }) });
+  for (const [u, body, minAgo] of msgs) await call('/rest/v1/messages', { method: 'POST', headers: prefer, body: JSON.stringify({ conversation_id: c.id, sender_id: u.id, body, created_at: iso(minAgo) }) });
+}
+await conversation('direct', [{ u: p.Ana, readAgo: 30 }, { u: p.Ben, readAgo: 50, deliveredAgo: 5 }], null, [
+  [p.Ben, 'Nice run at the Savannah 5K!', 180],
+  [p.Ana, 'Thanks! Legs are still feeling it 😅', 170],
+  [p.Ana, 'Running Sunday?', 40],
+  [p.Ben, 'Yes, 6am at the Savannah', 12],
+  [p.Ben, 'Route is here: https://example.org/sunday-route', 11],
+]);
+await conversation('group', [{ u: p.Ana, role: 'admin' }, { u: p.Cara }, { u: p.Dev }], 'Sunday long run crew', [
+  [p.Ana, 'Who is in for 18 km on Sunday?', 240],
+  [p.Cara, 'Me! Easy pace please', 230],
+  [p.Dev, 'In. I will bring water 💧', 220],
+]);
+await conversation('direct', [{ u: p.Gia }, { u: p.Ana, status: 'request', readAgo: 400 }], null, [[p.Gia, 'Hi Ana, are you in the Harriers? I would like to join a Sunday group.', 25]]);
+
 const badges = await call(`/rest/v1/user_badges?user_id=eq.${p.Ana.id}&select=badge`);
 if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_EMAIL=${p.Ana.email}\n`);
-console.log(`sample data ready: 10 sample runners, 3 races, 2 clubs; the app user has ${badges.length} badge(s): ${badges.map((b) => b.badge).join(', ')}`);
+console.log(`sample data ready: 10 sample runners, 3 races, 2 clubs, 3 chats; the app user has ${badges.length} badge(s): ${badges.map((b) => b.badge).join(', ')}`);

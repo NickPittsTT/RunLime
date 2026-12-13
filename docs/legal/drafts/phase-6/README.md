@@ -13,6 +13,7 @@ When each feature ships, its text moves into the published document as a new ver
 | `community-guidelines.md` | New page `/legal/community-guidelines` |
 | `moderation-policy-phase-6.md` | Moderation Policy changes |
 | `upload-disclaimer.md` | The tick box shown at every photo upload |
+| `chat-phase-6.md` | Chat additions to the Privacy Policy, Terms (§3B) and Community Guidelines (slice 6.27, message 2026-12-13-05; owner approval before the pilot) |
 | `pilot-notice.md` | The pilot notice screen with `pilot_terms` consent (owner decision D11: the owner approves it before slice 6.0 ships) |
 
 Overview and questions for the lawyers: `docs/legal/REVIEW-PACK.md`.

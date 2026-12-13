@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Notice, Segmented, T } from '@/components/ui';
-import { formatClubValue, loadClubBoard, type Basis, type ClubMetric, type ClubRow, type Period } from '@/lib/leaderboards';
+import { formatClubValue, loadClubBoard, type Basis, type ClubKind, type ClubMetric, type ClubRow, type Period } from '@/lib/leaderboards';
 import { useTheme } from '@/lib/theme';
 import { EmptyArt, Graphic } from '@/components/Graphic';
 import type { GraphicSlot } from '@/lib/graphics';
@@ -15,22 +15,33 @@ export function ClubBoard() {
   const [metric, setMetric] = useState<ClubMetric>('km');
   const [period, setPeriod] = useState<Period>('month');
   const [basis, setBasis] = useState<Basis>('total');
+  const [kind, setKind] = useState<ClubKind>('club');
   const [rows, setRows] = useState<ClubRow[] | null | undefined>(undefined);
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      void loadClubBoard(metric, period, basis).then((r) => active && setRows(r));
+      void loadClubBoard(metric, period, basis, kind).then((r) => active && setRows(r));
       return () => {
         active = false;
       };
-    }, [metric, period, basis]),
+    }, [metric, period, basis, kind]),
   );
   return (
     <View style={{ gap: 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <Graphic slot="icons/club" size={32} />
-        <T variant="title">Club board</T>
+        <T variant="title">{kind === 'team' ? 'Workplace teams' : 'Club board'}</T>
       </View>
+      <Segmented
+        label="Board"
+        options={[
+          { value: 'club', label: 'Running clubs' },
+          { value: 'team', label: 'Workplace teams' },
+        ]}
+        value={kind}
+        onChange={setKind}
+        stretch
+      />
       <Segmented
         label="What to count"
         options={[
@@ -66,7 +77,9 @@ export function ClubBoard() {
         />
       ) : null}
       <T variant="caption">
-        Counts members whose primary club it is and who chose to be on leaderboards. Small clubs aren’t listed, so no one’s own numbers can be picked out.
+        {kind === 'team'
+          ? 'Counts every approved team member who chose to be on leaderboards. Small teams aren’t listed, so no one’s own numbers can be picked out.'
+          : 'Counts members whose primary club it is and who chose to be on leaderboards. Small clubs aren’t listed, so no one’s own numbers can be picked out.'}
       </T>
       {rows === undefined ? (
         <T variant="muted">Loading…</T>
@@ -74,7 +87,7 @@ export function ClubBoard() {
         <Notice tone="info">The club leaderboard couldn’t load. Check your connection and try again.</Notice>
       ) : rows.length === 0 ? (
         <EmptyArt slot="empty/no-club" testID="club-board-empty">
-          <T variant="muted" style={{ textAlign: 'center' }}>No clubs on this board yet.</T>
+          <T variant="muted" style={{ textAlign: 'center' }}>{kind === 'team' ? 'No workplace teams on this board yet.' : 'No clubs on this board yet.'}</T>
         </EmptyArt>
       ) : (
         <View accessibilityRole="list" style={{ gap: 4 }}>
@@ -82,7 +95,7 @@ export function ClubBoard() {
             <View
               key={r.club_id}
               accessible
-              accessibilityLabel={`${r.rank <= 3 ? PLACE[r.rank - 1] : `Rank ${r.rank}`}, ${r.club_name}${r.is_mine ? ', your club' : ''}, ${formatClubValue(metric, basis, r.value)}, ${r.members} members counted`}
+              accessibilityLabel={`${r.rank <= 3 ? PLACE[r.rank - 1] : `Rank ${r.rank}`}, ${r.club_name}${r.is_mine ? (kind === 'team' ? ', your team' : ', your club') : ''}, ${formatClubValue(metric, basis, r.value)}, ${r.members} members counted`}
               style={{
                 flexDirection: 'row',
                 alignItems: 'center',
@@ -99,7 +112,7 @@ export function ClubBoard() {
                 <T style={{ width: 44, fontWeight: '700', textAlign: 'center' }}>{String(r.rank)}</T>
               )}
               <View style={{ flex: 1 }}>
-                <T style={{ fontWeight: r.is_mine ? '700' : '400' }}>{r.is_mine ? `${r.club_name} (your club)` : r.club_name}</T>
+                <T style={{ fontWeight: r.is_mine ? '700' : '400' }}>{r.is_mine ? `${r.club_name} (${kind === 'team' ? 'your team' : 'your club'})` : r.club_name}</T>
                 <T variant="caption">{`${r.members} members counted`}</T>
               </View>
               <T style={{ fontWeight: '700' }}>{formatClubValue(metric, basis, r.value)}</T>

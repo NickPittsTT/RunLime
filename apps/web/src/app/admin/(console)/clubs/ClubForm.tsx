@@ -8,6 +8,7 @@ export interface ClubRow {
   name: string;
   description: string | null;
   region_id: string | null;
+  kind?: 'club' | 'team';
 }
 
 export function ClubForm({ club, areas }: { club?: ClubRow; areas: { id: string; name: string }[] }) {
@@ -18,7 +19,13 @@ export function ClubForm({ club, areas }: { club?: ClubRow; areas: { id: string;
       {club && <input type="hidden" name="id" value={club.id} />}
       {state.error && <Notice tone="danger">{state.error}</Notice>}
       {state.ok && <Notice tone="success">{state.ok}</Notice>}
-      <Field label="Club name" htmlFor={`${p}-name`}>
+      <Field label="Type" htmlFor={`${p}-kind`} hint="Workplace teams have their own board; members' activity counts for the team as well as their primary club.">
+        <Select id={`${p}-kind`} name="kind" defaultValue={club?.kind ?? 'club'}>
+          <option value="club">Running club</option>
+          <option value="team">Workplace / team</option>
+        </Select>
+      </Field>
+      <Field label="Name" htmlFor={`${p}-name`}>
         <Input id={`${p}-name`} name="name" required maxLength={80} defaultValue={club?.name} />
       </Field>
       <Field label="Description (optional)" htmlFor={`${p}-description`}>
@@ -35,7 +42,7 @@ export function ClubForm({ club, areas }: { club?: ClubRow; areas: { id: string;
         </Select>
       </Field>
       <Button type="submit" disabled={pending}>
-        {club ? 'Save changes' : 'Create club'}
+        {club ? 'Save changes' : 'Create'}
       </Button>
     </form>
   );

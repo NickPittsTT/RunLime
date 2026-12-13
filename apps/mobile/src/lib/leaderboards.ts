@@ -44,11 +44,30 @@ export type Basis = 'total' | 'per_member';
 const clubRowSchema = z.object({ rank: z.number(), club_id: z.string(), club_name: z.string(), value: z.coerce.number(), members: z.number(), is_mine: z.boolean() });
 export type ClubRow = z.infer<typeof clubRowSchema>;
 
-export async function loadClubBoard(metric: ClubMetric, period: Period, basis: Basis): Promise<ClubRow[] | null> {
-  const { data, error } = await supabase.rpc('club_leaderboard', { p_metric: metric, p_period: period, p_basis: basis });
+export type ClubKind = 'club' | 'team';
+export async function loadClubBoard(metric: ClubMetric, period: Period, basis: Basis, kind: ClubKind = 'club'): Promise<ClubRow[] | null> {
+  const { data, error } = await supabase.rpc('club_leaderboard', { p_metric: metric, p_period: period, p_basis: basis, p_kind: kind });
   const parsed = z.array(clubRowSchema).safeParse(data);
   return error || !parsed.success ? null : parsed.data;
 }
 
 export const formatClubValue = (metric: ClubMetric, basis: Basis, v: number) =>
   metric === 'km' ? `${v.toFixed(1)} km` : metric === 'races' ? `${basis === 'per_member' ? v.toFixed(1) : v} races` : `${v.toFixed(1)} per race`;
+
+// Slice 6.22: a workplace team's totals per month and per race (null months/races = below the minimum size).
+const teamSummarySchema = z.object({
+  members: z.coerce.number(),
+  min_members: z.coerce.number(),
+  months: z.array(z.object({ month: z.string(), km: z.coerce.number(), runs: z.coerce.number(), races: z.coerce.number() })).nullable(),
+  races: z.array(z.object({ event_id: z.string(), name: z.string(), starts_at: z.string(), timezone: z.string(), members: z.coerce.number() })).nullable(),
+});
+export type TeamSummary = z.infer<typeof teamSummarySchema>;
+export async function loadTeamSummary(teamId: string): Promise<TeamSummary | null> {
+  try {
+    const { data, error } = await supabase.rpc('team_summary', { p_team: teamId });
+    const parsed = teamSummarySchema.safeParse(data);
+    return error || !parsed.success ? null : parsed.data;
+  } catch {
+    return null;
+  }
+}

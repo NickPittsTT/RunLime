@@ -116,11 +116,29 @@ describe('club leaderboards (6.4)', () => {
     expect(await screen.findByText('Lime Striders (your club)')).toBeTruthy();
     expect(screen.getByText('10 members counted')).toBeTruthy();
     expect(screen.getByText('125.0 km')).toBeTruthy();
-    expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'km', p_period: 'month', p_basis: 'total' });
+    expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'km', p_period: 'month', p_basis: 'total', p_kind: 'club' });
     fireEvent.press(screen.getByText('Per member'));
     expect(await screen.findByText('12.5 km')).toBeTruthy();
     fireEvent.press(screen.getByText('Members per race'));
-    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'turnout', p_period: 'month', p_basis: 'per_member' }));
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'turnout', p_period: 'month', p_basis: 'per_member', p_kind: 'club' }));
     expect(screen.queryByText('Per member')).toBeNull();
+  });
+
+  it('6.22: workplace teams have their own board, with their own wording', async () => {
+    mockRpc.mockImplementation(async (fn: string, args?: Record<string, unknown>) => {
+      if (fn === 'club_leaderboard')
+        return {
+          data: args?.p_kind === 'team' ? [{ rank: 1, club_id: 't1', club_name: 'Bank Runners', value: 42, members: 6, is_mine: true }] : [],
+          error: null,
+        };
+      return rpcImpl({ opted_in: true, prompted: true })(fn, args);
+    });
+    render(<LeaderboardsScreen />);
+    await screen.findByText('Ben');
+    fireEvent.press(screen.getByText('Clubs'));
+    fireEvent.press(await screen.findByText('Workplace teams'));
+    expect(await screen.findByText('Bank Runners (your team)')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('club_leaderboard', { p_metric: 'km', p_period: 'month', p_basis: 'total', p_kind: 'team' });
+    expect(screen.getByText(/Counts every approved team member/)).toBeTruthy();
   });
 });

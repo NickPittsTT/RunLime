@@ -19,6 +19,7 @@ const page = z.object({
   id: z.string(),
   name: z.string(),
   description: z.string().nullable(),
+  kind: z.enum(['club', 'team']).optional().default('club'),
   area: z.string().nullable(),
   members: z.coerce.number(),
   leaders: z.array(personLite),

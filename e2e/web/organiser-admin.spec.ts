@@ -45,10 +45,17 @@ test('organiser applies; admin enrols MFA and approves; organiser becomes verifi
   // 4. Admin creates a club (F4)
   await admin.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Clubs' }).click();
   const club = `E2E Striders ${Date.now()}`;
-  await admin.getByLabel('Club name').first().fill(club);
-  await admin.getByRole('button', { name: 'Create club' }).click();
+  await admin.getByLabel('Name', { exact: true }).first().fill(club);
+  await admin.getByRole('button', { name: 'Create', exact: true }).click();
   await expect(admin.getByText('Club created.')).toBeVisible();
   await expect(admin.getByText(`${club} · 0 members`)).toBeVisible();
+  // Slice 6.22: an admin creates a workplace team the same way.
+  const team = `E2E Bank Team ${Date.now()}`;
+  await admin.getByLabel('Type').first().selectOption('team');
+  await admin.getByLabel('Name', { exact: true }).first().fill(team);
+  await admin.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(admin.getByText('Workplace team created.')).toBeVisible();
+  await expect(admin.getByText(`${team} (workplace team) · 0 members`)).toBeVisible();
 
   // 5. A platform admin cannot grant admin roles (super admin only)
   await admin.getByRole('navigation', { name: 'Admin' }).getByRole('link', { name: 'Users' }).click();

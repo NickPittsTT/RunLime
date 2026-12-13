@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 import { PersonRow } from '@/components/PersonRow';
 import { ReportButton } from '@/components/ReportButton';
 import { Button, Notice, Row, Screen, T, TextButton } from '@/components/ui';
+import { TeamSummary } from '@/components/TeamSummary';
 import { fetchClubPage, leaveClub, removeMember, requestJoin, respondJoin, setPrimaryClub, type ClubPage } from '@/lib/clubs';
 import { friendlyError } from '@/lib/errors';
 
@@ -57,6 +58,7 @@ export default function ClubScreen() {
       <Stack.Screen options={{ title: club.name }} />
       <T variant="headline">{club.name}</T>
       {club.description ? <T>{club.description}</T> : null}
+      {club.kind === 'team' ? <T variant="caption">WORKPLACE TEAM</T> : null}
       <Row label="Members" value={String(club.members)} />
       {club.area ? <Row label="Area" value={club.area} /> : null}
       <Row label={club.leaders.length === 1 ? 'Leader' : 'Leaders'} value={club.leaders.map((l) => l.display_name).join(', ') || 'None yet'} />
@@ -75,7 +77,9 @@ export default function ClubScreen() {
       ) : (
         <>
           <Notice tone="success">{me.role === 'leader' ? 'You lead this club.' : 'You are a member.'}</Notice>
-          {me.is_primary ? (
+          {club.kind === 'team' ? (
+            <T variant="muted">Your leaderboard activity counts for this team as well as your primary club.</T>
+          ) : me.is_primary ? (
             <T>★ This is your primary club. Your leaderboard activity will count for it.</T>
           ) : (
             <Button label="Make this my primary club" variant="secondary" busy={busy} onPress={() => void act(() => setPrimaryClub(club.id), 'This is now your primary club.')} />
@@ -92,6 +96,8 @@ export default function ClubScreen() {
           />
         </>
       )}
+
+      {club.kind === 'team' && me?.status === 'approved' ? <TeamSummary teamId={club.id} /> : null}
 
       {club.is_leader ? (
         <View style={{ gap: 6, marginTop: 8 }}>

@@ -19,5 +19,7 @@ export const clubSchema = z.object({
   name: z.string().trim().min(2).max(80),
   description: z.string().trim().max(500).optional(),
   regionId: z.uuid().nullable(),
+  /** Slice 6.22: 'team' = workplace / team league (admin-created). */
+  kind: z.enum(['club', 'team']).default('club'),
 });
 export type ClubInput = z.infer<typeof clubSchema>;

@@ -11,14 +11,15 @@ export async function saveClub(_prev: ActionResult, formData: FormData): Promise
     name: formData.get('name'),
     description: (formData.get('description') as string) || undefined,
     regionId: (formData.get('regionId') as string) || null,
+    kind: (formData.get('kind') as string) || 'club',
   });
   if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Check the form.' };
   const supabase = await createClient();
-  const row = { name: parsed.data.name, description: parsed.data.description ?? null, region_id: parsed.data.regionId };
+  const row = { name: parsed.data.name, description: parsed.data.description ?? null, region_id: parsed.data.regionId, kind: parsed.data.kind };
   const { error } = id ? await supabase.from('clubs').update(row).eq('id', id) : await supabase.from('clubs').insert(row);
   if (error) return { error: friendlyError(error) };
   revalidatePath('/admin/clubs');
-  return { ok: id ? 'Club updated.' : 'Club created.' };
+  return { ok: id ? 'Saved.' : parsed.data.kind === 'team' ? 'Workplace team created.' : 'Club created.' };
 }
 
 export async function setClubArchived(formData: FormData) {

@@ -1,0 +1,12 @@
+# Message 2026-12-12-03 §5 (d): the app was killed after Stop and before Save (process gone). A cold start must offer
+# the stopped run (the unfinished-run prompt). Cold start on the CI emulator (software graphics, JS loaded from
+# scratch) is slow, so the limit is 20 s and the script reports the measured time; reopening after a swipe
+# (process kept, the owner's case) keeps its 5 s limit (reopen-5s.yaml).
+appId: tt.runlime.app.dev
+---
+- launchApp:
+    appId: tt.runlime.app.dev
+    stopApp: false
+- extendedWaitUntil:
+    visible: ".*unfinished run.*"
+    timeout: 20000

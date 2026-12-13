@@ -153,6 +153,15 @@ export function summarise(
       nextKm += 1000;
     }
   }
+  // Standing still adds no route points (they're under MIN_STEP_M apart), so the loop above never sees the slow
+  // stretch. Emulator check (f), message 2026-12-12-03 §5: the time stopped but the screen still said "Running".
+  // Good fixes that keep arriving near the last route point for AUTO_PAUSE.afterMs mean auto-paused too.
+  const lastKept = route[route.length - 1] ?? null;
+  if (autoPause && !autoPaused && lastKept) {
+    let latest: TrackPoint | null = null;
+    for (const p of fixes) if (p.t > lastKept.t && keepPoint(lastKept, p) && !spansGap(lastKept.t, p.t) && !overlapsPause(lastKept.t, p.t)) latest = p;
+    if (latest && latest.t - lastKept.t >= AUTO_PAUSE.afterMs && distanceM(lastKept.lat, lastKept.lng, latest.lat, latest.lng) / ((latest.t - lastKept.t) / 1000) < AUTO_PAUSE.pauseBelowMps) autoPaused = true;
+  }
   const last = fixes[fixes.length - 1] ?? null;
   const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
   const gapMs = gaps.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);

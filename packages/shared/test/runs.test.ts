@@ -133,6 +133,24 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
     expect(on.movingS).toBeLessThan(140 + 12);
   });
+  it('emulator check (f): standing still shows as auto-paused (the screen said "Running" while the time had stopped)', () => {
+    const run = straightRun(100, 3);
+    const end = run[run.length - 1]!;
+    const at = (seconds: number) => {
+      const all = [...run, ...still(end, seconds, 1)];
+      return summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, live: true });
+    };
+    expect(at(6).autoPaused).toBe(false); // under AUTO_PAUSE.afterMs: not yet
+    expect(at(40).autoPaused).toBe(true);
+    expect(at(40).movingS).toBe(at(6).movingS); // no time while standing
+    // moving again clears it
+    const all = [...run, ...still(end, 40, 1)];
+    const more = straightRun(20, 3).map((p) => ({ ...p, t: all[all.length - 1]!.t + p.t + 1000, lat: end.lat + (p.lat - run[0]!.lat) + 2e-5 }));
+    expect(summarise([...all, ...more], { startedAt: 0, now: more[more.length - 1]!.t, live: true }).autoPaused).toBe(false);
+    // auto-pause off never reports auto-paused
+    const off = [...run, ...still(end, 40, 1)];
+    expect(summarise(off, { startedAt: 0, now: off[off.length - 1]!.t, autoPause: false, live: true }).autoPaused).toBe(false);
+  });
   it('gap rule: 2 min with no fixes (app killed) counts as a pause: no straight line, no time, both modes', () => {
     const first = straightRun(300, 3);
     const lastT = first[first.length - 1]!.t;

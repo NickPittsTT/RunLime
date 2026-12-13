@@ -1,0 +1,11 @@
+# Message 2026-12-12-03 §5 (d): after a saved run, the app killed and reopened: the home screen (no unfinished-run
+# prompt). Cold start limit 20 s on the CI emulator, measured time reported (see reopen-unfinished-cold.yaml).
+appId: tt.runlime.app.dev
+---
+- launchApp:
+    appId: tt.runlime.app.dev
+    stopApp: false
+- extendedWaitUntil:
+    visible: Open menu
+    timeout: 20000
+- assertNotVisible: ".*unfinished run.*"

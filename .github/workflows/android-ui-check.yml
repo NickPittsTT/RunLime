@@ -31,7 +31,7 @@ on:
         default: report-keyboard
 
 concurrency:
-  group: android-ui-check
+  group: android-ui-check-${{ inputs.flow }}-${{ inputs.apk }}
   cancel-in-progress: false
 
 jobs:

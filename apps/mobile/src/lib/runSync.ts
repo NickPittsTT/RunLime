@@ -3,7 +3,9 @@ import { NOT_LINKED, deleteLocalRun, localRuns, markSynced, unsyncedRuns, type L
 import { supabase } from './supabase';
 
 /** Network calls never wait forever: on a weak race-day signal a lost reply must not freeze the screen or the queue. */
-export const UPLOAD_TIMEOUT_MS = 15_000;
+// Same as the request's own time limit (lib/http.ts REQUEST_TIMEOUT_MS): giving up earlier threw away replies that were
+// on their way (Expo-built APKs, message 2026-12-12-03 §3.5: "Saved." after 53 s or not at all, the run on the server).
+export const UPLOAD_TIMEOUT_MS = 30_000;
 export const LOAD_TIMEOUT_MS = 10_000;
 function withTimeout<T>(p: PromiseLike<T>, ms: number, fallback: T): Promise<T> {
   return new Promise<T>((resolve) => {
@@ -37,14 +39,21 @@ async function uploadPending(): Promise<SyncResult> {
     const { synced: _s, event_id: choice, ...payload } = r;
     // The runner's "Link this run to [race]" choice; nothing sent = the server links by time (older runs).
     const link = choice === null ? {} : { link_event_id: choice === NOT_LINKED ? null : choice };
-    const { error } = await withTimeout<{ error: unknown }>(
+    // Promise.resolve: the request is sent once (a Supabase query runs again on every .then).
+    const call: Promise<{ error: unknown }> = Promise.resolve(
       supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: { app: 'runlime-android' } } }),
-      UPLOAD_TIMEOUT_MS,
-      { error: { message: 'timeout' } },
     );
+    // A reply that arrives after we stopped waiting still counts: the server saved the run, so the phone marks it saved
+    // (the run page re-reads it on its next try).
+    call.then(
+      (res) => {
+        if (!res.error) markSynced(r.id);
+      },
+      () => undefined,
+    );
+    const { error } = await withTimeout<{ error: unknown }>(call, UPLOAD_TIMEOUT_MS, { error: { message: 'timeout' } });
     if (error) break; // offline, slow or refused: keep it for the next try
-    markSynced(r.id);
-    uploaded++;
+    uploaded++; // marked saved by the reply handler above, which runs first
   }
   return { uploaded, waiting: pending.length - uploaded };
 }

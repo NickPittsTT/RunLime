@@ -80,7 +80,7 @@ export default function RunDetail() {
       <T variant="caption">Only you can see this route.</T>
       {run.synced ? <RunShoePicker key={`${run.id}-${run.shoeId ?? ''}`} runId={run.id} shoeId={run.shoeId} /> : null}
       {run.raceName && run.synced && (run.speedStatus === 'counted' || run.speedStatus === 'approved') ? (
-        <FinisherCard raceName={run.raceName} date={formatEventDate(run.started_at, run.raceTimezone ?? 'America/Port_of_Spain')} distanceM={run.distance_m} movingSeconds={run.moving_seconds} />
+        <FinisherCard raceName={run.raceName} date={formatEventDate(run.started_at, run.raceTimezone ?? 'America/Port_of_Spain')} distanceM={run.distance_m} movingSeconds={run.moving_seconds} eventId={run.event_id} />
       ) : null}
       {message ? <Notice tone="danger">{message}</Notice> : null}
       <Button label="Export GPX" variant="secondary" onPress={() => void exportGpx()} />

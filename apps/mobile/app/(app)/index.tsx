@@ -7,6 +7,7 @@ import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@runlime/ui-tokens';
 import { FilterSheet, NO_FILTERS, activeFilterCount, filterSummary, type RaceFilters } from '@/components/FilterSheet';
+import { RaceDayCard } from '@/components/RaceDayCard';
 import { MonthPager } from '@/components/MonthPager';
 import { RaceCard } from '@/components/RaceCard';
 import { RaceMap } from '@/components/RaceMap';
@@ -241,6 +242,7 @@ export default function HomeScreen() {
       >
         <MonthPager firstYear={firstYear} initial={{ year: ty, month: tm }} raceDays={dayMarks} today={today} selected={day} onSelect={setDay} />
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
+          <RaceDayCard />
           <TextField label="Search races" value={text} onChangeText={setText} placeholder="Race name or venue" returnKeyType="search" autoCorrect={false} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' }}>
             <Chip label={fc ? `Filters (${fc})` : 'Filters'} selected={fc > 0} onPress={() => setFiltersOpen(true)} accessibilityHint="Opens race filters" />

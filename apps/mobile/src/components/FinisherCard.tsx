@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { Switch, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import { Button, Notice, Segmented, T } from '@/components/ui';
+import { markFinisherShared } from '@/lib/raceDay';
 import { settingText, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
 
@@ -12,7 +13,7 @@ export type CardShape = 'square' | 'tall';
 /** Pixel size of the shared image: square for chats, tall for full-screen status posts. */
 export const CARD_SIZE: Record<CardShape, { width: number; height: number }> = { square: { width: 1080, height: 1080 }, tall: { width: 1080, height: 1920 } };
 
-export type FinisherCardProps = { raceName: string; date: string; distanceM: number; movingSeconds: number };
+export type FinisherCardProps = { raceName: string; date: string; distanceM: number; movingSeconds: number; eventId?: string | null };
 
 /**
  * Slice 6.5 finisher card: race, date, distance and RunLime branding, shared as an image through the phone's share sheet.
@@ -20,7 +21,7 @@ export type FinisherCardProps = { raceName: string; date: string; distanceM: num
  * Slice 6.18: square or tall image; shared only through the phone's share sheet (owner decision 2026-12-11), where WhatsApp appears.
  * Fixed brand colours so the card looks the same in light and dark mode (lime is a fill/accent on forest only).
  */
-export function FinisherCard({ raceName, date, distanceM, movingSeconds }: FinisherCardProps) {
+export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId }: FinisherCardProps) {
   const { spacing, radius } = useTheme();
   const settings = usePublicSettings();
   const hashtag = settingText(settings, 'share.hashtag');
@@ -36,6 +37,7 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds }: Finis
     try {
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile', ...CARD_SIZE[shape] });
       await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share finisher card', UTI: 'public.png' });
+      if (eventId) await markFinisherShared(eventId); // 6.12: ticks the race-day card
     } catch {
       setError('The card could not be shared. Please try again.');
     } finally {

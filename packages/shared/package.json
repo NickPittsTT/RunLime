@@ -13,7 +13,8 @@
     "./events": "./src/events/index.ts",
     "./community": "./src/community/index.ts",
     "./location": "./src/location/index.ts",
-    "./runs": "./src/runs/index.ts"
+    "./runs": "./src/runs/index.ts",
+    "./results": "./src/results/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

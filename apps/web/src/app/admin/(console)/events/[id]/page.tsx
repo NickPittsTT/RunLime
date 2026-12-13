@@ -10,6 +10,7 @@ import { AttendancePanel } from '@/components/events/AttendancePanel';
 import { NewPinPanel } from '@/components/events/NewPinPanel';
 import { CheckinPanel } from '@/components/events/CheckinPanel';
 import { MessagePanel } from '@/components/events/MessagePanel';
+import { ResultsPanel } from '@/components/events/ResultsPanel';
 import { loadMessages } from '@/lib/events/messages';
 import { removeMedia, removeSponsor } from '@/app/organiser/events/actions';
 import { eventMediaUrl } from '@/lib/media';
@@ -35,6 +36,8 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
     supabase.from('event_media').select('id, kind, storage_path, alt_text').eq('event_id', id).order('sort'),
     supabase.from('event_sponsors').select('id, name').eq('event_id', id).order('sort'),
   ]);
+  const { data: resultSet } = await supabase.rpc('event_results', { p_event: id });
+  const rs = resultSet as { imported_at: string; rows: unknown[] } | null;
   const otherIds = (dups ?? []).map((d) => (d.event_id === id ? d.other_event_id : d.event_id));
   const { data: others } = otherIds.length ? await supabase.from('events').select('id, name, starts_at, timezone').in('id', otherIds) : { data: [] };
 
@@ -44,6 +47,8 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
         {e.name}
       </PageTitle>
       {sp.saved && <Notice tone="success">Saved.</Notice>}
+      {sp.results === 'uploaded' && <Notice tone="success">Official results uploaded.</Notice>}
+      {sp.results === 'removed' && <Notice tone="success">Official results removed.</Notice>}
       {sp.duplicated && <Notice tone="success">Draft copy created. Check the details, then publish.</Notice>}
       {/* C3: a moved pin waiting for confirmation is shown at the top (on a phone the side column is below the whole form). */}
       {e.pending_start_lat !== null && (
@@ -77,6 +82,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
           <ReviewPanel id={e.id} status={e.status} pinOnStartLine={Boolean(e.pin_start_line_at)} pinChecked={Boolean(e.pin_checked_at)} pin={{ lat: e.start_lat, lng: e.start_lng }} />
           <CheckinPanel event={e} count={(await supabase.rpc('event_checkin_count', { p_event: e.id })).data ?? 0} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />
+          <ResultsPanel eventId={e.id} current={rs ? { rows: rs.rows.length, importedAt: rs.imported_at } : null} />
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/admin/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           {isListing && (
             <section className="rounded-xl border border-line p-5 mb-6" aria-labelledby="listing-media">

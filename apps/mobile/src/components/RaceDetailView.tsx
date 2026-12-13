@@ -3,6 +3,7 @@ import { courseInfo, feeLabel, formatEventDate, formatEventTime, postponementInf
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image, Linking, RefreshControl, Share, View } from 'react-native';
+import { OfficialResults } from '@/components/OfficialResults';
 import { RaceMap } from '@/components/RaceMap';
 import { CheckInPanel } from '@/components/CheckInPanel';
 import { CommunityBoard } from '@/components/CommunityBoard';
@@ -109,6 +110,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
         </View>
       </View>
 
+      <OfficialResults eventId={e.id} guest={guest} />
       <View>
         <Row label="Distances" value={e.distances.map((d) => d.label).join(' · ')} />
         <Row label="Entry" value={`${feeLabel(e)} (paid to the organiser)`} />

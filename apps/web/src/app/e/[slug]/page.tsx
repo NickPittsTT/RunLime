@@ -3,6 +3,7 @@ import { STATUS_LABEL, feeLabel, formatEventDate, formatEventTime, postponementI
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { EventMap } from '@/components/events/EventMap';
+import { OfficialResults } from '@/components/events/OfficialResults';
 import { ShareButton } from '@/components/events/ShareButton';
 import { Notice } from '@/components/ui';
 import { eventMediaUrl } from '@/lib/media';
@@ -146,6 +147,8 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
       )}
 
       <EventMap lat={e.start_lat} lng={e.start_lng} route={e.route as [number, number][] | null} name={e.name} />
+
+      <OfficialResults supabase={supabase} eventId={e.id} />
 
       {e.description && <p className="whitespace-pre-line my-6">{e.description}</p>}
       {[

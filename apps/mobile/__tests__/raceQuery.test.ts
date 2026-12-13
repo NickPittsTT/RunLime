@@ -57,5 +57,7 @@ describe('side menu avatar initials', () => {
     expect(initials('Ana Maria Lopez')).toBe('AL');
     expect(initials(' kai ')).toBe('K');
     expect(initials('')).toBe('?');
+    expect(initials('Ana (sample)')).toBe('A');
+    expect(initials('Élise O\'Brien')).toBe('ÉO');
   });
 });

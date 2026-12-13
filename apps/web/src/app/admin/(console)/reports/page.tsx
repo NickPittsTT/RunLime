@@ -51,7 +51,8 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
   const status = s === 'actioned' || s === 'dismissed' ? s : 'open';
   const { supabase } = await requireAdmin('/admin/reports');
   const { data } = await supabase.rpc('admin_reports', { p_status: status });
-  const rows = (data ?? []) as ReportRow[];
+  // Chat reports (6.27) are on their own page, where only the reported messages are shown.
+  const rows = ((data ?? []) as ReportRow[]).filter((r) => r.target_kind !== 'message' && r.target_kind !== 'conversation');
   // Photos are private (owner decision 4): show each reported photo through a short-lived signed link. Storage only
   // signs it because the viewer is an MFA admin (can_view_avatar).
   const photoPaths = rows.flatMap((r) => (r.target_kind === 'profile_photo' && r.current_avatar_path && r.current_avatar_path === r.target_ref ? [r.current_avatar_path] : []));
@@ -76,6 +77,9 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       <PageTitle lead="Reports from runners about photos, profiles, clubs and safety. Review within 48 hours; child-safety reports first. Reporters are never shown to the person reported.">
         Reports
       </PageTitle>
+      <p className="mb-4">
+        Reports about chat messages are on <Link href="/admin/chat-reports">Chat reports</Link>.
+      </p>
       {done && DONE[done] && <Notice tone="success">{DONE[done]}</Notice>}
       <nav aria-label="Report status" className="flex gap-4 mb-6">
         {(['open', 'actioned', 'dismissed'] as const).map((k) => (

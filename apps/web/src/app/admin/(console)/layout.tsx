@@ -7,8 +7,11 @@ export const dynamic = 'force-dynamic';
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { isSuperAdmin, supabase } = await requireAdmin();
   // Open reports waiting for review (Moderation Policy: within 48 hours, child safety first).
-  const { count: openReports } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open');
-  const { count: urgent } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').in('category', [...URGENT_REPORT_CATEGORIES]);
+  const { count: openReports } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').not('target_kind', 'in', '(message,conversation)');
+  const { count: urgent } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').not('target_kind', 'in', '(message,conversation)').in('category', [...URGENT_REPORT_CATEGORIES]);
+  // Chat reports (6.27) have their own page; "may involve a minor" and sexual content are urgent.
+  const { count: chatReports } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').in('target_kind', ['message', 'conversation']);
+  const { count: chatUrgent } = await supabase.from('reports').select('id', { count: 'exact', head: true }).eq('status', 'open').in('target_kind', ['message', 'conversation']).in('category', ['minor_involved', 'chat_sexual_content']);
   const { data: checkinQueue } = await supabase.rpc('admin_checkin_queue', { p_event: null });
   const checkinHelp = (checkinQueue ?? []).length;
   const { data: speedReview } = await supabase.rpc('admin_speed_review_count');
@@ -29,6 +32,14 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {openReports ? (
             <span data-testid="open-reports" className={`ml-1 rounded-full px-2 text-sm font-bold text-white ${urgent ? 'bg-danger' : 'bg-forest'}`}>
               {openReports}
+            </span>
+          ) : null}
+        </Link>
+        <Link href="/admin/chat-reports" aria-label={chatReports ? `Chat reports, ${chatReports} open${chatUrgent ? `, ${chatUrgent} urgent` : ''}` : 'Chat reports'}>
+          Chat reports
+          {chatReports ? (
+            <span data-testid="open-chat-reports" className={`ml-1 rounded-full px-2 text-sm font-bold text-white ${chatUrgent ? 'bg-danger' : 'bg-forest'}`}>
+              {chatReports}
             </span>
           ) : null}
         </Link>

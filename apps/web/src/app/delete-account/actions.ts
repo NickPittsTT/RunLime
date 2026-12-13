@@ -8,6 +8,9 @@ export async function deleteMyAccount(_prev: { error?: string }, formData: FormD
   const supabase = await createClient();
   // The profile photo file is deleted first (the database does not delete stored files).
   await callFunction(supabase, 'profile-photo', { method: 'DELETE' }).catch(() => null);
+  // Shared photos (6.7) and chat images (6.27) too: their files are removed before the account.
+  await callFunction(supabase, 'photos', { method: 'POST', body: JSON.stringify({ action: 'delete_all' }) }).catch(() => null);
+  await callFunction(supabase, 'chat-images', { method: 'POST', body: JSON.stringify({ action: 'delete_all' }) }).catch(() => null);
   const { error } = await supabase.rpc('delete_my_account');
   if (error) {
     return { error: /super admin/i.test(error.message) ? 'The super admin account cannot be deleted here.' : 'We could not delete your account. Please try again or contact support.' };

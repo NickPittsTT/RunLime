@@ -63,19 +63,31 @@ async function create() {
   }
 }
 
+// Parallel UI checks share staging: each run removes only its own account and race, plus leftovers older than
+// 3 hours from failed runs (no check runs that long), so it never deletes another run's test data mid-flow.
+const STALE_MS = 3 * 60 * 60_000;
+const OWN_EMAIL = GITHUB_RUN_ID ? `${PREFIX}${GITHUB_RUN_ID}@example.com` : null;
+const isTestUser = (u) => u.email?.startsWith(PREFIX) && u.email.endsWith('@example.com');
+const isOwnUser = (u) => (OWN_EMAIL ? u.email === OWN_EMAIL : isTestUser(u));
+
 async function remove() {
   const { users } = await call('/auth/v1/admin/users?per_page=200');
-  const mine = users.filter((u) => u.email?.startsWith(PREFIX) && u.email.endsWith('@example.com'));
+  const cutoff = Date.now() - STALE_MS;
+  const mine = users.filter((u) => isTestUser(u) && (isOwnUser(u) || Date.parse(u.created_at) < cutoff));
   for (const u of mine) await call(`/auth/v1/admin/users/${u.id}`, { method: 'DELETE' });
   console.log(`deleted ${mine.length} UI-check account(s)`);
-  const races = await call(`/rest/v1/events?slug=like.${PREFIX}race-*&select=id`, { method: 'DELETE', headers: { prefer: 'return=representation' } });
-  console.log(`deleted ${races.length} UI-check race(s)`);
+  let n = 0;
+  if (GITHUB_RUN_ID) n += (await call(`/rest/v1/events?slug=eq.${PREFIX}race-${GITHUB_RUN_ID}&select=id`, { method: 'DELETE', headers: { prefer: 'return=representation' } })).length;
+  // Test races start 20 minutes after they are made, so one that started more than 3 hours ago is a leftover.
+  const old = GITHUB_RUN_ID ? `&starts_at=lt.${new Date(cutoff).toISOString()}` : '';
+  n += (await call(`/rest/v1/events?slug=like.${PREFIX}race-*${old}&select=id`, { method: 'DELETE', headers: { prefer: 'return=representation' } })).length;
+  console.log(`deleted ${n} UI-check race(s)`);
 }
 
 // report: the saved runs of UI-check accounts (numbers only, test accounts only), as evidence for the run check.
 async function report() {
   const { users } = await call('/auth/v1/admin/users?per_page=200');
-  const ids = users.filter((u) => u.email?.startsWith(PREFIX) && u.email.endsWith('@example.com')).map((u) => u.id);
+  const ids = users.filter(isOwnUser).map((u) => u.id);
   if (!ids.length) return console.log('no UI-check accounts');
   const cis = await call(`/rest/v1/check_ins?user_id=in.(${ids.join(',')})&select=status`);
   const att = await call(`/rest/v1/checkin_attempts?user_id=in.(${ids.join(',')})&select=reason,distance_m`);

@@ -10,7 +10,16 @@ export function StatusChangePanel({ id, status, timezone, back }: { id: string; 
   const [state, action, pending] = useActionState(changeStatusAction, {});
   const [reasonError, setReasonError] = useState<string>();
   const [dateError, setDateError] = useState<string>();
-  const [next, setNext] = useState<string>(status === 'published' ? 'postponed' : status === 'postponed' ? 'postponed' : 'published');
+  const defaultNext = (st: string) => (st === 'published' || st === 'postponed' ? 'postponed' : 'published');
+  const [next, setNext] = useState<string>(defaultNext(status));
+  // B7 (message 2026-12-12-03 §2f): after a status change the page re-renders with the new status; reset the choice
+  // so it can't keep an option the new status doesn't offer. Done while rendering (React's "adjust state when a prop
+  // changes" pattern), not by remounting, so the success message stays visible.
+  const [shownFor, setShownFor] = useState(status);
+  if (shownFor !== status) {
+    setShownFor(status);
+    setNext(defaultNext(status));
+  }
   if (!['published', 'postponed', 'cancelled'].includes(status)) return null;
   // Postponing and cancelling need a reason runners will see; "back on" does not.
   const check = (e: FormEvent<HTMLFormElement>) => {

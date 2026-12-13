@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { GAP_MS, SAMPLING, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, keepPoint, parseRaceTime, privacyTrim, speedStatusLabel, summarise, toGpx, type TrackPoint } from '../src/runs';
+import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, parseRaceTime, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, withTimes, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -45,6 +45,27 @@ describe('run summary', () => {
     expect(Math.abs(s.distanceM - 1000)).toBeLessThan(15);
     expect(s.elapsedS).toBeLessThan(Math.round(second[second.length - 1]!.t / 1000) - 55);
   });
+  for (const pauseS of [20, 40]) {
+    it(`B1: a ${pauseS} s manual pause wholly between two fixes is not a gap and its time is not counted`, () => {
+      const first = straightRun(500, 3);
+      const lastT = first[first.length - 1]!.t;
+      const p0 = lastT + 5_000; // Pause 5 s after the last fix, Resume pauseS later, next fix 5 s after Resume
+      const p1 = p0 + pauseS * 1000;
+      const second = straightRun(500, 3, { startT: p1 + 5_000 }).map((p) => ({ ...p, lat: p.lat + 500 / 111_195 }));
+      const all = [...first, ...second];
+      const end = all[all.length - 1]!.t;
+      for (const autoPause of [true, false]) {
+        const s = summarise(all, { startedAt: 0, now: end, pauses: [[p0, p1]], autoPause });
+        expect(s.gaps).toEqual([]);
+        expect(Math.abs(s.distanceM - 1000)).toBeLessThan(15);
+        expect(s.elapsedS).toBe(Math.round((end - pauseS * 1000) / 1000));
+        if (!autoPause) expect(s.movingS).toBe(Math.round((end - pauseS * 1000) / 1000));
+      }
+      // the same stretch without the pause is a recording gap (pause time excluded, not the whole interval)
+      const unpaused = summarise(all, { startedAt: 0, now: end, autoPause: false });
+      expect(unpaused.gaps).toHaveLength(pauseS + 10 > GAP_MS / 1000 ? 1 : 0);
+    });
+  }
   it('auto-pause: standing at a junction for a minute adds no moving time; turning it off counts it', () => {
     const run = straightRun(400, 3);
     const end = run[run.length - 1]!;
@@ -54,6 +75,21 @@ describe('run summary', () => {
     const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
     const off = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, autoPause: false });
     expect(off.movingS - on.movingS).toBeGreaterThan(40);
+  });
+  it('auto-pause resume (external review T7): the fix that ends a pause adds only its own few seconds and metres', () => {
+    const run = straightRun(400, 3);
+    const end = run[run.length - 1]!;
+    for (let i = 1; i <= 30; i++) run.push({ ...end, t: end.t + i * 2000, lat: end.lat + (i % 2) * 0.000002 });
+    const after = straightRun(400, 3, { startT: end.t + 62_000 }).map((p) => ({ ...p, lat: p.lat + 400 / 111_195 }));
+    const all = [...run, ...after];
+    const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
+    const movingBothLegs = (end.t - run[0]!.t + (after[after.length - 1]!.t - after[0]!.t)) / 1000;
+    // Without the minute at the junction: at most the 10 s before auto-pause starts plus one resume step (a few s).
+    expect(on.movingS).toBeGreaterThanOrEqual(Math.floor(movingBothLegs) - 2);
+    expect(on.movingS).toBeLessThanOrEqual(Math.ceil(movingBothLegs) + AUTO_PAUSE.afterMs / 1000 + 4);
+    // True path: 396 m + 4 m + 396 m = 796 m. The pause must not add distance (never more than the true path).
+    expect(on.distanceM).toBeLessThanOrEqual(796);
+    expect(on.distanceM).toBeGreaterThan(780);
   });
 });
 
@@ -74,19 +110,46 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     expect(s.distanceM).toBeLessThan(15);
     expect(s.gaps).toHaveLength(0);
   });
-  it('B5.3 live: the timer ticks between fixes (up to 3 s past the last one) and never runs back', () => {
+  it('R3 (12 Dec, Redmi): live timer is wall-clock time from Start, whatever the GPS does', () => {
     const walk = straightRun(20, 1.4);
     const last = walk[walk.length - 1]!.t;
     const at = (ms: number) => summarise(walk, { startedAt: 0, now: last + ms, autoPause: false, live: true }).movingS;
+    expect(at(0)).toBe(Math.round(last / 1000));
     expect(at(1000)).toBe(at(0) + 1);
-    expect(at(2000)).toBe(at(0) + 2);
-    expect(at(60_000)).toBe(at(0) + 3); // fixes stopped: the timer stops 3 s later
+    expect(at(60_000)).toBe(at(0) + 60); // late or batched fixes never freeze the live timer
+    expect(summarise([], { startedAt: 0, now: 5000, autoPause: false, live: true }).movingS).toBe(5); // counts before the first fix
+    // manual pause: no time while paused
+    expect(summarise(walk, { startedAt: 0, now: last + 60_000, pauses: [[last, last + 60_000]], autoPause: false, live: true }).movingS).toBe(at(0));
+  });
+  it('R3 saved run: time after the last fix counts only up to GAP_MS (recording stopped)', () => {
+    const walk = straightRun(20, 1.4);
+    const last = walk[walk.length - 1]!.t;
+    const s = summarise(walk, { startedAt: 0, now: last + 120_000, autoPause: false });
+    expect(s.movingS).toBe(Math.round((last + 30_000) / 1000));
   });
   it('auto-pause on: standing still is still auto-paused (no moving time)', () => {
     const run = straightRun(400, 3);
     const all = [...run, ...still(run[run.length - 1]!, 60, 1)];
     const on = summarise(all, { startedAt: 0, now: all[all.length - 1]!.t });
     expect(on.movingS).toBeLessThan(140 + 12);
+  });
+  it('emulator check (f): standing still shows as auto-paused (the screen said "Running" while the time had stopped)', () => {
+    const run = straightRun(100, 3);
+    const end = run[run.length - 1]!;
+    const at = (seconds: number) => {
+      const all = [...run, ...still(end, seconds, 1)];
+      return summarise(all, { startedAt: 0, now: all[all.length - 1]!.t, live: true });
+    };
+    expect(at(6).autoPaused).toBe(false); // under AUTO_PAUSE.afterMs: not yet
+    expect(at(40).autoPaused).toBe(true);
+    expect(at(40).movingS).toBe(at(6).movingS); // no time while standing
+    // moving again clears it
+    const all = [...run, ...still(end, 40, 1)];
+    const more = straightRun(20, 3).map((p) => ({ ...p, t: all[all.length - 1]!.t + p.t + 1000, lat: end.lat + (p.lat - run[0]!.lat) + 2e-5 }));
+    expect(summarise([...all, ...more], { startedAt: 0, now: more[more.length - 1]!.t, live: true }).autoPaused).toBe(false);
+    // auto-pause off never reports auto-paused
+    const off = [...run, ...still(end, 40, 1)];
+    expect(summarise(off, { startedAt: 0, now: off[off.length - 1]!.t, autoPause: false, live: true }).autoPaused).toBe(false);
   });
   it('gap rule: 2 min with no fixes (app killed) counts as a pause: no straight line, no time, both modes', () => {
     const first = straightRun(300, 3);
@@ -131,8 +194,21 @@ describe('formatting, calories, storage, export, privacy', () => {
     expect(formatDuration(65)).toBe('1:05');
   });
   it('calories: with a weight on the phone, or a labelled general estimate', () => {
-    expect(estimateCalories(10_000, 3600, 60)).toEqual({ kcal: Math.round(9.8 * 60), basis: 'weight' }); // 10 km/h
-    expect(estimateCalories(10_000, 3600, null)).toEqual({ kcal: Math.round(9.8 * 70), basis: 'general' });
+    // ACSM running, 10 km/h = 166.7 m/min: VO2 = 0.2*166.7 + 3.5 = 36.83 ml/kg/min; 60 kg, 60 min: 36.83*60/1000*5*60 = 663
+    expect(estimateCalories(10_000, 3600, 60)).toEqual({ kcal: 663, basis: 'weight' });
+    // no weight: default 70 kg (setting), labelled general: 36.833*70/1000*5*60 = 773.5
+    expect(estimateCalories(10_000, 3600, null)).toEqual({ kcal: 774, basis: 'general' });
+    expect(estimateCalories(10_000, 3600, null, 80)).toEqual({ kcal: 884, basis: 'general' });
+    // ACSM walking, owner's walk 12 Dec: 1.64 km in 28:13 moving = 58.1 m/min: VO2 = 0.1*58.1 + 3.5 = 9.31; 70 kg: 9.31*70/1000*5*28.22 = 92
+    expect(estimateCalories(1640, 1693, 70)).toEqual({ kcal: 92, basis: 'weight' });
+    // ACSM reference: walking 80 m/min → VO2 11.5; running 200 m/min → VO2 43.5 (worked examples in the guidelines)
+    expect(acsmVo2(80)).toBeCloseTo(11.5, 5);
+    expect(acsmVo2(200)).toBeCloseTo(43.5, 5);
+    // walking/running switch at 8 km/h (133.3 m/min)
+    expect(acsmVo2(133)).toBeCloseTo(16.8, 5);
+    expect(acsmVo2(134)).toBeCloseTo(30.3, 5);
+    expect(avgSpeedKmh(1640, 1693)).toBeCloseTo(3.49, 2);
+    expect(avgSpeedKmh(0, 10)).toBeNull();
   });
   it('encodes and decodes the route', () => {
     const pts = [{ lat: 10.6718, lng: -61.5146 }, { lat: 10.6731, lng: -61.5139 }, { lat: 10.6702, lng: -61.5201 }];
@@ -188,5 +264,24 @@ describe('parseRaceTime (6.2)', () => {
   });
   it('rejects anything that is not a plausible time', () => {
     for (const t of ['', '25', '25:3', '25:60', '1:60:00', 'abc', '0:30', '25:00:01']) expect(parseRaceTime(t)).toBeNull();
+  });
+});
+
+describe('GPX keeps point times after upload (external review T3)', () => {
+  it('stores whole seconds from the start and puts <time> back on each point', () => {
+    const started = Date.parse('2026-12-12T10:00:00Z');
+    const route = straightRun(20, 3, { startT: started });
+    const times = routeTimes(route, started);
+    expect(times.slice(0, 3)).toEqual([0, 2, 4]);
+    const decoded = decodePolyline(encodePolyline(route));
+    const gpx = toGpx({ name: 'Walk', startedAt: '2026-12-12T10:00:00Z', points: withTimes(decoded, '2026-12-12T10:00:00Z', times) });
+    expect(gpx).toContain('<time>2026-12-12T10:00:00.000Z</time></trkpt>');
+    expect(gpx).toContain('<time>2026-12-12T10:00:04.000Z</time></trkpt>');
+    expect((gpx.match(/<trkpt /g) ?? []).length).toBe(route.length);
+  });
+  it('older runs without times (or a mismatch) export without <time>, as before', () => {
+    const pts = [{ lat: 10.6, lng: -61.5 }, { lat: 10.61, lng: -61.5 }];
+    expect(withTimes(pts, '2026-12-12T10:00:00Z', null)).toEqual(pts);
+    expect(withTimes(pts, '2026-12-12T10:00:00Z', [0])).toEqual(pts);
   });
 });

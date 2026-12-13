@@ -20,3 +20,12 @@ describe('alert email message', () => {
     expect(isPlainAddress('Name <a@b.c>')).toBe(false);
   });
 });
+
+describe('large bodies (B12)', () => {
+  it('a 1 MB body encodes without overflowing the stack and round-trips', () => {
+    const text = 'Report é '.repeat(120_000);
+    const msg = buildMessage({ from: 'a@b.co', to: 'c@d.co', subject: 's', text });
+    const body = msg.split('\r\n\r\n')[1]!.replace(/\r\n/g, '');
+    expect(new TextDecoder().decode(Uint8Array.from(atob(body), (ch) => ch.charCodeAt(0)))).toBe(text.replace(/\r?\n/g, '\r\n'));
+  });
+});

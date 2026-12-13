@@ -1,4 +1,5 @@
-import { Camera, GeoJSONSource, Layer, Map, Marker, type InitialViewState } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef, type InitialViewState } from '@maplibre/maplibre-react-native';
+import { useEffect, useRef } from 'react';
 import { MAP_ATTRIBUTION_LINKS, MAP_STYLE_URL, TT_CENTER } from '@runlime/shared/events';
 import { Linking, Pressable, Text, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
@@ -28,6 +29,7 @@ export function RaceMap({
   label,
   interactive = true,
   showLabels = true,
+  refitEvery,
 }: {
   pins?: MapPin[];
   route?: [number, number][] | null;
@@ -37,9 +39,22 @@ export function RaceMap({
   interactive?: boolean;
   /** Race name above each pin (on by default). */
   showLabels?: boolean;
+  /**
+   * Live run: re-fit the camera to the route each time it grows by this many points. The map itself is never
+   * re-created (external review T2, message 2026-12-12-03 §2e: a changing `key` destroyed and rebuilt the native map
+   * every ~3 minutes, which can stall a low-end phone); the route line updates in place.
+   */
+  refitEvery?: number;
 }) {
   const { c, radius } = useTheme();
   const points: [number, number][] = [...pins.map((p) => [p.lng, p.lat] as [number, number]), ...(route ?? [])];
+  const camera = useRef<CameraRef>(null);
+  const refitStep = refitEvery ? Math.floor((route?.length ?? 0) / refitEvery) : 0;
+  useEffect(() => {
+    if (!refitEvery || refitStep === 0 || !route || route.length < 2) return;
+    const view = viewFor(route);
+    if ('bounds' in view && view.bounds) camera.current?.fitBounds(view.bounds, { padding: view.padding, duration: 0 });
+  }, [refitStep]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the route has grown by refitEvery points
   return (
     <View accessible={false} accessibilityLabel={label} style={[{ overflow: 'hidden', borderRadius: radius.md, borderWidth: 1, borderColor: c.border }, height ? { height } : { flex: 1 }]}>
       <Map
@@ -54,7 +69,7 @@ export function RaceMap({
         touchRotate={false}
         touchPitch={false}
       >
-        <Camera initialViewState={viewFor(points)} />
+        <Camera ref={camera} initialViewState={viewFor(points)} />
         {route && route.length > 1 ? (
           <GeoJSONSource id="route" data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route } }}>
             <Layer id="route-line" type="line" paint={{ 'line-color': '#3F7D0F', 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />

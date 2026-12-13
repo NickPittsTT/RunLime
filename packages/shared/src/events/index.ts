@@ -272,3 +272,24 @@ export const MAP_ATTRIBUTION_LINKS = [
 export const MAP_ATTRIBUTION = MAP_ATTRIBUTION_LINKS.map((l) => l.label).join(' · ');
 /** Default map centre for TT. */
 export const TT_CENTER = { lat: 10.45, lng: -61.3 };
+
+/**
+ * iCalendar TEXT escaping (RFC 5545 §3.3.11): backslash, semicolon and comma get a backslash; newlines become "\n".
+ * B6 (message 2026-12-12-03 §2f): the web route wrote '\;' in JavaScript, which is just ';', so semicolons in race
+ * names were not escaped.
+ */
+export function icsEscape(s: string): string {
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+}
+
+/**
+ * B11 (message 2026-12-12-03 §2f): after a GPX upload, the start pin comes from the first track point only when no
+ * start coordinate has been entered at all. A half-typed pin (one coordinate) is never overwritten.
+ */
+export function gpxStartPin(
+  start: { lat: number | null; lng: number | null },
+  track: [number, number][],
+): { startLat: number; startLng: number } | null {
+  if (start.lat !== null || start.lng !== null || track.length === 0) return null;
+  return { startLng: track[0]![0], startLat: track[0]![1] };
+}

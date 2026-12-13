@@ -66,6 +66,13 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
           </>
         )}
       </Notice>
+      {/* C3: a moved pin waiting for confirmation is shown at the top (on a phone the side column is below the whole form). */}
+      {e.pending_start_lat !== null && (
+        <div data-testid="pending-pin-notice">
+          <Notice tone="warning">New pin waiting for confirmation. Check-in keeps using the old pin until it is confirmed: see &quot;Confirm the new pin&quot; below and the amber pin on the map.</Notice>
+        </div>
+      )}
+      <NewPinPanel event={e} admin={false} />
       {canSubmit && (
         <form action={submitEventAction} className="mb-8">
           <input type="hidden" name="id" value={e.id} />
@@ -81,9 +88,8 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
       )}
       {['published', 'postponed', 'cancelled'].includes(e.status) && <AttendancePanel supabase={supabase} eventId={e.id} />}
       <div className="grid lg:grid-cols-[1fr_22rem] gap-8">
-        <EventForm initial={toFormValues(e)} areas={areas} back="/organiser/events" />
+        <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/organiser/events" />
         <aside>
-          <NewPinPanel event={e} admin={false} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/organiser/events/${e.id}`} />
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/organiser/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           <section className="rounded-xl border border-line p-5 mb-6">

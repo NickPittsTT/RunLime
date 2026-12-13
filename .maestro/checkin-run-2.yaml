@@ -10,7 +10,12 @@ appId: tt.runlime.app.dev
 - extendedWaitUntil:
     visible: Start
     timeout: 30000
-- tapOn: Start
+# One tap only: if Start doesn't start the run, a repeated tap can land on "Open RunLime's phone settings" above it
+# (Expo APK run 48990270252), which hides the app's own message.
+- tapOn:
+    text: Start
+    retryTapIfNoChange: false
+- takeScreenshot: 19-after-start
 - extendedWaitUntil:
     visible: Distance
     timeout: 30000

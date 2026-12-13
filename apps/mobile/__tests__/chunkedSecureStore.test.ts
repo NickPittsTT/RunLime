@@ -39,4 +39,17 @@ describe('chunked secure storage for the auth session', () => {
     mem.map.delete('k.1');
     expect(await storage.getItem('k')).toBeNull();
   });
+
+  it.each(['', 'abc', '0', '-1', '2.5', 'NaN', '1e3', '999'])('B8: a corrupt chunk count (%j) reads as signed out (null, never "") and clears every chunk', async (bad) => {
+    const mem = memoryStore();
+    const storage = createChunkedStorage(mem);
+    await storage.setItem('k', 'a'.repeat(CHUNK_SIZE * 2 + 1)); // 3 chunks
+    mem.map.set('k.n', bad);
+    expect(await storage.getItem('k')).toBeNull();
+    expect(mem.map.size).toBe(0);
+    await storage.setItem('k', 'b'.repeat(CHUNK_SIZE + 1));
+    mem.map.set('k.n', bad);
+    await storage.removeItem('k');
+    expect(mem.map.size).toBe(0);
+  });
 });

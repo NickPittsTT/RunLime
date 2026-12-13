@@ -11,13 +11,26 @@ export interface KeyValueStore {
 export const CHUNK_SIZE = 1800;
 const safeKey = (key: string) => key.replace(/[^A-Za-z0-9._-]/g, '_');
 
+/** Upper bound for a chunk count (a session is a few KB; 64 × 1800 = 115 KB). */
+export const MAX_CHUNKS = 64;
+/** B8 (message 2026-12-12-03 §2f): the stored count must be a whole number from 1 to MAX_CHUNKS, else it is corrupt. */
+const parseCount = (raw: string): number | null => {
+  const n = /^\d+$/.test(raw) ? Number(raw) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= MAX_CHUNKS ? n : null;
+};
+
 export function createChunkedStorage(store: KeyValueStore) {
   return {
     async getItem(key: string): Promise<string | null> {
       const k = safeKey(key);
       const countRaw = await store.getItemAsync(`${k}.n`);
       if (countRaw === null) return null;
-      const count = Number(countRaw);
+      const count = parseCount(countRaw);
+      if (count === null) {
+        // Corrupt count: treat as signed out and clear what is left, never return "" as a session.
+        await this.removeItem(key);
+        return null;
+      }
       const parts: string[] = [];
       for (let i = 0; i < count; i++) {
         const part = await store.getItemAsync(`${k}.${i}`);
@@ -36,9 +49,17 @@ export function createChunkedStorage(store: KeyValueStore) {
     async removeItem(key: string): Promise<void> {
       const k = safeKey(key);
       const countRaw = await store.getItemAsync(`${k}.n`);
-      const count = countRaw === null ? 0 : Number(countRaw);
+      const count = countRaw === null ? 0 : parseCount(countRaw);
       await store.deleteItemAsync(`${k}.n`);
-      for (let i = 0; i < count; i++) await store.deleteItemAsync(`${k}.${i}`);
+      if (count !== null) {
+        for (let i = 0; i < count; i++) await store.deleteItemAsync(`${k}.${i}`);
+        return;
+      }
+      // Corrupt count: delete chunks in order until one is missing (at most MAX_CHUNKS).
+      for (let i = 0; i < MAX_CHUNKS; i++) {
+        if ((await store.getItemAsync(`${k}.${i}`)) === null) break;
+        await store.deleteItemAsync(`${k}.${i}`);
+      }
     },
   };
 }

@@ -1,9 +1,10 @@
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
+import { newAppSession } from '@/lib/tracker';
 import { useSession } from '@/state/session';
 import { useHeaderOptions } from '@/lib/theme';
 
@@ -43,6 +44,8 @@ function useOpenTappedNotifications() {
 }
 
 export default function AppLayout() {
+  // Before any screen's effects run: a fresh launch check for this app session (reopen after swipe-away included).
+  useState(newAppSession);
   const headerOptions = useHeaderOptions();
   useOpenTappedNotifications();
   useKeepPhoneRegistered();

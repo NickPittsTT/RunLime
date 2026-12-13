@@ -1,0 +1,9 @@
+# Message 2026-12-12-03 §5 (a)/(b): Stop → "Stop run" → the summary within 2 s (here with location switched off).
+appId: tt.runlime.app.dev
+---
+- tapOn: Stop
+- assertVisible: Stop this run?
+- tapOn: Stop run
+- extendedWaitUntil:
+    visible: Save run
+    timeout: 2000

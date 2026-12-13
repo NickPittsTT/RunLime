@@ -13,7 +13,7 @@ import { useSession } from '@/state/session';
 const SLIDES = [
   { title: 'Every race in one calendar', body: 'Find 5Ks and fun runs across Trinidad and Tobago. Swipe through the months and tap a day to see its races.' },
   { title: 'Register with the organiser', body: 'RunLime does not take entries or fees. Each race links to the organiser\'s official page.' },
-  { title: 'Track your runs (coming soon)', body: 'Run tracking, check-ins and your race passport arrive in later updates. Your runs stay private unless you share them.' },
+  { title: 'Track your runs', body: 'Record runs with GPS, check in at races and build your race passport. Your runs stay private unless you share them.' },
 ];
 
 /**

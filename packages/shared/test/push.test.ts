@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildPushMessages, chunk, deadTokens, readReceipts, receiptsToTrack, ticketErrorCodes } from '../../../supabase/functions/_shared/push';
+import { buildPushMessages, chunk, deadTokens, deliveryOutcome, readReceipts, receiptsToTrack, ticketErrorCodes } from '../../../supabase/functions/_shared/push';
 
 const n = (id: string, user: string, title = 'Savannah 5K is postponed to Sat 15 Nov 2031, 6:30 am') => ({ id, user_id: user, kind: 'race_postponed', title, body: 'Heavy rain', data: { event_id: 'r1' } });
 
@@ -31,5 +31,35 @@ describe('push messages', () => {
     const rows = [{ ticket_id: 't1', token: 'A' }, { ticket_id: 't2', token: 'B' }, { ticket_id: 't3', token: 'C' }];
     const r = readReceipts(rows, { t1: { status: 'ok' }, t2: { status: 'error', details: { error: 'DeviceNotRegistered' } } });
     expect(r).toEqual({ errors: { DeviceNotRegistered: 1 }, dead: ['B'], done: ['t1', 't2'] });
+  });
+});
+
+describe('push delivery outcome (external review T4: mark sent only after Expo accepted)', () => {
+  const tokens = new Map([['ana', ['ExponentPushToken[a1]', 'ExponentPushToken[a2]']], ['ben', ['ExponentPushToken[b1]']]]);
+  const pending = [n('1', 'ana'), n('2', 'ben'), n('3', 'cleo')]; // cleo has no phone
+  const msgs = buildPushMessages(pending, tokens);
+  it('all accepted → all finished; a person with no phone is finished too', () => {
+    const r = deliveryOutcome(['1', '2', '3'], [msgs], [[{ status: 'ok', id: 't1' }, { status: 'ok', id: 't2' }, { status: 'ok', id: 't3' }]]);
+    expect(r).toEqual({ done: ['1', '2', '3'], retry: [] });
+  });
+  it('Expo HTTP 429/5xx or network error (no tickets) → retried, not lost', () => {
+    const r = deliveryOutcome(['1', '2', '3'], [msgs], [null]);
+    expect(r).toEqual({ done: ['3'], retry: ['1', '2'] });
+  });
+  it('rate-limit ticket → retried; a final error (phone gone) → finished', () => {
+    const r = deliveryOutcome(['1', '2'], [msgs], [[{ status: 'error', details: { error: 'MessageRateExceeded' } }, { status: 'error', details: { error: 'MessageRateExceeded' } }, { status: 'error', details: { error: 'DeviceNotRegistered' } }]]);
+    expect(r).toEqual({ done: ['2'], retry: ['1'] });
+  });
+  it('one of two phones got it → finished (never sent twice to the phone that has it)', () => {
+    const r = deliveryOutcome(['1', '2'], [msgs], [[{ status: 'ok', id: 't1' }, { status: 'error', details: { error: 'MessageRateExceeded' } }, { status: 'ok', id: 't3' }]]);
+    expect(r).toEqual({ done: ['1', '2'], retry: [] });
+  });
+  it('more than one batch: only the failed batch is retried', () => {
+    const many = Array.from({ length: 150 }, (_, i) => n(String(i), 'ben'));
+    const batches = chunk(buildPushMessages(many, tokens));
+    const r = deliveryOutcome(many.map((x) => x.id), batches, [batches[0]!.map(() => ({ status: 'ok' })), null]);
+    expect(r.done).toHaveLength(100);
+    expect(r.retry).toHaveLength(50);
+    expect(r.retry[0]).toBe('100');
   });
 });

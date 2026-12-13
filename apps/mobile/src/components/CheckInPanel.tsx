@@ -1,6 +1,7 @@
 import { formatEventTime } from '@runlime/shared/events';
-import { useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { AppState, View } from 'react-native';
 import { Button, Notice, T, TextField } from '@/components/ui';
 import { checkIn, fetchCheckinStatus, readCheckinPosition, requestCheckinHelp, windowState, type CheckinStatus } from '@/lib/checkin';
 import { friendlyError } from '@/lib/errors';
@@ -18,13 +19,20 @@ export function CheckInPanel({ eventId, timezone }: { eventId: string; timezone:
   const [note, setNote] = useState('');
 
   const load = useCallback(async () => setStatus(await fetchCheckinStatus(eventId)), [eventId]);
-  useEffect(() => {
-    let active = true;
-    void fetchCheckinStatus(eventId).then((s) => active && setStatus(s));
-    return () => {
-      active = false;
-    };
-  }, [eventId]);
+  // Re-read whenever the race page comes into view or the app comes back to the front (owner R5, 12 Dec: after a
+  // postponement the page kept its old state instead of "Check-in opens at …" for the new date).
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      const refresh = () => void fetchCheckinStatus(eventId).then((s) => active && setStatus(s));
+      refresh();
+      const sub = AppState.addEventListener('change', (st) => st === 'active' && refresh());
+      return () => {
+        active = false;
+        sub?.remove(); // the test renderer's AppState mock returns nothing
+      };
+    }, [eventId]),
+  );
 
   if (!status || !status.live) return null;
   const w = windowState(status);

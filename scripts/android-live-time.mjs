@@ -3,12 +3,26 @@
 import { execFileSync } from 'node:child_process';
 
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-const dump = () => {
-  adb('shell', 'uiautomator', 'dump', '/sdcard/live.xml');
-  return adb('shell', 'cat', '/sdcard/live.xml');
+// uiautomator waits for the screen to be idle and gives up after about 10 s while the live timer ticks every second
+// (owner 2026-12-12-03 R3 made it tick whatever the GPS does). It then leaves an OLD file behind, which read as a
+// frozen "0:00". So: delete the old file first, and fall back to Maestro's hierarchy, which doesn't wait for idle.
+const maestroHierarchy = () =>
+  execFileSync('maestro', ['hierarchy'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .replace(/"text"\s*:\s*"([^"]*)"/g, ' text="$1"')
+    .replace(/"bounds"\s*:\s*"([^"]*)"/g, ' bounds="$1"');
+const dump = (preferMaestro = false) => {
+  if (preferMaestro) return maestroHierarchy();
+  try {
+    adb('shell', 'rm', '-f', '/sdcard/live.xml');
+    const out = adb('shell', 'uiautomator', 'dump', '/sdcard/live.xml');
+    if (/dumped to/i.test(out)) return adb('shell', 'cat', '/sdcard/live.xml');
+  } catch {
+    /* fall through */
+  }
+  return maestroHierarchy();
 };
 const mode = process.argv[2] ?? 'read';
-const xml = dump();
+const xml = dump(mode === 'read');
 if (mode === 'tap-switch') {
   const m = xml.match(/class="android\.widget\.Switch"[^>]*checked="(true|false)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   if (!m) {

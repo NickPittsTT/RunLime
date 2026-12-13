@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
 // ---- mocks: tracker (native location + task manager), sensors, sync, prefs, router ----
@@ -12,7 +12,9 @@ const mockFinishUnfinished = jest.fn();
 const mockDiscard = jest.fn();
 let mockStalled = false;
 const mockContinue = jest.fn();
+const mockPreflight = jest.fn();
 jest.mock('@/lib/tracker', () => ({
+  preflightStart: () => mockPreflight(),
   checkRunOnLaunch: async () => mockLaunch,
   unfinishedSummary: () => mockUnfinished,
   finishUnfinishedRun: (...a: unknown[]) => mockFinishUnfinished(...a),
@@ -72,7 +74,15 @@ beforeEach(() => {
   mockAsked = false;
   mockAllowed = true;
   mockStart.mockResolvedValue({ ok: true });
+  mockPreflight.mockResolvedValue(null);
 });
+
+// One warm-up render (project decision: RN lazy requires make the first render slow on CI's runner).
+beforeAll(async () => {
+  render(<RunScreen />);
+  await screen.findByRole('button', { name: 'Start' }, { timeout: 60_000 });
+  cleanup();
+}, 60_000);
 
 describe('run tracker (Phase 5)', () => {
   it('first run: asks for the step permission at Start (not at app start), then starts with auto-pause on', async () => {
@@ -98,6 +108,27 @@ describe('run tracker (Phase 5)', () => {
     expect(await screen.findByText(/needs your location while the app is open/)).toBeTruthy();
   });
 
+  it('B10: location refused at Start → no preferences saved, no step permission asked, no run started', async () => {
+    mockPreflight.mockResolvedValue({ ok: false, reason: 'denied' });
+    const prefs = jest.requireMock('@/lib/runPrefs') as { setWeightKg: jest.Mock; setAutoPausePref: jest.Mock };
+    render(<RunScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    expect(await screen.findByText(/needs your location while the app is open/)).toBeTruthy();
+    expect(prefs.setWeightKg).not.toHaveBeenCalled();
+    expect(prefs.setAutoPausePref).not.toHaveBeenCalled();
+    expect(mockReqSteps).not.toHaveBeenCalled();
+    expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it('B10: an invalid weight does not wipe the saved weight; the run still starts', async () => {
+    const prefs = jest.requireMock('@/lib/runPrefs') as { setWeightKg: jest.Mock };
+    render(<RunScreen />);
+    fireEvent.changeText(screen.getByLabelText('Body weight in kg (optional)'), '7');
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
+    expect(prefs.setWeightKg).not.toHaveBeenCalled();
+  });
+
   it('weight is optional and stays on the phone (never part of the run that is uploaded)', () => {
     render(<RunScreen />);
     expect(screen.getByText('Only for calorie estimates. Stays on this phone; never sent to RunLime.')).toBeTruthy();
@@ -106,20 +137,29 @@ describe('run tracker (Phase 5)', () => {
 
   it('live run: time, distance, pace; pause; stop → save uploads and opens the run', async () => {
     mockLive = { distanceM: 1234, movingS: 400, elapsedS: 420, avgPaceSPerKm: 324, splits: [], route: [], autoPaused: false, paused: false };
-    mockStop.mockResolvedValue(finished);
+    mockStop.mockReturnValue(finished);
     mockSync.mockResolvedValue({ uploaded: 1, waiting: 0 });
-    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Stop')?.onPress?.());
+    const alert = jest.spyOn(Alert, 'alert');
     mockLaunch = 'live';
     render(<RunScreen />);
     expect(await screen.findByText('1.23 km')).toBeTruthy();
     expect(screen.getByText('5:24 /km')).toBeTruthy();
     expect(screen.getByText('6:40')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+    // Message 2026-12-12-03: the confirmation is part of the screen, never an Android dialog.
+    expect(screen.getByTestId('stop-confirm')).toBeTruthy();
+    expect(screen.getByText('Stop this run?')).toBeTruthy();
+    expect(alert).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
     act(() => {
       mockLive = null;
     });
     expect(await screen.findByTestId('run-summary')).toBeTruthy();
-    expect(screen.getByText('About 410 kcal · General estimate')).toBeTruthy();
+    // Stats grid (owner 2026-12-12-03 §2d): calories as a normal stat with an ⓘ that explains the estimate.
+    for (const label of ['Distance', 'Moving time', 'Total time', 'Avg pace', 'Avg speed', 'Calories']) expect(screen.getByText(label)).toBeTruthy();
+    expect(screen.getByText('410')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'About the calorie estimate' }));
+    expect(screen.getByTestId('calories-info')).toHaveTextContent(/standard body weight/);
     fireEvent.press(screen.getByRole('button', { name: 'Save run' }));
     await waitFor(() => expect(mockKeep).toHaveBeenCalledWith(finished));
     expect(mockSync).toHaveBeenCalled();
@@ -128,18 +168,29 @@ describe('run tracker (Phase 5)', () => {
 
   it('a slow or missing connection never holds the runner on the summary: saved on the phone, straight to the run', async () => {
     mockLive = { distanceM: 10, movingS: 5, elapsedS: 5, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false };
-    mockStop.mockResolvedValue(finished);
+    mockStop.mockReturnValue(finished);
     mockSync.mockReturnValue(new Promise(() => undefined)); // the upload never answers
-    jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => buttons?.find((b) => b.text === 'Stop')?.onPress?.());
     mockLaunch = 'live';
     render(<RunScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
     act(() => {
       mockLive = null;
     });
     fireEvent.press(await screen.findByRole('button', { name: 'Save run' }));
     expect(mockKeep).toHaveBeenCalledWith(finished);
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
+  });
+
+  it('Stop → Keep running: the run carries on and nothing is stopped', async () => {
+    mockLive = { distanceM: 500, movingS: 200, elapsedS: 200, avgPaceSPerKm: 400, splits: [], route: [], autoPaused: false, paused: false };
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Keep running' }));
+    expect(screen.queryByTestId('stop-confirm')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Stop' })).toBeTruthy();
+    expect(mockStop).not.toHaveBeenCalled();
   });
 
   it('watchdog (B5.6 emulator check): a live run with no fix for a minute shows the unfinished prompt; Continue recording restarts it', async () => {

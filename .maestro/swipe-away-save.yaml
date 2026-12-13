@@ -5,4 +5,3 @@ appId: tt.runlime.app.dev
 - extendedWaitUntil:
     visible: "Saved\\."
     timeout: 90000
-- takeScreenshot: 34-recovered-saved

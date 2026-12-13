@@ -59,6 +59,39 @@ describe('run upload queue (works offline, uploads later)', () => {
     expect(mockMark).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
+  it('§3.5: a reply that arrives after the phone stopped waiting still marks the run saved (sent once)', async () => {
+    jest.useFakeTimers();
+    mockLocal = [run('0')];
+    let answer: (v: unknown) => void = () => undefined;
+    mockRpc.mockReturnValue(new Promise((r) => (answer = r)));
+    const p = syncRuns();
+    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    expect(await p).toEqual({ uploaded: 0, waiting: 1 });
+    expect(mockMark).not.toHaveBeenCalled();
+    answer({ data: 'x', error: null }); // the late reply: the server saved it
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mockMark).toHaveBeenCalledWith('0');
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+  it('§3.5: a late error reply does not mark the run saved', async () => {
+    jest.useFakeTimers();
+    mockLocal = [run('0')];
+    let answer: (v: unknown) => void = () => undefined;
+    mockRpc.mockReturnValue(new Promise((r) => (answer = r)));
+    const p = syncRuns();
+    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    await p;
+    answer({ data: null, error: { message: 'refused' } });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mockMark).not.toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+  it('waits as long as the request limit (30 s) before giving up on an upload', () => {
+    expect(UPLOAD_TIMEOUT_MS).toBe(30_000);
+  });
   it('calls made while an upload is running share it (a run is never sent twice at once)', async () => {
     mockLocal = [run('0')];
     let answer: (v: unknown) => void = () => undefined;

@@ -114,7 +114,7 @@ export default function PersonScreen() {
           <T variant="title">Race passport</T>
           <Row label="Races attended" value={String(passport.races_attended)} />
           <Row label="Total km" value={String(passport.total_km)} />
-          <T variant="caption">Races attended and kilometres fill in with race check-ins and run tracking (coming soon).</T>
+          <T variant="caption">Races attended counts GPS check-ins at races. Total km adds up tracked runs.</T>
           <T variant="title">Going to</T>
           {passport.attending.length === 0 ? <T variant="muted">No upcoming races.</T> : null}
           {passport.attending.map((e) => (

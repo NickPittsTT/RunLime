@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
-import { parseGpx } from '@runlime/shared/events';
+import { gpxStartPin, parseGpx } from '@runlime/shared/events';
 import dynamic from 'next/dynamic';
-import { useActionState, useState } from 'react';
+import { useActionState, useMemo, useState } from 'react';
 import { Button, Field, Input, Notice, Select, Textarea } from '@/components/ui';
 import { saveEventAction } from '@/lib/events/actions';
+import type { MapPin } from '@/components/map/MapView';
 import type { EventFormValues } from './eventValues';
 import { SatelliteLink } from './SatelliteLink';
 import { VenueSearch, type FoundVenue } from './VenueSearch';
@@ -30,11 +31,33 @@ interface Props {
   back: string;
   /** Admin: creating from a race suggestion marks it converted. */
   suggestionId?: string;
+  /** C3: a live race's moved start pin waiting for "Confirm the new pin"; shown on the map beside the live pin. */
+  pendingPin?: { lat: number; lng: number } | null;
 }
 
-export function EventForm({ initial, areas, organisations, back, suggestionId }: Props) {
+export function EventForm({ initial, areas, organisations, back, suggestionId, pendingPin = null }: Props) {
   const [state, action, pending] = useActionState(saveEventAction, {});
   const [v, setV] = useState<EventFormValues>(initial);
+  // Start pin from this device's location (owner retest R9, 12 Dec: make a test race where you stand, from a phone).
+  // Read once in the browser; only the pin coordinates go into the form.
+  const [locating, setLocating] = useState(false);
+  const [locError, setLocError] = useState<string | null>(null);
+  const fillMyLocation = () => {
+    setLocError(null);
+    if (!('geolocation' in navigator)) return setLocError('This browser cannot share its location. Tap the map instead.');
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (p) => {
+        setLocating(false);
+        setV((st) => ({ ...st, startLat: Number(p.coords.latitude.toFixed(6)), startLng: Number(p.coords.longitude.toFixed(6)) }));
+      },
+      () => {
+        setLocating(false);
+        setLocError('Your location could not be read. Allow location for this site in the browser, or tap the map instead.');
+      },
+      { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
+    );
+  };
   const [mapMode, setMapMode] = useState<'pin' | 'route'>('pin');
   const [gpxNote, setGpxNote] = useState<string | null>(null);
   const [found, setFound] = useState<FoundVenue | null>(null);
@@ -57,12 +80,27 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
     else setV((s) => ({ ...s, route: [...(s.route ?? []), [r(lng), r(lat)]] }));
   };
 
+  // B11: the same array while the pin hasn't moved, so typing in other fields doesn't rebuild the map markers.
+  // C3: the new pin waiting for confirmation is a second, labelled marker, joined to the live pin by a dashed line.
+  const startPins = useMemo<MapPin[]>(
+    () => [
+      ...(v.startLat !== null && v.startLng !== null ? [{ id: 'start', lat: v.startLat, lng: v.startLng, label: 'Start' }] : []),
+      ...(pendingPin ? [{ id: 'pending', lat: pendingPin.lat, lng: pendingPin.lng, label: 'New pin (waiting for confirmation)', variant: 'pending' as const }] : []),
+    ],
+    [v.startLat, v.startLng, pendingPin],
+  );
+  const pendingLink = useMemo<[[number, number], [number, number]] | null>(
+    () => (pendingPin && v.startLat !== null && v.startLng !== null ? [[v.startLng, v.startLat], [pendingPin.lng, pendingPin.lat]] : null),
+    [pendingPin, v.startLat, v.startLng],
+  );
+
   const onGpx = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 5_000_000) return setGpxNote('That file is too large (5 MB max).');
     const pts = parseGpx(await file.text());
     if (pts.length < 2) return setGpxNote('No track points found in that file.');
-    setV((s) => ({ ...s, route: pts, ...(s.startLat === null ? { startLng: pts[0]![0], startLat: pts[0]![1] } : {}) }));
+    // B11 (message 2026-12-12-03 §2f): the start pin is taken from the GPX only when neither coordinate is set.
+    setV((s) => ({ ...s, route: pts, ...(gpxStartPin({ lat: s.startLat, lng: s.startLng }, pts) ?? {}) }));
     setGpxNote(`Route loaded: ${pts.length} points.`);
   };
 
@@ -199,7 +237,8 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
       <MapView
         label="Event location map"
         onMapClick={onMapClick}
-        pins={v.startLat !== null && v.startLng !== null ? [{ id: 'start', lat: v.startLat, lng: v.startLng, label: 'Start' }] : []}
+        pins={startPins}
+        dashedLink={pendingLink}
         route={v.route}
         fit={false}
         height={360}
@@ -226,9 +265,16 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
           />
         </Field>
       </div>
+      <div className="mt-3">
+        <Button type="button" variant="secondary" onClick={fillMyLocation} disabled={locating}>
+          {locating ? 'Finding your location…' : 'Use my current location'}
+        </Button>
+        {locError ? <Notice tone="danger">{locError}</Notice> : null}
+      </div>
       <p className="text-sm mt-2 mb-3" aria-live="polite">
         {v.startLat !== null && v.startLng !== null ? `Start pin: ${v.startLat.toFixed(5)}, ${v.startLng.toFixed(5)}` : 'No start pin yet.'}
         {v.route && v.route.length > 1 ? ` · Route: ${v.route.length} points` : ''}
+        {pendingPin ? ` · New pin waiting: ${pendingPin.lat.toFixed(5)}, ${pendingPin.lng.toFixed(5)} (check-in uses the start pin until it is confirmed)` : ''}
       </p>
       <div className="mb-3">
         <SatelliteLink lat={v.startLat} lng={v.startLng} />

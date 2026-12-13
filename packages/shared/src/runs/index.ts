@@ -25,8 +25,6 @@ export const MIN_STEP_M = 5;
  * no distance (no straight line across it) and no time.
  */
 export const GAP_MS = 30_000;
-/** Live timer: count at most this long past the last fix, so it ticks between fixes but stops soon after they stop. */
-export const LIVE_GRACE_MS = 3_000;
 
 /**
  * Bad-point rule: drop a fix if its reported accuracy is worse than 30 m, if its time is not after the last kept fix,
@@ -65,9 +63,8 @@ export interface RunSummary {
 /**
  * Builds the run from raw fixes. Manual pauses are [startMs, endMs] ranges: no distance or moving time inside them,
  * and the line is broken across them. Recording gaps (GAP_MS) are treated like pauses. With auto-pause, slow stretches
- * add neither distance nor moving time. With auto-pause off, moving time is clock time while recording (fixes keep
- * arriving while standing still), minus manual pauses and gaps; before the first fix the timer has not started.
- * `live: true` lets the timer run up to LIVE_GRACE_MS past the last fix (screen and notification only).
+ * add neither distance nor moving time. With auto-pause off, moving time is clock time from Start minus manual pauses;
+ * the saved run (not `live`) also drops recording gaps and time more than GAP_MS after the last fix.
  */
 export function summarise(
   raw: TrackPoint[],
@@ -75,14 +72,19 @@ export function summarise(
 ): RunSummary {
   const pauses = opts.pauses ?? [];
   const inPause = (t: number) => pauses.some(([a, b]) => t >= a && t <= b);
+  // B1 (owner 2026-12-12-03 §2f): a pause can fall wholly between two fixes, so intervals are checked for overlap,
+  // not only their end points. pausedWithin = ms of [a, b] covered by manual pauses (pauses never overlap each other).
+  const pausedWithin = (a: number, b: number) =>
+    pauses.reduce((s, [p0, p1]) => s + Math.max(0, Math.min(b, p1) - Math.max(a, p0)), 0);
+  const overlapsPause = (a: number, b: number) => pauses.some(([p0, p1]) => p0 <= b && p1 >= a);
   const fixes = [...raw].sort((a, b) => a.t - b.t).filter((p, i, arr) => i === 0 || p.t > arr[i - 1]!.t);
 
-  // Recording gaps: consecutive fixes of any quality more than GAP_MS apart, unless the stretch is a manual pause.
+  // Recording gaps: consecutive fixes of any quality more than GAP_MS apart once manual pause time is taken out.
   const gaps: [number, number][] = [];
   for (let i = 1; i < fixes.length; i++) {
     const a = fixes[i - 1]!.t;
     const b = fixes[i]!.t;
-    if (b - a > GAP_MS && !(inPause(a) || inPause(b))) gaps.push([a, b]);
+    if (b - a - pausedWithin(a, b) > GAP_MS) gaps.push([a, b]);
   }
   const spansGap = (a: number, b: number) => gaps.some(([g0, g1]) => g0 >= a && g1 <= b);
 
@@ -96,14 +98,14 @@ export function summarise(
   }
 
   // Moving time for auto-pause off: clock time between consecutive fixes, without gaps and manual pauses.
-  const counted = (a: number, b: number) => !(inPause(a) || inPause(b)) && b - a <= GAP_MS;
+  const counted = (a: number, b: number) => b - a - pausedWithin(a, b) <= GAP_MS;
   const clockMovingUpTo = (t: number) => {
     let sum = 0;
     for (let i = 1; i < fixes.length; i++) {
       const a = fixes[i - 1]!.t;
       if (a >= t) break;
       const b = Math.min(fixes[i]!.t, t);
-      if (counted(a, fixes[i]!.t)) sum += b - a;
+      if (counted(a, fixes[i]!.t)) sum += b - a - pausedWithin(a, b);
     }
     return sum / 1000;
   };
@@ -119,7 +121,7 @@ export function summarise(
   for (let i = 1; i < route.length; i++) {
     const a = route[i - 1]!;
     const b = route[i]!;
-    if (inPause(a.t) || inPause(b.t) || spansGap(a.t, b.t)) {
+    if (overlapsPause(a.t, b.t) || spansGap(a.t, b.t)) {
       slowSince = null;
       continue;
     }
@@ -151,13 +153,28 @@ export function summarise(
       nextKm += 1000;
     }
   }
-  const last = fixes[fixes.length - 1] ?? null;
-  if (!autoPause) {
-    moving = clockMovingUpTo(Infinity);
-    if (opts.live && last && !inPause(opts.now)) moving += Math.max(0, Math.min(opts.now - last.t, LIVE_GRACE_MS)) / 1000;
+  // Standing still adds no route points (they're under MIN_STEP_M apart), so the loop above never sees the slow
+  // stretch. Emulator check (f), message 2026-12-12-03 §5: the time stopped but the screen still said "Running".
+  // Good fixes that keep arriving near the last route point for AUTO_PAUSE.afterMs mean auto-paused too.
+  const lastKept = route[route.length - 1] ?? null;
+  if (autoPause && !autoPaused && lastKept) {
+    let latest: TrackPoint | null = null;
+    for (const p of fixes) if (p.t > lastKept.t && keepPoint(lastKept, p) && !spansGap(lastKept.t, p.t) && !overlapsPause(lastKept.t, p.t)) latest = p;
+    if (latest && latest.t - lastKept.t >= AUTO_PAUSE.afterMs && distanceM(lastKept.lat, lastKept.lng, latest.lat, latest.lng) / ((latest.t - lastKept.t) / 1000) < AUTO_PAUSE.pauseBelowMps) autoPaused = true;
   }
+  const last = fixes[fixes.length - 1] ?? null;
   const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
-  const gapMs = gaps.reduce((s, [a, b]) => s + (b - a), 0);
+  const gapMs = gaps.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);
+  if (!autoPause) {
+    // Owner 2026-12-12-03 (§2c R3): with auto-pause off the live timer is wall-clock time from Start minus manual
+    // pauses, refreshed every second whatever the GPS does (late or batched fixes can't freeze it). The saved run
+    // also drops recording gaps (GAP_MS rule) and anything after the last fix beyond GAP_MS.
+    const wall = (opts.now - opts.startedAt - pausedMs) / 1000;
+    moving = opts.live
+      ? wall
+      : wall - gapMs / 1000 - (last && !inPause(opts.now) ? Math.max(0, opts.now - last.t - GAP_MS) / 1000 : 0);
+    moving = Math.max(0, moving);
+  }
   return {
     distanceM: Math.round(distance),
     movingS: Math.round(moving),
@@ -186,22 +203,46 @@ export function formatDuration(totalS: number): string {
 }
 
 /**
- * Calories: MET × body weight (kg) × hours, with the running MET for the average speed (Compendium of Physical
- * Activities). Body weight is stored on the phone only; without it, a general estimate for a 70 kg adult, labelled.
+ * Calories (owner 2026-12-12-03 §2d): ACSM metabolic equations for walking and running on level ground
+ * (American College of Sports Medicine, "ACSM's Guidelines for Exercise Testing and Prescription", metabolic
+ * calculations chapter). S = speed in m/min, G = grade (0: RunLime has no reliable elevation yet):
+ *   walking  VO2 = 0.1·S + 1.8·S·G + 3.5   (ml O2 per kg per min)
+ *   running  VO2 = 0.2·S + 0.9·S·G + 3.5
+ *   kcal/min = VO2 × kg / 1000 × 5          (about 5 kcal per litre of oxygen)
+ * Walking equation below RUNNING_FROM_KMH (ACSM: running above about 134 m/min, 8 km/h), running at or above.
+ * Body weight stays on the phone; without it, the default weight (setting runs.default_weight_kg, 70 kg).
+ * Gross estimate over moving time; never medical accuracy. Details: docs/phase-5/CALORIES.md.
  */
 export const GENERAL_ESTIMATE_KG = 70;
-export function metForSpeed(kmh: number): number {
-  const table: [number, number][] = [[6.4, 6.0], [8.0, 8.3], [9.7, 9.8], [11.3, 11.0], [12.9, 11.8], [14.5, 12.8], [16.1, 14.5], [17.7, 16.0], [19.3, 19.0]];
-  if (kmh < 6.4) return 3.5; // brisk walk
-  let met = table[0]![1];
-  for (const [speed, m] of table) if (kmh >= speed) met = m;
-  return met;
+export const RUNNING_FROM_KMH = 8;
+export function acsmVo2(speedMPerMin: number, grade = 0): number {
+  const running = speedMPerMin * 0.06 >= RUNNING_FROM_KMH;
+  return running ? 0.2 * speedMPerMin + 0.9 * speedMPerMin * grade + 3.5 : 0.1 * speedMPerMin + 1.8 * speedMPerMin * grade + 3.5;
 }
-export function estimateCalories(distanceM: number, movingS: number, weightKg: number | null): { kcal: number; basis: 'weight' | 'general' } {
-  if (movingS <= 0 || distanceM <= 0) return { kcal: 0, basis: weightKg ? 'weight' : 'general' };
-  const kmh = distanceM / 1000 / (movingS / 3600);
+export function estimateCalories(
+  distanceM: number,
+  movingS: number,
+  weightKg: number | null,
+  defaultKg: number = GENERAL_ESTIMATE_KG,
+): { kcal: number; basis: 'weight' | 'general' } {
   const kg = weightKg && weightKg >= 30 && weightKg <= 250 ? weightKg : null;
-  return { kcal: Math.round(metForSpeed(kmh) * (kg ?? GENERAL_ESTIMATE_KG) * (movingS / 3600)), basis: kg ? 'weight' : 'general' };
+  const basis = kg ? 'weight' : 'general';
+  if (movingS <= 0 || distanceM <= 0) return { kcal: 0, basis };
+  const minutes = movingS / 60;
+  const vo2 = acsmVo2(distanceM / minutes);
+  return { kcal: Math.round(((vo2 * (kg ?? defaultKg)) / 1000) * 5 * minutes), basis };
+}
+
+/** Average speed in km/h over moving time (null before any distance). */
+export function avgSpeedKmh(distanceM: number, movingS: number): number | null {
+  return movingS > 0 && distanceM > 0 ? distanceM / 1000 / (movingS / 3600) : null;
+}
+
+/** Info text for the calories stat (ⓘ). */
+export function caloriesInfo(basis: 'weight' | 'general' | null): string {
+  return basis === 'weight'
+    ? 'Estimated from your weight, pace and distance. Not a medical measurement.'
+    : 'Estimated from pace and distance with a standard body weight. Add your weight on the Start run screen for a closer estimate. Not a medical measurement.';
 }
 
 /**
@@ -261,6 +302,17 @@ export function decodePolyline(str: string): { lat: number; lng: number }[] {
 }
 
 /** GPX 1.1 for one run (export per run). Times only when the points carry them. */
+/** Each route point's time as whole seconds from the start (review T3: GPX keeps <time> after upload). */
+export function routeTimes(route: TrackPoint[], startedAt: number): number[] {
+  return route.map((p) => Math.max(0, Math.round((p.t - startedAt) / 1000)));
+}
+/** Route points with their times again, when the stored times match the route (older runs have none). */
+export function withTimes(points: { lat: number; lng: number }[], startedAt: string, times: number[] | null | undefined): { lat: number; lng: number; t?: number }[] {
+  const start = Date.parse(startedAt);
+  if (!times || times.length !== points.length || Number.isNaN(start)) return points;
+  return points.map((p, i) => ({ ...p, t: start + times[i]! * 1000 }));
+}
+
 export function toGpx(run: { name: string; startedAt: string; points: { lat: number; lng: number; t?: number }[] }): string {
   const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
   const pts = run.points

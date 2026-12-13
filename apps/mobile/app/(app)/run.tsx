@@ -1,8 +1,9 @@
-import { caloriesLabel, decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
+import { decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
+import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Switch, View } from 'react-native';
+import { Alert, AppState, Linking, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
@@ -21,14 +22,17 @@ import {
   startRun,
   stopRun,
   unfinishedSummary,
+  preflightStart,
   runLooksStalled,
   continueRun,
   type LaunchState,
 } from '@/lib/tracker';
 import type { LocalRun } from '@/lib/runDb';
+import { displayRoute } from '@/lib/routeDisplay';
 import { useTheme } from '@/lib/theme';
 
 type Live = NonNullable<ReturnType<typeof liveSummary>>;
+export const MAP_REDRAW_MS = 5_000;
 
 /** M20–M22: Start run → live run (screen can lock) → summary (save or discard). */
 export default function RunScreen() {
@@ -47,6 +51,13 @@ export default function RunScreen() {
   // Owner A5.2: checked in to a race today → "Link this run to [race]", on by default.
   const [race, setRace] = useState<{ eventId: string; name: string } | null>(null);
   const [linkOn, setLinkOn] = useState(true);
+  // Stop asks in the screen itself, not with an Android dialog (message 2026-12-12-03: on the owner's Redmi the
+  // "Stop this run?" dialog never appeared, most likely because Android dialogs can fail silently after the screen has
+  // been off).
+  const [confirmStop, setConfirmStop] = useState(false);
+  // Live map: redrawn at most every MAP_REDRAW_MS with a simplified line, so long runs keep the screen responsive.
+  const [mapRoute, setMapRoute] = useState<[number, number][]>(() => displayRoute(liveSummary()?.route ?? []));
+  const mapAt = useRef(0);
   const steps = useRef<number | null>(null);
   const stepSub = useRef<{ remove: () => void } | null>(null);
 
@@ -60,11 +71,24 @@ export default function RunScreen() {
   // Live numbers once a second while a run is in progress (also after the app was reopened mid-run).
   useEffect(() => {
     const t = setInterval(() => {
-      setLive(liveSummary());
+      const s = liveSummary();
+      setLive(s);
+      const now = Date.now();
+      if (s && (mapAt.current === 0 || now - mapAt.current >= MAP_REDRAW_MS)) {
+        mapAt.current = now;
+        setMapRoute(displayRoute(s.route));
+      }
       // Watchdog: a "live" run with no fix for a minute has stopped recording (or the phone lost GPS).
       setStalled(runLooksStalled());
     }, 1000);
-    return () => clearInterval(t);
+    // Back from the lock screen or another app: refresh at once (owner 2026-12-12-03 R3: the timer must never look stuck).
+    const sub = AppState.addEventListener('change', (st) => {
+      if (st === 'active') setLive(liveSummary());
+    });
+    return () => {
+      clearInterval(t);
+      sub?.remove(); // the test renderer's AppState mock returns nothing
+    };
   }, []);
 
   const watchSteps = async () => {
@@ -87,12 +111,19 @@ export default function RunScreen() {
 
   const onStart = async () => {
     setMessage(undefined);
+    // B10 (message 2026-12-12-03 §2f): validate first (unsaved run, location permission, location on); only then
+    // save preferences and ask for the step permission. A weight outside 30–250 kg is not saved (as before, the run
+    // still starts and uses the default weight) and no longer wipes a weight saved earlier.
+    const typed = weight.trim() === '' ? null : Number(weight);
+    const kgValid = typed !== null && Number.isFinite(typed) && typed >= 30 && typed <= 250;
     setBusy(true);
-    const kg = weight.trim() === '' ? null : Number(weight);
-    await setWeightKg(kg !== null && kg >= 30 && kg <= 250 ? kg : null);
-    await setAutoPausePref(autoPause);
-    await watchSteps();
-    const r = await startRun(autoPause, race ? (linkOn ? race : null) : undefined);
+    const pre = await preflightStart();
+    const r = pre ?? (await (async () => {
+      if (typed === null || kgValid) await setWeightKg(typed);
+      await setAutoPausePref(autoPause);
+      await watchSteps();
+      return startRun(autoPause, race ? (linkOn ? race : null) : undefined);
+    })());
     setBusy(false);
     if (!r.ok) {
       stepSub.current?.remove();
@@ -109,22 +140,16 @@ export default function RunScreen() {
     setLive(liveSummary());
   };
 
-  const onStop = () =>
-    Alert.alert('Stop this run?', 'You can save it or discard it next.', [
-      { text: 'Keep running', style: 'cancel' },
-      {
-        text: 'Stop',
-        style: 'destructive',
-        onPress: () => {
-          void (async () => {
-            stepSub.current?.remove();
-            const run = await stopRun({ steps: steps.current, weightKg: await getWeightKg() });
-            setFinished(run);
-            setLive(null);
-          })();
-        },
-      },
-    ]);
+  // Stop always finishes: the summary appears at once from what is saved on the phone; stopping Android's location
+  // service happens in the background with a time limit (stopRun). Weight comes from the box already loaded.
+  const onConfirmStop = () => {
+    setConfirmStop(false);
+    stepSub.current?.remove();
+    const kg = weight.trim() === '' ? null : Number(weight);
+    const run = stopRun({ steps: steps.current, weightKg: kg !== null && kg >= 30 && kg <= 250 ? kg : null });
+    setFinished(run);
+    setLive(null);
+  };
 
   // Saved on the phone first, then straight to the run; the upload happens in the background (works offline; a slow
   // race-day connection never leaves the runner waiting on this screen — emulator check on the Expo APK, 1 Nov).
@@ -200,10 +225,8 @@ export default function RunScreen() {
       <Screen>
         <Stack.Screen options={{ title: 'Run finished', headerBackVisible: false }} />
         <View testID="run-summary" style={{ gap: 6 }}>
-          <T variant="headline">{`${(finished.distance_m / 1000).toFixed(2)} km`}</T>
-          <T>{`Moving time ${formatDuration(finished.moving_seconds)} · Pace ${formatPace(finished.avg_pace_sec_per_km)} /km`}</T>
+          <RunStats run={finished} />
           {finished.steps !== null ? <T variant="muted">{`${finished.steps} steps`}</T> : null}
-          <T variant="muted">{caloriesLabel(finished.calories_est, finished.calories_basis)}</T>
         </View>
         {finished.point_count > 1 ? (
           <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
@@ -224,7 +247,7 @@ export default function RunScreen() {
   }
 
   if (live) {
-    const route = live.route.map((p) => [p.lng, p.lat] as [number, number]);
+    const route = mapRoute;
     return (
       <Screen>
         <Stack.Screen options={{ title: live.paused ? 'Paused' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
@@ -242,7 +265,7 @@ export default function RunScreen() {
         </View>
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">Recording continues with the screen locked. A notification shows while the run is on.</T>
-        <RaceMap key={Math.floor(route.length / 30)} label="Your route so far" height={260} route={route} showLabels={false} />
+        <RaceMap label="Your route so far" height={260} route={route} showLabels={false} refitEvery={100} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
           <Switch
@@ -255,8 +278,19 @@ export default function RunScreen() {
             }}
           />
         </View>
-        {live.paused ? <Button label="Resume" onPress={() => (resumeRun(), setLive(liveSummary()))} /> : <Button label="Pause" variant="secondary" onPress={() => (pauseRun(), setLive(liveSummary()))} />}
-        <Button label="Stop" variant="danger" onPress={onStop} />
+        {confirmStop ? (
+          <View testID="stop-confirm" accessibilityLiveRegion="polite" style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: c.danger }}>
+            <T style={{ fontWeight: '800' }}>Stop this run?</T>
+            <T variant="muted">You can save it or discard it next.</T>
+            <Button label="Stop run" variant="danger" onPress={onConfirmStop} />
+            <Button label="Keep running" variant="secondary" onPress={() => setConfirmStop(false)} />
+          </View>
+        ) : (
+          <>
+            {live.paused ? <Button label="Resume" onPress={() => (resumeRun(), setLive(liveSummary()))} /> : <Button label="Pause" variant="secondary" onPress={() => (pauseRun(), setLive(liveSummary()))} />}
+            <Button label="Stop" variant="danger" onPress={() => setConfirmStop(true)} />
+          </>
+        )}
       </Screen>
     );
   }

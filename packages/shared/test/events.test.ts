@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FUN_WALK_KM, MAP_ATTRIBUTION, MAP_ATTRIBUTION_LINKS, addMonths, eventsByDay, feeLabel, filterEvents, haversineKm, localDateKey, monthGrid, movedFromDateKey, parseCalendarEvents, postponementInfo, sortEvents, type CalendarEvent } from '../src/events';
+import { FUN_WALK_KM, icsEscape, gpxStartPin, MAP_ATTRIBUTION, MAP_ATTRIBUTION_LINKS, addMonths, eventsByDay, feeLabel, filterEvents, haversineKm, localDateKey, monthGrid, movedFromDateKey, parseCalendarEvents, postponementInfo, sortEvents, type CalendarEvent } from '../src/events';
 import { eventInputSchema, raceSuggestionSchema, isoToZonedLocal, parseGpx, toSaveEventPayload, zonedLocalToIso } from '../src/schemas/event';
 
 const TT = 'America/Port_of_Spain';
@@ -172,5 +172,23 @@ describe('postponed races', () => {
   it('parses original_starts_at from the API', () => {
     const [row] = parseCalendarEvents([{ ...moved, distances: [] }]);
     expect(row?.original_starts_at).toBe('2031-10-30T10:00:00.000Z');
+  });
+});
+
+describe('iCalendar escaping (B6, message 2026-12-12-03 §2f)', () => {
+  it('escapes semicolons, commas, backslashes and newlines', () => {
+    expect(icsEscape('Run; Walk, Fun\\Day\nSan Fernando')).toBe('Run\; Walk\\, Fun\\\\Day\\nSan Fernando');
+    expect(icsEscape('Couva 5K; charity run')).toBe('Couva 5K\; charity run');
+  });
+});
+
+describe('GPX start pin (B11, message 2026-12-12-03 §2f)', () => {
+  const track: [number, number][] = [[-61.5, 10.6], [-61.49, 10.61]];
+  it('fills the pin from the first track point only when both coordinates are empty', () => {
+    expect(gpxStartPin({ lat: null, lng: null }, track)).toEqual({ startLat: 10.6, startLng: -61.5 });
+    expect(gpxStartPin({ lat: null, lng: -61.4 }, track)).toBeNull(); // longitude typed: keep it
+    expect(gpxStartPin({ lat: 10.7, lng: null }, track)).toBeNull();
+    expect(gpxStartPin({ lat: 10.7, lng: -61.4 }, track)).toBeNull();
+    expect(gpxStartPin({ lat: null, lng: null }, [])).toBeNull();
   });
 });

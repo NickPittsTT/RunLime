@@ -91,3 +91,35 @@ export function readReceipts(
   }
   return { errors, dead, done };
 }
+
+/** Ticket errors worth trying again later (Expo's rate limit); every other error is final. */
+const RETRYABLE_TICKET_ERRORS = new Set(['MessageRateExceeded']);
+
+/**
+ * External review T4 (message 2026-12-12-03 §2e): which notifications are finished (mark push_sent_at) and which
+ * should be tried again. `results[i]` is the outcome for `batches[i]`: Expo's tickets, or null when the request failed
+ * (network error, HTTP 429/5xx). A notification is retried only when none of its messages got through and at least
+ * one failed in a retryable way, so a phone that already received it never gets it twice. Notifications with no
+ * phone to send to are finished.
+ */
+export function deliveryOutcome(
+  notificationIds: string[],
+  batches: ExpoMessage[][],
+  results: (PushTicket[] | null)[],
+): { done: string[]; retry: string[] } {
+  const delivered = new Set<string>();
+  const retryable = new Set<string>();
+  batches.forEach((batch, b) => {
+    const tickets = results[b];
+    batch.forEach((m, i) => {
+      const id = String(m.data.notification_id);
+      const t = tickets?.[i];
+      if (!tickets || !t) retryable.add(id);
+      else if (t.status === 'ok') delivered.add(id);
+      else if (RETRYABLE_TICKET_ERRORS.has(t.details?.error ?? '')) retryable.add(id);
+    });
+  });
+  const retry = notificationIds.filter((id) => retryable.has(id) && !delivered.has(id));
+  const again = new Set(retry);
+  return { done: notificationIds.filter((id) => !again.has(id)), retry };
+}

@@ -1,4 +1,4 @@
-import { SAMPLING, estimateCalories, encodePolyline, formatDuration, summarise, type RunSummary } from '@runlime/shared/runs';
+import { GENERAL_ESTIMATE_KG, SAMPLING, encodePolyline, estimateCalories, formatDuration, routeTimes, summarise, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -26,10 +26,20 @@ interface ActiveRun {
   link?: { eventId: string; name: string } | null;
   /** Lock-screen stats for this run (setting tracker.lockscreen_stats_enabled, read at Start; absent = on). */
   lockScreen?: boolean;
+  /** Body weight for calories when none is entered (setting runs.default_weight_kg, read at Start; absent = 70). */
+  defaultKg?: number;
+  /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
+   *  app start stops the location service again if stopping it failed or hung this time. */
+  stopRequestedAt?: number;
+  /** When "Continue recording" was last tapped (external review T1): the stall watchdog measures from here too. */
+  continuedAt?: number;
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
+  // After Stop (or with no run at all) late fixes are dropped, even if the location service hasn't stopped yet.
+  const a = activeRun();
+  if (!a || a.stopRequestedAt) return;
   appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
   if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
 });
@@ -49,6 +59,11 @@ export const LOCK_SCREEN_SETTING = 'tracker.lockscreen_stats_enabled';
  * together with patches/expo-location@57.0.21.patch in package.json once the lock-screen emulator flow passes.
  */
 export const LOCK_SCREEN_IN_BUILD = false;
+export const DEFAULT_WEIGHT_SETTING = 'runs.default_weight_kg';
+export async function defaultWeightKg(): Promise<number> {
+  const v = Number(await readPublicSetting(DEFAULT_WEIGHT_SETTING, GENERAL_ESTIMATE_KG));
+  return Number.isFinite(v) && v >= 30 && v <= 250 ? v : GENERAL_ESTIMATE_KG;
+}
 export async function lockScreenStatsEnabled(): Promise<boolean> {
   return (await readPublicSetting(LOCK_SCREEN_SETTING, true)) !== false;
 }
@@ -96,15 +111,29 @@ function startUpdates() {
 
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };
 
+/**
+ * B10 (message 2026-12-12-03 §2f): the checks Start needs, with no side effects, so the run screen validates before
+ * it saves preferences or asks for the step permission. startRun repeats them (cheap once granted).
+ */
+export async function preflightStart(): Promise<StartResult | null> {
+  if (activeRun()) return { ok: false, reason: 'unfinished' };
+  const perm = await Location.requestForegroundPermissionsAsync();
+  if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
+  if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
+  return null;
+}
+
 export async function startRun(autoPause: boolean, link?: { eventId: string; name: string } | null): Promise<StartResult> {
   // Never wipe a run that hasn't been saved or discarded yet.
   if (activeRun()) return { ok: false, reason: 'unfinished' };
+  const defaultKgP = defaultWeightKg(); // read while the permission check runs; never delays Start by itself
   const perm = await Location.requestForegroundPermissionsAsync();
   if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
   const lockScreen = LOCK_SCREEN_IN_BUILD && Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
   clearActive();
-  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
+  const defaultKg = await defaultKgP;
+  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, defaultKg, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
   try {
     await startUpdates();
     return { ok: true };
@@ -140,7 +169,8 @@ export function unfinishedSummary(): (RunSummary & { endedAt: number }) | null {
   const a = activeRun();
   if (!a) return null;
   const points = activePoints();
-  const endedAt = points.length ? points[points.length - 1]!.t : a.startedAt;
+  // After a confirmed Stop the run ends when the runner stopped it (no fixes are kept after that).
+  const endedAt = a.stopRequestedAt ?? (points.length ? points[points.length - 1]!.t : a.startedAt);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, endedAt]] : a.pauses;
   return { ...summarise(points, { startedAt: a.startedAt, now: endedAt, pauses, autoPause: a.autoPause }), endedAt };
 }
@@ -162,14 +192,23 @@ export function lastFixAt(): number | null {
 export const STALE_FIRST_FIX_MS = 180_000;
 export function runLooksStalled(now = Date.now()): boolean {
   const a = activeRun();
-  if (!a) return false;
+  // B2 (message 2026-12-12-03 §2f): never while paused (standing indoors with no fix is fine) or while stopping.
+  if (!a || a.pausedSince || a.stopRequestedAt) return false;
   const hasFix = activePoints().length > 0;
-  return now - (lastFixAt() ?? now) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
+  const last = lastFixAt() ?? now;
+  // After "Continue recording" (external review T1, message 2026-12-12-03 §2e): measure from the tap, with the
+  // first-fix allowance, until a new fix arrives; otherwise the prompt came straight back.
+  if (a.continuedAt && a.continuedAt > last) return now - a.continuedAt > STALE_FIRST_FIX_MS;
+  // After Resume, measure from the Resume tap: a pause with no fixes is not a stall.
+  const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
+  return now - Math.max(last, resumedAt) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
 }
 
 /** Restart recording for the same run (the gap counts as a pause). Only from the open app (foreground service rule). */
 export async function continueRun(): Promise<boolean> {
-  if (!activeRun()) return false;
+  const a = activeRun();
+  if (!a) return false;
+  setState('active', { ...a, stopRequestedAt: undefined, continuedAt: Date.now() } satisfies ActiveRun);
   try {
     await startUpdates();
     return true;
@@ -182,20 +221,47 @@ export async function continueRun(): Promise<boolean> {
 export const STALE_AFTER_MS = 60_000;
 export type LaunchState = 'none' | 'live' | 'unfinished';
 let launchCheck: Promise<LaunchState> | null = null;
+let session = 0;
+
+/**
+ * A new app session starts each time the app's screens are created (AppLayout mounts), including when RunLime is
+ * reopened after a swipe-away while the recording service kept its process (and JavaScript) alive. Owner's walk,
+ * message 2026-12-12-03: once-per-process flags then skipped the launch check, so the reopened app showed the
+ * calendar instead of the run or the unfinished-run prompt.
+ */
+export function newAppSession(): number {
+  launchCheck = null;
+  return ++session;
+}
+export function appSession(): number {
+  return session;
+}
 
 /**
  * Once per app start: is there a run in progress, and is it still recording? If the location service is no longer
  * running, or no fix arrived for STALE_AFTER_MS, recording stopped while the app was closed: stop any leftover
  * updates (nothing records behind the runner's back) and report 'unfinished' so the app offers Save / Discard.
- * Later calls in the same app session return the same answer (a tunnel mid-run never triggers the prompt).
+ * Later calls in the same app session (see newAppSession) return the same answer (a tunnel mid-run never triggers the prompt).
  */
 export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
   launchCheck ??= (async () => {
     const a = activeRun();
-    if (!a) return 'none';
+    if (!a) {
+      // Recording still on with no run (a Stop whose service stop failed or hung, then Save or Discard): stop it now.
+      if (await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false)) await stopLocationUpdatesSafely();
+      return 'none';
+    }
+    // Stop was confirmed but the run wasn't saved or discarded (app closed in between): make sure recording is off.
+    if (a.stopRequestedAt) {
+      await stopLocationUpdatesSafely();
+      return 'unfinished';
+    }
     const running = await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false);
+    // B2: a paused run whose recording service is still on is live, however long ago the last fix was.
+    if (running && a.pausedSince) return 'live';
     const points = activePoints();
-    const lastFix = points.length ? points[points.length - 1]!.t : a.startedAt;
+    const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
+    const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0);
     if (running && now - lastFix <= STALE_AFTER_MS) return 'live';
     if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
     return 'unfinished';
@@ -208,7 +274,7 @@ export function resetLaunchCheck() {
 }
 
 function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps: number | null; weightKg: number | null }): Omit<LocalRun, 'synced'> {
-  const cal = estimateCalories(s.distanceM, s.movingS, opts.weightKg);
+  const cal = estimateCalories(s.distanceM, s.movingS, opts.weightKg, a.defaultKg ?? GENERAL_ESTIMATE_KG);
   return {
     id: a.id,
     started_at: new Date(a.startedAt).toISOString(),
@@ -222,6 +288,7 @@ function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps:
     calories_est: cal.kcal,
     calories_basis: cal.basis,
     route_polyline: encodePolyline(s.route),
+    route_times_s: routeTimes(s.route, a.startedAt),
     point_count: s.route.length,
     event_id: a.link === undefined ? null : a.link === null ? NOT_LINKED : a.link.eventId,
   };
@@ -237,14 +304,59 @@ export function finishUnfinishedRun(weightKg: number | null): Omit<LocalRun, 'sy
 }
 
 /** Stops recording and returns the finished run (not saved yet: the runner chooses Save or Discard). */
-export async function stopRun(opts: { steps: number | null; weightKg: number | null }): Promise<Omit<LocalRun, 'synced'> | null> {
-  if (await TaskManager.isTaskRegisteredAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
+/**
+ * Stop always finishes (owner's walk, message 2026-12-12-03): the summary is computed from what is already saved on the
+ * phone, straight away and without waiting for Android. Stopping the location service happens in the background with
+ * a time limit; if it fails or hangs, the run still ends here and the next app start stops the service again
+ * (checkRunOnLaunch: recording on with no run, or a confirmed Stop not yet saved).
+ */
+export const STOP_TIMEOUT_MS = 5_000;
+export function stopRun(opts: { steps: number | null; weightKg: number | null }): Omit<LocalRun, 'synced'> | null {
   const a = activeRun();
   if (!a) return null;
   const now = Date.now();
+  setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
   const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, autoPause: a.autoPause });
+  void stopLocationUpdatesSafely();
   return toLocalRun(a, s, now, opts);
+}
+
+/** Stops the location service; never throws and never waits longer than STOP_TIMEOUT_MS. true = stopped. */
+export async function stopLocationUpdatesSafely(timeoutMs = STOP_TIMEOUT_MS): Promise<boolean> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<'timeout'>((resolve) => {
+    timer = setTimeout(() => resolve('timeout'), timeoutMs);
+  });
+  const stop = (async () => {
+    if (await TaskManager.isTaskRegisteredAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
+    return 'stopped' as const;
+  })();
+  try {
+    const r = await Promise.race([stop, timeout]);
+    if (r === 'timeout') console.warn('[tracker] stopping location updates timed out; it is retried at the next app start');
+    return r === 'stopped';
+  } catch (e) {
+    console.warn('[tracker] stopping location updates failed; it is retried at the next app start', e);
+    return false;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+/**
+ * B4 (message 2026-12-12-03 §2f): signing out during a run. The run in progress is ended and kept (it then uploads to
+ * the account that recorded it before the phone's runs are cleared; nothing is lost), and the location service is
+ * stopped with the same 5 s limit as Stop, so no recording or "RunLime is recording" notification is left behind.
+ * Never throws; never waits longer than STOP_TIMEOUT_MS for Android.
+ */
+export async function endRecordingForSignOut(): Promise<void> {
+  try {
+    const run = activeRun() ? stopRun({ steps: null, weightKg: null }) : null;
+    if (run) keepFinishedRun(run);
+  } catch (e) {
+    console.warn('[tracker] could not keep the run in progress at sign-out', e);
+  }
+  await stopLocationUpdatesSafely();
 }
 export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
   saveRun(run);
@@ -257,5 +369,5 @@ export function discardActiveRun() {
 
 /** Stop any recording still registered (after Save or Discard on the unfinished-run prompt; a no-op otherwise). */
 export async function stopUpdates(): Promise<void> {
-  if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
+  await stopLocationUpdatesSafely();
 }

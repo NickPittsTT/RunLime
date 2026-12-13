@@ -4,6 +4,7 @@ import { forgetPhotoUrls } from '@/lib/profilePhoto';
 import { wipeLocalRuns } from '@/lib/runDb';
 import { clearRunPrefs } from '@/lib/runPrefs';
 import { syncRuns } from '@/lib/runSync';
+import { endRecordingForSignOut } from '@/lib/tracker';
 import { disablePushForThisPhone, retryPendingUnregister } from '@/lib/push';
 import { forgetGoogleAccount } from '@/lib/socialSignIn';
 import { supabase } from '@/lib/supabase';
@@ -88,6 +89,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // This phone stops getting the account's push notifications (retried later if offline), and the next
         // Google sign-in shows the account chooser. Neither may block signing out.
         await disablePushForThisPhone();
+        // B4: a run in progress is ended and kept, and recording stops (5 s limit), before anything is wiped.
+        await endRecordingForSignOut().catch(() => undefined);
         // Runs on this phone belong to this account: upload any still waiting, then clear them (and the phone-only
         // weight and tracker settings) so the next account never sees them.
         await syncRuns().catch(() => undefined);

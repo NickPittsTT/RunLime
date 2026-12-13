@@ -63,7 +63,7 @@ jobs:
           fi
 
       - if: steps.check.outputs.ready == 'true'
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: ${{ github.sha }}
       - name: The public key is really public (never a secret key)
@@ -72,9 +72,9 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
         run: bash scripts/check-public-key.sh "$SUPABASE_ANON_KEY"
       - if: steps.check.outputs.ready == 'true'
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
       - if: steps.check.outputs.ready == 'true'
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
@@ -136,7 +136,7 @@ jobs:
 
       # Edge Functions only answer browser calls from allowed origins (CORS). Point them at the deployed site.
       - if: steps.check.outputs.ready == 'true' && env.SUPABASE_ACCESS_TOKEN != ''
-        uses: supabase/setup-cli@v3
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
           version: 2.120.0
       - name: Allow the staging site to call Edge Functions (ALLOWED_ORIGINS)

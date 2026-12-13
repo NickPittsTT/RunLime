@@ -4,3 +4,6 @@ Owner accepted the rich direction in conversation and requested the isolated loc
 ![Isolated STRIDE reference](stride-isolated-review.webp)
 
 Review reference only. This is raster artwork, not the true vector master required by MR-23, nor final app icon/wordmark approval. The previous owner direction and MR-23/24/25 requirements remain in force, including faithful rich vector redraw, simpler small-size mark, ten consumers, header clearance, updated PNG exports, provenance and independent review. Existing approved badges, medals and icons remain unchanged. No production changes, merge or review request. Full-resolution original and remaining MR-005 deliverables outstanding.
+
+## Full-size original added by the Main Reviewer (13 Dec 2026)
+`stride-isolated-full-1774x887.png`: 1774×887, SHA-256 `079795e68db7e274990cb177a221feb81d35e643b4a961017735b5865f109025`. It matches the hash recorded above; the owner supplied it in the Main Reviewer chat. **Reference only: AI raster, not a shipping asset.** Review: MR-006 on PR #7.

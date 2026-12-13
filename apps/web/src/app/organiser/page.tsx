@@ -37,6 +37,7 @@ export default async function OrganiserPage() {
 
   return (
     <>
+      <div className="rl-workspace"><strong>Race Organiser Workspace</strong><p className="text-sm">External organisations and event staff</p></div>
       <PageTitle lead="List your races on the RunLime calendar.">Organiser portal</PageTitle>
       {(orgs ?? []).map((o) => {
         const s = STATUS_TEXT[o.status as keyof typeof STATUS_TEXT];

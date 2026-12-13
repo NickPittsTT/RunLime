@@ -14,6 +14,8 @@ export interface MapPin {
   lng: number;
   label: string;
   href?: string;
+  /** C3: a moved start pin waiting for "Confirm the new pin" (amber, dashed outline). */
+  variant?: 'pending';
 }
 
 interface Props {
@@ -25,15 +27,19 @@ interface Props {
   fit?: boolean;
   height?: number;
   label: string;
+  /** C3: a dashed line between two points (the live start pin and the new pin waiting for confirmation), [lng, lat]. */
+  dashedLink?: [[number, number], [number, number]] | null;
 }
 
 /** MapLibre + OpenFreeMap tiles (free, no key). Client-only; load with next/dynamic(ssr: false). */
-export default function MapView({ pins: pinsProp, route, onMapClick, fit = true, height = 320, label }: Props) {
+export default function MapView({ pins: pinsProp, route, onMapClick, fit = true, height = 320, label, dashedLink = null }: Props) {
   // B11 (message 2026-12-12-03 §2f): callers often pass a new pins array on every render (and the default [] was new
   // each time), which rebuilt every marker on each keystroke. Markers are rebuilt only when the pins' content changes.
   // Routes are passed as stable state or props, so the route is compared by reference.
   const pinsSig = JSON.stringify(pinsProp ?? []);
   const pins = useMemo<MapPin[]>(() => JSON.parse(pinsSig) as MapPin[], [pinsSig]);
+  const linkSig = JSON.stringify(dashedLink);
+  const link = useMemo(() => JSON.parse(linkSig) as Props['dashedLink'], [linkSig]);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const markers = useRef<Marker[]>([]);
@@ -59,6 +65,8 @@ export default function MapView({ pins: pinsProp, route, onMapClick, fit = true,
     m.on('load', () => {
       m.addSource('route', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       m.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#3F7D0F', 'line-width': 4 } });
+      m.addSource('pending-link', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+      m.addLayer({ id: 'pending-link', type: 'line', source: 'pending-link', paint: { 'line-color': '#B45309', 'line-width': 2, 'line-dasharray': [2, 2] } });
     });
     map.current = m;
     return () => {
@@ -75,6 +83,11 @@ export default function MapView({ pins: pinsProp, route, onMapClick, fit = true,
       const el = document.createElement(p.href ? 'a' : 'div');
       el.className = 'block w-4 h-4 rounded-full border-2 border-white shadow';
       el.style.background = '#14532D';
+      if (p.variant === 'pending') {
+        el.style.background = '#F59E0B';
+        el.style.border = '2px dashed #78350F';
+        el.setAttribute('role', 'img');
+      }
       el.setAttribute('aria-label', p.label);
       el.title = p.label;
       if (p.href && el instanceof HTMLAnchorElement) el.href = p.href;
@@ -86,6 +99,10 @@ export default function MapView({ pins: pinsProp, route, onMapClick, fit = true,
         type: 'FeatureCollection',
         features: route && route.length > 1 ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route } }] : [],
       });
+      (m.getSource('pending-link') as GeoJSONSource | undefined)?.setData({
+        type: 'FeatureCollection',
+        features: link ? [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: link } }] : [],
+      });
       if (!fit) return;
       const pts: [number, number][] = [...pins.map((p) => [p.lng, p.lat] as [number, number]), ...(route ?? [])];
       if (pts.length === 1) m.jumpTo({ center: pts[0]!, zoom: 14 });
@@ -96,7 +113,7 @@ export default function MapView({ pins: pinsProp, route, onMapClick, fit = true,
     };
     if (m.isStyleLoaded()) apply();
     else m.once('load', apply);
-  }, [pins, route, fit]);
+  }, [pins, route, fit, link]);
 
   return (
     <div className="relative w-full rounded-lg border border-line overflow-hidden" style={{ height }}>

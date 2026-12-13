@@ -45,6 +45,13 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
       </PageTitle>
       {sp.saved && <Notice tone="success">Saved.</Notice>}
       {sp.duplicated && <Notice tone="success">Draft copy created. Check the details, then publish.</Notice>}
+      {/* C3: a moved pin waiting for confirmation is shown at the top (on a phone the side column is below the whole form). */}
+      {e.pending_start_lat !== null && (
+        <div data-testid="pending-pin-notice">
+          <Notice tone="warning">New pin waiting for confirmation. Check-in keeps using the old pin until it is confirmed: see &quot;Confirm the new pin&quot; below and the amber pin on the map.</Notice>
+        </div>
+      )}
+      <NewPinPanel event={e} admin={true} />
       <StatusBanner status={e.status} reason={e.status_reason} startsAt={e.starts_at} originalStartsAt={e.original_starts_at} timezone={e.timezone} />
       {(others ?? []).length > 0 && (
         <Notice tone="warning">
@@ -65,9 +72,8 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
       )}
       {['published', 'postponed', 'cancelled'].includes(e.status) && <AttendancePanel supabase={supabase} eventId={e.id} />}
       <div className="grid lg:grid-cols-[1fr_20rem] gap-8">
-        <EventForm initial={toFormValues(e)} areas={areas} back="/admin/events" />
+        <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/admin/events" />
         <aside>
-          <NewPinPanel event={e} admin />
           <ReviewPanel id={e.id} status={e.status} pinOnStartLine={Boolean(e.pin_start_line_at)} pinChecked={Boolean(e.pin_checked_at)} pin={{ lat: e.start_lat, lng: e.start_lng }} />
           <CheckinPanel event={e} count={(await supabase.rpc('event_checkin_count', { p_event: e.id })).data ?? 0} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />

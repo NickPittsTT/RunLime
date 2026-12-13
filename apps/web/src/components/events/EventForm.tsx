@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useActionState, useMemo, useState } from 'react';
 import { Button, Field, Input, Notice, Select, Textarea } from '@/components/ui';
 import { saveEventAction } from '@/lib/events/actions';
+import type { MapPin } from '@/components/map/MapView';
 import type { EventFormValues } from './eventValues';
 import { SatelliteLink } from './SatelliteLink';
 import { VenueSearch, type FoundVenue } from './VenueSearch';
@@ -30,9 +31,11 @@ interface Props {
   back: string;
   /** Admin: creating from a race suggestion marks it converted. */
   suggestionId?: string;
+  /** C3: a live race's moved start pin waiting for "Confirm the new pin"; shown on the map beside the live pin. */
+  pendingPin?: { lat: number; lng: number } | null;
 }
 
-export function EventForm({ initial, areas, organisations, back, suggestionId }: Props) {
+export function EventForm({ initial, areas, organisations, back, suggestionId, pendingPin = null }: Props) {
   const [state, action, pending] = useActionState(saveEventAction, {});
   const [v, setV] = useState<EventFormValues>(initial);
   // Start pin from this device's location (owner retest R9, 12 Dec: make a test race where you stand, from a phone).
@@ -78,9 +81,17 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
   };
 
   // B11: the same array while the pin hasn't moved, so typing in other fields doesn't rebuild the map markers.
-  const startPins = useMemo(
-    () => (v.startLat !== null && v.startLng !== null ? [{ id: 'start', lat: v.startLat, lng: v.startLng, label: 'Start' }] : []),
-    [v.startLat, v.startLng],
+  // C3: the new pin waiting for confirmation is a second, labelled marker, joined to the live pin by a dashed line.
+  const startPins = useMemo<MapPin[]>(
+    () => [
+      ...(v.startLat !== null && v.startLng !== null ? [{ id: 'start', lat: v.startLat, lng: v.startLng, label: 'Start' }] : []),
+      ...(pendingPin ? [{ id: 'pending', lat: pendingPin.lat, lng: pendingPin.lng, label: 'New pin (waiting for confirmation)', variant: 'pending' as const }] : []),
+    ],
+    [v.startLat, v.startLng, pendingPin],
+  );
+  const pendingLink = useMemo<[[number, number], [number, number]] | null>(
+    () => (pendingPin && v.startLat !== null && v.startLng !== null ? [[v.startLng, v.startLat], [pendingPin.lng, pendingPin.lat]] : null),
+    [pendingPin, v.startLat, v.startLng],
   );
 
   const onGpx = async (file: File | undefined) => {
@@ -227,6 +238,7 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
         label="Event location map"
         onMapClick={onMapClick}
         pins={startPins}
+        dashedLink={pendingLink}
         route={v.route}
         fit={false}
         height={360}
@@ -262,6 +274,7 @@ export function EventForm({ initial, areas, organisations, back, suggestionId }:
       <p className="text-sm mt-2 mb-3" aria-live="polite">
         {v.startLat !== null && v.startLng !== null ? `Start pin: ${v.startLat.toFixed(5)}, ${v.startLng.toFixed(5)}` : 'No start pin yet.'}
         {v.route && v.route.length > 1 ? ` · Route: ${v.route.length} points` : ''}
+        {pendingPin ? ` · New pin waiting: ${pendingPin.lat.toFixed(5)}, ${pendingPin.lng.toFixed(5)} (check-in uses the start pin until it is confirmed)` : ''}
       </p>
       <div className="mb-3">
         <SatelliteLink lat={v.startLat} lng={v.startLng} />

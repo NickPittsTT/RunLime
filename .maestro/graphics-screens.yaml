@@ -50,3 +50,15 @@ appId: tt.runlime.app.dev
 - scroll
 - waitForAnimationToEnd
 - takeScreenshot: ${MODE}-07-badge-grid
+# Slice 6.14 side menu (before/after screenshots for the owner): home, open the menu.
+- openLink: runlime://
+- extendedWaitUntil:
+    visible: Start run
+    timeout: 30000
+- tapOn: Open menu
+- extendedWaitUntil:
+    visible: View profile
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-08-side-menu
+- pressKey: back

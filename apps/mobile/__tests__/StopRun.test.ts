@@ -31,7 +31,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
@@ -128,12 +128,35 @@ describe('Stop always finishes', () => {
     // Stop confirmed: no stalled prompt.
     mockState = { ...run(), stopRequestedAt: 400_000 };
     expect(runLooksStalled(1_000_000)).toBe(false);
-    // Resumed at 950 s after a long pause with no fixes: not stalled 30 s later, stalled after STALE_AFTER_MS.
+    // Resumed at 950 s after a long pause with no fixes: not stalled 20 s later, stalled after STALE_AFTER_MS (30 s, C2).
     mockState = { ...run(), pauses: [[400_000, 950_000]] };
-    expect(runLooksStalled(980_000)).toBe(false);
-    expect(runLooksStalled(950_000 + 60_001)).toBe(true);
+    expect(runLooksStalled(970_000)).toBe(false);
+    expect(runLooksStalled(950_000 + 30_001)).toBe(true);
     newAppSession();
     await expect(checkRunOnLaunch(980_000)).resolves.toBe('live');
+  });
+  it('C2: the "Recording stopped" prompt shows after 30 s without a fix once the run has fixes; first fix keeps its allowance', async () => {
+    expect(STALE_AFTER_MS).toBe(30_000);
+    // Last fix at 301 s (see run()): 29 s later not stalled, 31 s later stalled.
+    mockState = run();
+    expect(runLooksStalled(301_000 + 29_000)).toBe(false);
+    expect(runLooksStalled(301_000 + 31_000)).toBe(true);
+    // Paused or stopping: never, however long.
+    mockState = { ...run(), pausedSince: 302_000 };
+    expect(runLooksStalled(301_000 + 600_000)).toBe(false);
+    mockState = { ...run(), stopRequestedAt: 302_000 };
+    expect(runLooksStalled(301_000 + 600_000)).toBe(false);
+    // A reopen within the launch limit still finds a recording run live (the launch check keeps its 60 s).
+    mockState = run();
+    newAppSession();
+    await expect(checkRunOnLaunch(301_000 + 45_000)).resolves.toBe('live');
+  });
+  it('C1: switching auto-pause during a run is stored with the run, from that moment only', () => {
+    mockState = { ...run(), autoPause: true };
+    setAutoPause(false, 300_000);
+    setAutoPause(false, 310_000); // no change: not stored twice
+    setAutoPause(true, 500_000);
+    expect(mockState).toMatchObject({ autoPause: true, autoPauseAtStart: true, autoPauseChanges: [[300_000, false], [500_000, true]] });
   });
   it('B4: signing out during a run keeps the run and stops recording, within the 5 s limit even if Android hangs', async () => {
     jest.useFakeTimers();

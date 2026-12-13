@@ -78,7 +78,7 @@ export default function RunScreen() {
         mapAt.current = now;
         setMapRoute(displayRoute(s.route));
       }
-      // Watchdog: a "live" run with no fix for a minute has stopped recording (or the phone lost GPS).
+      // Watchdog: a "live" run with no fix for 30 s (STALE_AFTER_MS, C2) has stopped recording (or the phone lost GPS).
       setStalled(runLooksStalled());
     }, 1000);
     // Back from the lock screen or another app: refresh at once (owner 2026-12-12-03 R3: the timer must never look stuck).
@@ -250,7 +250,7 @@ export default function RunScreen() {
     const route = mapRoute;
     return (
       <Screen>
-        <Stack.Screen options={{ title: live.paused ? 'Paused' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen options={{ title: live.paused ? 'Paused' : live.autoPaused ? 'Auto-paused' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
         <View testID="run-live" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {[
             ['Time', formatDuration(live.movingS)],

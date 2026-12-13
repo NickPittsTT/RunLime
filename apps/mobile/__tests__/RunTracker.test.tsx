@@ -56,7 +56,8 @@ jest.mock('@/lib/runPrefs', () => ({
 let mockAllowed: boolean | null = true;
 jest.mock('@/lib/entitlements', () => ({ useEntitlement: () => mockAllowed }));
 const mockReplace = jest.fn();
-jest.mock('expo-router', () => ({ Stack: { Screen: () => null }, useRouter: () => ({ replace: mockReplace, back: jest.fn(), push: jest.fn() }) }));
+let mockTitle: string | undefined;
+jest.mock('expo-router', () => ({ Stack: { Screen: (p: { options?: { title?: string } }) => ((mockTitle = p.options?.title), null) }, useRouter: () => ({ replace: mockReplace, back: jest.fn(), push: jest.fn() }) }));
 jest.mock('@/components/RaceMap', () => ({ RaceMap: () => null }));
 
 // eslint-disable-next-line import/first
@@ -133,6 +134,19 @@ describe('run tracker (Phase 5)', () => {
     render(<RunScreen />);
     expect(screen.getByText('Only for calorie estimates. Stays on this phone; never sent to RunLime.')).toBeTruthy();
     expect(Object.keys(finished)).not.toContain('weight');
+  });
+
+  it('C5 (message 2026-12-13-01): the header says "Auto-paused" while auto-paused, "Running" when moving again', async () => {
+    mockLive = { distanceM: 1234, movingS: 400, elapsedS: 420, avgPaceSPerKm: 324, splits: [], route: [], autoPaused: true, paused: false };
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    expect(await screen.findByText('1.23 km')).toBeTruthy();
+    expect(mockTitle).toBe('Auto-paused');
+    expect(screen.getByText(/Auto-paused while you/)).toBeTruthy();
+    act(() => {
+      mockLive = { ...(mockLive as object), autoPaused: false };
+    });
+    await waitFor(() => expect(mockTitle).toBe('Running'), { timeout: 3000 });
   });
 
   it('live run: time, distance, pace; pause; stop → save uploads and opens the run', async () => {

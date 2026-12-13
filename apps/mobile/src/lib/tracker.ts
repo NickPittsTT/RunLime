@@ -22,6 +22,9 @@ interface ActiveRun {
   pauses: [number, number][];
   pausedSince: number | null;
   autoPause: boolean;
+  /** C1: auto-pause switched during the run, [time, on] in order (the mode at Start is `autoPauseAtStart`). */
+  autoPauseChanges?: [number, boolean][];
+  autoPauseAtStart?: boolean;
   /** "Link this run to [race]" on Start (owner A5.2): the race, null = switched off, absent = not offered. */
   link?: { eventId: string; name: string } | null;
   /** Lock-screen stats for this run (setting tracker.lockscreen_stats_enabled, read at Start; absent = on). */
@@ -151,9 +154,23 @@ export function resumeRun() {
   const a = activeRun();
   if (a?.pausedSince) setState('active', { ...a, pauses: [...a.pauses, [a.pausedSince, Date.now()]], pausedSince: null });
 }
-export function setAutoPause(on: boolean) {
+/**
+ * C1 (owner retest, message 2026-12-13-02): switching auto-pause during a run applies from that moment only. The
+ * change is stored with the run (like pauses), so time already counted never changes.
+ */
+export function setAutoPause(on: boolean, now = Date.now()) {
   const a = activeRun();
-  if (a) setState('active', { ...a, autoPause: on });
+  if (!a || a.autoPause === on) return;
+  setState('active', {
+    ...a,
+    autoPause: on,
+    autoPauseAtStart: a.autoPauseAtStart ?? a.autoPause,
+    autoPauseChanges: [...(a.autoPauseChanges ?? []), [now, on]],
+  } satisfies ActiveRun);
+}
+/** The auto-pause options for summarise: the mode at Start plus every switch since. */
+function autoPauseOpts(a: ActiveRun): { autoPause: boolean; autoPauseChanges: [number, boolean][] } {
+  return { autoPause: a.autoPauseAtStart ?? a.autoPause, autoPauseChanges: a.autoPauseChanges ?? [] };
 }
 
 /** Live numbers for the run in progress, from the points recorded so far. */
@@ -161,7 +178,7 @@ export function liveSummary(now = Date.now()): (RunSummary & { paused: boolean }
   const a = activeRun();
   if (!a) return null;
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
-  return { ...summarise(activePoints(), { startedAt: a.startedAt, now, pauses, autoPause: a.autoPause, live: true }), paused: a.pausedSince !== null };
+  return { ...summarise(activePoints(), { startedAt: a.startedAt, now, pauses, ...autoPauseOpts(a), live: true }), paused: a.pausedSince !== null };
 }
 
 /** A run whose recording was stopped from outside (app swiped away, battery saver): numbers up to its last fix. */
@@ -172,7 +189,7 @@ export function unfinishedSummary(): (RunSummary & { endedAt: number }) | null {
   // After a confirmed Stop the run ends when the runner stopped it (no fixes are kept after that).
   const endedAt = a.stopRequestedAt ?? (points.length ? points[points.length - 1]!.t : a.startedAt);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, endedAt]] : a.pauses;
-  return { ...summarise(points, { startedAt: a.startedAt, now: endedAt, pauses, autoPause: a.autoPause }), endedAt };
+  return { ...summarise(points, { startedAt: a.startedAt, now: endedAt, pauses, ...autoPauseOpts(a) }), endedAt };
 }
 
 /** Time of the last recorded fix (the run's start before the first fix). */
@@ -217,8 +234,14 @@ export async function continueRun(): Promise<boolean> {
   }
 }
 
-/** A run still recording sends a fix about every 2 s; none for this long at app start means recording had stopped. */
-export const STALE_AFTER_MS = 60_000;
+/**
+ * A run still recording sends a fix about every 2 s. C2 (owner retest, message 2026-12-13-02): the open run screen's
+ * "Recording stopped" prompt shows after 30 s with no fix once the run has fixes (it was 60 s). The slower first-fix
+ * allowance (STALE_FIRST_FIX_MS) is unchanged, and a paused or stopping run is never stalled (B2).
+ */
+export const STALE_AFTER_MS = 30_000;
+/** At app start (reopen): no fix for this long means recording had stopped while the app was closed. Unchanged by C2. */
+export const LAUNCH_STALE_MS = 60_000;
 export type LaunchState = 'none' | 'live' | 'unfinished';
 let launchCheck: Promise<LaunchState> | null = null;
 let session = 0;
@@ -239,7 +262,7 @@ export function appSession(): number {
 
 /**
  * Once per app start: is there a run in progress, and is it still recording? If the location service is no longer
- * running, or no fix arrived for STALE_AFTER_MS, recording stopped while the app was closed: stop any leftover
+ * running, or no fix arrived for LAUNCH_STALE_MS, recording stopped while the app was closed: stop any leftover
  * updates (nothing records behind the runner's back) and report 'unfinished' so the app offers Save / Discard.
  * Later calls in the same app session (see newAppSession) return the same answer (a tunnel mid-run never triggers the prompt).
  */
@@ -262,7 +285,7 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     const points = activePoints();
     const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
     const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0);
-    if (running && now - lastFix <= STALE_AFTER_MS) return 'live';
+    if (running && now - lastFix <= LAUNCH_STALE_MS) return 'live';
     if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
     return 'unfinished';
   })();
@@ -317,7 +340,7 @@ export function stopRun(opts: { steps: number | null; weightKg: number | null })
   const now = Date.now();
   setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
-  const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, autoPause: a.autoPause });
+  const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, ...autoPauseOpts(a) });
   void stopLocationUpdatesSafely();
   return toLocalRun(a, s, now, opts);
 }

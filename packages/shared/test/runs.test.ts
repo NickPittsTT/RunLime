@@ -285,3 +285,56 @@ describe('GPX keeps point times after upload (external review T3)', () => {
     expect(withTimes(pts, '2026-12-12T10:00:00Z', [0])).toEqual(pts);
   });
 });
+
+describe('C1: auto-pause switched during a run (owner retest, message 2026-12-13-02)', () => {
+  // 0–200 s moving at 3 m/s, 200–400 s standing still, 400–600 s moving again; a fix every 2 s.
+  const M_PER_DEG = 111_320;
+  const pts: TrackPoint[] = [];
+  let lat = 10.6;
+  for (let t = 0; t <= 600_000; t += 2000) {
+    const moving = t <= 200_000 || t > 400_000;
+    if (moving && t > 0) lat += 6 / M_PER_DEG;
+    pts.push({ t, lat, lng: -61.5, acc: 5 });
+  }
+  const changesAt = (now: number, all: [number, boolean][]) => all.filter(([ct]) => ct <= now);
+  const live = (now: number, all: [number, boolean][]) =>
+    summarise(pts.filter((p) => p.t <= now), { startedAt: 0, now, autoPause: true, autoPauseChanges: changesAt(now, all), live: true });
+
+  it('on → off → on: time already counted never changes; each stretch uses the mode that was on then', () => {
+    const switches: [number, boolean][] = [[300_000, false], [500_000, true]];
+    let prev = 0;
+    for (let now = 1000; now <= 600_000; now += 1000) {
+      const m = live(now, switches).movingS;
+      expect(m).toBeGreaterThanOrEqual(prev); // never goes back (owner: "toggled it back on: it went back")
+      expect(m - prev).toBeLessThanOrEqual(3); // never jumps (owner: "toggled it off: the time jumped")
+      prev = m;
+    }
+    // Before the switch-off, standing still from 200 s was auto-paused: about 200 s counted at 300 s.
+    expect(live(299_000, switches).movingS).toBeLessThan(215);
+    // Off from 300 s: clock time counts while standing; on again from 500 s (moving): segments count.
+    const end = live(600_000, switches).movingS;
+    expect(end).toBeGreaterThanOrEqual(495);
+    expect(end).toBeLessThanOrEqual(515); // ~200 (on: moving 0–200, standing auto-paused) + 200 (off, 300–500) + 100 (on, moving 500–600)
+  });
+
+  it('off from the start, never switched: same as before (wall clock minus pauses)', () => {
+    const s = summarise(pts, { startedAt: 0, now: 600_000, autoPause: false, live: true });
+    const same = summarise(pts, { startedAt: 0, now: 600_000, autoPause: false, autoPauseChanges: [], live: true });
+    expect(s.movingS).toBe(600);
+    expect(same).toEqual(s);
+  });
+
+  it('switching on while standing still: auto-paused only after the usual delay, measured from the switch', () => {
+    const switches: [number, boolean][] = [[0 + 1, false], [300_000, true]];
+    // Off from the start (switch at 1 ms), on at 300 s while standing: not auto-paused straight away.
+    expect(summarise(pts.filter((p) => p.t <= 302_000), { startedAt: 0, now: 302_000, autoPause: true, autoPauseChanges: switches, live: true }).autoPaused).toBe(false);
+    expect(summarise(pts.filter((p) => p.t <= 330_000), { startedAt: 0, now: 330_000, autoPause: true, autoPauseChanges: switches, live: true }).autoPaused).toBe(true);
+  });
+
+  it('the saved run keeps the same split of modes', () => {
+    const switches: [number, boolean][] = [[300_000, false], [500_000, true]];
+    const saved = summarise(pts, { startedAt: 0, now: 600_000, autoPause: true, autoPauseChanges: switches });
+    expect(Math.abs(saved.movingS - live(600_000, switches).movingS)).toBeLessThanOrEqual(2);
+    expect(saved.distanceM).toBeGreaterThan(1150);
+  });
+});

@@ -9,10 +9,12 @@ const SETTINGS = [
   { key: 'photos.disclaimer_version', value: 'upload-2026-12-11-draft1' },
 ];
 const mockRpc = jest.fn();
+let mockLiked = false;
+let mockSettings: { key: string; value: unknown }[] = SETTINGS;
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     rpc: (...a: unknown[]) => mockRpc(...a),
-    from: () => ({ select: async () => ({ data: SETTINGS, error: null }) }),
+    from: () => ({ select: async () => ({ data: mockSettings, error: null }) }),
     storage: { from: () => ({ createSignedUrls: async (paths: string[]) => ({ data: paths.map((p) => ({ path: p, signedUrl: `https://signed/${p}`, error: null })) }) }) },
     auth: { getSession: async () => ({ data: { session: { access_token: 't' } } }) },
   },
@@ -63,6 +65,7 @@ const card = (over: object = {}) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   mockParams = {};
+  mockSettings = SETTINGS;
 });
 
 describe('photos (6.7)', () => {
@@ -82,16 +85,24 @@ describe('photos (6.7)', () => {
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/photos/[id]', params: { id: 'p9' } });
   });
 
-  it('photo: like, comment, report photo and comment, never a reporter-supplied person', async () => {
+  it('photo: cheer, comment, report photo and comment, never a reporter-supplied person', async () => {
     mockParams = { id: 'p1' };
     mockRpc.mockImplementation(async (fn: string) => {
       if (fn === 'photo_detail') return { data: { ...card(), comments: [{ id: 'c1', user_id: 'u3', name: 'Ben', body: 'Nice!', created_at: '2026-12-11T13:00:00Z', is_mine: false }] }, error: null };
-      if (fn === 'like_photo') return { data: 3, error: null };
+      if (fn === 'like_photo') return { data: mockLiked ? 3 : 2, error: null };
       return { data: 'c2', error: null };
     });
     render(<PhotoScreen />);
-    fireEvent.press(await screen.findByRole('button', { name: '♡ Like · 2' }));
-    expect(await screen.findByRole('button', { name: '♥ Liked · 3' })).toBeTruthy();
+    mockLiked = true;
+    fireEvent.press(await screen.findByRole('button', { name: 'Cheer. 2 cheers.' }));
+    const cheered = await screen.findByRole('button', { name: 'Cheered. You and 2 others.' });
+    expect(cheered.props.accessibilityState).toMatchObject({ selected: true });
+    expect(screen.getByText('Cheered · 3')).toBeTruthy();
+    expect(mockRpc).toHaveBeenCalledWith('like_photo', { p_photo: 'p1', p_like: true });
+    expect(screen.queryByText(/like/i)).toBeNull();
+    mockLiked = false;
+    fireEvent.press(cheered);
+    expect(await screen.findByRole('button', { name: 'Cheer. 2 cheers.' })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Report photo' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/report', params: { kind: 'photo', ref: 'p1', name: 'Ana' } });
     fireEvent.press(screen.getByText('Report'));
@@ -99,6 +110,16 @@ describe('photos (6.7)', () => {
     fireEvent.changeText(screen.getByLabelText(/Add a comment/), 'Well run');
     fireEvent.press(screen.getByRole('button', { name: 'Post comment' }));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('add_photo_comment', { p_photo: 'p1', p_body: 'Well run' }));
+  });
+
+  it('cheer: hidden when photos.reactions_enabled is off; never says Like', async () => {
+    mockSettings = [...SETTINGS, { key: 'photos.reactions_enabled', value: false }];
+    mockParams = { id: 'p1' };
+    mockRpc.mockImplementation(async (fn: string) => (fn === 'photo_detail' ? { data: { ...card(), comments: [] }, error: null } : { data: null, error: null }));
+    render(<PhotoScreen />);
+    await screen.findByText('Finish line');
+    await waitFor(() => expect(screen.queryByTestId('reaction-button')).toBeNull());
+    expect(screen.queryByText(/like/i)).toBeNull();
   });
 
   it('own hidden photo: explains it is hidden while reviewed; offers delete, not report', async () => {

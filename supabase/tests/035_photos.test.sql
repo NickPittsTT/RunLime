@@ -1,7 +1,7 @@
 -- Phase 6.7: photos (post-moderation), likes, comments, reports that hide at once, visibility, blocks.
 begin;
 \ir _helpers.psql
-select plan(44);
+select plan(45);
 
 select tests.create_user('admin35@runlime.test') as admin \gset
 select tests.create_user('ana35@runlime.test') as ana \gset
@@ -86,15 +86,22 @@ select throws_ok($$select public.photo_feed()$$, '42501', null, 'signed-out visi
 
 -- ---------- Likes and comments ----------
 select tests.authenticate_as(:'ben');
-select is(public.like_photo(:'p1', true), 1, 'like');
-select is(public.like_photo(:'p1', true), 1, 'liking twice counts once');
+select is(public.like_photo(:'p1', true), 1, 'cheer');
+select is(public.like_photo(:'p1', true), 1, 'one cheer per person per photo');
 select public.add_photo_comment(:'p1', 'Great run!') as c1 \gset
 select tests.authenticate_as(:'ana');
-select is((public.photo_likers(:'p1') -> 0 ->> 'id')::uuid, :'ben'::uuid, 'the owner sees who liked it');
+select is((select count(*)::int from information_schema.routines where routine_schema = 'public' and routine_name = 'photo_likers'), 0, 'nobody sees a list of who cheered (owner 2026-12-13-06)');
 select tests.clear_authentication();
 select ok(exists (select 1 from public.notifications where user_id = :'ana' and kind = 'photo_comment'), 'comment notifies the photo''s owner');
 select tests.authenticate_as(:'ben');
-select throws_ok(format($$select public.photo_likers(%L)$$, :'p1'), '42501', null, 'others can''t see who liked it');
+select is((public.photo_detail(:'p1') ->> 'liked')::boolean, true, 'you see that you cheered');
+select tests.clear_authentication();
+update public.app_settings set value = 'false' where key = 'photos.reactions_enabled';
+select tests.authenticate_as(:'ben');
+select throws_ok(format($$select public.like_photo(%L, false)$$, :'p1'), '22023', 'Reactions are turned off', 'the setting turns reactions off');
+select tests.clear_authentication();
+update public.app_settings set value = 'true' where key = 'photos.reactions_enabled';
+select tests.authenticate_as(:'ben');
 select tests.authenticate_as(:'ana');
 select public.set_photo_comments(:'p1', false);
 select tests.authenticate_as(:'ben');
@@ -105,8 +112,8 @@ select public.delete_photo_comment(:'c1');
 select is((public.photo_detail(:'p1') ->> 'comment_count')::int, 0, 'the owner can delete any comment on their photo');
 -- Likes summary: one notification per owner.
 select tests.clear_authentication();
-select is(public.send_photo_like_summaries(), 1, 'daily like summary');
-select ok(exists (select 1 from public.notifications where user_id = :'ana' and kind = 'photo_likes' and title = '1 new like on your photos'), 'summary text');
+select is(public.send_photo_like_summaries(), 1, 'daily cheer summary');
+select ok(exists (select 1 from public.notifications where user_id = :'ana' and kind = 'photo_likes' and title = '1 new cheer on your photos'), 'summary text says cheer, never like');
 
 -- ---------- Reports ----------
 select tests.authenticate_as(:'ben');

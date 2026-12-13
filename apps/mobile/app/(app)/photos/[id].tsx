@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@runlime/ui-tokens';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,7 +7,7 @@ import { Avatar } from '@/components/Avatar';
 import { Button, Notice, Screen, T, TextButton, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { raceDay } from '@/lib/photoGroups';
-import { addComment, deleteComment, deletePhoto, likePhoto, loadPhoto, setCommentsEnabled, shareOwnPhoto, type PhotoDetail } from '@/lib/photos';
+import { addComment, deleteComment, deletePhoto, likePhoto, loadPhoto, reactionStyle, reactionSummary, setCommentsEnabled, shareOwnPhoto, type PhotoDetail, type ReactionStyle } from '@/lib/photos';
 import { useSignedUri } from '@/lib/profilePhoto';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { blockUser } from '@/lib/social';
@@ -14,7 +15,29 @@ import { useTheme } from '@/lib/theme';
 
 const when = (iso: string) => new Intl.DateTimeFormat('en-TT', { day: 'numeric', month: 'short', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
 
-/** One photo (6.7): likes, comments, report and block; the owner can delete it or turn comments off. */
+/** The one photo reaction (owner 2026-12-13-06): a lime icon with a count; tap again to undo. Text on lime is always dark ink. */
+function CheerButton({ style, mine, count, onPress }: { style: ReactionStyle; mine: boolean; count: number; onPress: () => void }) {
+  const { c, minTouchTarget } = useTheme();
+  const summary = reactionSummary(style, count, mine);
+  return (
+    <Pressable
+      testID="reaction-button"
+      accessibilityRole="button"
+      accessibilityState={{ selected: mine }}
+      accessibilityLabel={`${mine ? style.done : style.label}. ${summary}.`}
+      accessibilityHint={mine ? 'Double tap to undo' : undefined}
+      onPress={onPress}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: minTouchTarget, paddingLeft: 6, paddingRight: 14, borderRadius: 999, borderWidth: 1.5, borderColor: mine ? colors.lime : c.border, backgroundColor: mine ? colors.lime : 'transparent' }}
+    >
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: colors.lime, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name={mine ? style.icon : `${style.icon}-outline`} size={18} color={colors.ink} />
+      </View>
+      <T style={{ fontWeight: '700', color: mine ? colors.ink : c.ink }}>{`${mine ? style.done : style.label} · ${count}`}</T>
+    </Pressable>
+  );
+}
+
+/** One photo (6.7): the Cheer reaction, comments, report and block; the owner can delete it or turn comments off. */
 export default function PhotoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -129,7 +152,9 @@ export default function PhotoScreen() {
       />
       {photo.caption ? <T>{photo.caption}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-        <Button label={photo.liked ? `♥ Liked · ${photo.like_count}` : `♡ Like · ${photo.like_count}`} variant="secondary" onPress={() => void onLike()} />
+        {settings?.['photos.reactions_enabled'] !== false ? (
+          <CheerButton style={reactionStyle(settings?.['photos.reaction_style'])} mine={photo.liked} count={photo.like_count} onPress={() => void onLike()} />
+        ) : null}
       </View>
       <T variant="title">Comments</T>
       {photo.comments.length === 0 ? <T variant="muted">{photo.comments_enabled ? 'No comments yet.' : 'Comments are off.'}</T> : null}

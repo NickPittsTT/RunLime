@@ -142,3 +142,19 @@ export async function shareOwnPhoto(photoId: string, signedUrl: string): Promise
     return false;
   }
 }
+
+// Owner message 2026-12-13-06: one photo reaction, default "Cheer" (lime icon + count, one per person, tap again to undo).
+// The style is a setting (photos.reaction_style) so the owner can change it after trying it. Never "Like" wording.
+export const REACTION_STYLES = {
+  cheer: { label: 'Cheer', done: 'Cheered', one: 'cheer', many: 'cheers', icon: 'sparkles' as const },
+} as const;
+export type ReactionStyle = (typeof REACTION_STYLES)[keyof typeof REACTION_STYLES];
+export function reactionStyle(setting: unknown): ReactionStyle {
+  return typeof setting === 'string' && setting in REACTION_STYLES ? REACTION_STYLES[setting as keyof typeof REACTION_STYLES] : REACTION_STYLES.cheer;
+}
+/** What the count means: only the number and "you", never who else. */
+export function reactionSummary(style: ReactionStyle, count: number, mine: boolean): string {
+  if (count <= 0) return `No ${style.many} yet`;
+  if (mine) return count === 1 ? `You ${style.done.toLowerCase()}` : `You and ${count - 1} ${count - 1 === 1 ? 'other' : 'others'}`;
+  return `${count} ${count === 1 ? style.one : style.many}`;
+}

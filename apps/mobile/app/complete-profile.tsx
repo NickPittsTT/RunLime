@@ -1,5 +1,5 @@
 import { completeSignupSchema } from '@runlime/shared/schemas';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { AgeBlocked } from '@/components/AgeBlocked';
 import { AreaPicker } from '@/components/AreaPicker';
@@ -59,11 +59,18 @@ export default function CompleteProfileScreen() {
   // B3 (message 2026-12-12-03 §2f, LEGAL): show the under-18 notice first, then sign out. Signing out first unmounted
   // this screen before the notice could show. The block is recorded on the phone, so the signed-out first screen
   // keeps showing the notice too.
+  // Sign-out starts from an effect, so it runs only after the notice has been drawn (CI showed that calling it right
+  // after setBlocked could start sign-out before the notice was on screen).
   async function blockAndSignOut() {
     await recordBlocked();
     setBlocked(true);
-    await signOut();
   }
+  const signedOut = useRef(false);
+  useEffect(() => {
+    if (!blocked || signedOut.current) return;
+    signedOut.current = true;
+    void signOut();
+  }, [blocked, signOut]);
 
   if (blocked) {
     return (

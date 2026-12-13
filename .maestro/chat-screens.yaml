@@ -1,5 +1,6 @@
 # Slice 6.27 chat screenshots (owner message 2026-12-13-05). Runs after graphics-screens.yaml against the same throwaway
 # local Supabase with sample data (scripts/graphics-screens-seed.mjs). Screenshots only; ${MODE} is light or dark.
+# No hideKeyboard: on Android it sends Back when no keyboard is open. Waits use text that is not the list preview.
 appId: tt.runlime.app.dev
 ---
 - openLink: runlime://chat
@@ -27,9 +28,8 @@ appId: tt.runlime.app.dev
     timeout: 30000
 - tapOn: .*Ben \(sample\).*
 - extendedWaitUntil:
-    visible: .*sunday-route.*
+    visible: .*Yes, 6am at the Savannah.*
     timeout: 30000
-- hideKeyboard
 - waitForAnimationToEnd
 - takeScreenshot: ${MODE}-23-chat-conversation
 - tapOn: Options
@@ -42,9 +42,8 @@ appId: tt.runlime.app.dev
     timeout: 30000
 - tapOn: .*Sunday long run crew.*
 - extendedWaitUntil:
-    visible: .*bring water.*
+    visible: .*Who is in for 18 km.*
     timeout: 30000
-- hideKeyboard
 - waitForAnimationToEnd
 - takeScreenshot: ${MODE}-25-chat-group
 - openLink: runlime://chat/settings

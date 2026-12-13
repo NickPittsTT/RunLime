@@ -20,5 +20,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 12 | [2026-12-13-02](history/2026-12-13-02.md) | Retest results on 0ecc6915; carry-overs into Phase 6: C1 auto-pause toggle mid-run, C2 stall prompt 30 s, C3 BUG: moved live pin shows no Confirm panel (website, fix on staging with priority), C4 1.5 km distance check, C5 header | Open |
 | 13 | [2026-12-13-03](history/2026-12-13-03.md) | No Phase 6 APK until approved designer graphics are integrated; how they get in (approved SHA only); build against asset slots now | Open |
 | 14 | [2026-12-13-04](history/2026-12-13-04.md) | Integrate reviewed in-app graphics (badges B, medals, icons, empty states, avatar, header) from design commit 5271011 only; shoe files interim; no logo/icon change | Open (after owner confirms) |
+| 15 | [2026-12-13-05](history/2026-12-13-05.md) | In-app chat in the pilot (6.27): 1-to-1 + groups, privacy setting, requests, block/report, limited admin review with audit, child-safety alert, kill switch, legal drafts; pilot not before 15 Jan | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

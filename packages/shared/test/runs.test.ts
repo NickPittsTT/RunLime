@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -353,5 +353,32 @@ describe('personalBests (Tracked, counted runs only)', () => {
   });
   it('skips runs with broken splits', () => {
     expect(personalBests([run('a', [300, Number.NaN, 300, 300, 300])])).toEqual([]);
+  });
+});
+
+describe('paceCalc (6.19)', () => {
+  it('works out pace from distance and time, with km splits and the finish', () => {
+    const r = paceCalc({ distanceKm: 5, timeS: 25 * 60 })!;
+    expect(r.paceS).toBe(300);
+    expect(r.splits).toEqual([1, 2, 3, 4, 5].map((km) => ({ km, atS: km * 300 })));
+  });
+  it('works out time from distance and pace (half marathon at 6:00 /km), last split is the finish', () => {
+    const r = paceCalc({ distanceKm: 21.0975, paceS: 360 })!;
+    expect(r.timeS).toBe(7595);
+    expect(r.splits).toHaveLength(22);
+    expect(r.splits.at(-1)).toEqual({ km: 21.098, atS: 7595 });
+  });
+  it('works out distance from time and pace; needs two values', () => {
+    expect(paceCalc({ timeS: 3600, paceS: 300 })!.distanceKm).toBe(12);
+    expect(paceCalc({ distanceKm: 5 })).toBeNull();
+    expect(paceCalc({ distanceKm: -5, timeS: 100 })).toBeNull();
+  });
+  it('parses clock text', () => {
+    expect(parseClock('25:00')).toBe(1500);
+    expect(parseClock('1:45:30')).toBe(6330);
+    expect(parseClock('4:30')).toBe(270);
+    expect(parseClock('4:75')).toBeNull();
+    expect(parseClock('abc')).toBeNull();
+    expect(parseClock('0')).toBeNull();
   });
 });

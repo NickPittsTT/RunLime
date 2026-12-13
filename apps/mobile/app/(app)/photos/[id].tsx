@@ -115,7 +115,11 @@ export default function PhotoScreen() {
           <Text style={{ color: colors.white }}>{`${raceDay(photo)} · View race ›`}</Text>
         </Pressable>
       ) : null}
-      {photo.hidden ? <Notice tone="danger">Hidden from everyone while a moderator reviews a report about it. You and RunLime admins can still see it.</Notice> : null}
+      {photo.awaiting_approval ? (
+        <Notice tone="info">Waiting for approval: others will see it once a RunLime admin approves it. You can still see it.</Notice>
+      ) : photo.hidden ? (
+        <Notice tone="danger">Hidden from everyone while a moderator reviews a report about it. You and RunLime admins can still see it.</Notice>
+      ) : null}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
       <Image
         accessibilityLabel={photo.caption ? `Photo: ${photo.caption}` : `Photo by ${photo.name}`}

@@ -32,6 +32,7 @@ const cardSchema = z.object({
   comment_count: z.number(),
   is_mine: z.boolean(),
   hidden: z.boolean().nullable(),
+  awaiting_approval: z.boolean().nullish(),
 });
 export type PhotoCard = z.infer<typeof cardSchema>;
 

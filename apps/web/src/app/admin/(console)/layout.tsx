@@ -40,6 +40,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Speed review
           {speedWaiting ? <span data-testid="speed-review-count" className="ml-1 rounded-full px-2 text-sm font-bold text-white bg-forest">{speedWaiting}</span> : null}
         </Link>
+        <Link href="/admin/photos">Photo approval</Link>
         <Link href="/admin/support" aria-label={supportWaiting ? `Support, ${supportWaiting} open` : 'Support'}>
           Support
           {supportWaiting ? <span data-testid="support-count" className="ml-1 rounded-full px-2 text-sm font-bold text-white bg-forest">{supportWaiting}</span> : null}

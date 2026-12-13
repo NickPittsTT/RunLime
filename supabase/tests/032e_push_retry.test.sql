@@ -7,6 +7,8 @@ select plan(9);
 select tests.create_user('ana32e@runlime.test') as ana \gset
 insert into public.notifications (user_id, kind, title) values (:'ana', 'new_follower', 'Retry me');
 select id as nid from public.notifications where user_id = :'ana' \gset
+-- On a database that wasn't reset, older unsent notifications could fill the batch of 10: set them aside (rolled back).
+update public.notifications set push_sent_at = now() where id <> :'nid' and push_sent_at is null;
 
 select tests.authenticate_as(:'ana');
 select throws_ok($$select * from public.claim_push_batch(10)$$, '42501', null, 'apps cannot claim notifications for sending');

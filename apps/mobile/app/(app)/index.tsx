@@ -25,6 +25,7 @@ import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
 import { loadTotals } from '@/lib/runSync';
 import { appSession, checkRunOnLaunch } from '@/lib/tracker';
+import { usePremiumEnabled } from '@/lib/premium';
 import { useSession } from '@/state/session';
 
 const TT = 'America/Port_of_Spain';
@@ -155,11 +156,13 @@ export default function HomeScreen() {
     ]);
   };
 
+  const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
     { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
     { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
+    { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
     { key: 'followers', label: 'Followers', icon: 'people-outline', onPress: () => router.push('/people') },
     { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
     { key: 'suggest', label: 'Suggest a race', icon: 'add-circle-outline', onPress: () => router.push('/suggest-race') },
@@ -167,6 +170,7 @@ export default function HomeScreen() {
     { key: 'emergency', label: 'Emergency contact', icon: 'medkit-outline', onPress: () => router.push('/emergency-contact') },
     { key: 'data', label: 'Your data', icon: 'document-text-outline', onPress: () => router.push('/your-data') },
     { key: 'legal', label: 'Help & legal', icon: 'help-circle-outline', onPress: () => router.push('/legal') },
+    ...(premiumOn ? [{ key: 'premium', label: 'Premium', icon: 'star-outline', onPress: () => router.push('/premium') } satisfies MenuItem] : []),
     { key: 'sign-out', label: 'Sign out', icon: 'log-out-outline', danger: true, onPress: () => void signOut() },
   ];
 

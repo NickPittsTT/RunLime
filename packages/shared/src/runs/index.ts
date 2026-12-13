@@ -463,3 +463,34 @@ export function personalBests(
   }
   return out;
 }
+
+/**
+ * Slice 6.19 pacing calculator (works offline): give any two of distance, finish time and pace and get the third,
+ * plus the clock time at each km (the last split is the finish when the distance isn't a whole number of km).
+ */
+export type PaceInput = { distanceKm?: number | null; timeS?: number | null; paceS?: number | null };
+export type PaceResult = { distanceKm: number; timeS: number; paceS: number; splits: { km: number; atS: number }[] };
+export const PACE_PRESETS_KM = [5, 10, 15, 21.0975, 42.195] as const;
+export function paceCalc(input: PaceInput): PaceResult | null {
+  const ok = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
+  let { distanceKm, timeS, paceS } = input;
+  if (ok(distanceKm) && ok(timeS)) paceS = timeS / distanceKm;
+  else if (ok(distanceKm) && ok(paceS)) timeS = paceS * distanceKm;
+  else if (ok(timeS) && ok(paceS)) distanceKm = timeS / paceS;
+  else return null;
+  if (!ok(distanceKm) || !ok(timeS) || !ok(paceS) || distanceKm > 1000 || timeS > 7 * 86_400) return null;
+  const splits: { km: number; atS: number }[] = [];
+  for (let k = 1; k <= Math.floor(distanceKm + 1e-9) && splits.length < 200; k++) splits.push({ km: k, atS: Math.round(k * paceS) });
+  if (distanceKm - Math.floor(distanceKm + 1e-9) > 0.001) splits.push({ km: Math.round(distanceKm * 1000) / 1000, atS: Math.round(timeS) });
+  return { distanceKm, timeS: Math.round(timeS), paceS: Math.round(paceS), splits };
+}
+
+/** "25:00", "1:45:30" or "4:30" → seconds; null when it can't be read. */
+export function parseClock(text: string): number | null {
+  const t = text.trim();
+  if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(t)) return null;
+  const parts = t.split(':').map(Number);
+  if (parts.slice(1).some((p) => p >= 60)) return null;
+  const s = parts.reduce((acc, p) => acc * 60 + p, 0);
+  return s > 0 ? s : null;
+}

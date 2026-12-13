@@ -110,6 +110,14 @@ describe('photos (6.7)', () => {
     expect(screen.queryByRole('button', { name: 'Report photo' })).toBeNull();
   });
 
+  it('6.11: own photo waiting for approval says so (not the report wording)', async () => {
+    mockParams = { id: 'p1' };
+    mockRpc.mockResolvedValue({ data: { ...card({ is_mine: true, hidden: true, awaiting_approval: true }), comments: [] }, error: null });
+    render(<PhotoScreen />);
+    expect(await screen.findByText(/Waiting for approval/)).toBeTruthy();
+    expect(screen.queryByText(/Hidden from everyone while a moderator reviews/)).toBeNull();
+  });
+
   it('sharing (6.5): only your own photo has Share; it shares the stored file through the share sheet', async () => {
     mockParams = { id: 'p1' };
     mockRpc.mockResolvedValue({ data: { ...card({ is_mine: true }), comments: [] }, error: null });

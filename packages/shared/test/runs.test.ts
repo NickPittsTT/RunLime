@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -380,5 +380,20 @@ describe('paceCalc (6.19)', () => {
     expect(parseClock('4:75')).toBeNull();
     expect(parseClock('abc')).toBeNull();
     expect(parseClock('0')).toBeNull();
+  });
+});
+
+describe('spoken updates (6.16)', () => {
+  it('announces each km (or half km) once, when it is passed', () => {
+    expect(voiceMark(990, 1004, 'km')).toBe(1000);
+    expect(voiceMark(1004, 1500, 'km')).toBeNull();
+    expect(voiceMark(480, 505, 'half')).toBe(500);
+    expect(voiceMark(990, 1004, 'off')).toBeNull();
+    expect(voiceMark(0, 0, 'km')).toBeNull();
+    expect(voiceMark(1500, 1400, 'km')).toBeNull();
+  });
+  it('says distance, time and pace in words', () => {
+    expect(voiceText(1000, 330, 330)).toBe('1 kilometre. Time 5 minutes 30 seconds. Average pace 5 minutes 30 seconds per kilometre.');
+    expect(voiceText(2500, 3725, null)).toBe('2.5 kilometres. Time 1 hour 2 minutes 5 seconds.');
   });
 });

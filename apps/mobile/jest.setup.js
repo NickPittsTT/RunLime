@@ -18,3 +18,6 @@ jest.mock('expo-location', () => ({
   getLastKnownPositionAsync: jest.fn(async () => ({ coords: { latitude: 10.65, longitude: -61.5 } })),
   getCurrentPositionAsync: jest.fn(async () => ({ coords: { latitude: 10.65, longitude: -61.5 } })),
 }));
+
+// Slice 6.16: on-device speech (native module) for spoken run updates.
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn() }));

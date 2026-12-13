@@ -6,6 +6,9 @@ const mockStart = jest.fn();
 const mockStop = jest.fn();
 const mockKeep = jest.fn();
 let mockLive: unknown = null;
+let mockVoice: 'off' | 'km' | 'half' = 'off';
+const mockSpeak = jest.fn();
+jest.mock('expo-speech', () => ({ speak: (t: string) => mockSpeak(t), stop: jest.fn() }));
 let mockLaunch: 'none' | 'live' | 'unfinished' = 'none';
 let mockUnfinished: unknown = null;
 const mockFinishUnfinished = jest.fn();
@@ -48,6 +51,8 @@ jest.mock('@/lib/runPrefs', () => ({
   setAutoPausePref: jest.fn(async () => undefined),
   getWeightKg: async () => null,
   setWeightKg: jest.fn(async () => undefined),
+  getVoiceEvery: async () => mockVoice,
+  setVoiceEvery: jest.fn(async () => undefined),
   stepsPermissionAsked: async () => mockAsked,
   markStepsPermissionAsked: jest.fn(async () => {
     mockAsked = true;
@@ -147,6 +152,24 @@ describe('run tracker (Phase 5)', () => {
       mockLive = { ...(mockLive as object), autoPaused: false };
     });
     await waitFor(() => expect(mockTitle).toBe('Running'), { timeout: 3000 });
+  });
+
+  it('6.16: spoken updates say each km once when chosen; nothing is said when off', async () => {
+    mockSpeak.mockClear();
+    mockVoice = 'km';
+    mockLive = { distanceM: 950, movingS: 300, elapsedS: 300, avgPaceSPerKm: 316, splits: [], route: [], autoPaused: false, paused: false };
+    mockLaunch = 'live';
+    const { unmount } = render(<RunScreen />);
+    expect(await screen.findByText('0.95 km')).toBeTruthy();
+    act(() => {
+      mockLive = { ...(mockLive as object), distanceM: 1010, movingS: 320 };
+    });
+    await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(1), { timeout: 3000 });
+    expect(mockSpeak.mock.calls[0][0]).toMatch(/^1 kilometre\. Time 5 minutes 20 seconds\./);
+    await new Promise((r) => setTimeout(r, 1200));
+    expect(mockSpeak).toHaveBeenCalledTimes(1); // not repeated
+    unmount();
+    mockVoice = 'off';
   });
 
   it('live run: time, distance, pace; pause; stop → save uploads and opens the run', async () => {

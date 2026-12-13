@@ -7,6 +7,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const AUTO_PAUSE = 'runlime.autoPause.v1';
 const WEIGHT = 'runlime.weightKg.v1';
 const STEPS_ASKED = 'runlime.stepsAsked.v1';
+const VOICE = 'runlime.voice.v1';
 
 export async function getAutoPause(): Promise<boolean> {
   return (await AsyncStorage.getItem(AUTO_PAUSE)) !== 'off'; // on by default
@@ -28,6 +29,14 @@ export async function stepsPermissionAsked(): Promise<boolean> {
 export async function markStepsPermissionAsked() {
   await AsyncStorage.setItem(STEPS_ASKED, 'yes');
 }
+/** Slice 6.16: spoken updates during a run (off by default; on-device speech only). */
+export async function getVoiceEvery(): Promise<'off' | 'km' | 'half'> {
+  const v = await AsyncStorage.getItem(VOICE);
+  return v === 'km' || v === 'half' ? v : 'off';
+}
+export async function setVoiceEvery(v: 'off' | 'km' | 'half') {
+  await AsyncStorage.setItem(VOICE, v);
+}
 export async function clearRunPrefs() {
-  await AsyncStorage.multiRemove([AUTO_PAUSE, WEIGHT, STEPS_ASKED]);
+  await AsyncStorage.multiRemove([AUTO_PAUSE, WEIGHT, STEPS_ASKED, VOICE]);
 }

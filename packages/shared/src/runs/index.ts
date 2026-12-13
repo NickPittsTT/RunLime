@@ -494,3 +494,29 @@ export function parseClock(text: string): number | null {
   const s = parts.reduce((acc, p) => acc * 60 + p, 0);
   return s > 0 ? s : null;
 }
+
+/**
+ * Slice 6.16 spoken updates (on-device speech only). `voiceMark` says which distance mark (in metres) was just passed
+ * between two readings, if any; `voiceText` is what the phone says: distance, time and average pace.
+ */
+export type VoiceEvery = 'off' | 'km' | 'half';
+export function voiceMark(prevM: number, nowM: number, every: VoiceEvery): number | null {
+  if (every === 'off' || !(nowM > prevM)) return null;
+  const step = every === 'half' ? 500 : 1000;
+  const mark = Math.floor(nowM / step) * step;
+  return mark > 0 && mark > prevM ? mark : null;
+}
+function spokenDuration(s: number): string {
+  const t = Math.max(0, Math.round(s));
+  const h = Math.floor(t / 3600);
+  const m = Math.floor((t % 3600) / 60);
+  const sec = t % 60;
+  const part = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  return [h ? part(h, 'hour') : null, m || h ? part(m, 'minute') : null, part(sec, 'second')].filter(Boolean).join(' ');
+}
+export function voiceText(markM: number, movingS: number, avgPaceSPerKm: number | null): string {
+  const km = markM / 1000;
+  const dist = Number.isInteger(km) ? `${km} kilometre${km === 1 ? '' : 's'}` : `${km.toFixed(1)} kilometres`;
+  const pace = avgPaceSPerKm && Number.isFinite(avgPaceSPerKm) ? ` Average pace ${spokenDuration(avgPaceSPerKm)} per kilometre.` : '';
+  return `${dist}. Time ${spokenDuration(movingS)}.${pace}`;
+}

@@ -1,13 +1,14 @@
-import { decodePolyline, formatDuration, formatPace } from '@runlime/shared/runs';
+import { decodePolyline, formatDuration, formatPace, voiceMark, voiceText, type VoiceEvery } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
+import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
-import { Button, Notice, Screen, T, TextField } from '@/components/ui';
+import { Button, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
-import { getAutoPause, getWeightKg, markStepsPermissionAsked, setAutoPausePref, setWeightKg, stepsPermissionAsked } from '@/lib/runPrefs';
+import { getAutoPause, getVoiceEvery, getWeightKg, markStepsPermissionAsked, setAutoPausePref, setVoiceEvery, setWeightKg, stepsPermissionAsked } from '@/lib/runPrefs';
 import { raceToLink, syncRuns } from '@/lib/runSync';
 import {
   activeRun,
@@ -41,6 +42,13 @@ export default function RunScreen() {
   const allowed = useEntitlement('tracker');
   const [live, setLive] = useState<Live | null>(() => liveSummary());
   const [autoPause, setAutoPauseState] = useState(true);
+  // Slice 6.16: spoken updates (on-device speech, off by default). Fire-and-forget: never touches the timer or Stop.
+  const [voice, setVoice] = useState<VoiceEvery>('off');
+  const lastSpokenM = useRef<number | null>(liveSummary()?.distanceM ?? null);
+  const voiceRef = useRef<VoiceEvery>('off');
+  useEffect(() => {
+    voiceRef.current = voice;
+  }, [voice]);
   const [weight, setWeight] = useState('');
   const [message, setMessage] = useState<string>();
   const [finished, setFinished] = useState<Omit<LocalRun, 'synced'> | null>(null);
@@ -65,6 +73,7 @@ export default function RunScreen() {
     void checkRunOnLaunch().then(setLaunch);
     if (!activeRun()) void raceToLink().then(setRace);
     void getAutoPause().then(setAutoPauseState);
+    void getVoiceEvery().then(setVoice);
     void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
 
@@ -73,6 +82,18 @@ export default function RunScreen() {
     const t = setInterval(() => {
       const s = liveSummary();
       setLive(s);
+      if (s && !s.paused) {
+        const prev = lastSpokenM.current ?? s.distanceM; // reopened mid-run: no burst of old announcements
+        const mark = voiceMark(prev, s.distanceM, voiceRef.current);
+        lastSpokenM.current = s.distanceM;
+        if (mark !== null) {
+          try {
+            Speech.speak(voiceText(mark, s.movingS, s.avgPaceSPerKm));
+          } catch {
+            // speech is a nice-to-have; never let it affect the run
+          }
+        }
+      }
       const now = Date.now();
       if (s && (mapAt.current === 0 || now - mapAt.current >= MAP_REDRAW_MS)) {
         mapAt.current = now;
@@ -146,6 +167,12 @@ export default function RunScreen() {
     setConfirmStop(false);
     stepSub.current?.remove();
     const kg = weight.trim() === '' ? null : Number(weight);
+    try {
+      Speech.stop();
+    } catch {
+      // nothing to stop
+    }
+    lastSpokenM.current = null;
     const run = stopRun({ steps: steps.current, weightKg: kg !== null && kg >= 30 && kg <= 250 ? kg : null });
     setFinished(run);
     setLive(null);
@@ -306,6 +333,21 @@ export default function RunScreen() {
         </View>
         <Switch accessibilityLabel="Auto-pause" value={autoPause} onValueChange={setAutoPauseState} />
       </View>
+      <Segmented
+        label="Spoken updates"
+        options={[
+          { value: 'off', label: 'Off' },
+          { value: 'km', label: 'Every km' },
+          { value: 'half', label: 'Every ½ km' },
+        ]}
+        value={voice}
+        onChange={(v) => {
+          setVoice(v);
+          void setVoiceEvery(v);
+        }}
+        stretch
+      />
+      <T variant="caption">Your phone says the distance, time and average pace. Spoken on the phone; nothing is sent anywhere.</T>
       {race ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>

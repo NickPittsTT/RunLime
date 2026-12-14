@@ -28,5 +28,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 20 | [2026-12-14-01](history/2026-12-14-01.md) | Legal: Main Reviewer findings L1–L9 and a consolidated lawyer-ready pack (Word + PDF + questions) in docs/legal/lawyer-pack-2026-12/ | Open |
 | 21 | [2026-12-14-02](history/2026-12-14-02.md) | Interim logo approved (design commit 09a5061): shoe-crop launcher icon, full logo on splash; Phase 6 APK no longer waits for the shoe redraw: build it now | Open |
 | 22 | [2026-12-14-03](history/2026-12-14-03.md) | Codex builds ALL of Phase 7 (brief v2); Claude Code does not build Phase 7, only integrates after review and owner approval; meanwhile Phase 6 fixes | Open |
+| 23 | [2026-12-14-04](history/2026-12-14-04.md) | Owner: remove the header illustration (landscape band) everywhere; no replacement art; with the next Phase 6 fix round | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

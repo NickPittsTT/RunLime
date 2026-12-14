@@ -58,7 +58,7 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-apple-authentication',
     // The splash plugin always references a logo drawable, so it must be given an image (EAS build 98d0e228).
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 240, backgroundColor: '#0B1210', resizeMode: 'contain' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 288, backgroundColor: '#0B1210', resizeMode: 'contain' }],
     [
       'expo-location',
       {

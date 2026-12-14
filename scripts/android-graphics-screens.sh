@@ -19,10 +19,8 @@ for mode in light dark; do
   adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
   sleep 0.6; adb exec-out screencap -p > "/tmp/ui/$mode-00s-splash.png" || true
   sleep 8; adb shell am force-stop $PKG
-  # Launcher: the app drawer, searched for RunLime, shows the adaptive icon under the launcher's own mask.
-  adb shell input keyevent KEYCODE_HOME; sleep 2
-  adb shell input swipe 540 1900 540 500 300; sleep 2
-  adb shell input text RunLime; sleep 3
+  # Launcher icon as the system draws it (adaptive icon under the device's mask): the app's info page.
+  adb shell am start -a android.settings.APPLICATION_DETAILS_SETTINGS -d package:$PKG >/dev/null 2>&1; sleep 4
   adb exec-out screencap -p > "/tmp/ui/$mode-00i-launcher-icon.png" || true
   adb shell input keyevent KEYCODE_HOME
   if maestro test "$GITHUB_WORKSPACE/.maestro/logo-screens.yaml" -e MODE="$mode"; then

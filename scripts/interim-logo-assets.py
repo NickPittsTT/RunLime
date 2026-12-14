@@ -31,5 +31,8 @@ place(1024, 610, False).save(f'{out}/adaptive-icon.png', optimize=True)
 place(1024, 840, True).convert('RGB').save(f'{out}/icon.png', optimize=True)
 # Full logo (shoe + wordmark) on transparency: splash and in-app.
 full = rgba.crop((90, 90, 1164, 1164))
-full.resize((1024, 1024), Image.LANCZOS).save(f'{out}/splash-icon.png', optimize=True)
+# Android 12+ clips the splash image to a circle (about two thirds of it shows), so the logo sits small in the middle.
+sp = Image.new('RGBA', (1024, 1024), (0, 0, 0, 0))
+f6 = full.resize((610, 610), Image.LANCZOS); sp.alpha_composite(f6, ((1024 - 610) // 2, (1024 - 610) // 2))
+sp.save(f'{out}/splash-icon.png', optimize=True)
 full.resize((480, 480), Image.LANCZOS).save(f'{out}/logo-full.png', optimize=True)

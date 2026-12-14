@@ -1,168 +1,182 @@
-# Phase 4+5 approval recorded, C3 fixed on staging, Phase 6 slices 6.11–6.27 built, including chat (13 Dec 2026, Port of Spain)
+# Messages 2026-12-13-06 and 2026-12-14-01: race-only counting, voice coach, heat guide, organiser results, lawyer pack (14 Dec 2026, Port of Spain)
 
-> **Where things stand.** Your Phase 4+5 approval and carry-overs C1–C5 are recorded. **C3 is fixed and live on staging** (website only, no APK). main is merged into `phase-6` and every Phase 6 test passes (CI green on `e056a44`). Messages 2026-12-12-01, -12-04, 2026-12-13-01 to -04 are done on `phase-6` except where you or a device are needed (listed below). **2026-12-13-05 (in-app chat, 6.27) is built on `phase-6`** with server, app, admin page, tests, draft legal text and the Play checklist (section 6A). CI is green on `3b84649`. **Everything still fits by 31 Dec** (section 6).
->
-> **Update 14 Dec, 03:00 UTC:** work on **message 2026-12-13-06** is under way on `phase-6`: race-only counting, the Cheer reaction, the 6.28 voice coach with Run/Walk, the 6.15 heat guide, and organiser-published results are built and tested. The lock-screen stats emulator check is running now. **A full report against 2026-12-13-06 replaces this page once that check finishes.** Some answers below (lock-screen stats, Open-Meteo, organiser results) are already settled by your 13-06 message.
->
-> **No Phase 6 APK has been built** (2026-12-13-03). Phase 6 is still only on `phase-6`, not on main or staging. **No credentials, keys, tokens or environment variables were created, changed or deleted**, and no public-value sync ran.
+> **Where things stand.**
+> - **2026-12-14-01 (legal) is done first, as you asked.** Findings L1–L6 and L8 are fixed. The consolidated lawyer pack is in `docs/legal/lawyer-pack-2026-12/` on `phase-6`: Word files, one combined PDF, a read-me with 33 questions, a feature summary and a ZIP (section 1). **Nothing is published.**
+> - **2026-12-13-06** is built on `phase-6` with tests: race-only counting with the re-based badges (**please confirm**, section 3), Cheer, the 6.28 voice coach with Run/Walk, the 6.15 heat guide and organiser-published results.
+> - **Lock-screen stats:** **passes every check you set** on the emulator (run **49227233787** on `c1ef269`): 12 minutes locked with time, distance and pace updating; no background-location permission; R0, R3 and RO pass; voice coach speaks while locked; the off switch works; battery note in section 6. **It is in the Phase 6 build.**
+> - **No Phase 6 APK has been built** (2026-12-13-03). Phase 6 is still only on `phase-6`, not on main or staging.
+> - **No credentials, keys, tokens or environment variables were created, changed or deleted**, and no public-value sync ran.
 
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
 
-## 1. Phase 4+5 approval (recorded)
-- `docs/phase-4-5/SIGN-OFF.md`: approval on APK 0ecc6915 (13 Dec) and carry-overs C1–C5 into Phase 6. CLAUDE.md decisions log updated. Commit `40a8781` on main. **High**
+## 1. Message 2026-12-14-01: legal findings and the lawyer pack
+**Where:** `docs/legal/lawyer-pack-2026-12/` on `phase-6` (commit `2ec49f1`). Download the ZIP `RunLime-legal-pack-2026-12-14.zip` from that folder on GitHub (open the file, then "Download raw file"). **High**
 
-## 2. C3, the moved pin with no "Confirm the new pin" (website, staging)
-- **Cause:** the Confirm panel was there, but on a phone it sat in the side column **below the whole event form**. After you saved, it was off screen, and the map still showed only the old pin, so nothing looked pending. Staging confirmed the new pin **was** held as pending on the R9 test race. It was a layout bug, not a data bug. **High**
-- **Fix (`fdc8b32`):** the panel and a notice now show **at the top** of the admin and organiser race pages. The waiting pin is an amber marker joined to the live pin by a dashed line, with its coordinates under the map. A diagnostics update (`3df97dd`) shows the start pin, any waiting pin and the ticks.
-- **Tests:** website end-to-end at phone width, for admin and organiser, on published and postponed races. CI **success** (49134116948). **High**
-- **Staging:** "Deploy web" **success** (49134948742, 13 Dec 16:35 UTC). Screenshot at phone width: `docs/reports/img/c3-new-pin-phone-2026-12-13.png`. **High**
-- **Your check:** on staging, move the start pin of a live race on your phone. The amber pin and "Confirm the new pin" should show at the top straight after saving.
-
-## 3. main merged into phase-6; all Phase 6 tests re-run
-- Merge commit `247d29c`, then everything below on top of it. **High**
-- **Latest full run** (local, after the last code change, `e056a44`), all PASS. **High**
-
-  | Suite | Result |
-  |---|---|
-  | pgTAP | 878 tests in 55 files |
-  | App (jest) | 292/292 |
-  | Shared (vitest) | 152/152 |
-  | ui-tokens | 17/17 |
-  | Typecheck | app, web and shared |
-  | Lint | 0 errors |
-  | Website end-to-end | events, maps, official results, sponsor card, sharing, organiser/admin, clubs, security headers, age gate |
-
-- **CI on `e056a44`: success** (49140868369). One earlier run (`ddab60f`) failed: the sign-in redirect lacked the security headers on Cloudflare. That was fixed in `e056a44`.
-- Since then there is one small app fix, `7cd12b8`: the avatar showed "A(" for "Ana (sample)". It has a unit test and goes out with the next push.
-
-## 4. Message status
-| Message | Status |
+| In the pack | File |
 |---|---|
-| **2026-12-12-01** | Done except: **lock-screen stats option A failed the emulator check, so it is out of the build** (off switch kept; plan in `docs/phase-4-5/LOCK-SCREEN-STATS-PLAN.md`). **`PHOTOS_PURGE_SECRET` is still not created**: it's approved, but it is only needed once Phase 6 is on staging. Photo screenshots: 7 of 8 (the "Post a photo" **screen** is still missing; the button shows in the badge-grid shot below). **Reaction style is your choice** after you try it. |
-| **2026-12-12-04** (6.10–6.25) | **Built:** 6.11, 6.12, 6.13, 6.14, 6.16, 6.17, 6.18, 6.19, 6.20, 6.21, 6.22, 6.23, 6.24, 6.25 (table below). **Waiting on you:** 6.10 Sentry (you create the account; steps in `docs/phase-6/SENTRY.md` on `phase-6`; I ask before any DSN is stored); 6.15 heat guide (needs your OK to call Open-Meteo, a new third-party service). **6.18:** your 13 Dec decision (share sheet only, no WhatsApp button) matches the build in `9276a5b`. Nothing to change. |
-| **2026-12-13-01** | **C5 done** (header says "Auto-paused"). **6.26 graphics done** (section 5). |
-| **2026-12-13-02** | **C1, C2, C5 fixed with tests** (`ca2700d`). C1: switching auto-pause mid-run now applies from then on, and time already counted never changes. C2: the "Recording stopped" prompt shows after 30 s with no GPS fix. **C3 done** (section 2). **Still open:** the C1 emulator step and R3 re-run need an APK, so they go with the Phase 6 APK. **C4** (≥ 1.5 km walk) is your phone test on that APK. |
-| **2026-12-13-03** | Followed: no Phase 6 APK. The interim shoe art sits in named slots, so the redrawn files swap in as files only. Schedule in section 6. |
-| **2026-12-13-04** | Done: only the approved groups were copied from design commit `527101184f4e66c2670e5b135c66f707baf70e82`; hashes are in `apps/mobile/assets/graphics/HASHES.csv` (150 files, checked against the design manifest); the own-rank row shows only when opted in; the tagline is native text under the art, never over the sun. Screenshots in section 5. |
-| **2026-12-13-05** (chat, 6.27) | **Built on `phase-6`**: `1649dfc` (server and app), `44b8698` (admin page and e2e), `3b84649` (legal drafts, lawyer questions, Play checklist, screenshot flow). Details, tests and what is **not** done yet in section 6A. Legal texts are **drafts only, not published**: your approval is needed before the pilot. |
+| Read me first: what RunLime is, the operator, the pilot (18+, Trinidad and Tobago, free), the document list, and **33 questions for the lawyer** | `00-READ-ME-FIRST.md` and `.docx` |
+| One-page feature summary: every feature that touches personal data, who sees what, pilot or planned | `word/01-FEATURE-SUMMARY.docx` |
+| 12 consolidated documents (base text and Phase 6 changes merged, each marked **"DRAFT FOR LEGAL REVIEW"** with the version date 14 December 2026): Terms, Privacy, Community Guidelines (with chat rules), Moderation, Child Safety, Health Disclaimer, Pilot Notice, Photo Upload Statement, Community Times, Refunds, Account Deletion, Support | `word/D01-…` to `word/D12-…` (Word, for tracked changes); Markdown in `source/` |
+| All of the above in one PDF (40 pages) | `RunLime-legal-pack-2026-12-14.pdf` |
+| The whole folder | `RunLime-legal-pack-2026-12-14.zip` |
 
-**Slices built on `phase-6`** (all with tests; none on staging):
-| Slice | What | Commit |
+**Findings:**
+| ID | Fix | Where |
 |---|---|---|
-| 6.11 | Photo approval switch `photos.require_approval` (off by default), `/admin/photos`, audit-logged | `79650bf` |
-| 6.12 | Race-day card on Home (check-in → run → finisher card) | `0b98062` |
-| 6.13 | Browse races without an account (from the age gate; no RSVP, check-in, community or photos for guests) | `1a3a968` |
-| 6.14 | Side menu in 5 groups plus a Settings screen; hamburger kept | `beb87d4` |
-| 6.16 | Spoken km updates (on-device speech, off by default) | `dd15850` |
-| 6.17 | Shoe mileage with a replacement reminder (setting) | `dc102f3` |
-| 6.18 | Square and tall finisher cards; share sheet only | `9276a5b` |
-| 6.19 | Pacing calculator (offline) | `79650bf` |
-| 6.20 | Course maps show the length, start and finish ("Start and finish" for loops), app and website | `bb3ec55` |
-| 6.21 | Official results import (CSV, permission tick, admin only); runners claim "This is me", opt-in matching | `535d3bd` |
-| 6.22 | Workplace teams (`clubs.kind`), "Running clubs / Workplace teams" switch, team summary | `93b4c84` |
-| 6.23 | Sponsored finisher cards, **off by default** (`share.sponsored_cards_enabled`), with a permission tick | `ddab60f` |
-| 6.24 | Premium switch `premium.enabled` (off); no payments code | `79650bf` |
-| 6.25 | Hardening: GitHub Actions pinned to commit hashes; more website security headers | `c823d38`, `e056a44` |
-| 6.26 | Approved in-app graphics, light and dark | `c554916` |
+| L1 | PostHog and "usage analytics" removed. The Privacy Policy now says **no third-party analytics or advertising service**. RevenueCat and Sentry are listed only "when added". I also removed a duplicate weight row that said weight is stored with consent: the app keeps weight **on the phone only** (checked in the code) | `privacy-policy.md` (published file, new draft8) |
+| L2 | "Likes" renamed to **cheers** everywhere. Who sees what now matches the build: everyone who can see a photo sees the count and whether they cheered; **nobody, not even the poster, sees a list of who cheered** (the build has no such list); the poster gets a count notification | Phase 6 drafts, the review pack, consolidated Terms §3A and Privacy §3 |
+| L3 | Feedback (with an optional screenshot the user previews; no location), the pilot survey, and usage counts (daily totals per feature in our own database, **not linked to anyone**, opt-out in Settings) | `privacy-phase-6.md`; Privacy §2.7 and §5 in the pack |
+| L4 | Sponsored finisher cards: sponsor's logo and line, your choice to share, **nothing sent to sponsors**, sponsor content rules and refused categories | New Terms §3C; Privacy §2.6 |
+| L5 | Chat in the Child Safety Policy: how to report, "may involve a minor" reports go to the top, the urgent alert, preserving the reported messages, and reporting to the authorities | `child-safety-policy.md` point 3a |
+| L6 | Heat guide, voice coach, guided workouts and training plans: general guidance only; stop if unwell; see a doctor before a training plan | `health-disclaimer.md` |
+| L7 | Phase 7 drafts (live location, Health Connect, training plans, Premium) | **Not started**: they come as each Phase 7 feature is built. Lawyer questions 30–33 already flag live location and Health Connect for special attention |
+| L8 | Operator: today the owner as sole operator; read-me section 5 lists what's needed when RunLime Limited exists (registered name, company number, registered address and whether it must be shown, company email, signatory, start date, how users are told, tax/VAT status, store developer name and address) | Read-me §5 |
+| L9 | The consolidated set above | The pack |
 
-Also: **dark-mode contrast fix** (`79ce32d`). The screenshots showed white text on lime at **1.5:1**, so text on lime and red now uses new `onLeaf`/`onDanger` colours, with contrast tests ≥ 4.5:1.
+**Also corrected while consolidating** (please note):
+- **Account deletion page:** it now lists photos, cheers, comments, chat messages, support messages and feedback, and says your link to an official result is removed while the organiser's line stays unless you ask.
+- **Support page:** it no longer says RunLime has no official results.
 
-## 5. New graphics (6.26): screenshots, light and dark
-Android UI check run **49139742872** on `79ce32d` (GitHub-built test APK, emulator, **not** an Expo build). All sample people and clubs are marked "(sample)"; names are real text. **High**
+**Assumptions to check:**
+- **6.29 (feedback, survey, usage counts) isn't built yet.** The legal text says counts are **never linked to an account**, so 6.29 must be built that way. The pack marks it "being built".
+- **Usage counts are opt-out, not opt-in.** That follows your 13-07 wording ("an opt-out in Settings"). It is lawyer question 25.
+- **Sponsor categories are my proposal:** gambling/betting, tobacco/vaping, alcohol at races, weapons, adult content, unproven health or weight-loss products. Lawyer question 15.
 
-**Light:** leaderboard (runners), leaderboard with own row, Clubs tab, club board, My Stats, profile header, badge grid, side menu
-![Graphics, light](img/graphics-6.26-light-2026-12-13.jpg)
+**How to rebuild after any change:** `python3 docs/legal/lawyer-pack-2026-12/build_pack.py`. Settings appear as today's value with an asterisk (for example 12\*). Operator details appear as **[operator name]**, **[support email]** and so on.
 
-**Dark:**
-![Graphics, dark](img/graphics-6.26-dark-2026-12-13.jpg)
-
-Notes:
-- Shots 1 and 2 look the same because Ana is in the top ranks, so her row is in the list and no separate own-rank row is needed. The separate row is covered by a unit test.
-- Shots 3 and 4 are the same screen (the club board is the Clubs tab).
-- The tagline sits under the sun, with no overlap.
-- PBs are labelled "Tracked".
-- Badges read "Badges are for fun: no prizes, value or rewards."
-
-**Side menu, before / after (6.14). Please approve:**
-| Before | After |
+## 2. Message 2026-12-13-06, item by item
+| Item | Status |
 |---|---|
-| ![before](img/side-menu-before-2026-12-13.jpg) | ![after](img/side-menu-after-2026-12-13.jpg) |
+| Side menu approved | Recorded (CLAUDE.md decisions log) |
+| 6.15 heat guide with Open-Meteo, approximate location, no key | **Built** (`d054f34`). The register row and the Privacy line were written **first**, in the same commit. Screenshots in section 5. **Note:** Open-Meteo's free service is for **non-commercial use**. That's fine for the pilot; before launch we decide on their paid plan or another provider (lawyer question 29) |
+| Sentry | Waiting for you to create the account (`docs/phase-6/SENTRY.md`). I'll ask before any DSN is stored |
+| 6.21 organiser results | **Built** (`d054f34`, test fix `95fed57`). Verified organisers upload results for **their own** races with the tick "I have the right to publish these results on RunLime, and I am responsible for them being accurate". Also: opt-in "This is me", audit log with the uploader's role, remove one line on request, a "Report a result" link, and the label "Official results from [organiser]". Organiser responsibility line added in the draft Terms §6 |
+| Lock-screen stats in the build | **In the build, all checks pass** (run **49227233787** on `c1ef269`, section 6). Root cause of the earlier failures found and fixed: our native patches were never compiled into the app (`aa45551`). A safer notification-only update (`2eb6e4e`) |
+| Cheer reaction | **Done** (`99c37e4`): on, default Cheer, switchable by setting; no "Like" wording; no list of who cheered |
+| 6.28 voice coach with Run/Walk | **Built** (`f9b0d0e`, layout fix `f4f137e`). Section 4 |
+| Race-only counting | **Built** (`e0711cb`): leaderboards, club and team boards and badges count only race-linked runs and confirmed official results, each race once. Everyday runs and walks feed personal stats only. Server: `public.race_activity()` |
+| Badge re-base | Built as proposed. **Please confirm** (section 3) |
 
-## 6A. In-app chat (6.27): what was built, how it was tested, what's left
-Every point in message 2026-12-13-05, against the build:
+## 3. Badges re-based: please confirm
+Badges now count race activity only. The thresholds are settings.
 
-| Requirement | Built | Where it's tested |
+| Badge | Now earned by | Setting |
 |---|---|---|
-| 1-to-1 and groups (max 25, creator is admin; admin passes on when they leave); unread counts; Sent / Delivered | Yes | pgTAP; jest |
-| Push notifications respecting settings; one chat notification per conversation, none for requests or muted chats | Yes | pgTAP |
-| Who can message you: Everyone / People I follow / People who follow each other (**default**) / Nobody; others become a request (accept / delete / block), no notification | Yes | pgTAP (every setting); e2e (request → accept) |
-| Text, emoji, own photos: location/EXIF removed, 1600 px, 2 MB limit; blocked-words filter; "You are leaving RunLime" link warning; no voice/video/files | Yes | e2e (stored file has no EXIF or GPS text); pgTAP (words filter); jest (link warning) |
-| Block both ways; report message or conversation (incl. harassment, spam, sexual content, **may involve a minor**); mute; leave; delete for me; delete for everyone within 15 min | Yes | pgTAP; jest |
-| Admins see only the reported messages + 20 before, at `/admin/chat-reports`; **every view audit-logged**; warn / remove / suspend chat / suspend account | Yes | pgTAP; e2e (view count 1 after opening; remove → suspend chat → send refused) |
-| "Minor" and sexual-content reports send the urgent alert email | Yes | pgTAP (`report_is_urgent`); unit (`alerts.test`) |
-| Rate limits per minute/day; new-conversation limits, stricter under 7 days; group invite limits | Yes, all settings | pgTAP |
-| RLS: only participants read; blocked user, removed member, non-participant refused | Yes | pgTAP; e2e (non-participant reads nothing) |
-| Encrypted in transit and at rest, **not end-to-end**, said plainly in the in-app help and the Privacy draft | Yes | Screenshot 20 (help text) |
-| Data download includes chats; deletion removes your messages ("Deleted user" in groups); reported messages kept 12 months after closing (daily purge) | Yes | pgTAP; e2e (export has the message) |
-| `chat.enabled` kill switch + per-user chat suspension | Yes | pgTAP; e2e |
-| Chat in the side menu's Community group with an unread badge | Yes | jest (badge "Chat, 4 unread") |
-| Draft Privacy, Terms (§3B) and Community Guidelines text | **Drafts only**: `docs/legal/drafts/phase-6/chat-phase-6.md` | Needs your approval before the pilot |
-| Lawyer questions | `docs/legal/REVIEW-PACK.md` §3 item 6 and questions 17–23 | |
-| Play user-to-user items | `docs/phase-8/PLAY-USER-TO-USER.md` (Data safety rows, UGC, Child Safety Standards, named contact, content rating) | **Medium** confidence: re-check Play's live pages in Phase 8 |
+| First Stride | your first race-linked run or confirmed official result | – |
+| Road Regular | 5 races | `badges.road_regular_runs` = 5 |
+| Century Club | 100 km in total at races | `badges.century_km` = 100 |
+| Race Regular | 10 race check-ins (admin-confirmed ones count, labelled) | `badges.race_regular_checkins` = 10 |
+| Long Run 21K | one race of at least 21.1 km | `badges.long_run_km` = 21.1 |
 
-**Test results today:** pgTAP 941/941 (56 files; chat file 63 checks); mobile jest 307/307; shared unit 154/154; web end-to-end tests all pass in CI (Cloudflare runtime), including the new chat test; typecheck and lint clean; **CI green** on `44b8698` and `3b84649`. **High**
+**Two points to confirm:**
+1. **Official results count** toward First Stride, Road Regular, Century Club and Long Run 21K once the runner taps "This is me". Each race counts once; the official result is used if both exist.
+2. **A walk linked to a race counts** (for example a fun walk you checked in to). Everyday walks never count.
 
-**Not tested yet:**
-- Realtime live updates on a real phone. The app also checks every 15 s and has pull-to-refresh, so it works without Realtime. That goes with the Phase 6 APK.
-- Push notifications for chat on a phone (same APK).
-- An end-to-end group test with 25 members. The 25 limit is tested in pgTAP only.
-- Account deletion and the full set of privacy settings are tested in pgTAP, not e2e. The e2e test covers request → accept, photo EXIF, report → admin view → audit → actions, and the data download.
+## 4. Voice coach (6.28) and Run/Walk
+- **At Start:** choose Run or Walk. Voice: Off / Updates only / Updates + motivation. Distance updates every km or ½ km. Time updates off, every 5 or every 10 minutes. An optional distance goal (3K, 5K, 10K, 21.1K) adds halfway and last-500 m encouragement. After the run, the summary lets you switch between run and walk.
+- **Lines:** 44 motivation lines (you asked for at least 40), listed in `docs/phase-6/VOICE-LINES.md` on `phase-6`. **Please read and approve them.** The first 30 seconds and paused time are quiet.
+- **Defaults:**
+  - **New users** start on "Updates + motivation".
+  - **Existing users** start on "Off", so nobody is surprised mid-run. "Existing" means the phone already has run settings saved; that is my assumption.
+  - Anyone who had the older km updates switched on gets "Updates only".
+- **Music:** goes quieter while the coach speaks (Android audio ducking), then comes back.
+- **Walks:** shown as "Walk · …" in your history, with their own count on My Stats. **Personal bests come from runs only.** Walks never count on boards or badges, unless linked to a race (section 3).
+- **Start screen fix:** the first screenshot run showed the new voice options pushed **Start** off the screen. **Start now sits directly under Run/Walk**, with the settings below it (screenshots in section 5).
+- **Tests:**
+  - unit tests for the coach (11), the shared rules and the lines;
+  - pgTAP for the `activity_type` column;
+  - app tests for the Start screen and the summary.
+  - Locked-screen speech on the emulator: **pass**: 3 messages over 3 km with the screen locked, all 3 finished by the speech engine, 0 refused (run **49227233787** on `c1ef269`). **High**
 
-**Free tier (Supabase Realtime), checked today:** Free plan allows **200 concurrent connections, 100 messages a second and 2 million messages a month** ([Supabase limits](https://supabase.com/docs/guides/realtime/limits), [pricing](https://supabase.com/pricing)). A friends pilot is far below that. No new service was added: Realtime is part of the same Supabase project (noted in `docs/operations/THIRD-PARTY-SERVICES.md`). **High** for the figures; Supabase can change them.
-
-**Screenshots, light and dark** (GitHub-built test APK against a throwaway local Supabase with sample people; Android UI check run **49175912754** on `912b296`). Order: chat list, requests, a request opened, a conversation, its options, a group, chat settings.
+## 5. Screenshots, light and dark
+Android UI check run **49204371875** on `95fed57` (GitHub-built test APK on an emulator, **not** an Expo build). Order: heat guide (real Open-Meteo weather), Start with Walk and "Updates + motivation", and the Start options. **High**
 
 **Light:**
-![Chat, light](img/chat-6.27-light-2026-12-13.jpg)
+![Heat guide and Start screen, light](img/heat-voice-6.15-6.28-light-2026-12-14.jpg)
 
 **Dark:**
-![Chat, dark](img/chat-6.27-dark-2026-12-13.jpg)
+![Heat guide and Start screen, dark](img/heat-voice-6.15-6.28-dark-2026-12-14.jpg)
 
-## 6. Dated plan to 31 Dec (with chat), and whether it fits
+The second and third shots are the same because everything fits on one screen now that Start sits near the top.
+
+## 6. Lock-screen stats: what happened
+Emulator run **49227233787** on `c1ef269`, GitHub-built APK (not an Expo build). **High** for everything in this table.
+
+| Your 13-06 condition | Result |
+|---|---|
+| Locked at least 10 minutes, stats update | **PASS**: 723 s locked. Six samples, each showing time, distance and pace, with distance growing: 0.63 → 1.11 → 1.58 → 2.06 → 2.55 → 3.03 km (e.g. "10:43 · 3.03 km · 3:32 /km"). 136 updates, at most one per 5 s |
+| No `ACCESS_BACKGROUND_LOCATION` | **PASS**: 0 mentions in the installed app |
+| R0 (Stop → "Stop this run?" → summary within 2 s → saved) | **PASS**, right after unlocking |
+| R3 (auto-pause off, standing still, locked: time keeps counting) | **PASS**: 698 s → 764 s over about 60 s |
+| RO (swipe-away and force-stop, reopen: unfinished-run prompt, save) | **PASS** |
+| Off switch (`tracker.lockscreen_stats_enabled` = false) | **PASS**: 0 updates; the notification keeps its standard text |
+| Voice coach while locked | **PASS** (section 4) |
+
+**Battery note.** App CPU while locked: **0.20 CPU-seconds per minute** with lock-screen stats on, **0.14** with them off. That is about 0.06 CPU-seconds a minute more, about 4 seconds of CPU per hour of running. GPS dominates battery use either way. This is an emulator measurement; your phone test is the real check. **Medium**
+
+**What went wrong before, and the fixes** (all on `phase-6`):
+1. **Correction to an earlier report:** the earlier report said "option A failed" on the phone. That was wrong about the cause. Expo SDK 57 ships its modules **precompiled**, so our patches to expo-location (lock-screen text) and expo-speech (ducking) were **never in any APK**. Fixed in `aa45551`: the two modules are now built from source. A new **native-patch check** fails any build whose app code lacks both patches. It runs in every emulator check and every Expo build log; this run shows both present. **High**
+2. **Safer update:** the first version re-sent the run's location settings to change the text. If that landed just as the phone unlocked, it could restart recording. Now one native call changes **only the notification text** and never starts, stops or restarts anything (`2eb6e4e`). Upstream expo-location behaviour is otherwise unchanged. **High**
+3. **R0 failures on 14 Dec were the test script, not the app.** After unlocking, the script stopped sending simulated GPS. After 30 s with no fix, your C2 "Recording stopped" prompt replaced the live screen before Stop was tapped. That's correct behaviour, and a real phone keeps receiving GPS. The script now keeps GPS coming during the Stop step (`c1ef269`). Diagnosis: activity lifecycle and crash logs showed no crash and no restart; the app only showed the C2 prompt. **High**
+   - Runs that failed for that reason: 49208764053, 49213971617, 49218443058, 49223065705.
+4. **Check on your phone (Phase 6 APK):** lock the phone for 10+ minutes on a run; unlock and Stop at once; also stand still for 30+ seconds with the screen on (the C2 prompt should appear and go away once you move).
+
+## 7. Tests (what was and was not tested)
+| Suite | Result |
+|---|---|
+| CI on `95fed57` (gitleaks, lint, typecheck, unit tests, pgTAP, Security Advisor, website end-to-end on the Cloudflare runtime) | **success** (49204319668) |
+| CI on `aa45551` (native patches fix) | **failed** (49208738238): pgTAP `046_race_day_card` tests 3–7. The test made a race starting 10 minutes from now; CI ran just before midnight Port of Spain, so the race fell on tomorrow. Test fixed in `b999371` (the race starts 10 minutes ago when +10 would cross midnight). **High** |
+| CI on `b999371` | **success** (49209218825) |
+| CI on `2eb6e4e` (notification-only update) | **success** (49218444348) |
+| Emulator, lock-screen stats, R0, R3, RO, off switch, voice locked | **all pass** (49227233787 on `c1ef269`) |
+| App (jest) after the lock-screen change | 329/329; typecheck clean; app boundary check pass |
+| pgTAP, local | 974/974 (59 files) |
+| App (jest) | 329/329 |
+| Shared (vitest) | 177/177; legal document tests 23/23 after the legal edits |
+| Organiser results, website end-to-end | 2/2 locally after the fix; also passed in CI |
+
+**Not tested:**
+- Anything on a real phone: no APK was built.
+- The heat guide's "Near me" on a phone. The emulator shot uses a town.
+- The lawyer pack's Word files were checked as PDF renders, not opened in Microsoft Word.
+
+**One failure found and fixed:** the new organiser-results web test failed in CI (run 49201848601). The test opened the race page before sign-in had finished. This was a test-timing fault, not an app fault: the database check passed when I ran it directly. Fixed in `95fed57`.
+
+## 8. Plan to 31 Dec, and whether it fits
 | Dates | Work |
 |---|---|
-| 13 Dec | **6.27 chat built** (done early; was planned for 14–18 Dec) |
-| 14–18 Dec | Chat follow-ups from your feedback; 6.15 if you OK Open-Meteo; 6.10 once the Sentry account exists; the "Post a photo" screenshot; tidy-ups. Spare days absorb any delay |
-| 19 Dec | **Designer delivers the redrawn shoe graphics** |
-| ~20 Dec | **You review the shoe graphics** |
-| 21–22 Dec | Shoe graphics swapped in (named slots); hashes; screenshots |
-| 23 Dec | **Phase 6 APK** (Expo build 8 of 15): secret scan, permission check, UI checks, **C1 emulator step + R3 re-run** |
-| 24–31 Dec | Fixes from the checks; 6.10 Sentry once your account exists; 6.15 if you OK Open-Meteo; a second APK only if needed (build 9) |
-| 1–10 Jan | Your testing (including C4, the 1.5 km walk) |
+| 14 Dec | 13-06 and 14-01 done; lock-screen stats pass every emulator check |
+| 15–18 Dec | 6.29 feedback, survey and usage counts (from 13-07; **I'll act on 13-07 and 13-08 when you tell me to**); Sentry once your account exists; the "Post a photo" screenshot |
+| 19 Dec | Designer delivers the redrawn shoe graphics |
+| ~20 Dec | You review them |
+| 21–22 Dec | Shoe graphics swapped in |
+| 23 Dec | **Phase 6 APK** (Expo build 8 of 15): secret scan, permission check, **native-patch check**, UI checks, C1 emulator step, R3 re-run |
+| 24–31 Dec | Fixes; a second APK only if needed (build 9) |
+| 1–10 Jan | Your testing (including C4, the 1.5 km walk, and the voice coach with music) |
 | ≥ 15 Jan | Pilot |
 
-- **Does it all fit by 31 Dec?** **Yes. Confidence Medium-High** (was Medium). Chat is built and tested 5 days early. The main risk now is the shoe graphics: if they arrive after ~20 Dec, the APK moves one day for each day late. Chat on a real phone (Realtime, push) is first tested on that APK.
-- **Fallback date if it slips: 7 Jan 2027**, with your testing 8–14 Jan, still before the 15 Jan pilot. **No scope will be cut without your decision.**
-- **Supabase Realtime, free tier:** checked today, see section 6A.
+- **Does it fit by 31 Dec?** **Yes, confidence Medium.** The risks:
+  - the shoe graphics: each day late moves the APK one day;
+  - 6.29 is not built yet.
+- **Fallback: 7 Jan 2027**, with your testing 8–14 Jan, still before the 15 Jan pilot.
+- **No scope will be cut without your decision.**
 
-## 7. APK budget (Expo free tier, Android)
-- **December: 7 of 15 builds used:** 194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e, cacd6244 (not used), 59731e0e, 0ecc6915. **High**
-- **Planned:** 1 Phase 6 APK (~23 Dec), plus at most 1 fix APK. That leaves ≥ 6 spare.
-- Emulator checks use GitHub-built test APKs, which do not count toward the Expo builds.
+## 9. APK budget (Expo free tier, Android)
+- **December: 7 of 15 used** (194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e, cacd6244 not used, 59731e0e, 0ecc6915). **High**
+- **Planned:** 1 Phase 6 APK (~23 Dec), plus at most 1 fix APK.
+- Emulator checks use GitHub-built APKs, which don't count.
 
-## 8. Questions for you
-1. **Side menu:** approve the "after" layout (section 5)?
-2. **6.15 heat guide:** OK to use Open-Meteo? It's free and needs no key, but it's a new third-party service: the register and the Privacy Policy would be updated first.
-3. **6.10 Sentry:** create the account when convenient (`docs/phase-6/SENTRY.md` on `phase-6`). I'll ask before storing any DSN.
-4. **Official results (6.21):** listing names and times from a CSV raises a privacy question for the lawyer (in `docs/phase-6/OFFICIAL-RESULTS.md` on `phase-6`). Until you decide, imports need the "permission" tick, and only admins can import.
-5. **Lock-screen stats:** they stay out (option A failed the emulator check). Do you want another attempt after the pilot (BACKLOG), or none?
-6. **Reaction style for photos:** your choice once you try it on the Phase 6 APK.
-7. **Chat legal texts:** please read the drafts in `docs/legal/drafts/phase-6/chat-phase-6.md` (on `phase-6`). They need your approval before the pilot, and the lawyer questions 17–23 should go with the review pack.
-8. **Chat child-safety contact (Phase 8):** Google Play needs a named child-safety contact. Until RunLime Limited exists, that would be you. Confirm when we reach Phase 8.
-9. Still open from earlier reports: the Firebase key restriction, whether to make the repo private, and `PHOTOS_PURGE_SECRET` (created only once Phase 6 goes to staging, with your approval at that point).
+## 10. Questions for you
+1. **Badges:** confirm the re-base in section 3, including its two points (official results count; race-linked walks count).
+2. **Voice lines:** approve `docs/phase-6/VOICE-LINES.md`, and the default "Off" for existing users (section 4).
+3. **Lawyer pack:** send it to your attorney (section 1). Three assumptions are flagged there: 6.29 counts never linked to anyone; opt-out for counts; the sponsor categories.
+4. **Open-Meteo after the pilot:** their free plan is non-commercial. We decide before launch: their paid plan, or another provider.
+5. **Sentry:** create the account when convenient.
+6. **Inbox 2026-12-13-07 and -08** are in the inbox list. I haven't acted on them, because you haven't told me to. I read only the 6.29 part of 13-07, because 14-01 refers to it.
+7. Still open: the Firebase key restriction, whether to make the repo private, and `PHOTOS_PURGE_SECRET` (only once Phase 6 goes to staging, with your approval then).
 
-## 9. Credentials
+## 11. Credentials
 **None created, changed or deleted. No sync ran.** **High**
 
 ---
-Previous report: [2026-12-13-0545 inbox 12-12-03](2026-12-13-0545-inbox-12-03-apk-0ecc6915.md).
+Previous report: [2026-12-13-2300 inbox 13-01 to 13-05, chat](2026-12-13-2300-inbox-13-01-to-13-05-chat.md).

@@ -2,6 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { BrandLogo } from '@/components/BrandLogo';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { friendlyError } from '@/lib/errors';
 import { appleAvailable, googleConfigured, signInWithApple, signInWithGoogle } from '@/lib/socialSignIn';
@@ -38,6 +39,7 @@ export default function SignInScreen() {
 
   return (
     <Screen>
+      <BrandLogo size={96} />
       <T variant="title">How would you like to sign in?</T>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {showApple ? (

@@ -126,3 +126,36 @@ export async function sendEachThenMark<T>(
   }
   return { sent, error: null };
 }
+
+export interface StorageUsage {
+  file_bytes: number;
+  file_limit: number;
+  file_percent: number;
+  file_warn: boolean;
+  db_bytes: number;
+  db_limit: number;
+  db_percent: number;
+  db_warn: boolean;
+  warn_percent: number;
+}
+
+/** Owner, 14 Dec: daily warning while file storage or the database is past storage.warn_percent of the free limits. */
+export function storageWarningEmail(u: StorageUsage | null, consoleUrl: string): Email | null {
+  if (!u || (!u.file_warn && !u.db_warn)) return null;
+  const mb = (b: number) => `${Math.round(b / 1048576)} MB`;
+  const lines: string[] = [];
+  if (u.file_warn) lines.push(`• File storage (photos, chat images, screenshots): ${mb(u.file_bytes)} of ${mb(u.file_limit)} (${u.file_percent}%)`);
+  if (u.db_warn) lines.push(`• Database: ${mb(u.db_bytes)} of ${mb(u.db_limit)} (${u.db_percent}%)`);
+  return {
+    subject: 'RunLime: the free Supabase plan is almost full',
+    text: [
+      `RunLime has passed ${u.warn_percent}% of a free-plan limit:`,
+      ...lines,
+      '',
+      'Owner decision (14 Dec): move to Supabase Pro when a warning fires. Until then new uploads may start failing once a limit is reached.',
+      `Details in the admin console: ${consoleUrl}`,
+      '',
+      'This email repeats each day while the warning lasts.',
+    ].join('\n'),
+  };
+}

@@ -51,7 +51,12 @@ const mockSync = jest.fn();
 let mockRace: { eventId: string; name: string } | null = null;
 jest.mock('@/lib/runSync', () => ({ syncRuns: () => mockSync(), raceToLink: async () => mockRace }));
 let mockAsked = false;
+let mockMotivation: unknown = true;
+jest.mock('@/lib/settings', () => ({ readPublicSetting: async (k: string, fallback: unknown) => (k === 'voice.motivation_lines_approved' ? mockMotivation : fallback) }));
 jest.mock('@/lib/runPrefs', () => ({
+  effectiveVoiceMode: jest.requireActual('@/lib/runPrefs').effectiveVoiceMode,
+  voiceModesOffered: jest.requireActual('@/lib/runPrefs').voiceModesOffered,
+  MOTIVATION_APPROVED_SETTING: 'voice.motivation_lines_approved',
   getAutoPause: async () => true,
   setAutoPausePref: jest.fn(async () => undefined),
   getWeightKg: async () => null,
@@ -178,6 +183,21 @@ describe('run tracker (Phase 5)', () => {
       coach: { mode: 'coach', every: 'half', timeEveryMin: 10, goalM: 5000, bestPaceS: null, activity: 'walk' },
     });
     unmount();
+  });
+
+  it('owner 14 Dec: motivation lines not approved → no "Updates + motivation", and a saved coach choice runs as Updates only', async () => {
+    mockMotivation = false;
+    mockVoice = { mode: 'coach', every: 'km', timeEveryMin: 0 };
+    const { unmount } = render(<RunScreen />);
+    await screen.findByRole('button', { name: 'Start' });
+    await waitFor(() => expect(screen.queryByRole('tab', { name: 'Updates + motivation' })).toBeNull());
+    expect(screen.queryByRole('tab', { name: '5K' })).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
+    expect((mockStart.mock.calls[0][2] as { coach: { mode: string; goalM: number | null } }).coach).toMatchObject({ mode: 'updates', goalM: null });
+    unmount();
+    mockMotivation = true;
+    mockVoice = { mode: 'off', every: 'km', timeEveryMin: 0 };
   });
 
   it('6.28: Updates only sends no goal; a run uses the best tracked pace', async () => {

@@ -18,6 +18,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const speedWaiting = Number(speedReview ?? 0);
   const { data: supportOpen } = await supabase.rpc('admin_support_open_count');
   const supportWaiting = Number(supportOpen ?? 0);
+  const { data: feedbackOpen } = await supabase.rpc('admin_feedback_open_count');
+  const feedbackWaiting = Number(feedbackOpen ?? 0);
+  // Owner, 14 Dec: warn when file storage or the database passes the share of the free limits in storage.warn_percent.
+  const { data: usage } = await supabase.rpc('admin_storage_usage');
+  const space = (usage ?? null) as { file_warn?: boolean; db_warn?: boolean; file_percent?: number; db_percent?: number; warn_percent?: number } | null;
   return (
     <div>
       <nav aria-label="Admin" className="flex flex-wrap gap-x-5 gap-y-2 mb-8 pb-4 border-b border-line">
@@ -56,9 +61,26 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           Support
           {supportWaiting ? <span data-testid="support-count" className="ml-1 rounded-full px-2 text-sm font-bold text-white bg-forest">{supportWaiting}</span> : null}
         </Link>
+        <Link href="/admin/feedback" aria-label={feedbackWaiting ? `Feedback, ${feedbackWaiting} open` : 'Feedback'}>
+          Feedback
+          {feedbackWaiting ? <span data-testid="feedback-count" className="ml-1 rounded-full px-2 text-sm font-bold text-white bg-forest">{feedbackWaiting}</span> : null}
+        </Link>
+        <Link href="/admin/surveys">Surveys</Link>
+        <Link href="/admin/usage">Usage</Link>
         <Link href="/admin/settings">Settings</Link>
         <span className="ml-auto text-sm text-ink-muted">{isSuperAdmin ? 'Super admin' : 'Platform admin'} · MFA verified</span>
       </nav>
+      {space && (space.file_warn || space.db_warn) ? (
+        <div role="alert" data-testid="storage-warning" className="mb-6 rounded-lg border border-danger p-4">
+          <p className="m-0 font-bold">Free plan almost full</p>
+          <p className="m-0 mt-1">
+            {[space.file_warn && `File storage is at ${space.file_percent}% of the free 1 GB`, space.db_warn && `the database is at ${space.db_percent}% of the free 500 MB`]
+              .filter(Boolean)
+              .join('; ')}
+            . Owner decision (14 Dec): move to Supabase Pro now. Details on the <Link href="/admin">overview</Link>.
+          </p>
+        </div>
+      ) : null}
       {children}
     </div>
   );

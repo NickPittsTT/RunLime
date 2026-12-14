@@ -2,7 +2,7 @@
 // mode "urgent" (every minute): each child-safety report not yet emailed. mode "daily": one summary of other open
 // reports not yet summarised. Called by pg_cron (public.dispatch_admin_alerts) with a shared secret; never by apps.
 // SMTP over implicit TLS (port 465; Supabase blocks outbound 25 and 587), with our own small client. Logs counts only.
-import { URGENT_CATEGORIES, dailySummaryEmail, sendEachThenMark, urgentEmail, type AlertReport, type Email } from '../_shared/alerts.ts';
+import { URGENT_CATEGORIES, dailySummaryEmail, sendEachThenMark, storageWarningEmail, urgentEmail, type AlertReport, type Email, type StorageUsage } from '../_shared/alerts.ts';
 import { sendMail } from './smtp.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -53,6 +53,10 @@ Deno.serve(async (req) => {
     }
     const cols = 'select=id,category,target_kind,created_at&order=created_at';
     if (mode === 'daily') {
+      // Free-plan space (owner, 14 Dec): its own email, so it never waits on reports.
+      const usage = await rest('rpc/storage_usage', { method: 'POST', body: '{}' });
+      const warning = storageWarningEmail(usage.ok ? ((await usage.json()) as StorageUsage) : null, site ? `${site.replace(/\/$/, '')}/admin` : '(admin console → Overview)');
+      if (warning) await send(to, [warning]);
       const rows = (await (await rest(`reports?category=not.in.(${URGENT_CATEGORIES.join(',')})&status=eq.open&summary_emailed_at=is.null&${cols}&limit=500`)).json()) as AlertReport[];
       const email = dailySummaryEmail(rows, queue);
       if (!email) return Response.json({ sent: 0 });

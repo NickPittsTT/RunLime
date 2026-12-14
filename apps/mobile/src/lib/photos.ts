@@ -4,6 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Sharing from 'expo-sharing';
 import { z } from 'zod';
 import { callFunction } from './edgeFunctions';
+import { countUsage } from './usage';
 import { friendlyError } from './errors';
 import { supabase } from './supabase';
 
@@ -56,7 +57,11 @@ export const loadProfilePhotos = (userId: string) =>
 export const loadRaceGallery = (eventId: string) =>
   rpc('race_gallery', { p_event: eventId }, z.object({ can_post: z.boolean(), photos: z.array(cardSchema) }));
 export const loadPhoto = (photoId: string) => rpc('photo_detail', { p_photo: photoId }, detailSchema);
-export const likePhoto = (photoId: string, like: boolean) => rpc('like_photo', { p_photo: photoId, p_like: like }, z.number());
+export async function likePhoto(photoId: string, like: boolean): Promise<Result<number>> {
+  const r = await rpc('like_photo', { p_photo: photoId, p_like: like }, z.number());
+  if (r.ok && like) countUsage('photo.cheer');
+  return r;
+}
 export const addComment = (photoId: string, body: string) => rpc('add_photo_comment', { p_photo: photoId, p_body: body }, z.string());
 export const deleteComment = (commentId: string) => rpc('delete_photo_comment', { p_comment: commentId }, z.unknown());
 export const setCommentsEnabled = (photoId: string, enabled: boolean) => rpc('set_photo_comments', { p_photo: photoId, p_enabled: enabled }, z.unknown());
@@ -120,7 +125,10 @@ export async function postPhoto(p: PickedPhoto, opts: { eventId: string | null; 
   try {
     const res = await callFunction('photos', { method: 'POST', body: form });
     const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string; message?: string };
-    if (res.ok && body.id) return { ok: true, data: body.id };
+    if (res.ok && body.id) {
+      countUsage('photo.post');
+      return { ok: true, data: body.id };
+    }
     return { ok: false, message: UPLOAD_MESSAGES[body.error ?? ''] ?? body.message ?? 'We could not post your photo. Please try again.' };
   } catch {
     return { ok: false, message: 'We could not post your photo. Check your connection and try again.' };

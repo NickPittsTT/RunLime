@@ -25,6 +25,7 @@ import {
 } from '@/lib/chat';
 import { friendlyError } from '@/lib/errors';
 import { useSignedUri } from '@/lib/profilePhoto';
+import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { blockUser } from '@/lib/social';
 import { useTheme } from '@/lib/theme';
 
@@ -44,6 +45,7 @@ export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { c, spacing, radius, minTouchTarget } = useTheme();
+  const settings = usePublicSettings();
   const [thread, setThread] = useState<ChatThread | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -261,7 +263,7 @@ export default function ChatScreen() {
             <TextButton
               label="Photo"
               accessibilityHint="Send one of your own photos. Location and other details are removed."
-              onPress={() => void pickChatImage().then((p) => p && setImage(p))}
+              onPress={() => void pickChatImage(settingNumber(settings, 'chat.image_max_px', 1280), settingNumber(settings, 'chat.image_quality', 0.7)).then((p) => p && setImage(p))}
             />
             <TextInput
               testID="chat-input"

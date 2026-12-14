@@ -44,9 +44,11 @@ async function person(first, optIn = true) {
 
 // A tracked run this week (counted: every split slower than 3:00 /km).
 const now = Date.now();
+// hoursAgo = null: the run ended 2 minutes ago, so race runs land in this week's board even on a Monday (the weekly
+// board starts Monday 00:00 Port of Spain; a run dated the day before fell outside it on 14 Dec).
 async function run(u, km, paceS, hoursAgo, link = null) {
-  const start = new Date(now - hoursAgo * 3_600_000);
   const moving = Math.round(km * paceS);
+  const start = new Date(hoursAgo === null ? now - (moving + 60 + 120) * 1000 : now - hoursAgo * 3_600_000);
   const splits = Array.from({ length: Math.floor(km) }, (_, i) => paceS + ((i * 7) % 11) - 5);
   await call('/rest/v1/runs', {
     method: 'POST',
@@ -81,12 +83,12 @@ const links = {};
 for (const n of ['Ana', 'Ben', 'Cara', 'Dev', 'Eli', 'Fay']) links[n] = await Promise.all(races.map((ev) => checkIn(p[n], ev)));
 for (const n of ['Gia', 'Hal', 'Ida', 'Jo']) links[n] = [await checkIn(p[n], races[0])];
 // Ana: three race runs (one 21.2 km: Long Run 21K) and one everyday 3 km run (saved, never counted).
-await run(p.Ana, 5.2, 330, 30, links.Ana[0]);
+await run(p.Ana, 5.2, 330, null, links.Ana[0]);
 await run(p.Ana, 10.1, 345, 54, links.Ana[1]);
 await run(p.Ana, 21.2, 360, 80, links.Ana[2]);
 await run(p.Ana, 3.0, 400, 6);
 const km = { Ben: 48, Cara: 31, Dev: 27, Eli: 22, Fay: 18, Gia: 15, Hal: 12, Ida: 9, Jo: 6 };
-for (const [n, d] of Object.entries(km)) await run(p[n], d, 300 + d, 20, links[n][0]);
+for (const [n, d] of Object.entries(km)) await run(p[n], d, 300 + d, null, links[n][0]);
 await club(`Sample Harriers ${RUN}`, [p.Ana, p.Ben, p.Cara, p.Dev, p.Eli]);
 await club(`Sample Striders ${RUN}`, [p.Fay, p.Gia, p.Hal, p.Ida, p.Jo]);
 

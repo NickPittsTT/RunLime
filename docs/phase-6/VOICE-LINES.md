@@ -2,6 +2,8 @@
 
 Owner message 2026-12-13-06 §2. Status: **draft, waiting for the owner's approval.** Nothing here ships to the pilot until approved; the owner may strike, reword or add lines.
 
+**Owner, 14 Dec 2026: still under review; keep as draft, do not ship until approved.** Enforced by the setting `voice.motivation_lines_approved` (default `false`, migration `20261214000900`): while it is false the app offers only Off and Updates only, and a saved "Updates + motivation" choice speaks as Updates only. After approval: apply the owner's edits to the lines here and in `packages/shared/src/runs/coach.ts`, then set the setting to `true` (with the owner's permission for that change). Defaults: Off for existing users, "Updates + motivation" for new users (effective once approved).
+
 Rules the lines follow (a unit test in `packages/shared/test/coach.test.ts` checks the count and the banned words):
 
 - Original RunLime lines. No quotes from anyone, no song lyrics, no medical, health-benefit or weight-loss claims.

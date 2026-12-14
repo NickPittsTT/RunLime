@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
-          version: latest
+          version: 2.120.0
       - name: Make the secret (masked)
         run: |
           secret=$(openssl rand -hex 32); echo "::add-mask::$secret"; echo "PHOTOS_PURGE_SECRET=$secret" >> "$GITHUB_ENV"

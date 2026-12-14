@@ -7,7 +7,8 @@ import { Alert, AppState, Linking, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
-import { getActivity, getAutoPause, getVoicePrefs, getWeightKg, markStepsPermissionAsked, setActivity, setAutoPausePref, setVoicePrefs, setWeightKg, stepsPermissionAsked, type VoicePrefs } from '@/lib/runPrefs';
+import { MOTIVATION_APPROVED_SETTING, effectiveVoiceMode, getActivity, getAutoPause, getVoicePrefs, getWeightKg, markStepsPermissionAsked, setActivity, setAutoPausePref, setVoicePrefs, setWeightKg, stepsPermissionAsked, voiceModesOffered, type VoicePrefs } from '@/lib/runPrefs';
+import { readPublicSetting } from '@/lib/settings';
 import { raceToLink, syncRuns } from '@/lib/runSync';
 import {
   activeRun,
@@ -33,6 +34,7 @@ import { coachOnStop } from '@/lib/voiceCoach';
 import type { LocalRun } from '@/lib/runDb';
 import { displayRoute } from '@/lib/routeDisplay';
 import { useTheme } from '@/lib/theme';
+import { countUsage } from '@/lib/usage';
 
 type Live = NonNullable<ReturnType<typeof liveSummary>>;
 export const MAP_REDRAW_MS = 5_000;
@@ -47,6 +49,9 @@ export default function RunScreen() {
   // Slice 6.28: Run or Walk, and the voice coach (spoken from the run's location task, so it works locked).
   const [activity, setActivityState] = useState<ActivityType>('run');
   const [voice, setVoice] = useState<VoicePrefs>({ mode: 'off', every: 'km', timeEveryMin: 0 });
+  // Motivation lines are a draft until the owner approves them (owner, 14 Dec): see effectiveVoiceMode.
+  const [motivationOk, setMotivationOk] = useState(false);
+  const voiceMode = effectiveVoiceMode(voice.mode, motivationOk);
   const [goalKm, setGoalKm] = useState<string>('none');
   const updateVoice = (p: Partial<VoicePrefs>) => {
     const next = { ...voice, ...p };
@@ -78,6 +83,7 @@ export default function RunScreen() {
     if (!activeRun()) void raceToLink().then(setRace);
     void getAutoPause().then(setAutoPauseState);
     void getVoicePrefs().then(setVoice);
+    void readPublicSetting(MOTIVATION_APPROVED_SETTING, false).then((v) => setMotivationOk(v === true), () => setMotivationOk(false));
     void getActivity().then(setActivityState);
     void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
@@ -139,13 +145,15 @@ export default function RunScreen() {
       await watchSteps();
       const coach = {
         ...voice,
-        goalM: voice.mode === 'coach' && goalKm !== 'none' ? Math.round(Number(goalKm) * 1000) : null,
+        mode: voiceMode,
+        goalM: voiceMode === 'coach' && goalKm !== 'none' ? Math.round(Number(goalKm) * 1000) : null,
         bestPaceS: activity === 'run' ? bestTrackedPaceS() : null,
         activity,
       };
       return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach });
     })());
     setBusy(false);
+    if (r.ok) countUsage(`run.start.${activity}`);
     if (!r.ok) {
       stepSub.current?.remove();
       // Never start over an unsaved run: show it so it can be saved or discarded first.
@@ -361,12 +369,12 @@ export default function RunScreen() {
       <T style={{ fontWeight: '700' }}>Voice</T>
       <Segmented<VoiceMode>
         label="Voice"
-        options={(['off', 'updates', 'coach'] as const).map((m) => ({ value: m, label: VOICE_MODE_LABEL[m] }))}
-        value={voice.mode}
+        options={voiceModesOffered(motivationOk).map((m) => ({ value: m, label: VOICE_MODE_LABEL[m] }))}
+        value={voiceMode}
         onChange={(mode) => updateVoice({ mode })}
         stretch
       />
-      {voice.mode !== 'off' ? (
+      {voiceMode !== 'off' ? (
         <>
           <Segmented<'km' | 'half'>
             label="Distance updates"
@@ -389,7 +397,7 @@ export default function RunScreen() {
             onChange={(t) => updateVoice({ timeEveryMin: Number(t) as TimeEveryMin })}
             stretch
           />
-          {voice.mode === 'coach' ? (
+          {voiceMode === 'coach' ? (
             <>
               <T variant="caption">Distance goal (optional): adds halfway and last-500 m encouragement.</T>
               <Segmented<string>

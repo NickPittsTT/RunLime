@@ -63,6 +63,19 @@ export async function getVoicePrefs(): Promise<VoicePrefs> {
   await setVoicePrefs(first);
   return first;
 }
+/**
+ * Owner, 14 Dec (answer to the 14 Dec report): the motivation lines (docs/phase-6/VOICE-LINES.md) stay a draft and
+ * are not used until the owner approves them. Setting `voice.motivation_lines_approved` (public, default false; read
+ * as false when it can't be read). Until then "Updates + motivation" is not offered and a saved "coach" choice
+ * (the new-user default) speaks as "Updates only"; once approved it becomes "Updates + motivation" with no new APK.
+ */
+export const MOTIVATION_APPROVED_SETTING = 'voice.motivation_lines_approved';
+export function effectiveVoiceMode(mode: VoiceMode, motivationApproved: boolean): VoiceMode {
+  return mode === 'coach' && !motivationApproved ? 'updates' : mode;
+}
+export function voiceModesOffered(motivationApproved: boolean): VoiceMode[] {
+  return motivationApproved ? ['off', 'updates', 'coach'] : ['off', 'updates'];
+}
 export async function setVoicePrefs(p: VoicePrefs) {
   await AsyncStorage.multiSet([
     [VOICE_MODE, p.mode],

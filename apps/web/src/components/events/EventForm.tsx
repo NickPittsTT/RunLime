@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import { useActionState, useMemo, useState } from 'react';
 import { Button, Field, Input, Notice, Select, Textarea } from '@/components/ui';
 import { saveEventAction } from '@/lib/events/actions';
+import { useBrowserValue } from '@/lib/ageGate';
 import type { MapPin } from '@/components/map/MapView';
 import type { EventFormValues } from './eventValues';
 import { SatelliteLink } from './SatelliteLink';
@@ -35,8 +36,13 @@ interface Props {
   pendingPin?: { lat: number; lng: number } | null;
 }
 
+const isBrowser = () => true;
+
 export function EventForm({ initial, areas, organisations, back, suggestionId, pendingPin = null }: Props) {
   const [state, action, pending] = useActionState(saveEventAction, {});
+  // Fields stay locked until the page is interactive: text typed before then was silently reset to the old value
+  // on the next render and the old value saved (CI run 49282594002, moved start pin).
+  const hydrated = useBrowserValue(isBrowser) === true;
   const [v, setV] = useState<EventFormValues>(initial);
   // Start pin from this device's location (owner retest R9, 12 Dec: make a test race where you stand, from a phone).
   // Read once in the browser; only the pin coordinates go into the form.
@@ -106,6 +112,7 @@ export function EventForm({ initial, areas, organisations, back, suggestionId, p
 
   return (
     <form action={action} className="max-w-2xl">
+      <fieldset disabled={!hydrated} className="contents">
       {v.id && <input type="hidden" name="id" value={v.id} />}
       <input type="hidden" name="back" value={back} />
       {suggestionId && <input type="hidden" name="suggestion" value={suggestionId} />}
@@ -345,6 +352,7 @@ export function EventForm({ initial, areas, organisations, back, suggestionId, p
           {v.id ? 'Save changes' : isListing ? 'Save listing' : 'Save draft'}
         </Button>
       </div>
+      </fieldset>
     </form>
   );
 }

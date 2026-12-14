@@ -8,6 +8,9 @@ export function friendlyError(error: { message?: string; code?: string; hint?: s
   if (error?.code === 'P0429' || /rate|too many/i.test(msg)) return 'Too many attempts. Please wait a little and try again.';
   // Validation messages from our own database functions are written for people: show them as they are.
   if ((error?.code === '22023' || error?.code === 'P0002') && msg && msg.length < 200 && !/violates|constraint|relation/i.test(msg)) return msg;
+  // 6.29: feedback daily limit and "already answered this survey" are written for people too.
+  if (error?.code === '54000' && msg && msg.length < 200) return msg;
+  if (error?.code === '23505' && /already answered/i.test(msg)) return msg;
   // Specific messages instead of a generic one (owner retest B3).
   if (error?.code === '23505' && /nickname/i.test(msg)) return 'That nickname is already taken. Choose another, or leave it empty.';
   if (error?.code === '23505') return 'That already exists. Pull down to refresh, then try again.';

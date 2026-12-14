@@ -115,11 +115,21 @@ jobs:
           # Maven Central / the Gradle plugin portal sometimes answer "not found" for artifacts that exist (seen
           # 13 Dec 2026, before any test ran). One retry after 60 s, with --refresh-dependencies so the failed
           # lookups aren't served from Gradle's cache. A real build error fails both tries.
-          if ! ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then
-            echo "::warning::Gradle build failed; retrying once in 60 s (dependency download errors are usually transient)"
+          # Up to three tries. Gradle remembers a failed plugin lookup (14 Dec: the retry failed in 6 s), so its
+          # download cache is cleared before each retry. A real build error fails all three.
+          for try in 1 2 3; do
+            if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
+            # What the plugin servers answer from this runner (status codes only).
+            for u in https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom \
+                     https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom \
+                     https://repo.maven.apache.org/maven2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom; do
+              echo "  $(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"
+            done
+            rm -rf ~/.gradle/caches/modules-2 ~/.gradle/caches/jars-* ~/.gradle/caches/transforms-*
             sleep 60
-            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
-          fi
+          done
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
           bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
@@ -219,11 +229,21 @@ jobs:
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
           grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
           cd android
-          if ! ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then
-            echo "::warning::Gradle build failed; retrying once in 60 s (plugin and dependency downloads fail now and then)"
+          # Up to three tries. Gradle remembers a failed plugin lookup (14 Dec: the retry failed in 6 s), so its
+          # download cache is cleared before each retry. A real build error fails all three.
+          for try in 1 2 3; do
+            if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
+            # What the plugin servers answer from this runner (status codes only).
+            for u in https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom \
+                     https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom \
+                     https://repo.maven.apache.org/maven2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom; do
+              echo "  $(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"
+            done
+            rm -rf ~/.gradle/caches/modules-2 ~/.gradle/caches/jars-* ~/.gradle/caches/transforms-*
             sleep 60
-            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
-          fi
+          done
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
           bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Photo screens: APK built on GitHub against a local Supabase (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
@@ -305,11 +325,21 @@ jobs:
           sed -i 's/<application /<application android:usesCleartextTraffic="true" /' android/app/src/main/AndroidManifest.xml
           grep -q 'usesCleartextTraffic="true"' android/app/src/main/AndroidManifest.xml
           cd android
-          if ! ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then
-            echo "::warning::Gradle build failed; retrying once in 60 s (plugin and dependency downloads fail now and then)"
+          # Up to three tries. Gradle remembers a failed plugin lookup (14 Dec: the retry failed in 6 s), so its
+          # download cache is cleared before each retry. A real build error fails all three.
+          for try in 1 2 3; do
+            if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
+            [ "$try" = 3 ] && exit 1
+            echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
+            # What the plugin servers answer from this runner (status codes only).
+            for u in https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom \
+                     https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom \
+                     https://repo.maven.apache.org/maven2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom; do
+              echo "  $(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"
+            done
+            rm -rf ~/.gradle/caches/modules-2 ~/.gradle/caches/jars-* ~/.gradle/caches/transforms-*
             sleep 60
-            ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
-          fi
+          done
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
           bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Graphics screens: APK built on GitHub against a local Supabase (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"

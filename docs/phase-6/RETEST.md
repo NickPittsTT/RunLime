@@ -1,8 +1,16 @@
-# Phase 6 retest list (started 13 Dec 2026)
+# Phase 6 test list (first Phase 6 test APK, 14 Dec 2026)
 
-Carry-overs from the Phase 4+5 sign-off (`docs/phase-4-5/SIGN-OFF.md`, owner message 2026-12-13-02). They are checked
-on the **first Phase 6 test APK**, which waits until the redrawn shoe graphics are passed and swapped in (2026-12-13-03).
-Slice-by-slice checks for 6.0–6.26 are added here as each slice lands.
+**Install link and APK details:** the top of `docs/reports/LATEST.md`. The APK is built from `main` and talks to
+**staging**. It carries the interim logo (message 2026-12-14-02). Voice motivation lines are **off** until you approve
+them (`docs/phase-6/VOICE-LINES.md`); the coach speaks updates only.
+
+**Before you start:**
+- Uninstall the old RunLime app first. The new one replaces it, and you sign in again.
+- Use your normal Android phone. For the run tests, go outside.
+- Write "pass" or "fail" next to each number. For a fail, send what you saw and a screenshot if you can.
+- **Feedback:** menu → Send feedback works for anything that looks wrong (a screenshot is optional).
+
+## A. Carry-overs from Phases 4 and 5
 
 | # | What to check | How | Pass when |
 |---|---|---|---|
@@ -13,7 +21,34 @@ Slice-by-slice checks for 6.0–6.26 are added here as each slice lands.
 | C4 | Distance accuracy (no code change) | Walk **at least 1.5 km** with RunLime and another running app side by side on the same phone or two phones together; export both GPX files | RunLime is within 5% of the other app. If it's still more than 5% low, send both GPX files and I'll investigate |
 | C5 | "Auto-paused" header | Auto-pause on, stand still | The header says "Auto-paused", and "Running" again once you move |
 
+## B. New in Phase 6
+| # | What to check | How | Pass when |
+|---|---|---|---|
+| L1 | Logo | Look at the app icon on your home screen and in the app list; open the app; open the side menu | The icon shows the lime shoe (no text) on dark green; the opening screen shows the full RunLime logo; the first screen, sign-in screen and side menu show the logo on a dark panel, in light and dark mode |
+| P0 | Pilot notice | Sign in | The pilot notice appears once; after you agree, it doesn't come back |
+| M1 | Side menu | Open the menu (top left) | Five groups that open and close; Settings, Send feedback and Contact support are there; "View profile" opens your profile |
+| H1 | Race-day card | On the day of a race you RSVP'd to, open the app | A card at the top of Home with the race and a "Check in" button |
+| B1 | Browse without an account | Sign out; on the first screen tap "Look at races first (no account needed)" | You can see races and open one without signing in |
+| R1 | Run/Walk and the voice coach | Start screen: choose Walk, voice "Updates only", start, walk 1 km | A spoken update at 1 km; the saved activity says Walk. The "Updates + motivation" choice is **not** offered (draft lines) |
+| R2 | Lock-screen stats | During a run, lock the phone for 10 minutes and look at the lock screen now and then | The notification shows time, distance and pace, and they keep moving |
+| R3 | Shoes | Menu → Shoes: add a shoe, choose it before a run | After the run, the shoe's distance has gone up by the run's distance |
+| R4 | Pacing calculator | Menu → Pacing calculator: 5 km in 30:00 | It shows 6:00 /km and the splits |
+| R5 | Heat guide | Open the heat guide (Start screen or menu) | Today's heat level and advice for Port of Spain |
+| C1x | Check in and race-only counting | Check in at a test race, run 1 km linked to it; also do a normal run that isn't linked | Only the race run counts on Leaderboards and badges (First Stride appears); the normal run shows in your stats but not on the boards |
+| LB | Leaderboards | Menu → Leaderboards: Runners and Clubs, Weekly/Monthly/Year, Everyone/People I follow | Your race run counts once; ranks 1–3 show medals; there's an opt-in switch |
+| BG | Badges | Your profile → Badges | Earned badges in colour, the others locked; you can hide them |
+| CT | Community times | On the race page: share your time | It shows "Tracked"; you can withdraw it |
+| PH | Photos | Race page → Photos: post a photo (tick the box), Cheer one, comment, report one | The photo shows with the race name and date; Cheer and comments work; a report hides it for you |
+| FC | Finisher card | After a race run: Share finisher card, square and tall | The phone's share sheet opens with the card |
+| CH | Chat | Message someone who follows you back; send a photo | It arrives; the photo is smaller than the original; you can report or block |
+| OR | Official results | On a race with official results: tick "This is me" | Your result shows on your profile and counts once (instead of the tracked run) |
+| FB | Send feedback | Menu → Send feedback: a short note with a screenshot | "Thanks" message; it appears in the website's admin Feedback page |
+| SU | Usage counts | Settings → "Share usage counts" | You can switch it off and on |
+| W1 | Website: Feedback, Surveys, Usage, free-plan space | Sign in to the website admin | The Feedback, Surveys and Usage pages open; the Overview shows two "Free plan space" meters (both well under 80%) |
+
 ## Emulator steps already run (Claude Code)
+- **Interim logo, every Phase 6 screen, photo screens and the 10-minute locked run:** see "Checks before this APK"
+  in `docs/reports/LATEST.md` (light and dark screenshots).
 - C1: unit tests for on → off → on (`packages/shared/test/runs.test.ts`), tracker test (`StopRun.test.ts`). The emulator
   step runs with the first Phase 6 test APK build check (same GitHub-built APK flow as the Phase 4+5 checks).
 - C3: website end-to-end tests (published and postponed, admin and organiser, phone width) pass in CI.

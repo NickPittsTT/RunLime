@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Alert, Linking } from 'react-native';
 import { z } from 'zod';
 import { callFunction } from './edgeFunctions';
+import { countUsage } from './usage';
 import { friendlyError } from './errors';
 import { supabase } from './supabase';
 
@@ -126,8 +127,11 @@ export const answerRequest = (conversationId: string, accept: boolean) =>
   rpc('answer_chat_request', { p_conversation: conversationId, p_accept: accept }, z.unknown());
 export const setMuted = (conversationId: string, muted: boolean) => rpc('set_chat_muted', { p_conversation: conversationId, p_muted: muted }, z.unknown());
 export const hideChat = (conversationId: string) => rpc('hide_chat', { p_conversation: conversationId }, z.unknown());
-export const sendMessage = (conversationId: string, body: string) =>
-  rpc('send_chat_message', { p_conversation: conversationId, p_body: body }, z.string());
+export async function sendMessage(conversationId: string, body: string): Promise<Result<string>> {
+  const r = await rpc('send_chat_message', { p_conversation: conversationId, p_body: body }, z.string());
+  if (r.ok) countUsage('chat.send');
+  return r;
+}
 
 /** Report reasons for chat (the server accepts only these). */
 export const CHAT_REPORT_REASONS = [
@@ -173,14 +177,15 @@ export interface PickedChatImage {
 
 /**
  * Pick one of your own photos with the system picker (no media permission needed) and re-encode it on the phone:
- * longest side 1600 px, JPEG. Re-encoding drops location and other metadata; the server strips metadata again.
+ * longest side and JPEG quality from settings chat.image_max_px / chat.image_quality (owner, 14 Dec: smaller files for
+ * the free storage plan). Re-encoding drops location and other metadata; the server strips metadata again.
  */
-export async function pickChatImage(): Promise<PickedChatImage | null> {
+export async function pickChatImage(maxPx = 1280, quality = 0.7): Promise<PickedChatImage | null> {
   const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1, exif: false });
   const asset = picked.canceled ? null : picked.assets[0];
   if (!asset) return null;
-  const resize = asset.width >= asset.height ? { width: Math.min(asset.width, 1600) } : { height: Math.min(asset.height, 1600) };
-  const out = await manipulateAsync(asset.uri, [{ resize }], { compress: 0.8, format: SaveFormat.JPEG });
+  const resize = asset.width >= asset.height ? { width: Math.min(asset.width, maxPx) } : { height: Math.min(asset.height, maxPx) };
+  const out = await manipulateAsync(asset.uri, [{ resize }], { compress: quality, format: SaveFormat.JPEG });
   return { uri: out.uri, width: out.width, height: out.height };
 }
 
@@ -198,7 +203,10 @@ export async function sendImage(conversationId: string, image: PickedChatImage, 
   try {
     const res = await callFunction('chat-images', { method: 'POST', body: form });
     const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string; message?: string };
-    if (res.ok && body.id) return { ok: true, data: body.id };
+    if (res.ok && body.id) {
+      countUsage('chat.send_photo');
+      return { ok: true, data: body.id };
+    }
     return { ok: false, message: IMAGE_MESSAGES[body.error ?? ''] ?? body.message ?? 'We could not send your photo. Please try again.' };
   } catch {
     return { ok: false, message: 'We could not send your photo. Check your connection and try again.' };

@@ -38,6 +38,9 @@ RunLime accounts are only for adults aged **18 and over**. When you first open t
 | Reports you make and moderation records | When you report something, or something is reported | To keep the community safe. The person you report is never told who reported them | Legitimate interest / legal obligation |
 | In-app notifications, push notification token and notification preferences | When you use RunLime; the token only if you allow notifications | To tell you about follow requests, club approvals, changes to races you're going to (for example a new date), reminders and organiser updates about those races | Your choice; you can turn each type off |
 | Support messages | When you contact us | To help you | Needed to answer you |
+| Feedback you send (what it's about, your message, an optional screenshot, the screen you sent it from, app version, phone model) | When you use **Send feedback** | To fix problems and improve RunLime | Your choice. We remove location and other hidden details from the screenshot before it is stored. Never your location |
+| Survey answers | If you answer an optional survey in the app | To decide what to improve and what to build next | Your choice. Results are reviewed as a table without names; after the review, answers are unlinked from your account |
+| Usage counts (daily totals of which screens and features are used, such as "runs started: 12") | While you use the app | To see which features are used, so we improve the right things | Legitimate interest. These are totals only: no name, account, phone id, advertising id or location is sent with them, and they can't be linked to you. You can turn them off in Settings |
 | Subscription status (from Apple or Google, via RevenueCat) | If you subscribe | To unlock Premium | Needed for the service. We never see your card details |
 | Organiser details (organisation name, contact email and phone, website, description) and payment records for listings | If you apply as an organiser | To verify organisers and invoice listings | Contract / legal obligation (tax records) |
 | Crash reports (only once crash reporting is added; see section 4) | If the app crashes | To fix bugs | Legitimate interest. No advertising IDs, no session recordings, no location |
@@ -81,6 +84,9 @@ This means your data is transferred to and stored outside Trinidad and Tobago, m
 | Failed check-in attempts | 30 days |
 | "I'm here but can't check in" requests | Until you delete your account |
 | Shared community times | Until you withdraw them or delete your account |
+| Feedback and its screenshot | 12 months after we close it, or until you delete your account |
+| Survey answers | Until you delete your account; after the review they are kept only without any link to you |
+| Usage counts | Totals only, not linked to anyone |
 | In-app notifications | 90 days |
 | Push delivery records | 90 days |
 | Moderation records | Up to 2 years after the case closes |

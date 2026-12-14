@@ -1,6 +1,8 @@
-# Phase 4+5 approval recorded, C3 fixed on staging, Phase 6 slices 6.11–6.26 built; chat (6.27) next (13 Dec 2026, Port of Spain)
+# Phase 4+5 approval recorded, C3 fixed on staging, Phase 6 slices 6.11–6.27 built, including chat (13 Dec 2026, Port of Spain)
 
-> **Where things stand.** Your Phase 4+5 approval and carry-overs C1–C5 are recorded. **C3 is fixed and live on staging** (website only, no APK). main is merged into `phase-6` and every Phase 6 test passes (CI green on `e056a44`). Messages 2026-12-12-01, -12-04, 2026-12-13-01 to -04 are done on `phase-6` except where you or a device are needed (listed below). **2026-12-13-05 (in-app chat, 6.27) is next. I'm starting it now.** This is an interim report. It is updated when chat is done.
+> **Where things stand.** Your Phase 4+5 approval and carry-overs C1–C5 are recorded. **C3 is fixed and live on staging** (website only, no APK). main is merged into `phase-6` and every Phase 6 test passes (CI green on `e056a44`). Messages 2026-12-12-01, -12-04, 2026-12-13-01 to -04 are done on `phase-6` except where you or a device are needed (listed below). **2026-12-13-05 (in-app chat, 6.27) is built on `phase-6`** with server, app, admin page, tests, draft legal text and the Play checklist (section 6A). CI is green on `3b84649`. **Everything still fits by 31 Dec** (section 6).
+>
+> **Update 14 Dec, 03:00 UTC:** work on **message 2026-12-13-06** is under way on `phase-6`: race-only counting, the Cheer reaction, the 6.28 voice coach with Run/Walk, the 6.15 heat guide, and organiser-published results are built and tested. The lock-screen stats emulator check is running now. **A full report against 2026-12-13-06 replaces this page once that check finishes.** Some answers below (lock-screen stats, Open-Meteo, organiser results) are already settled by your 13-06 message.
 >
 > **No Phase 6 APK has been built** (2026-12-13-03). Phase 6 is still only on `phase-6`, not on main or staging. **No credentials, keys, tokens or environment variables were created, changed or deleted**, and no public-value sync ran.
 
@@ -42,7 +44,7 @@ Confidence: **High** = read in a log, response or file today; **Medium** = infer
 | **2026-12-13-02** | **C1, C2, C5 fixed with tests** (`ca2700d`). C1: switching auto-pause mid-run now applies from then on, and time already counted never changes. C2: the "Recording stopped" prompt shows after 30 s with no GPS fix. **C3 done** (section 2). **Still open:** the C1 emulator step and R3 re-run need an APK, so they go with the Phase 6 APK. **C4** (≥ 1.5 km walk) is your phone test on that APK. |
 | **2026-12-13-03** | Followed: no Phase 6 APK. The interim shoe art sits in named slots, so the redrawn files swap in as files only. Schedule in section 6. |
 | **2026-12-13-04** | Done: only the approved groups were copied from design commit `527101184f4e66c2670e5b135c66f707baf70e82`; hashes are in `apps/mobile/assets/graphics/HASHES.csv` (150 files, checked against the design manifest); the own-rank row shows only when opted in; the tagline is native text under the art, never over the sun. Screenshots in section 5. |
-| **2026-12-13-05** (chat, 6.27) | **Not started yet; next.** Plan and dates in section 6. |
+| **2026-12-13-05** (chat, 6.27) | **Built on `phase-6`**: `1649dfc` (server and app), `44b8698` (admin page and e2e), `3b84649` (legal drafts, lawyer questions, Play checklist, screenshot flow). Details, tests and what is **not** done yet in section 6A. Legal texts are **drafts only, not published**: your approval is needed before the pilot. |
 
 **Slices built on `phase-6`** (all with tests; none on staging):
 | Slice | What | Commit |
@@ -86,13 +88,52 @@ Notes:
 |---|---|
 | ![before](img/side-menu-before-2026-12-13.jpg) | ![after](img/side-menu-after-2026-12-13.jpg) |
 
+## 6A. In-app chat (6.27): what was built, how it was tested, what's left
+Every point in message 2026-12-13-05, against the build:
+
+| Requirement | Built | Where it's tested |
+|---|---|---|
+| 1-to-1 and groups (max 25, creator is admin; admin passes on when they leave); unread counts; Sent / Delivered | Yes | pgTAP; jest |
+| Push notifications respecting settings; one chat notification per conversation, none for requests or muted chats | Yes | pgTAP |
+| Who can message you: Everyone / People I follow / People who follow each other (**default**) / Nobody; others become a request (accept / delete / block), no notification | Yes | pgTAP (every setting); e2e (request → accept) |
+| Text, emoji, own photos: location/EXIF removed, 1600 px, 2 MB limit; blocked-words filter; "You are leaving RunLime" link warning; no voice/video/files | Yes | e2e (stored file has no EXIF or GPS text); pgTAP (words filter); jest (link warning) |
+| Block both ways; report message or conversation (incl. harassment, spam, sexual content, **may involve a minor**); mute; leave; delete for me; delete for everyone within 15 min | Yes | pgTAP; jest |
+| Admins see only the reported messages + 20 before, at `/admin/chat-reports`; **every view audit-logged**; warn / remove / suspend chat / suspend account | Yes | pgTAP; e2e (view count 1 after opening; remove → suspend chat → send refused) |
+| "Minor" and sexual-content reports send the urgent alert email | Yes | pgTAP (`report_is_urgent`); unit (`alerts.test`) |
+| Rate limits per minute/day; new-conversation limits, stricter under 7 days; group invite limits | Yes, all settings | pgTAP |
+| RLS: only participants read; blocked user, removed member, non-participant refused | Yes | pgTAP; e2e (non-participant reads nothing) |
+| Encrypted in transit and at rest, **not end-to-end**, said plainly in the in-app help and the Privacy draft | Yes | Screenshot 20 (help text) |
+| Data download includes chats; deletion removes your messages ("Deleted user" in groups); reported messages kept 12 months after closing (daily purge) | Yes | pgTAP; e2e (export has the message) |
+| `chat.enabled` kill switch + per-user chat suspension | Yes | pgTAP; e2e |
+| Chat in the side menu's Community group with an unread badge | Yes | jest (badge "Chat, 4 unread") |
+| Draft Privacy, Terms (§3B) and Community Guidelines text | **Drafts only**: `docs/legal/drafts/phase-6/chat-phase-6.md` | Needs your approval before the pilot |
+| Lawyer questions | `docs/legal/REVIEW-PACK.md` §3 item 6 and questions 17–23 | |
+| Play user-to-user items | `docs/phase-8/PLAY-USER-TO-USER.md` (Data safety rows, UGC, Child Safety Standards, named contact, content rating) | **Medium** confidence: re-check Play's live pages in Phase 8 |
+
+**Test results today:** pgTAP 941/941 (56 files; chat file 63 checks); mobile jest 307/307; shared unit 154/154; web end-to-end tests all pass in CI (Cloudflare runtime), including the new chat test; typecheck and lint clean; **CI green** on `44b8698` and `3b84649`. **High**
+
+**Not tested yet:**
+- Realtime live updates on a real phone. The app also checks every 15 s and has pull-to-refresh, so it works without Realtime. That goes with the Phase 6 APK.
+- Push notifications for chat on a phone (same APK).
+- An end-to-end group test with 25 members. The 25 limit is tested in pgTAP only.
+- Account deletion and the full set of privacy settings are tested in pgTAP, not e2e. The e2e test covers request → accept, photo EXIF, report → admin view → audit → actions, and the data download.
+
+**Free tier (Supabase Realtime), checked today:** Free plan allows **200 concurrent connections, 100 messages a second and 2 million messages a month** ([Supabase limits](https://supabase.com/docs/guides/realtime/limits), [pricing](https://supabase.com/pricing)). A friends pilot is far below that. No new service was added: Realtime is part of the same Supabase project (noted in `docs/operations/THIRD-PARTY-SERVICES.md`). **High** for the figures; Supabase can change them.
+
+**Screenshots, light and dark** (GitHub-built test APK against a throwaway local Supabase with sample people; Android UI check run **49175912754** on `912b296`). Order: chat list, requests, a request opened, a conversation, its options, a group, chat settings.
+
+**Light:**
+![Chat, light](img/chat-6.27-light-2026-12-13.jpg)
+
+**Dark:**
+![Chat, dark](img/chat-6.27-dark-2026-12-13.jpg)
+
 ## 6. Dated plan to 31 Dec (with chat), and whether it fits
 | Dates | Work |
 |---|---|
-| 14–15 Dec | **6.27 chat, server:** tables, RLS, privacy setting, message requests, block both ways, rate limits, `chat.enabled` and per-user suspension, reports with a limited admin view (reported messages + 20 before) and audit, child-safety alert, data export and account deletion; pgTAP for every policy |
-| 16–17 Dec | **6.27 chat, app:** chat list with unread badge (Community group), conversation, requests, groups (up to 25), images with EXIF/location removed, "leaving RunLime" link warning, mute/leave/delete, help text saying it is **not end-to-end encrypted**; Realtime with pull-to-refresh fallback |
-| 18 Dec | **6.27 chat, web and docs:** `/admin/chat-reports`; end-to-end tests; draft Privacy/Terms/community-rules text (drafts only, not published); lawyer questions in `docs/legal/REVIEW-PACK.md`; Play user-to-user items in `docs/phase-8/` |
-| 19 Dec | Chat screenshots, light and dark (Android UI check); fixes. **Designer delivers the redrawn shoe graphics** |
+| 13 Dec | **6.27 chat built** (done early; was planned for 14–18 Dec) |
+| 14–18 Dec | Chat follow-ups from your feedback; 6.15 if you OK Open-Meteo; 6.10 once the Sentry account exists; the "Post a photo" screenshot; tidy-ups. Spare days absorb any delay |
+| 19 Dec | **Designer delivers the redrawn shoe graphics** |
 | ~20 Dec | **You review the shoe graphics** |
 | 21–22 Dec | Shoe graphics swapped in (named slots); hashes; screenshots |
 | 23 Dec | **Phase 6 APK** (Expo build 8 of 15): secret scan, permission check, UI checks, **C1 emulator step + R3 re-run** |
@@ -100,11 +141,9 @@ Notes:
 | 1–10 Jan | Your testing (including C4, the 1.5 km walk) |
 | ≥ 15 Jan | Pilot |
 
-- **Does it all fit by 31 Dec?** **Probably, but tightly. Confidence Medium.** Chat is the biggest slice so far; I estimate 5 working days with tests. Two risks:
-  1. Chat takes longer than planned.
-  2. The shoe graphics arrive after ~20 Dec. That delays the APK one day for each day late.
+- **Does it all fit by 31 Dec?** **Yes. Confidence Medium-High** (was Medium). Chat is built and tested 5 days early. The main risk now is the shoe graphics: if they arrive after ~20 Dec, the APK moves one day for each day late. Chat on a real phone (Realtime, push) is first tested on that APK.
 - **Fallback date if it slips: 7 Jan 2027**, with your testing 8–14 Jan, still before the 15 Jan pilot. **No scope will be cut without your decision.**
-- **Supabase Realtime, free tier:** about 200 concurrent connections and 2 million messages a month (**Medium**: from memory of Supabase's published limits, checked again before the chat report). A friends pilot is far below that. Chat falls back to pull-to-refresh if Realtime is unavailable.
+- **Supabase Realtime, free tier:** checked today, see section 6A.
 
 ## 7. APK budget (Expo free tier, Android)
 - **December: 7 of 15 builds used:** 194bdb62, 1e3d941c, d0b6bcf8, 4fc6599e, cacd6244 (not used), 59731e0e, 0ecc6915. **High**
@@ -118,7 +157,9 @@ Notes:
 4. **Official results (6.21):** listing names and times from a CSV raises a privacy question for the lawyer (in `docs/phase-6/OFFICIAL-RESULTS.md` on `phase-6`). Until you decide, imports need the "permission" tick, and only admins can import.
 5. **Lock-screen stats:** they stay out (option A failed the emulator check). Do you want another attempt after the pilot (BACKLOG), or none?
 6. **Reaction style for photos:** your choice once you try it on the Phase 6 APK.
-7. Still open from earlier reports: the Firebase key restriction, whether to make the repo private, and `PHOTOS_PURGE_SECRET` (created only once Phase 6 goes to staging, with your approval at that point).
+7. **Chat legal texts:** please read the drafts in `docs/legal/drafts/phase-6/chat-phase-6.md` (on `phase-6`). They need your approval before the pilot, and the lawyer questions 17–23 should go with the review pack.
+8. **Chat child-safety contact (Phase 8):** Google Play needs a named child-safety contact. Until RunLime Limited exists, that would be you. Confirm when we reach Phase 8.
+9. Still open from earlier reports: the Firebase key restriction, whether to make the repo private, and `PHOTOS_PURGE_SECRET` (created only once Phase 6 goes to staging, with your approval at that point).
 
 ## 9. Credentials
 **None created, changed or deleted. No sync ran.** **High**

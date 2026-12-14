@@ -31,7 +31,7 @@ jobs:
           persist-credentials: false
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3
         with:
-          version: latest
+          version: 2.120.0
       - name: Check inputs
         run: |
           [ -n "$SMTP_PASSWORD" ] || { echo "Add the environment secret SMTP_PASSWORD first (docs/phase-3/ADMIN-ALERTS-SETUP.md)"; exit 1; }

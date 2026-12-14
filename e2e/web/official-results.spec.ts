@@ -66,6 +66,8 @@ test('official results (6.21, 13-06): a verified organiser publishes its own rac
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   await signInWithEmail(page, orgEmail, '1985-02-02', '/organiser');
+  // Wait until sign-in has landed on the portal (the session cookie is set) before opening the race.
+  await expect(page.getByRole('link', { name: 'New event' })).toBeVisible();
   await page.goto(`/organiser/events/${ev!.id}`);
   const panel = page.getByTestId('results-panel');
   await panel.getByLabel('CSV file').setInputFiles({

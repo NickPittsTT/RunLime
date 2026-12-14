@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { NewPinPanel } from '@/components/events/NewPinPanel';
 import { AttendancePanel } from '@/components/events/AttendancePanel';
 import { MessagePanel } from '@/components/events/MessagePanel';
+import { ResultsPanel, type ResultLine } from '@/components/events/ResultsPanel';
 import { loadMessages } from '@/lib/events/messages';
 import { EventForm } from '@/components/events/EventForm';
 import { DuplicatePanel, StatusChangePanel } from '@/components/events/EventPanels';
@@ -41,6 +42,10 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
     supabase.from('event_sponsors').select('id, name, url').eq('event_id', id).order('sort'),
     supabase.rpc('event_team', { p_event: id }),
   ]);
+  // Slice 6.21 (owner message 2026-12-13-06 §1.4): the verified organiser publishes this race's official results.
+  const { data: canPublishResults } = await supabase.rpc('can_publish_results', { p_event: id });
+  const { data: resultSet } = canPublishResults ? await supabase.rpc('event_results', { p_event: id }) : { data: null };
+  const rs = resultSet as { imported_at: string; rows: ResultLine[] } | null;
   const canSubmit = ['draft', 'rejected', 'unpublished'].includes(e.status);
 
   return (
@@ -57,6 +62,9 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
       {sp.submitted && <Notice tone="success">Submitted. We&apos;ll check it soon.</Notice>}
       {sp.duplicated && <Notice tone="success">Draft copy created. Check the date and details, then submit.</Notice>}
       {sp.error && <Notice tone="danger">{sp.error}</Notice>}
+      {sp.results === 'uploaded' && <Notice tone="success">Official results published on the race page.</Notice>}
+      {sp.results === 'removed' && <Notice tone="success">Official results removed.</Notice>}
+      {sp.results === 'line-removed' && <Notice tone="success">The result line was removed.</Notice>}
       <Notice tone={['rejected', 'unpublished'].includes(e.status) ? 'warning' : 'info'}>
         {STATUS_HELP[e.status]}
         {e.status_reason && (
@@ -91,6 +99,9 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
         <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/organiser/events" />
         <aside>
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/organiser/events/${e.id}`} />
+          {canPublishResults && ['published', 'postponed', 'cancelled'].includes(e.status) ? (
+            <ResultsPanel eventId={e.id} back="organiser" current={rs ? { rows: rs.rows.length, importedAt: rs.imported_at } : null} lines={rs?.rows ?? []} />
+          ) : null}
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/organiser/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           <section className="rounded-xl border border-line p-5 mb-6">
             <h2 className="text-lg font-bold mb-3">Flyer and photos</h2>

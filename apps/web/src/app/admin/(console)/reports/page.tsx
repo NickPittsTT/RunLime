@@ -12,6 +12,7 @@ const TARGET: Record<string, string> = {
   general: 'Safety concern',
   photo: 'Photo',
   comment: 'Comment on a photo',
+  result: 'Official result line',
 };
 const when = (iso: string) =>
   new Intl.DateTimeFormat('en-TT', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
@@ -68,6 +69,16 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         if (c) content.set(r.id, c as ReportContent);
       }),
   );
+  // Official results lines (6.21): the line and its race, where an admin removes it on request.
+  const resultLines = new Map<string, { event_id: string; event_name: string; place: number | null; bib: string | null; name: string }>();
+  await Promise.all(
+    rows
+      .filter((r) => status === 'open' && r.target_kind === 'result' && r.target_ref)
+      .map(async (r) => {
+        const { data: line } = await supabase.rpc('admin_result_line', { p_id: r.target_ref });
+        if (line) resultLines.set(r.id, line as { event_id: string; event_name: string; place: number | null; bib: string | null; name: string });
+      }),
+  );
   const thumbs = [...content.values()].flatMap((c) => (c.kind === 'photo' ? [c.thumb_path] : []));
   const { data: signedThumbs } = thumbs.length ? await supabase.storage.from('photos').createSignedUrls(thumbs, 600) : { data: [] };
   const thumbUrl = new Map((signedThumbs ?? []).flatMap((x) => (x.path && x.signedUrl ? [[x.path, x.signedUrl] as const] : [])));
@@ -114,6 +125,20 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
                 ) : (
                   <p className="text-sm text-ink-muted mt-2">The reported photo has since been changed or removed.</p>
                 ))}
+              {r.target_kind === 'result' && status === 'open' && (
+                <p className="m-0 mt-2 text-sm" data-testid="reported-result">
+                  {resultLines.get(r.id) ? (
+                    <>
+                      {`${resultLines.get(r.id)!.event_name}: ${resultLines.get(r.id)!.place ?? '–'}. ${resultLines.get(r.id)!.name}${resultLines.get(r.id)!.bib ? ` (bib ${resultLines.get(r.id)!.bib})` : ''} · `}
+                      <Link className="underline" href={`/admin/events/${resultLines.get(r.id)!.event_id}#official-results`}>
+                        Open the race to remove the line
+                      </Link>
+                    </>
+                  ) : (
+                    'This result line has since been removed.'
+                  )}
+                </p>
+              )}
               {(r.target_kind === 'photo' || r.target_kind === 'comment') && status === 'open' && <SharedContent c={content.get(r.id)} kind={r.target_kind} url={thumbUrl} />}
               {status === 'open' ? (
                 <ReportActions reportId={r.id} userId={r.target_user_id} canRemovePhoto={Boolean(photo)} content={content.get(r.id) ?? null} />

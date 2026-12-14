@@ -185,6 +185,7 @@ export default function HomeScreen() {
       items: [
         { key: 'start', label: 'Start a run', icon: 'play-circle-outline', onPress: () => router.push('/run') },
         { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
+        { key: 'heat', label: 'Heat guide', icon: 'sunny-outline', onPress: () => router.push('/heat-guide') },
         { key: 'shoes', label: 'Shoes', icon: 'footsteps-outline', onPress: () => router.push('/shoes') },
       ],
     },

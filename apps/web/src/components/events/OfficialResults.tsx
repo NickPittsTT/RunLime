@@ -1,11 +1,13 @@
 import { formatDuration } from '@runlime/shared/runs';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import Link from 'next/link';
 import { z } from 'zod';
 
 const resultsSchema = z
   .object({
     imported_at: z.string(),
     source_note: z.string().nullable(),
+    from: z.string().nullable().optional(),
     rows: z.array(z.object({ place: z.number().nullable(), bib: z.string().nullable(), name: z.string(), category: z.string().nullable(), distance: z.string().nullable(), time_s: z.number().nullable() })),
   })
   .nullable();
@@ -21,10 +23,10 @@ export async function OfficialResults({ supabase, eventId }: { supabase: Supabas
   return (
     <section className="my-6" aria-labelledby="official-results" data-testid="official-results">
       <h2 id="official-results" className="text-lg font-bold">
-        Official results
+        {`Official results from ${r.from ?? 'the race organiser'}`}
       </h2>
       <p className="text-sm text-ink-muted mb-2">
-        From the organiser&apos;s timing{r.source_note ? ` (${r.source_note})` : ''}. RunLime does not time races; questions about a result go to the organiser.
+        RunLime does not time races; questions about a result go to the organiser.
       </p>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -52,6 +54,13 @@ export async function OfficialResults({ supabase, eventId }: { supabase: Supabas
           </tbody>
         </table>
       </div>
+      <p className="text-sm mt-2">
+        Something wrong, or want your line taken down?{' '}
+        <Link href="/support" className="underline">
+          Report a result
+        </Link>{' '}
+        (tell us the race, place and name), or use Report on the result in the RunLime app.
+      </p>
     </section>
   );
 }

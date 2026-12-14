@@ -34,17 +34,19 @@ export const URGENT_REPORT_CATEGORIES = ['child_safety', 'child_identifiable', '
 
 /** The report reasons to offer for a target kind (photo-only reasons appear on photos only). */
 export function reportCategoriesFor(kind: ReportTarget) {
+  // An official results line (6.21): wrong details, a name someone wants removed, or someone else's line claimed.
+  if (kind === 'result') return REPORT_CATEGORIES.filter((c) => c.value === 'other' || c.value === 'impersonation');
   return REPORT_CATEGORIES.filter(
     (c) => kind === 'photo' || !(PHOTO_ONLY_REPORT_CATEGORIES as readonly string[]).includes(c.value),
   );
 }
 export type ReportCategory = (typeof REPORT_CATEGORIES)[number]['value'];
-export type ReportTarget = 'profile_photo' | 'profile' | 'club' | 'event' | 'general' | 'photo' | 'comment';
+export type ReportTarget = 'profile_photo' | 'profile' | 'club' | 'event' | 'general' | 'photo' | 'comment' | 'result';
 
 export const reportSchema = z
   .object({
     category: z.enum(REPORT_CATEGORIES.map((c) => c.value) as [ReportCategory, ...ReportCategory[]], { message: 'Choose what is wrong.' }),
-    targetKind: z.enum(['profile_photo', 'profile', 'club', 'event', 'general', 'photo', 'comment']),
+    targetKind: z.enum(['profile_photo', 'profile', 'club', 'event', 'general', 'photo', 'comment', 'result']),
     targetUserId: z.string().uuid().nullable().default(null),
     targetRef: z.string().max(200).nullable().default(null),
     details: z.string().trim().max(1000, 'Please keep it under 1,000 characters.').default(''),

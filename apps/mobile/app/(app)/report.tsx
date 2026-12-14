@@ -16,6 +16,7 @@ const TITLES: Record<ReportTarget, string> = {
   event: 'Report a race listing',
   photo: 'Report a photo',
   comment: 'Report a comment',
+  result: 'Report a result',
 };
 
 /**

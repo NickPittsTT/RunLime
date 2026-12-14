@@ -10,7 +10,7 @@ import { AttendancePanel } from '@/components/events/AttendancePanel';
 import { NewPinPanel } from '@/components/events/NewPinPanel';
 import { CheckinPanel } from '@/components/events/CheckinPanel';
 import { MessagePanel } from '@/components/events/MessagePanel';
-import { ResultsPanel } from '@/components/events/ResultsPanel';
+import { ResultsPanel, type ResultLine } from '@/components/events/ResultsPanel';
 import { SponsorCardPanel } from '@/components/events/SponsorCardPanel';
 import { loadMessages } from '@/lib/events/messages';
 import { removeMedia, removeSponsor } from '@/app/organiser/events/actions';
@@ -38,7 +38,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
     supabase.from('event_sponsors').select('id, name').eq('event_id', id).order('sort'),
   ]);
   const { data: resultSet } = await supabase.rpc('event_results', { p_event: id });
-  const rs = resultSet as { imported_at: string; rows: unknown[] } | null;
+  const rs = resultSet as { imported_at: string; rows: ResultLine[] } | null;
   const { data: sponsorData } = await supabase.rpc('finisher_sponsor', { p_event: id, p_admin_preview: true });
   const { data: sponsorSwitch } = await supabase.from('app_settings').select('value').eq('key', 'share.sponsored_cards_enabled').maybeSingle();
   const otherIds = (dups ?? []).map((d) => (d.event_id === id ? d.other_event_id : d.event_id));
@@ -52,6 +52,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
       {sp.saved && <Notice tone="success">Saved.</Notice>}
       {sp.results === 'uploaded' && <Notice tone="success">Official results uploaded.</Notice>}
       {sp.results === 'removed' && <Notice tone="success">Official results removed.</Notice>}
+      {sp.results === 'line-removed' && <Notice tone="success">The result line was removed.</Notice>}
       {sp.sponsor === 'saved' && <Notice tone="success">Finisher-card sponsor saved.</Notice>}
       {sp.sponsor === 'removed' && <Notice tone="success">Finisher-card sponsor removed.</Notice>}
       {sp.duplicated && <Notice tone="success">Draft copy created. Check the details, then publish.</Notice>}
@@ -88,7 +89,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
           <CheckinPanel event={e} count={(await supabase.rpc('event_checkin_count', { p_event: e.id })).data ?? 0} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />
           <SponsorCardPanel eventId={e.id} current={(sponsorData as { name: string; line: string | null; logo_path: string | null } | null) ?? null} switchOn={sponsorSwitch?.value === true} />
-          <ResultsPanel eventId={e.id} current={rs ? { rows: rs.rows.length, importedAt: rs.imported_at } : null} />
+          <ResultsPanel eventId={e.id} current={rs ? { rows: rs.rows.length, importedAt: rs.imported_at } : null} lines={rs?.rows ?? []} />
           {['published', 'postponed'].includes(e.status) && <MessagePanel eventId={e.id} back={`/admin/events/${e.id}`} {...(await loadMessages(supabase, e.id))} />}
           {isListing && (
             <section className="rounded-xl border border-line p-5 mb-6" aria-labelledby="listing-media">

@@ -26,3 +26,8 @@
 We aren't responsible for content that users post, including photos, comments and times, and we don't endorse it. This doesn't change our duty to act on reports as described in the Moderation Policy, or any liability that cannot be limited by law.
 
 _Questions for the lawyers: see `docs/legal/REVIEW-PACK.md` §3._
+
+## §6 "Organiser listings": add (slice 6.21, owner message 2026-12-13-06 §1.4)
+**Official results.** A verified organiser may publish the official results of its own races on RunLime (names, bib numbers, categories and times), and RunLime may do so with the organiser's permission. By publishing results, the organiser confirms that it has the right to publish them, including to share the participants' names and times, and is responsible for them being accurate. Results are shown as "Official results from [organiser]". RunLime does not time races. Anyone can report a result; we may remove a line on request, or the whole results, and organisers must remove a line when the person asks. A runner chooses whether to link a result to their RunLime account ("This is me").
+
+_Lawyer question (stays in the pack): republishing names of people who may not use RunLime; see `docs/phase-6/OFFICIAL-RESULTS.md`._

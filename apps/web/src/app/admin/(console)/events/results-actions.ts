@@ -6,6 +6,10 @@ import { friendlyError, type ActionResult } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/server';
 
 // Slice 6.21: official results. The browser reads the CSV; the rows are checked again here and in the database.
+// Used by the admin console and (owner message 2026-12-13-06 §1.4) by verified organisers for their own races; the
+// database decides who may (can_publish_results). `back` only chooses which page to return to.
+const backSchema = z.enum(['admin', 'organiser']).catch('admin');
+const pageFor = (back: 'admin' | 'organiser', id: string) => (back === 'organiser' ? `/organiser/events/${id}` : `/admin/events/${id}`);
 const rowSchema = z.object({
   place: z.number().int().positive().nullable(),
   bib: z.string().max(20).nullable(),
@@ -18,7 +22,8 @@ const rowSchema = z.object({
 export async function importResultsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const eventId = z.uuid().safeParse(formData.get('event'));
   if (!eventId.success) return { error: 'Race not found.' };
-  if (formData.get('permission') !== 'yes') return { error: "Tick that you have the organiser's permission to publish these results." };
+  const back = backSchema.parse(formData.get('back'));
+  if (formData.get('permission') !== 'yes') return { error: 'Tick that you have the right to publish these results.' };
   let raw: unknown;
   try {
     raw = JSON.parse(String(formData.get('rows') ?? ''));
@@ -35,18 +40,33 @@ export async function importResultsAction(_prev: ActionResult, formData: FormDat
     p_note: String(formData.get('note') ?? '').slice(0, 200) || null,
   });
   if (error) return { error: friendlyError(error) };
-  revalidatePath(`/admin/events/${eventId.data}`);
-  redirect(`/admin/events/${eventId.data}?results=uploaded`);
+  revalidatePath(pageFor(back, eventId.data));
+  redirect(`${pageFor(back, eventId.data)}?results=uploaded`);
 }
 
 export async function removeResultsAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const eventId = z.uuid().safeParse(formData.get('event'));
   if (!eventId.success) return { error: 'Race not found.' };
+  const back = backSchema.parse(formData.get('back'));
   const supabase = await createClient();
   const { error } = await supabase.rpc('admin_remove_results', { p_event: eventId.data });
   if (error) return { error: friendlyError(error) };
-  revalidatePath(`/admin/events/${eventId.data}`);
-  redirect(`/admin/events/${eventId.data}?results=removed`);
+  revalidatePath(pageFor(back, eventId.data));
+  redirect(`${pageFor(back, eventId.data)}?results=removed`);
+}
+
+/** Removal on request: one line (audited without the name). */
+export async function removeResultLineAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const eventId = z.uuid().safeParse(formData.get('event'));
+  const line = z.uuid().safeParse(formData.get('line'));
+  if (!eventId.success || !line.success) return { error: 'Result not found.' };
+  const back = backSchema.parse(formData.get('back'));
+  const reason = String(formData.get('reason') ?? '').trim().slice(0, 200) || 'Removed on request';
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('remove_official_result', { p_id: line.data, p_reason: reason });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(pageFor(back, eventId.data));
+  redirect(`${pageFor(back, eventId.data)}?results=line-removed`);
 }
 
 // Slice 6.23: sponsored finisher cards (off for everyone until `share.sponsored_cards_enabled` is on).

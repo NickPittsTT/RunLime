@@ -1,4 +1,5 @@
 import { formatDuration } from '@runlime/shared/runs';
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Notice, T, TextButton, TextField } from '@/components/ui';
@@ -9,6 +10,7 @@ const schema = z
   .object({
     imported_at: z.string(),
     source_note: z.string().nullable(),
+    from: z.string().nullable().optional(),
     rows: z.array(z.object({ id: z.string(), place: z.number().nullable(), bib: z.string().nullable(), name: z.string(), category: z.string().nullable(), distance: z.string().nullable(), time_s: z.number().nullable(), is_me: z.boolean() })),
   })
   .nullable();
@@ -30,6 +32,7 @@ async function fetchResults(eventId: string): Promise<Results | null> {
  * Matching is opt-in: find your name and tap "This is me" (signed-in runners only); undo any time.
  */
 export function OfficialResults({ eventId, guest = false }: { eventId: string; guest?: boolean }) {
+  const router = useRouter();
   const [res, setRes] = useState<Results | null>(null);
   const [q, setQ] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -56,8 +59,10 @@ export function OfficialResults({ eventId, guest = false }: { eventId: string; g
 
   return (
     <View testID="official-results" style={{ gap: 6 }}>
-      <T variant="title">Official results</T>
-      <T variant="caption">{`From the organiser's timing${res.source_note ? ` (${res.source_note})` : ''}. Not RunLime times; they don't count for leaderboards or badges.`}</T>
+      <T variant="title">{`Official results from ${res.from ?? 'the race organiser'}`}</T>
+      <T variant="caption">
+        Not RunLime times; questions about a result go to the organiser. Your line counts for leaderboards and badges once you tap &quot;This is me&quot;.
+      </T>
       {mine ? (
         <Notice tone="success">
           <View style={{ gap: 4 }}>
@@ -72,6 +77,13 @@ export function OfficialResults({ eventId, guest = false }: { eventId: string; g
         <View key={r.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <T style={{ flex: 1 }}>{line(r)}</T>
           {!guest && needle && !r.is_me ? <TextButton label="This is me" accessibilityHint={`Links ${r.name} to your account`} onPress={() => void claim(r.id, true)} /> : null}
+          {!guest && needle ? (
+            <TextButton
+              label="Report"
+              accessibilityHint={`Report the result for ${r.name}: wrong details, or a name to take down`}
+              onPress={() => router.push({ pathname: '/report', params: { kind: 'result', ref: r.id, name: r.name } })}
+            />
+          ) : null}
         </View>
       ))}
       {!needle && res.rows.length > TOP ? <T variant="caption">{`Top ${TOP} of ${res.rows.length}. Search to find anyone else.`}</T> : null}

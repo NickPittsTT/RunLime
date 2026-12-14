@@ -527,3 +527,4 @@ export function voiceText(markM: number, movingS: number, avgPaceSPerKm: number 
 
 export * from './coach';
 export * from './voiceLines';
+export * from './heat';

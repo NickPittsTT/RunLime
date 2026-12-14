@@ -1,6 +1,6 @@
 # Message 2026-12-14-02: interim logo in, first Phase 6 test APK (14 Dec 2026, Port of Spain)
 
-> **Install the Phase 6 test APK:** still building on Expo's servers (build `611ab294`, started 14:40 UTC; free-plan builds queue). The link goes here as soon as it finishes, after the APK checks.
+> **Install the Phase 6 test APK:** https://expo.dev/artifacts/eas/NsBNAlLfK98O2oQfp1xhsLywIwbjRgSzuNlcUsovo_E.apk (open it on the phone; it installs over the Phase 4+5 app, same signing key). Then follow `docs/phase-6/RETEST.md`.
 > - Expo build `611ab294` (Android build **8 of 15** this month), made from `main` at `1840d04`. It talks to **staging**.
 > - **Uninstall the old RunLime app first**, then open the link on your phone.
 > - **What to test:** `docs/phase-6/RETEST.md`. It has the Phase 4+5 carry-overs C1–C5 and R3, and 21 new Phase 6 checks (L1 logo … W1 website).
@@ -45,7 +45,7 @@ Left to right: splash, launcher icon (system App info page), first screen, sign-
 | Graphics, chat, heat guide, Start screen, feedback and **logo** screens, light and dark (APK built on GitHub against a local Phase 6 database) | **All PASS** (49294315264 on `9a543a1`, the same app code as the APK). **High** |
 | Photo screens (post, feed, race gallery, profile grid) | **PASS** (49289178147). **High** |
 | **13-06 lock-screen rules and run checks** (phase6-run) | **All PASS** (49300153711 on `326289b`, the same app code). **High**: <br>• **Lock screen:** 6 samples over **724 s locked** all show time · distance · pace, and the distance grows (0.62 → 3.02 km) <br>• **Off switch:** no updates with `tracker.lockscreen_stats_enabled` off <br>• **R3:** auto-pause off, standing still, locked; the time kept counting (700 → 767 s) <br>• **R0:** Stop → summary within 2 s; run saved <br>• **RO:** after swipe-away and force-stop, reopening offers the unfinished run, and it saves <br>• **Voice coach:** speaks with the screen locked (3 messages over 3 km) |
-| APK checks on the Expo build (secret scan, no background location, native patches, signing) | **Pending**: they run when the build finishes |
+| APK checks on the Expo build (secret scan, no background location, native patches, signing) | **Pass** (Mobile build logs run 49319940261): no secrets found; location permissions fine, coarse and the location foreground service only, **no background location**; lock-screen and voice native patches present; Firebase config present; signing SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`, unchanged. Emulator lock-screen check on this exact APK: run 49320430978, result added below when it finishes |
 
 **On the way (fixed, no app change):** three Phase 6 run-check attempts failed **before any test ran**. The build server couldn't download a Gradle plugin ("not found"), although the plugin exists. The emulator checks now try the build three times and clear Gradle's download cache between tries. The fourth attempt built and passed everything. **High**
 

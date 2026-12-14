@@ -105,6 +105,8 @@ if start_run_autopause_off A; then
     say "FAIL  R3: time went from ${t_before} s to ${t_after} s while standing still locked (expected at least 45 s more)"; status=1
   fi
   shot 41-unlocked
+  # Is the screen catching up after the lock (JS busy)? Two readings of the on-screen time 2 s apart, and the notification.
+  sleep 2; say "INFO  R0 pre-tap: screen time $(grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)' /tmp/ui/41-unlocked.txt) then $(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null | grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)'), notification $(note_text)"
   t_stop=$(date +%s)
   if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
     say "PASS  R0: Stop → \"Stop run\" → summary within 2 s; run saved (\"Saved.\" $(( $(date +%s) - t_stop )) s after Stop)"
@@ -115,6 +117,12 @@ if start_run_autopause_off A; then
     say "INFO  R0 focus: $(adb shell dumpsys window 2>/dev/null | grep -a -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')"
     say "INFO  R0 keyguard: $(adb shell dumpsys window 2>/dev/null | grep -a -m3 -E 'mKeyguardShowing|mKeyguardOccluded|isKeyguardShowing|showing=' | tr -s ' ' | tr '\n' ' ')"
     echo "--- R0 JS log (last 25)"; adb logcat -d -s ReactNativeJS:* 2>/dev/null | tail -25 || true
+    # Where did Maestro tap, and what screen did it see first? (its own log, newest test folder)
+    mlog=$(ls -td "$HOME"/.maestro/tests/*/ 2>/dev/null | head -1)
+    echo "--- R0 Maestro log (taps, hierarchy, retries) from ${mlog:-none}"
+    grep -a -iE "tap|retry|no change|Stop|element" "${mlog}maestro.log" 2>/dev/null | cut -c1-300 | tail -40 || true
+    echo "--- R0 input dispatcher"; adb shell dumpsys input 2>/dev/null | grep -a -iE "FocusedWindow|FocusedApplication|PendingEvent|RecentQueue|InboundQueue|TouchStates|TouchedWindows|dropped|ANR" | head -20 || true
+    echo "--- R0 run screen time now vs just after unlock: $(grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)' /tmp/ui/41-unlocked.txt 2>/dev/null) → $(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null | grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)')"
     adb shell input keyevent 82 >/dev/null 2>&1 || true; sleep 2
     if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
       say "INFO  R0 retry after a menu key press (dismisses a leftover keyguard): Stop → summary → saved (counts as a FAIL above; this narrows the cause)"

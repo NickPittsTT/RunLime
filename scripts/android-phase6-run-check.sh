@@ -23,6 +23,11 @@ fix() { # $1 = metres north of the start
   local lat; lat=$(awk -v m="$1" 'BEGIN { printf "%.6f", 10.6505 + m / 111195 }')
   for p in gps fused; do adb shell cmd location providers set-test-provider-location "$p" --location "$lat,-61.500000" --accuracy 5 >/dev/null 2>&1 || true; done
 }
+# GPS keeps arriving after unlock on a real phone. Without it the run screen's C2 prompt ("Recording stopped", 30 s with
+# no fix) replaces the live screen before Stop is tapped: that, not the app, failed R0 on 14 Dec (runs 49208764053,
+# 49213971617, 49218443058, 49223065705). feed_start/feed_stop keep sending fixes at one spot while the Stop flow runs.
+feed_start() { touch /tmp/feed-on; ( while [ -f /tmp/feed-on ]; do fix "$1"; sleep 0.8; done ) & feed_pid=$!; }
+feed_stop() { rm -f /tmp/feed-on; [ -n "${feed_pid:-}" ] && wait "$feed_pid" 2>/dev/null; feed_pid=; }
 note_text() { adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A40 "pkg=$APP" | grep -a -m1 -oE "android.text=String \([^)]*\)" | sed 's/android.text=String (//; s/)$//' || true; }
 cpu_ticks() { local pid; pid=$(adb shell pidof -s "$APP" 2>/dev/null | tr -d '\r'); [ -n "$pid" ] && adb shell cat "/proc/$pid/stat" 2>/dev/null | awk '{ print $14 + $15 }' || echo 0; }
 secs() { echo "$1" | awk -F: '{ s = 0; for (i = 1; i <= NF; i++) s = s * 60 + $i; print s }'; }
@@ -68,6 +73,7 @@ if start_run_autopause_off A; then
   for i in $(seq 1 75); do fix "$m"; sleep 0.8; done
   after_still=$(note_text)
   lock1=$(date +%s); cpu1=$(cpu_ticks)
+  feed_start "$m"
   adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 3
   locked=$(( lock1 - lock0 ))
   posts=$(adb logcat -d -s RunLimeLock:I 2>/dev/null | grep -c 'posted' || true)
@@ -138,6 +144,7 @@ if start_run_autopause_off A; then
       say "INFO  R0 retry also stopped"; shot 00-A-stop-retry
     fi
   fi
+  feed_stop
 else
   status=1
 fi
@@ -151,11 +158,13 @@ if curl -fsS -X PATCH "http://127.0.0.1:54321/rest/v1/app_settings?key=eq.tracke
   adb shell input keyevent 26; lock0=$(date +%s); cpu0=$(cpu_ticks); m=80
   while [ $(( $(date +%s) - lock0 )) -lt 300 ]; do m=$(( m + 4 )); fix "$m"; sleep 0.8; done
   off_text=$(note_text); lock1=$(date +%s); cpu1=$(cpu_ticks)
+  feed_start "$m"
   adb shell input keyevent 224; sleep 1; adb shell wm dismiss-keyguard >/dev/null 2>&1 || true; sleep 3
   posts=$(adb logcat -d -s RunLimeLock:I 2>/dev/null | grep -c 'posted' || true)
   say "INFO  setting off: notification \"$off_text\"; updates posted ${posts}; app CPU $(awk -v c=$(( cpu1 - cpu0 )) -v s=$(( lock1 - lock0 )) 'BEGIN { printf "%.2f", c / 100 / (s / 60) }') CPU-s per minute locked"
   if [ "$posts" -eq 0 ] && ! echo "$off_text" | grep -qE ' km'; then say "PASS  off switch: no notification updates with tracker.lockscreen_stats_enabled = false"; else say "FAIL  off switch: the notification still changed"; status=1; fi
   maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml" >/dev/null 2>&1 || say "INFO  B: saving the comparison run stopped (not part of the check)"
+  feed_stop
 else
   say "INFO  B (battery comparison) skipped: the local setting could not be changed or the run did not start"
 fi

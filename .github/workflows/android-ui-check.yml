@@ -121,6 +121,12 @@ jobs:
             if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
             [ "$try" = 3 ] && exit 1
             echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
+            # What the plugin servers answer from this runner (status codes only).
+            for u in https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom \
+                     https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom \
+                     https://repo.maven.apache.org/maven2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom; do
+              echo "  $(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"
+            done
             rm -rf ~/.gradle/caches/modules-2 ~/.gradle/caches/jars-* ~/.gradle/caches/transforms-*
             sleep 60
           done
@@ -229,6 +235,12 @@ jobs:
             if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
             [ "$try" = 3 ] && exit 1
             echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
+            # What the plugin servers answer from this runner (status codes only).
+            for u in https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom \
+                     https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom \
+                     https://repo.maven.apache.org/maven2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom; do
+              echo "  $(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"
+            done
             rm -rf ~/.gradle/caches/modules-2 ~/.gradle/caches/jars-* ~/.gradle/caches/transforms-*
             sleep 60
           done
@@ -319,6 +331,12 @@ jobs:
             if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
             [ "$try" = 3 ] && exit 1
             echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
+            # What the plugin servers answer from this runner (status codes only).
+            for u in https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver-convention/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin/1.0.0/org.gradle.toolchains.foojay-resolver-convention.gradle.plugin-1.0.0.pom \
+                     https://plugins.gradle.org/m2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom \
+                     https://repo.maven.apache.org/maven2/org/gradle/toolchains/foojay-resolver/1.0.0/foojay-resolver-1.0.0.pom; do
+              echo "  $(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"
+            done
             rm -rf ~/.gradle/caches/modules-2 ~/.gradle/caches/jars-* ~/.gradle/caches/transforms-*
             sleep 60
           done

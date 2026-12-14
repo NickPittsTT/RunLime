@@ -1,4 +1,4 @@
-# Slices 6.15 (heat guide) and 6.28 (Run/Walk, voice coach on the Start screen): screenshots for the owner's report.
+# Slices 6.15 (heat guide), 6.28 (Run/Walk, voice coach on the Start screen) and 6.29 (feedback, settings): screenshots for the owner's report.
 appId: tt.runlime.app.dev
 ---
 - openLink: runlime://heat-guide
@@ -25,4 +25,33 @@ appId: tt.runlime.app.dev
     timeout: 10000
 - waitForAnimationToEnd
 - takeScreenshot: ${MODE}-32-start-coach-options
+- pressKey: back
+# Slice 6.29: Send feedback (what is sent is shown before sending) and Settings (feedback, usage counts switch).
+- openLink: runlime://feedback
+- extendedWaitUntil:
+    visible: What is it about\?
+    timeout: 30000
+- tapOn: Something is confusing
+- tapOn: Your feedback
+- inputText: The heat guide colours are hard to read
+- hideKeyboard
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-33-feedback
+- scrollUntilVisible:
+    element: Sent with your feedback
+    direction: DOWN
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-34-feedback-sent-with
+- pressKey: back
+- openLink: runlime://settings
+- extendedWaitUntil:
+    visible: Share usage counts
+    timeout: 30000
+- scrollUntilVisible:
+    element: Send feedback
+    direction: DOWN
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-35-settings-usage-feedback
 - pressKey: back

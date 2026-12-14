@@ -13,7 +13,12 @@ select tests.authenticate_as(:'admin', 'aal2');
 select public.save_event(null, :'ev'::jsonb || jsonb_build_object('listing_source', 'runlime', 'region_id', tests.area_id('Central')), '[{"km":5,"label":"5K"}]') as race \gset
 select public.review_event(:'race', 'published', null, true, true);
 select tests.clear_authentication();
-update public.events set starts_at = now() + interval '10 minutes', timezone = 'America/Port_of_Spain' where id = :'race';
+-- Ten minutes from now, unless that is already tomorrow in Port of Spain (CI runs near local midnight): then ten
+-- minutes ago, which is still today and inside the check-in window.
+update public.events set timezone = 'America/Port_of_Spain',
+  starts_at = case when ((now() + interval '10 minutes') at time zone 'America/Port_of_Spain')::date = (now() at time zone 'America/Port_of_Spain')::date
+                   then now() + interval '10 minutes' else now() - interval '10 minutes' end
+ where id = :'race';
 
 set local role anon;
 select throws_ok($$select public.my_race_day()$$, '42501', null, 'signed-out visitors cannot call it');

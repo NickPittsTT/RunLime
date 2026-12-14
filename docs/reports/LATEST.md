@@ -1,6 +1,6 @@
-# Message 2026-12-14-02: interim logo in, first Phase 6 test APK (14 Dec 2026, Port of Spain)
+# Messages 2026-12-14-03 and 2026-12-14-02: Phase 7 handed to Codex; interim logo in, first Phase 6 test APK (14 Dec 2026, Port of Spain)
 
-> **Install the Phase 6 test APK:** https://expo.dev/artifacts/eas/NsBNAlLfK98O2oQfp1xhsLywIwbjRgSzuNlcUsovo_E.apk (open it on the phone; it installs over the Phase 4+5 app, same signing key). Then follow `docs/phase-6/RETEST.md`.
+> **Install the Phase 6 test APK:** https://expo.dev/artifacts/eas/NsBNAlLfK98O2oQfp1xhsLywIwbjRgSzuNlcUsovo_E.apk (open it on your phone). Then follow `docs/phase-6/RETEST.md`.
 > - Expo build `611ab294` (Android build **8 of 15** this month), made from `main` at `1840d04`. It talks to **staging**.
 > - **Uninstall the old RunLime app first**, then open the link on your phone.
 > - **What to test:** `docs/phase-6/RETEST.md`. It has the Phase 4+5 carry-overs C1–C5 and R3, and 21 new Phase 6 checks (L1 logo … W1 website).
@@ -15,9 +15,19 @@
 > - **The APK was built only after every check passed** (section 3). That covers CI and every Phase 6 emulator screen, light and dark. It also covers the 13-06 lock-screen rules: stats on the lock screen for 12 minutes locked, plus R3, R0, RO, the off switch, and the voice coach with the screen locked.
 > - **Phase 6 is now on staging** (database, Edge Functions and website), because your test APK needs it. Phase 6 still needs your approval after testing; staging is the test system, not a release.
 > - **The photo purge is on** (12-month deletion, the secret you approved on 12 Dec). Section 4 has the details, and section 6 has the two credential changes.
-> - **Phase 7 (13-08) starts next on `phase-7`**, now that the Phase 6 APK is delivered. Codex's branch stays untouched.
+> - **Phase 7: I am not building it (message 2026-12-14-03).** Codex builds all of Phase 7 on `codex/phase-7-logic`. See the 14-03 section below.
 
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
+
+## 0. Message 2026-12-14-03: Codex builds Phase 7; I don't
+
+| Item | Done |
+|---|---|
+| 1. Stop Phase 7 work; park anything started on `claude/phase-7-paused` | **No Phase 7 work had started.** No `phase-7` branch exists locally or on GitHub, and nothing is uncommitted. So there is **no `claude/phase-7-paused` branch**: it would be empty. **High** |
+| 2. Integrate Codex's Phase 7 later | Not before the Main Reviewer's review and your approval. Then: integration checklist, merge, every test (pgTAP, end-to-end), device and emulator checks, staging deploy, APK. I have not read or touched `codex/phase-7-logic`. |
+| 3. Meanwhile: Phase 6 fixes from your testing; keep `main` stable | Waiting for your RETEST.md results and in-app feedback. `main` is green (CI on `1840d04`). Commits stay small with clear messages; no history rewrites on `main`. |
+| 4. Phase 8A planning (docs only) | Can continue: the wipe-script plan and the security re-check plan. No credentials. |
+| Rule recorded | CLAUDE.md: the "Other assistants' branches" rule now says Codex builds all of Phase 7 and Claude only integrates; new decisions-log row for 14-03. |
 
 ## 1. Message 2026-12-14-02, item by item
 | Item | What I did | Status |
@@ -71,7 +81,8 @@ Left to right: splash, launcher icon (system App info page), first screen, sign-
 | ID | Status |
 |---|---|
 | **2026-12-14-02** | **Done** (this report): interim logo in; Phase 6 test APK delivered |
-| 2026-12-13-08 | **Starts now** on `phase-7` (the Phase 6 APK is delivered) |
+| 2026-12-14-03 | Done (section 0) |
+| 2026-12-13-08 | Build part **replaced by 2026-12-14-03**: Codex builds Phase 7; I only integrate it after review and your approval |
 | 2026-12-13-09 | In the dated plan (previous report, section 4) |
 | 2026-12-12-01 | Done, including the photo purge (today) |
 | Earlier | As in the previous report |

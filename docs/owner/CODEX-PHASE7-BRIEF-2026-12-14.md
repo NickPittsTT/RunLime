@@ -37,3 +37,35 @@ Each module gets edge-case tests: empty input, a single run, missed weeks, a lea
 - A list of what Claude Code must wire later (exports, settings, the database, screens, free/premium switches per 2026-12-13-08).
 
 Nicholas then asks the Main Reviewer to "review the Codex Phase 7 branch".
+
+---
+
+# VERSION 2 (14 Dec 2026, 11:32): Codex builds ALL of Phase 7; Claude Code only integrates
+
+**Owner decision:** Codex builds **every** Phase 7 feature. After the Main Reviewer's review and Nicholas's approval, Claude Code's only Phase 7 job is to **integrate** it into `main` (merge, device checks, APK). Claude Code has been told not to build Phase 7.
+
+**Where this conflicts with version 1 above, version 2 wins.** Modules 1–4 (already built) stay. The ChatGPT interim reviewer keeps reviewing against this brief.
+
+## V2.1 Scope (add to modules 1–4)
+The full Phase 7 scope is in `owner-inbox`: `docs/owner/history/2026-12-13-07.md` §2 and `2026-12-13-08.md`. **Read both.**
+
+| # | Feature | Notes |
+|---|---|---|
+| 5 | **Free/Premium switches**: `premium.features.<id>` = free or premium, set in the settings table. The **never-paywalled list** is enforced in code and tests (leaderboards, badges, basic tracker, safety including live location sharing, data download, lock-screen stats, basic race alerts). A "Premium (free during the pilot)" label. A paywall screen behind `premium.enabled` (**off**). **No billing**, no product IDs, no RevenueCat. | Changing the split must never need a new APK |
+| 6 | **Screens for modules 1–4**: training plans tied to calendar races, guided workouts and **First 5K** using the existing voice coach (`coach.ts`), the race-day pace plan on the race page, and an advanced stats screen | Wire modules 1–4 into the app |
+| 7 | **Live location sharing** (free, safety): share live position with chosen contacts during a run, via a link that expires when the run ends (or after a maximum time), with a stop button and a clear on-screen indicator | **Sensitive.** Minimal data, RLS, expiry, no history kept after expiry; a draft legal text |
+| 8 | **Smart race alerts**: new races matching your area and distance, and registration deadlines. **Basic race alerts stay free.** | Uses the existing push notifications |
+| 9 | **Health Connect import** (exercise, distance and heart rate **only**): heart-rate zones | Document the Play health-permission declaration for Phase 8 |
+| 10 | **Personalisation**: premium finisher-card designs, profile themes, badge showcase | Use only the approved palette and assets |
+| 11 | **Club and organiser tools**: club dashboards and announcements, organiser event analytics, **Featured listings** (website; bank transfer only, no card payments), workplace leagues (building on 6.22) | Respect the race-only counting rule |
+| 12 | **"Open music" button** on the run screen: a deep link to the user's chosen music app (no Spotify API) | Small |
+| 13 | **Legal drafts (L7)**, as each feature is built, under `docs/legal/drafts/phase-7/` | Not published |
+
+## V2.2 Rules (these replace V1 rules 1–2 for this work; all other V1 rules still apply)
+1. **Branch `codex/phase-7-logic` only** (keep the name). You **may** edit existing files **on this branch** where a feature needs it (screens, navigation, settings, the database). **Never** push to `main`, `phase-6`, `owner-inbox` or `design/*`. Don't open or merge pull requests.
+2. **Keep current:** merge `main` into your branch at least daily (Claude Code is fixing Phase 6 on `main` from the owner's testing). Resolve conflicts in favour of `main`'s behaviour, and record what you did.
+3. **Database:** new migrations only (never edit old ones), with timestamps after the latest migration on `main`. RLS on every new table, with **pgTAP tests** for each policy. Every new setting is a row in the settings table, with a default.
+4. **No credentials, secrets, environment variables, outside accounts or spending.** No EAS builds. No changes to CI workflows, `CLAUDE.md`, legal text in force, or the app icon and logo.
+5. **Tests:** unit tests, pgTAP (if you can run local Supabase; if not, say so plainly so the reviewer and Claude Code run them) and end-to-end tests where the repo has them. **Report the exact commands and results.** Never mark a test as skipped to make a suite pass.
+6. Follow `CLAUDE.md` for style, plain British English, the 18+ rule, the race-only counting rule, and the privacy and safety defaults.
+7. **Hand-back:** `docs/phase-7/codex/README.md`, updated per feature (what was built, files, migrations, settings, tests and their output, screenshots if you can, known limits, open questions), plus an **integration checklist for Claude Code** (what to run, migrate, configure and check on a device).

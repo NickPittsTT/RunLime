@@ -2,6 +2,16 @@
 appId: tt.runlime.app.dev
 ---
 - tapOn: Save
+# Phase 6 (slice 6.3): after an account's first saved run the app asks "Join the leaderboards?" in a dialog that covers
+# the page. Answer "Not now" when it shows (any time before "Saved."), then wait for "Saved.".
+- extendedWaitUntil:
+    visible: ".*(Saved\\.|Join the leaderboards\\?).*"
+    timeout: 90000
+- runFlow:
+    when:
+      visible: "Join the leaderboards\\?"
+    commands:
+      - tapOn: Not now
 - extendedWaitUntil:
     visible: "Saved\\."
     timeout: 90000

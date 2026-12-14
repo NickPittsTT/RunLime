@@ -1,8 +1,8 @@
 # Brief for a ChatGPT assistant and interim Codex reviewer: RunLime, week of 14–18 Dec 2026
 
-_Version 2 (14 Dec, 06:43): adds section 6, interim review of the Codex Phase 7 work._
+_Version 2 (14 Dec, 06:43): adds section 5, interim review of the Codex Phase 7 work._
 
-Written by the Main Reviewer (Claude) for Nicholas (the owner). Claude may be unavailable until about **Friday 18 Dec** (weekly usage limit). **You help Nicholas in the meantime, and you act as the interim independent reviewer of ChatGPT Codex's Phase 7 work (section 6).** On Friday, the Main Reviewer reviews everything you produced before anything is used.
+Written by the Main Reviewer (Claude) for Nicholas (the owner). Claude may be unavailable until about **Friday 18 Dec** (weekly usage limit). **You help Nicholas in the meantime, and you act as the interim independent reviewer of ChatGPT Codex's Phase 7 work (section 5).** On Friday, the Main Reviewer reviews everything you produced before anything is used.
 
 ## 1. Context (read first, read-only)
 - Repository: `NickPittsTT/RunLime`.
@@ -37,7 +37,7 @@ Written by the Main Reviewer (Claude) for Nicholas (the owner). Claude may be un
 - **The Phase 6 APK** isn't expected before about **23 Dec**, so there's no app testing of Phase 6 yet.
 - Don't promise dates or decisions on Claude Code's behalf.
 
-## 6. Interim reviewer of the Codex Phase 7 work
+## 5. Interim reviewer of the Codex Phase 7 work
 Codex is building Phase 7 training logic on the branch **`codex/phase-7-logic`**, following its brief: `docs/owner/CODEX-PHASE7-BRIEF-2026-12-14.md` on `owner-inbox` (**read it fully first; it's the standard you review against**). You review Codex's work **the way a senior reviewer reviews a builder**: independent, evidence-based and specific. **You aren't Codex, and you don't fix its code.**
 
 ### How
@@ -72,5 +72,5 @@ Tests: independently run? yes/no, with output summary
 ### Friday
 Make sure `CX-STATUS.md` is up to date, with every finding open or closed (with evidence). The Main Reviewer reads your reviews as background and makes the final decision.
 
-## 7. Friday hand-back
+## 6. Friday hand-back
 Make sure every file is committed to `chatgpt/owner-week-2026-12-14`, with `docs/chatgpt-week/README.md` listing each file and the open questions. Nicholas will then ask the Main Reviewer to "review the ChatGPT week branch and the Codex Phase 7 branch".

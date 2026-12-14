@@ -1,6 +1,15 @@
-# Owner answers of 14 Dec and message 2026-12-13-07: feedback, survey and usage counts; dated plan with Phases 7 and 8A (14 Dec 2026, Port of Spain)
+# Owner answers of 14 Dec (two sets) and message 2026-12-13-07: feedback, survey and usage counts; free-plan space warning; dated plan with Phases 7 and 8A (14 Dec 2026, Port of Spain)
 
-> **Where things stand.**
+> **Update, afternoon of 14 Dec: your later answers are done** (section 0):
+> - pilot data stays on the current free project, wiped of test data before the pilot;
+> - photos and chat images are now made smaller (1280 px, quality 0.7; both are settings);
+> - admins get a warning (red banner, two space meters on the Overview, and a daily email) when files pass 80% of 1 GB or the database passes 80% of 500 MB;
+> - no shake shortcut: feedback stays in the menu only;
+> - survey timing and the later pilot date are recorded.
+>
+> Nothing was spent. No credentials changed.
+>
+> **Where things stand (morning report, still current).**
 > - **Your 14 Dec answers are recorded** in CLAUDE.md (on `phase-6` and main):
 >   - the badge re-base is confirmed;
 >   - the voice lines stay a draft until you approve them;
@@ -18,6 +27,28 @@
 > - **No credentials, keys, tokens or environment variables were created, changed or deleted.** No public-value sync ran.
 
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
+
+## 0. Your later 14 Dec answers, item by item
+| # | Your answer | What I did | Status |
+|---|---|---|---|
+| 1 | Survey opens 2 days after the pilot race, open 7 days; you confirm the date | Recorded in `docs/phase-6/PILOT-READINESS.md` §2b: opens race day + 2 at 06:00 Port of Spain time, closes 7 days later. The draft stays unscheduled (no opening date) until you confirm the race; then I set both dates in `/admin/surveys` and tell you. You read the draft this week | **Waiting for the race date** |
+| 2a | Keep the current free project, wiped before the pilot | Recorded in CLAUDE.md and PILOT-READINESS §2a. The wipe is a service-role script I write in Phase 8A; it does a dry run first and **runs only with your permission**, on a date you choose | Planned (8A) |
+| 2b | Compress photos and chat images | Race photos: `photos.max_px` 1600 → **1280**, `photos.quality` 0.8 → **0.7** (changed only where still at the old defaults). Chat images: new settings `chat.image_max_px` **1280**, `chat.image_quality` **0.7**, read by the app (before, chat used fixed values). Feedback screenshots stay at 1600 px / 0.8 so text on them stays readable (2 MB cap) | **Built** on `phase-6`, tested |
+| 2c | Admin warning at 80% of 1 GB files or 80% of 500 MB database | New settings `storage.free_file_bytes` (1 GB), `storage.free_db_bytes` (500 MB), `storage.warn_percent` (80). The server totals file sizes per bucket and reads the database size. Admins see: **a red "Free plan almost full" banner on every admin page** while either is over; **two space meters** on the Overview page (files and database, with the percentage); **a daily email** to admins ("RunLime: the free Supabase plan is almost full", with both figures and a link). Only MFA admins can read the figures; runners can't | **Built** on `phase-6`, tested. Goes live when Phase 6 goes to staging |
+| 2d | Pro at public launch or sooner if a warning fires; no spending now | Recorded. If the warning fires I tell you in the next report; I never upgrade or add a card | Recorded |
+| 3 | Menu entry only, no shake | Nothing to remove: no shake was built. Recorded in PILOT-READINESS | Done |
+| 4 | Later pilot date accepted (no earlier than about 9 Feb) | Recorded in CLAUDE.md; the dated plan (section 4) already uses it | Done |
+
+**Space today on my local copy:** database about 4% of 500 MB, files 0. The hosted figure will show on the Overview once Phase 6 is on staging. **Medium** (the local copy holds only test data).
+
+**Tests for these changes:**
+- pgTAP **1023/1023** (61 files), including the new `055_storage_warning` (10 tests): settings values; warning off below and on above 80%; per-bucket totals; database warning; a runner is refused; the raw function is refused to everyone but the server; an admin without MFA is refused; an MFA admin reads it. **High**
+- App: **347/347**, including a new test that chat and photo pictures use 1280 px / 0.7 and follow the settings; typecheck and lint clean; app boundary check pass. **High**
+- Email: a new unit test (no email below 80%; subject and both figures above it); 7/7 pass. **High**
+- Website: typecheck and lint clean.
+- **CI on `35a0afa`: success** (49284466586: lint, typecheck, unit tests, pgTAP, Security Advisor, website end-to-end). **High**
+- **One CI failure on the way, fixed.** CI on `baad33e` (49282594002) failed one website test: an organiser moved a live race's start pin, but the move wasn't held for "Confirm the new pin". **Cause:** the race form accepted typing before the page was interactive, and the typed value was then silently reset to the old one, so the old pin was saved. It wasn't caused by today's change, but a real organiser on a slow phone could hit it. **Fix (`35a0afa`):** the form's fields stay locked until the page is ready (a moment after it loads), the same pattern the data-download button already uses. All four pin tests then pass. **High** for the fix; **Medium** for the cause (it matches the result exactly, but I couldn't open the CI trace from here).
+- **Not tested:** the banner with a real nearly full project (I can't fill 1 GB on the free plan; the threshold logic is tested in pgTAP with small limits); the daily email actually arriving (it uses the existing alert email path, which already sends).
 
 ## 1. Message 2026-12-13-07: slice 6.29, item by item
 | Requirement (13-07 §1) | Status |
@@ -104,10 +135,11 @@ The phone model reads "google sdk_gphone64_x86_64" because this is the emulator;
 | Child-safety contact and reporting route | Built (reports, urgent alert, chat "may involve a minor"); I re-test it end to end | With the 8A re-check |
 | Firebase key restriction | You (Google Cloud console); steps in `docs/operations/` | Any time before the pilot |
 | `PHOTOS_PURGE_SECRET` | Approved; I create it **only when Phase 6 goes to staging**, and say so in that report | When Phase 6 goes to staging |
-| Hosting decision for pilot data | **You decide** (options below) | By ~15 Jan |
+| Hosting decision for pilot data | **Decided 14 Dec: option A** (current free project, wiped first) | Done |
+| Pre-pilot test-data wipe | Me: script and dry run; you give permission for the real wipe | Dry run 15–18 Dec; real wipe in the week before the pilot |
 | Security and RLS re-check across Phases 6 and 7 | Me | 15–18 Dec (Phase 6), 23–26 Jan (Phase 7) |
 
-**Hosting options for pilot data (you decide). Prices from my knowledge; I'll check the current price pages before you choose. Confidence Medium:**
+**Hosting options for pilot data (you chose A on 14 Dec). Prices from my knowledge; I'll check the current price pages before you choose. Confidence Medium:**
 | Option | Cost | Trade-offs |
 |---|---|---|
 | A. Keep the current staging project (free) | US$0 | Same project and settings that are tested now. Free-plan limits: about 500 MB database, 1 GB file storage (photos and feedback screenshots share it), **no Supabase backups** (our own encrypted backups cover this once switched on), and it **pauses after a week without activity** (the pilot keeps it active). Test data must be wiped first (data-wipe plan) |
@@ -145,19 +177,17 @@ The phone model reads "google sdk_gphone64_x86_64" because this is the emulator;
 | 2026-12-12-04 | Done (sharing plan, Follow RunLime links) |
 | 2026-12-13-01 to -05 | Done (13 Dec report). The Phase 6 APK waits for the shoe graphics (13-03) |
 | 2026-12-13-06 | Done (14 Dec morning report). Badge re-base now confirmed |
-| **2026-12-13-07** | **Done** (section 1). Waiting for your check: the survey draft, and the missing shake/long-press shortcut |
+| **2026-12-13-07** | **Done** (section 1). Shortcut: menu only, no shake (your answer). Survey draft: you read it this week; dates once the race is set |
 | 2026-12-13-08 | Scheduled: starts after the Phase 6 APK (section 4) |
 | 2026-12-13-09 | In the dated plan (section 4) |
 | 2026-12-14-01 | Done; L7 comes with Phase 7 |
 
 ## 7. Questions for you
-1. **Survey draft:** read it at `/admin/surveys` once Phase 6 is on staging, or in the migration file. Change anything, then choose its opening date (for example the last week of the pilot).
-2. **Hosting for pilot data:** A, B or C (section 4). I recommend A.
-3. **Feedback shortcut:** 13-07 said shake or long-press "if it's simple". It isn't quite (a new sensor library, or a change to every screen header). Is the menu entry enough, or should I add shake (one small library, about half a day)?
-4. **Plan:** "everything built ~26 Jan, pilot ≥ 9 Feb" follows from building all of Phase 7 first (13-08). If you'd rather pilot earlier, that means a scope decision only you can make; I won't cut anything without it.
-5. Still open from before:
+1. **Survey draft:** you said you'll read it this week. It's in the migration file now, and at `/admin/surveys` once Phase 6 is on staging. Send changes any time.
+2. **Pilot race date:** when it's set, I schedule the survey (race day + 2, open 7 days) and the test-data wipe.
+3. Still open from before:
    - voice lines approval (`docs/phase-6/VOICE-LINES.md`);
-   - Sentry account;
+   - Sentry account (I ask before storing the DSN);
    - Firebase key restriction;
    - whether to make the repo private;
    - Open-Meteo's non-commercial free plan before launch.

@@ -15,11 +15,12 @@ appId: tt.runlime.app.dev
     visible: Activity
     timeout: 30000
 - tapOn: Walk
-- tapOn: Updates + motivation
+# Owner, 14 Dec: motivation lines stay a draft until approved, so the Start screen offers Off and Updates only.
+- tapOn: Updates only
 - waitForAnimationToEnd
 - takeScreenshot: ${MODE}-31-start-walk-coach
 - scrollUntilVisible:
-    element: Distance goal
+    element: Time updates
     direction: DOWN
     timeout: 10000
 - waitForAnimationToEnd

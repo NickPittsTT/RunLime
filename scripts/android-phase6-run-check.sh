@@ -82,7 +82,8 @@ if start_run_autopause_off A; then
   say "INFO  standing still 60 s while locked: \"$before_still\" → \"$after_still\""
   say "INFO  notification updates posted while locked: ${posts}; app CPU while locked: $(( cpu1 - cpu0 )) ticks (1/100 s) = $(awk -v c=$(( cpu1 - cpu0 )) -v s="$locked" 'BEGIN { printf "%.2f", c / 100 / (s / 60) }') CPU-s per minute"
   echo "$(( cpu1 - cpu0 )) $locked" > cpu-on.txt
-  # Voice coach (slice 6.28): a new install defaults to "Updates + motivation"; every message logs once in the speech
+  # Voice coach (slice 6.28): a new install defaults to "Updates + motivation", spoken as "Updates only" until the owner
+  # approves the motivation lines (voice.motivation_lines_approved, owner 14 Dec); every message logs once in the speech
   # patch ("speak"), and again when the phone's speech engine has finished it ("ended").
   spoken=$(adb logcat -d -s RunLimeVoice:* 2>/dev/null | grep -c 'speak chars' || true)
   ended=$(adb logcat -d -s RunLimeVoice:* 2>/dev/null | grep -c 'ended' || true)

@@ -6,3 +6,6 @@ Prepared by ChatGPT for Nicholas, 2026-12-14. DRAFT: awaiting Main Reviewer revi
 - [Premium strategy](premium-strategy-proposal.md): product-level assessment, competitor comparison, free/Premium proposal and pilot validation.
  
 Open: independent test execution, integration compatibility, reviewer dispositions, coach input, actual-load adaptation scope, pace strategy modes, streak semantics, free First 5K / wearable import, pricing and pilot evidence. No approvals or integration. The owner passes Codex findings and seeks Main Reviewer review Friday.
+
+- [Owner direction](owner-direction-2026-12-14.md): unrestricted pilot and goal-based coaching pivot.
+- [Codex owner hand-back](codex-owner-handoff-2026-12-14.md): consolidated decisions, remediation and scope boundaries.

@@ -28,7 +28,7 @@ export default function NewPhotoScreen() {
   const choose = async () => {
     setError(undefined);
     try {
-      const p = await pickPhoto(settingNumber(settings, 'photos.max_px', 1600), settingNumber(settings, 'photos.quality', 0.8));
+      const p = await pickPhoto(settingNumber(settings, 'photos.max_px', 1280), settingNumber(settings, 'photos.quality', 0.7));
       if (p) setPicked(p);
     } catch {
       setError('That photo could not be opened. Try another one.');

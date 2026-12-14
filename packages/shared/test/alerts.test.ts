@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailySummaryEmail, sendEachThenMark, URGENT_CATEGORIES, urgentEmail } from '../../../supabase/functions/_shared/alerts';
+import { dailySummaryEmail, sendEachThenMark, storageWarningEmail, URGENT_CATEGORIES, urgentEmail } from '../../../supabase/functions/_shared/alerts';
 
 const q = 'https://site.example/admin/reports';
 
@@ -76,5 +76,17 @@ describe('urgent alerts are sent and marked one at a time (B12, message 2026-12-
     const second = await sendEachThenMark([3, 4].filter((n) => !marked.includes(n)), async (n) => void sent.push(n), mark);
     expect(second).toEqual({ sent: 2, error: null });
     expect(sent).toEqual([1, 2, 3, 4]); // each exactly once
+  });
+
+  it('free-plan warning (owner, 14 Dec): only past the threshold; names what is full', () => {
+    const base = { file_bytes: 300 * 1048576, file_limit: 1024 * 1048576, file_percent: 29.3, file_warn: false, db_bytes: 20 * 1048576, db_limit: 500 * 1048576, db_percent: 4, db_warn: false, warn_percent: 80 };
+    expect(storageWarningEmail(base, 'https://site.example/admin')).toBeNull();
+    expect(storageWarningEmail(null, 'x')).toBeNull();
+    const e = storageWarningEmail({ ...base, file_bytes: 860 * 1048576, file_percent: 84, file_warn: true }, 'https://site.example/admin')!;
+    expect(e.subject).toBe('RunLime: the free Supabase plan is almost full');
+    expect(e.text).toContain('File storage (photos, chat images, screenshots): 860 MB of 1024 MB (84%)');
+    expect(e.text).not.toContain('Database:');
+    expect(e.text).toContain('Supabase Pro');
+    expect(e.text).toContain('https://site.example/admin');
   });
 });

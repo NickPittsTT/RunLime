@@ -177,14 +177,15 @@ export interface PickedChatImage {
 
 /**
  * Pick one of your own photos with the system picker (no media permission needed) and re-encode it on the phone:
- * longest side 1600 px, JPEG. Re-encoding drops location and other metadata; the server strips metadata again.
+ * longest side and JPEG quality from settings chat.image_max_px / chat.image_quality (owner, 14 Dec: smaller files for
+ * the free storage plan). Re-encoding drops location and other metadata; the server strips metadata again.
  */
-export async function pickChatImage(): Promise<PickedChatImage | null> {
+export async function pickChatImage(maxPx = 1280, quality = 0.7): Promise<PickedChatImage | null> {
   const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: false, quality: 1, exif: false });
   const asset = picked.canceled ? null : picked.assets[0];
   if (!asset) return null;
-  const resize = asset.width >= asset.height ? { width: Math.min(asset.width, 1600) } : { height: Math.min(asset.height, 1600) };
-  const out = await manipulateAsync(asset.uri, [{ resize }], { compress: 0.8, format: SaveFormat.JPEG });
+  const resize = asset.width >= asset.height ? { width: Math.min(asset.width, maxPx) } : { height: Math.min(asset.height, maxPx) };
+  const out = await manipulateAsync(asset.uri, [{ resize }], { compress: quality, format: SaveFormat.JPEG });
   return { uri: out.uri, width: out.width, height: out.height };
 }
 

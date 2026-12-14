@@ -97,6 +97,24 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 
 **Later slices** (added to this list as they land): 6.8 logo once approved.
 
+## 2a. Pilot data and hosting (owner, 14 Dec 2026)
+
+**Decision:** the pilot runs on the **current free Supabase project** (staging), **wiped of test data before the pilot**. Supabase Pro at public launch, or sooner if a free-plan warning fires. No spending now.
+
+| Step | Where | Who | When |
+|---|---|---|---|
+| Photos and chat images compressed harder: longest side 1280 px, JPEG quality 0.7 (settings `photos.max_px`, `photos.quality`, `chat.image_max_px`, `chat.image_quality`) | Migration `20261214001100` | Claude | Built (on `phase-6`) |
+| Free-plan warning at 80% (setting `storage.warn_percent`) of 1 GB files or 500 MB database: red banner on every admin page, meters on the admin Overview, and a daily email to the support address while it lasts | Admin console; `admin-alerts` daily job | Claude | Built (on `phase-6`) |
+| If a warning fires: move to Supabase Pro (about US$25 a month, card needed) | Supabase dashboard | **Owner** | Only then |
+| **Before the pilot: wipe test data.** Delete every test account (all accounts except the owner's admin account and any account the owner names) through the normal account-deletion path, so files go too; delete test races, sample clubs, test feedback, survey answers and usage counts. Keep settings, real race listings, the pilot notice and audit entries. Write a reviewed, service-role-only script; dry run on a local copy first; report counts only | Script (built in Phase 8A) | Claude writes it; **runs only with the owner's permission for that run** | Week before the pilot |
+
+## 2b. Pilot survey (owner, 14 Dec 2026)
+
+- The owner reads the draft survey this week (admin console → Surveys once Phase 6 is on staging; until then in migration `20261214001000`).
+- **Opens 2 days after the pilot race, stays open 7 days.** Claude sets the dates on the Surveys page once the owner confirms the race date (Port of Spain times: opens 06:00 on race day + 2, closes 06:00 seven days later).
+- After the review: download the CSV, then "Make answers anonymous".
+- Feedback shortcut: **menu entry only, no shake** (owner: shake would fire while running).
+
 ## 3. Race-day admin checklist (D13)
 
 **The day before**
@@ -105,12 +123,14 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] Admin alerts reach your email (GitHub Actions → "Configure admin alerts", if not yet set up; then check a test report arrives).
 - [ ] Your phone has the pilot APK and you can sign in to the admin console with MFA.
 - [ ] Keep-alive and backups green (GitHub Actions); Supabase token valid (expires about 10 Jan; reminder 3 Jan).
+- [ ] Admin Overview → "Free plan space": both meters below 80% (no red banner).
+- [ ] The pilot survey is scheduled: opens 2 days after the race, closes 7 days later.
 
 **Race day, from the start until midnight: at least every 2 hours**
 - [ ] **Reports** (child safety and urgent first: these hide a photo at once and need a decision).
 - [ ] **Check-ins**: help requests from runners outside the radius. Approve or refuse with a reason.
 - [ ] **Speed review**: runs and community times in the 2:35–3:00 band. Approve or exclude with a note. Remember: runners can read these notes in their data download.
-- [ ] **Support**: pilot feedback and problems. Close with a note once handled.
+- [ ] **Support** and **Feedback**: pilot problems and feedback. Close with a note once handled.
 - [ ] Glance at the race gallery and board for anything that breaks the Community Guidelines.
 
 **Something goes wrong**

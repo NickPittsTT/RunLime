@@ -11,6 +11,26 @@ adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 
 status=0
 say() { echo "$1" | tee -a result.txt; }
 say "emulator memory: $(adb shell cat /proc/meminfo | head -1 | tr -s ' ')"
+# Interim logo (message 2026-12-14-02): launcher icon, splash, first screen and sign-in, light and dark.
+PKG=tt.runlime.app.dev
+for mode in light dark; do
+  adb shell cmd uimode night "$([ "$mode" = dark ] && echo yes || echo no)"; sleep 3
+  adb shell am force-stop $PKG
+  adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+  sleep 0.6; adb exec-out screencap -p > "/tmp/ui/$mode-00s-splash.png" || true
+  sleep 8; adb shell am force-stop $PKG
+  # Launcher: the app drawer, searched for RunLime, shows the adaptive icon under the launcher's own mask.
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  adb shell input swipe 540 1900 540 500 300; sleep 2
+  adb shell input text RunLime; sleep 3
+  adb exec-out screencap -p > "/tmp/ui/$mode-00i-launcher-icon.png" || true
+  adb shell input keyevent KEYCODE_HOME
+  if maestro test "$GITHUB_WORKSPACE/.maestro/logo-screens.yaml" -e MODE="$mode"; then
+    say "PASS  $mode: logo on the first screen and the sign-in screen"
+  else
+    say "FAIL  $mode: logo flow stopped"; adb exec-out screencap -p > "/tmp/ui/$mode-96-logo-stopped.png" || true; status=1
+  fi
+done
 adb shell cmd uimode night no
 if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
   say "FAIL  sign-in stopped"; adb exec-out screencap -p > /tmp/ui/00-signin-stopped.png || true; status=1

@@ -1,0 +1,34 @@
+# Interim logo (owner message 2026-12-14-02): the first screen and the sign-in screen, before signing in.
+appId: tt.runlime.app.dev
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: ".*isn.t responding.*"
+    commands:
+      - tapOn: Wait
+- extendedWaitUntil:
+    visible:
+      id: dob-day
+    timeout: 60000
+- assertVisible: RunLime
+- takeScreenshot: ${MODE}-00a-first-screen-logo
+- tapOn:
+    id: dob-day
+- inputText: "15"
+- tapOn:
+    id: dob-month
+- inputText: "06"
+- tapOn:
+    id: dob-year
+- inputText: "1990"
+- hideKeyboard
+- tapOn: Continue
+- extendedWaitUntil:
+    visible: Email me a code
+    timeout: 20000
+- assertVisible: RunLime
+- takeScreenshot: ${MODE}-00b-sign-in-logo

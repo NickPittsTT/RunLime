@@ -4,6 +4,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { Avatar } from './Avatar';
+import { BRAND_PANEL, BrandLogo } from './BrandLogo';
 import { T } from './ui';
 
 export interface MenuItem {
@@ -108,6 +109,9 @@ export function SideMenu({
           accessibilityViewIsModal
           style={{ width: '82%', maxWidth: 360, backgroundColor: c.background, paddingTop: insets.top, paddingBottom: insets.bottom }}
         >
+          <View style={{ backgroundColor: BRAND_PANEL, alignItems: 'center', paddingVertical: spacing.sm }}>
+            <BrandLogo size={88} />
+          </View>
           <View
             accessible
             accessibilityLabel={`${name}${nickname ? `, ${nickname}` : ''}${stat ? `. ${stat}` : ''}`}

@@ -32,7 +32,7 @@ const config: ExpoConfig = {
   },
   android: {
     package: bundleId.replace(/-/g, '_'),
-    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#14532D' },
+    adaptiveIcon: { foregroundImage: './assets/adaptive-icon.png', backgroundColor: '#0B1210' },
     // Push (Phase 3): Firebase config from an EAS file environment variable. Without it the app builds and
     // works; the in-app inbox still works, only phone notifications are unavailable.
     ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
@@ -58,7 +58,7 @@ const config: ExpoConfig = {
     'expo-secure-store',
     'expo-apple-authentication',
     // The splash plugin always references a logo drawable, so it must be given an image (EAS build 98d0e228).
-    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 200, backgroundColor: '#14532D', resizeMode: 'contain' }],
+    ['expo-splash-screen', { image: './assets/splash-icon.png', imageWidth: 240, backgroundColor: '#0B1210', resizeMode: 'contain' }],
     [
       'expo-location',
       {

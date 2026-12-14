@@ -2,16 +2,15 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { AgeBlocked } from '@/components/AgeBlocked';
+import { BrandLogo } from '@/components/BrandLogo';
 import { DateOfBirthInput } from '@/components/DateOfBirthInput';
 import { Notice, Screen, T, TextButton } from '@/components/ui';
 import { isRecentlyBlocked, runAgeGate } from '@/lib/ageGate';
-import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
 /** M4: the first screen for anyone not signed in. Runs before any sign-in method (F1). */
 export default function AgeGateScreen() {
   const router = useRouter();
-  const { c } = useTheme();
   const { setPassedDob } = useSession();
   const [blocked, setBlocked] = useState<boolean | null>(null);
   const [error, setError] = useState<string>();
@@ -31,10 +30,8 @@ export default function AgeGateScreen() {
   return (
     <Screen>
       <View style={{ gap: 8, paddingTop: 48 }}>
-        <T variant="headline">
-          run<T variant="headline" style={{ color: c.leaf }}>lime</T>
-        </T>
-        <T variant="muted">The 5K race calendar and run tracker for Trinidad and Tobago.</T>
+        <BrandLogo size={168} />
+        <T variant="muted" style={{ textAlign: 'center' }}>The 5K race calendar and run tracker for Trinidad and Tobago.</T>
       </View>
       {blocked ? (
         <AgeBlocked />

@@ -1,0 +1,2 @@
+# Asset register
+Current review candidates: phase-6-assets/ (both themes, earned/locked badges, medals, initials background, icons, empty states, header; logo separate). Canonical shoe: phase-6-assets/masters/shoe.svg. No PB badge or generic club crests. Old six badge masters archived under assets/superseded/; never integrate them. Earlier seven paired empty-state masters in assets/ are historical design drafts, not approved runtime assets. See phase-6-assets/README.md and MR-002 responses. Exports and review gates still apply.

@@ -1,0 +1,2 @@
+# Binary upload proof — MR-16
+Actual CairoSVG 2.8.2 conversion of logo/stride-dark.svg from revision 1add6b6bd932bba089caeed809d5706485ee9a0b; 48×48, 1739 bytes, SHA-256 f8036e31957d4eb7636e53805d92459c521b68d4dd104e04a213906ec08f80e5. Pillow verified dimensions locally. This is one raster test, not complete 1x/2x/3x exports or visual approval. Other density exports generated locally for this one source, not committed yet. No runtime changes.

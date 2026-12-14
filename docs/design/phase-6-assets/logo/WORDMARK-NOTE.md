@@ -1,0 +1,2 @@
+# Review-only wordmark
+Custom single-stroke vector letter outlines authored directly as SVG paths under owner direction; no external font file or font licence needed. Flat forest/leaf on light; white/lime on dark. No underline. Candidate only: not the installed wordmark and not approved for integration. Letterforms are stroke paths, not a font; future production outline conversion optional.

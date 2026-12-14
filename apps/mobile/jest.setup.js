@@ -21,3 +21,6 @@ jest.mock('expo-location', () => ({
 
 // Slice 6.16: on-device speech (native module) for spoken run updates.
 jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn() }));
+
+// Resolve Expo’s lazy fetch getter while the Jest native module registry is still available.
+void globalThis.fetch;

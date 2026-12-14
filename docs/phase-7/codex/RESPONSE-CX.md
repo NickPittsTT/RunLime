@@ -1,6 +1,23 @@
 Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
-# Response to CX-REVIEW-001
+# Response to CX-REVIEW-002 and CX-STATUS · 14 December
+
+Version 2 authorises the app wiring. The public training export uses review/plans, review/workouts,
+review/racePacePlan and review/stats. CX-01, 03, 06 and 07 have static review evidence.
+The tracker now hands current cues to the voice coach. Check delayed GPS batches, mute and pause on hardware.
+The estimates require a synced run linked to a race and check-in. Check this evidence against real saved race records.
+Bands describe the runner's own recorded paces.
+
+| Pending decision | Behaviour exposed in this build | Needed before sign-off |
+| --- | --- | --- |
+| CX-02 | A run on the date credits the full planned time. Off-plan load is invisible. The plan warns about this. | Choose whether to authorise linked actual durations and how to handle rescheduling. |
+| CX-04 | All screens and FIRST-5K now use the bounded timed version. No guaranteed distance. | Coach review and owner decision on the name and intended outcome. |
+| CX-05 | The target is fixed before heat. Elevation redistributes splits. Current calendar routes give even splits. | Accept the semantics or specify a separate effort model. |
+| CX-08 | Weeks start Monday in Trinidad and Tobago. The current streak is zero until an outing this week. | Decide whether an unfinished week should have a grace period. |
+
+The independent status register belongs to the reviewer. No finding is self-approved.
+
+## Historical response to CX-REVIEW-001 under Version 1
 
 Review target e78956c. Revised code and tests at 4794644cbaf8efa7b011b718339acb22646ff5d2.
 **All eight findings remain open for independent verification.** FIXED describes a submitted technical change.

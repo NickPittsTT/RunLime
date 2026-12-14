@@ -1,6 +1,7 @@
+import { MANAGE_SUBSCRIPTION_URL, usePremiumEnabled } from '@/lib/premium';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Linking, Switch, View } from 'react-native';
 import { LinkRow, Screen, T } from '@/components/ui';
 import { useOpenSurvey } from '@/lib/feedback';
 import { useTheme } from '@/lib/theme';
@@ -9,6 +10,7 @@ import { setUsageCountsOn, usageCountsOn } from '@/lib/usage';
 /** Slice 6.14: every setting on one screen in sections, instead of separate side-menu entries. */
 export default function SettingsScreen() {
   const router = useRouter();
+  const premium = usePremiumEnabled();
   const { minTouchTarget } = useTheme();
   const surveyOpen = useOpenSurvey();
   const [usageOn, setUsageOn] = useState<boolean | null>(null);
@@ -24,6 +26,7 @@ export default function SettingsScreen() {
       <T variant="title">Notifications</T>
       <LinkRow label="Notification settings" onPress={() => router.push('/notification-settings')} />
       <T variant="title">Your data</T>
+      {premium && <LinkRow label="Manage or cancel subscription" onPress={() => void Linking.openURL(MANAGE_SUBSCRIPTION_URL)} />}
       <LinkRow label="Download your data" onPress={() => router.push('/your-data')} />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: minTouchTarget }}>
         <T style={{ flex: 1, fontWeight: '700' }}>Share usage counts</T>

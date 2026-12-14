@@ -4,6 +4,7 @@ import EditProfileScreen from '../app/(app)/edit-profile';
 import LegalScreen from '../app/(app)/legal';
 import ProfileScreen from '../app/(app)/profile';
 import ReportScreen from '../app/(app)/report';
+jest.mock('@/components/ProfileStyle', () => ({ ProfileStyle: () => null }));
 
 const mockPush = jest.fn();
 const mockBack = jest.fn();

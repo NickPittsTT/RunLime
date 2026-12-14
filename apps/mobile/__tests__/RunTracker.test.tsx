@@ -52,7 +52,7 @@ let mockRace: { eventId: string; name: string } | null = null;
 jest.mock('@/lib/runSync', () => ({ syncRuns: () => mockSync(), raceToLink: async () => mockRace }));
 let mockAsked = false;
 let mockMotivation: unknown = true;
-jest.mock('@/lib/settings', () => ({ readPublicSetting: async (k: string, fallback: unknown) => (k === 'voice.motivation_lines_approved' ? mockMotivation : fallback) }));
+jest.mock('@/lib/settings', () => ({ usePublicSettings: () => ({}), readPublicSetting: async (k: string, fallback: unknown) => (k === 'voice.motivation_lines_approved' ? mockMotivation : fallback) }));
 jest.mock('@/lib/runPrefs', () => ({
   effectiveVoiceMode: jest.requireActual('@/lib/runPrefs').effectiveVoiceMode,
   voiceModesOffered: jest.requireActual('@/lib/runPrefs').voiceModesOffered,

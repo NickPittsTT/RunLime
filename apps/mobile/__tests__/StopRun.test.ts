@@ -1,3 +1,4 @@
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // Message 2026-12-12-03 (owner's walk): Stop must always finish, even when Android's location service throws or never
 // answers. The summary comes first; stopping the service runs in the background with a 5 s limit.
 const mockStopUpdates = jest.fn<Promise<void>, []>();

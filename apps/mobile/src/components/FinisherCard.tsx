@@ -1,3 +1,4 @@
+import { Feature } from './Feature';
 import { formatDuration } from '@runlime/shared/runs';
 import { colors } from '@runlime/ui-tokens';
 import * as Sharing from 'expo-sharing';
@@ -43,6 +44,7 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
   const settings = usePublicSettings();
   const hashtag = settingText(settings, 'share.hashtag');
   const [showTime, setShowTime] = useState(false);
+  const [design,setDesign] = useState<'classic'|'night'|'stripe'>('classic');
   const [shape, setShape] = useState<CardShape>('square');
   const [sponsor, setSponsor] = useState<Sponsor>(null);
   useEffect(() => {
@@ -79,7 +81,7 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
         accessible
         accessibilityLabel={`Finisher card: ${raceName}, ${date}, ${(distanceM / 1000).toFixed(2)} km${showTime ? `, ${formatDuration(movingSeconds)}` : ''}${sponsor ? `, sponsored by ${sponsor.name}` : ''}`}
         testID={`finisher-card-${shape}`}
-        style={{ backgroundColor: colors.forest, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs, aspectRatio: shape === 'square' ? 1 : 9 / 16, justifyContent: 'center', alignSelf: 'center', width: shape === 'square' ? '100%' : '70%' }}
+        style={{ backgroundColor: design === 'night' ? colors.ink : colors.forest, borderTopWidth:design === 'stripe' ? 16:0,borderColor:colors.lime, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs, aspectRatio: shape === 'square' ? 1 : 9 / 16, justifyContent: 'center', alignSelf: 'center', width: shape === 'square' ? '100%' : '70%' }}
       >
         <Text style={{ color: colors.white, fontSize: 22, fontWeight: '800' }}>
           run<Text style={{ color: colors.lime }}>lime</Text>
@@ -101,6 +103,9 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
           </View>
         ) : null}
       </View>
+      <Feature id="cards" title="Finisher designs">
+        <Segmented label="Card design" value={design} onChange={setDesign} options={[{ value:'classic',label:'Classic' },{ value:'night',label:'Night' },{ value:'stripe',label:'Lime stripe' }]} />
+      </Feature>
       <Segmented
         label="Card shape"
         options={[

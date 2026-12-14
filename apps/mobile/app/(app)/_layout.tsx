@@ -83,6 +83,12 @@ export default function AppLayout() {
       <Stack.Screen name="pacing" options={{ title: 'Pacing calculator' }} />
       <Stack.Screen name="heat-guide" options={{ title: 'Heat guide' }} />
       <Stack.Screen name="shoes" options={{ title: 'Shoes' }} />
+      <Stack.Screen name="training" options={{ title: 'Training' }} />
+      <Stack.Screen name="advanced" options={{ title: 'Advanced stats' }} />
+      <Stack.Screen name="health" options={{ title: 'Health Connect' }} />
+      <Stack.Screen name="smart-alerts" options={{ title: 'Smart race alerts' }} />
+      <Stack.Screen name="live" options={{ title: 'Live position' }} />
+      <Stack.Screen name="race-training" options={{ title: 'Race preparation' }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="pilot-notice-view" options={{ title: 'Pilot notice' }} />

@@ -2,23 +2,25 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
 # First 5K
 
-Nine weeks, three outings a week. Leave a day between outings where you can.
-Choose a pace you can settle into. Take a walk whenever you like, including on your 5 km outing.
+For adult beginners. The goal is to build a routine towards 5 km. The last outing ends on time,
+whatever distance you cover. The programme needs a qualified coach's review and Nicholas's decision on the goal.
 
-Begin every session with a **5 minute gentle walk** and finish with a **5 minute easy walk**.
-The table shows what to do in between. Times are minutes and seconds.
-For repeated runs, walk **between** them only. For example, on your first outing,
-run for 45 seconds eight times with seven walks of 1 minute 30 seconds.
-That makes 26 minutes 30 seconds including the two gentle walks.
+Choose three days each week with a day off between outings. Repeat the same outing on all three days.
+Start with a five-minute gentle walk. Alternate the runs and walks below, walking between runs only.
+After the last run, walk gently for five minutes. Walk instead of running or repeat a week whenever you like.
+The totals include all three outings. Weekly total time includes the opening and closing walks.
 
-| Week | First outing | Second outing | Third outing |
-| --- | --- | --- | --- |
-| 1 | 8 × 0:45 run, 1:30 walk | 7 × 1:00 run, 1:30 walk | 8 × 1:00 run, 1:15 walk |
-| 2 | 7 × 1:15 run, 1:30 walk | 6 × 1:30 run, 1:30 walk | 7 × 1:30 run, 1:15 walk |
-| 3 | 6 × 1:50 run, 1:30 walk | 5 × 2:15 run, 1:40 walk | 6 × 2:05 run, 1:20 walk |
-| 4 | 5 × 2:40 run, 1:40 walk | 4 × 3:30 run, 2:00 walk | 5 × 3:00 run, 1:30 walk |
-| 5 | 4 × 4:00 run, 1:45 walk | 3 × 5:30 run, 2:15 walk | 4 × 4:30 run, 1:30 walk |
-| 6 | 3 × 6:15 run, 2:00 walk | 3 × 6:45 run, 1:30 walk | 2 × 10:30 run, 2:30 walk |
-| 7 | 3 × 7:30 run, 1:30 walk | 2 × 12:00 run, 2:00 walk | 2 × 12:45 run, 1:30 walk |
-| 8 | 2 × 13:30 run, 1:30 walk | Run for 25:00 | Run for 29:00 |
-| 9 | Run for 30:00 | Run for 20:00 | Cover 5 km |
+| Week | Runs per outing | Walk between runs | Weekly running seconds | Weekly total seconds |
+| --- | --- | --- | ---: | ---: |
+| 1 | 7 × 60 s | 90 s | 1260 | 4680 |
+| 2 | 6 × 75 s | 105 s | 1350 | 4725 |
+| 3 | 6 × 80 s | 105 s | 1440 | 4815 |
+| 4 | 6 × 85 s | 110 s | 1530 | 4980 |
+| 5 | 5 × 110 s | 135 s | 1650 | 5070 |
+| 6 | 5 × 120 s | 140 s | 1800 | 5280 |
+| 7 | 5 × 130 s | 150 s | 1950 | 5550 |
+| 8 | 5 × 140 s | 160 s | 2100 | 5820 |
+| 9 | 5 × 150 s | 170 s | 2250 | 6090 |
+
+The first outing lasts 26 minutes. The last lasts 33 minutes 50 seconds, with 12 minutes 30 seconds of running.
+The nine weeks are defined in packages/shared/src/training/review/workouts.ts.

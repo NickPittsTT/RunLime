@@ -1,0 +1,101 @@
+import Training from '../app/(app)/training';
+import Advanced from '../app/(app)/advanced';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { Linking } from 'react-native';
+import { Music } from '@/components/Music';
+import { ProfileStyle } from '@/components/ProfileStyle';
+import { ClubTools } from '@/components/ClubTools';
+import { chooseWorkout, programme, takeWorkout } from '@/lib/guided';
+import { importWatch } from '@/lib/watch';
+import { beginSharing, sendPosition, stopSharing } from '@/lib/livePosition';
+
+const mockState: Record<string,unknown> = {};
+const mockRpc = jest.fn();
+const mockSettings: Record<string,unknown> = {};
+const mockPush = jest.fn();
+jest.mock('expo-router', () => ({ useRouter:() => ({ push:mockPush }) }));
+jest.mock('@/lib/supabase', () => ({ supabase:{ rpc:(...a:unknown[]) => mockRpc(...a) } }));
+jest.mock('@/lib/settings', () => ({ usePublicSettings:() => mockSettings,readPublicSetting:async (_:string,d:unknown) => d }));
+jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k],setState:(k:string,v:unknown) => { mockState[k]=v; } }));
+beforeEach(() => {
+  mockRpc.mockReset().mockResolvedValue({ data:null,error:null });
+  mockSettings['premium.enabled'] = false;
+  mockState.active = { id:'run' };
+  mockState.share = null;
+});
+it('selects a single timed outing and clears it after one use', () => {
+  chooseWorkout(programme(8,2));
+  expect(takeWorkout()?.workout.steps.at(-1)).toMatchObject({ type:'cool-down' });
+  expect(takeWorkout()).toBeUndefined();
+  expect(programme(9,0)).toBeUndefined();
+});
+it('deduplicates exact sessions and counts heart samples on zone boundaries', () => {
+  const data = { start:1,end:100,metres:231,type:'walk',samples:[80,100,105,140] };
+  const rows = importWatch([data,data],[100,140]);
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.bands.map(b => b.count)).toEqual([1,2,1]);
+  expect(rows[0]).not.toHaveProperty('samples');
+  expect(() => importWatch([{ ...data,end:0 }],[100])).toThrow();
+});
+it('shares a single current fix only for the right run and closes on stop', async () => {
+  const now=Date.now();
+  const id='d62a53f8-1e52-4676-9673-c68f4f023c16';
+  mockRpc.mockResolvedValueOnce({ data:{ id,expires:new Date(now+300000).toISOString() } }).mockResolvedValue({ data:true });
+  await beginSharing('run',['friend']);
+  const fix = { timestamp:now,coords:{ latitude:10.5,longitude:-61.4 } };
+  await sendPosition('other',fix);
+  expect(mockRpc).toHaveBeenCalledTimes(1);
+  await sendPosition('run',fix);
+  await sendPosition('run',fix);
+  expect(mockRpc).toHaveBeenCalledTimes(2);
+  expect(mockRpc).toHaveBeenCalledWith('live_fix',{ p_id:id,p_lat:10.5,p_lng:-61.4,p_at:new Date(now).toISOString() });
+  stopSharing();
+  await sendPosition('run',fix);
+  expect(mockRpc).toHaveBeenLastCalledWith('close_live',{ p_id:id });
+  expect(mockState.share).toBeNull();
+});
+it('expires locally without sending another position', async () => {
+  mockState.share={ run:'run',id:'old',sent:0,until:1,expires:2,interval:10 };
+  await sendPosition('run',{ timestamp:100,coords:{ latitude:1,longitude:2 } });
+  expect(mockRpc).toHaveBeenCalledWith('close_live',{ p_id:'old' });
+  expect(mockState.share).toBeNull();
+});
+it('labels a pilot music candidate and opens only the chosen app', async () => {
+  mockSettings['premium.features.music']='premium';
+  const link=jest.spyOn(Linking,'openURL').mockResolvedValue(true);
+  render(<Music />);
+  expect(screen.getByText('Premium (free during the pilot)')).toBeTruthy();
+  fireEvent.press(screen.getByText('Open music'));
+  fireEvent.press(screen.getByText('Spotify'));
+  await waitFor(() => expect(link).toHaveBeenCalledWith('spotify:'));
+  link.mockRestore();
+});
+it('shows an approved earned badge only when returned for the viewer', async () => {
+  mockRpc.mockResolvedValue({ data:{ theme:'forest',badge:'first_stride' } });
+  render(<ProfileStyle id="member" mine={false} />);
+  expect(await screen.findByText('Showcase · First Stride')).toBeTruthy();
+  expect(screen.queryByText('Save profile style')).toBeNull();
+});
+it('shows aggregate club totals without send controls to a member', async () => {
+  mockRpc.mockResolvedValue({ data:{ entries:6,km:30,races:2 } });
+  render(<ClubTools id="club" team={false} leader={false} />);
+  expect(await screen.findByText('2 races · 6 entries · 30 km')).toBeTruthy();
+  expect(screen.queryByText('Send announcement')).toBeNull();
+});
+
+jest.mock('@/lib/trainingHistory', () => ({ useHistory:() => ({ history:[], offline:true }) }));
+it('opens week two during the pilot and carries its outing to the tracker', () => {
+  mockSettings['premium.features.first5k']='premium';
+  render(<Training />);
+  fireEvent.press(screen.getByText('Next week'));
+  expect(screen.getByText('Week 2 of 9')).toBeTruthy();
+  fireEvent.press(screen.getByText('Choose outing 3'));
+  expect(mockPush).toHaveBeenCalledWith('/run');
+  expect(takeWorkout()?.workout.steps[1]).toEqual({ type:'run',durationS:75 });
+});
+it('explains gaps in private statistics without inventing estimates', () => {
+  render(<Advanced />);
+  expect(screen.getByText(/only outings available/)).toBeTruthy();
+  expect(screen.getByText(/Record at least three runs/)).toBeTruthy();
+  expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0);
+});

@@ -1,3 +1,6 @@
+import { nextCue } from '@runlime/shared/training';
+import type { Guided } from './guided';
+import { sendPosition, stopSharing } from './livePosition';
 import { GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
@@ -5,7 +8,7 @@ import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { readPublicSetting } from './settings';
 import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, localRuns, saveRun, setState, type LocalRun } from './runDb';
-import { coachOnFixes, resetCoach } from './voiceCoach';
+import { coachOnFixes, quietCoach, resetCoach } from './voiceCoach';
 
 /**
  * Run tracking (Phase 5, Phase 0 design): expo-location updates delivered to a TaskManager task through an Android
@@ -35,6 +38,7 @@ interface ActiveRun {
   /** Slice 6.28: Run or Walk (absent = run) and the voice coach settings chosen on Start (absent = no voice). */
   activity?: ActivityType;
   coach?: CoachConfig;
+  guided?: Guided;
   /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
    *  app start stops the location service again if stopping it failed or hung this time. */
   stopRequestedAt?: number;
@@ -48,7 +52,24 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
   const a = activeRun();
   if (!a || a.stopRequestedAt) return;
   appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
+  const fix = data.locations.at(-1);
+  if (fix) void sendPosition(a.id, fix).catch(() => undefined);
   if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
+  const current = activeRun();
+  if (!current || current.id !== a.id || current.stopRequestedAt) return;
+  if (current.guided) {
+    const live = liveSummary();
+    if (!live || live.paused || live.autoPaused) return quietCoach();
+    try {
+      const result = nextCue(current.guided.workout, live.movingS, live.distanceM);
+      setState('active', { ...current, guided: { ...current.guided, workout: result.workout } });
+      if (current.coach && current.coach.mode !== 'off') {
+        const tick = { ...live, avgPaceSPerKm:live.avgPaceSPerKm };
+        await coachOnFixes(a.id, current.coach, tick, Date.now(), { index:result.workout.state.index, text:result.cues[0]?.text });
+      }
+    } catch { /* A rejected sample cannot interrupt recording. */ }
+    return;
+  }
   if (a.coach && a.coach.mode !== 'off') {
     const live = liveSummary();
     await coachOnFixes(a.id, a.coach, live && { distanceM: live.distanceM, movingS: live.movingS, elapsedS: live.elapsedS, avgPaceSPerKm: live.avgPaceSPerKm, paused: live.paused, autoPaused: live.autoPaused }).catch(() => null);
@@ -158,7 +179,7 @@ export async function preflightStart(): Promise<StartResult | null> {
 export async function startRun(
   autoPause: boolean,
   link?: { eventId: string; name: string } | null,
-  extra: { activity?: ActivityType; coach?: CoachConfig } = {},
+  extra: { activity?: ActivityType; coach?: CoachConfig; guided?: Guided } = {},
 ): Promise<StartResult> {
   // Never wipe a run that hasn't been saved or discarded yet.
   if (activeRun()) return { ok: false, reason: 'unfinished' };
@@ -180,6 +201,7 @@ export async function startRun(
     defaultKg,
     ...(link === undefined ? {} : { link }),
     ...(extra.activity ? { activity: extra.activity } : {}),
+    ...(extra.guided ? { guided:extra.guided } : {}),
     ...(extra.coach ? { coach: extra.coach } : {}),
   } satisfies ActiveRun);
   try {
@@ -192,6 +214,7 @@ export async function startRun(
 }
 
 export function pauseRun() {
+  quietCoach();
   const a = activeRun();
   if (a && !a.pausedSince) setState('active', { ...a, pausedSince: Date.now() });
 }
@@ -392,6 +415,7 @@ export function finishUnfinishedRun(weightKg: number | null): Omit<LocalRun, 'sy
   const a = activeRun();
   const s = unfinishedSummary();
   if (!a || !s) return null;
+  stopSharing();
   void stopUpdates();
   return toLocalRun(a, s, s.endedAt, { steps: null, weightKg });
 }
@@ -408,6 +432,7 @@ export function stopRun(opts: { steps: number | null; weightKg: number | null })
   const a = activeRun();
   if (!a) return null;
   const now = Date.now();
+  stopSharing();
   setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
   const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, ...autoPauseOpts(a) });
@@ -456,6 +481,7 @@ export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
   clearActive();
 }
 export function discardActiveRun() {
+  stopSharing();
   clearActive();
   void stopUpdates();
 }

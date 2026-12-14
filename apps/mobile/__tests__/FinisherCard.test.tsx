@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { FinisherCard } from '@/components/FinisherCard';
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
 // Slice 6.5: finisher card. Race, date, distance, branding; time off by default (D10); never a route or map.
 const mockCapture = jest.fn(async () => 'file:///cache/card.png');

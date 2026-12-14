@@ -1,3 +1,5 @@
+import { clearPlans } from '@/lib/planStore';
+import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { forgetPhotoUrls } from '@/lib/profilePhoto';
@@ -99,6 +101,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         } catch {
           // no local run store yet
         }
+        chooseWorkout(undefined);
+        if (session?.user.id) await clearPlans(session.user.id).catch(() => undefined);
         await clearRunPrefs().catch(() => undefined);
         await forgetGoogleAccount();
         await supabase.auth.signOut();

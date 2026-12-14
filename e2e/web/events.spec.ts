@@ -26,9 +26,21 @@ test('admin enters a RunLime listing; the public sees facts + the not-affiliated
   await page.getByRole('button', { name: 'Publish' }).click();
   await expect(page.getByText('Published.')).toBeVisible();
 
+  // Phase 7. A free request still requires a separate approval, with no transfer step.
+  const tools = page.locator('section').filter({ has:page.getByRole('heading',{ name:'Event insights' }) }).last();
+  await expect(tools.getByText('Premium (free during the pilot)')).toBeVisible();
+  await expect(tools).not.toContainText('bank transfer');
+  await tools.getByLabel('Registration closes (TT time)').fill(`${nextYear}-03-05T18:00`);
+  await tools.getByRole('button',{ name:'Save deadline' }).click();
+  await expect(tools.getByText('Event tools updated.')).toBeVisible();
+  await tools.getByRole('button',{ name:'Request Featured placement' }).click();
+  await tools.getByRole('button',{ name:'Approve free placement' }).click();
+  await expect(tools.getByText('Request status · live')).toBeVisible();
+
   // Public (signed-out) view.
   const anon = await browser.newPage();
   await anon.goto(`/races?month=${MONTH}`);
+  await expect(anon.locator('li').filter({ has:anon.getByRole('link',{ name }) }).getByText('Featured',{ exact:true })).toBeVisible();
   await anon.getByRole('link', { name }).click();
   await expect(anon.getByRole('heading', { name })).toBeVisible();
   await expect(anon.getByText('not affiliated', { exact: false })).toBeVisible();

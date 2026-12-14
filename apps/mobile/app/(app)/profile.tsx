@@ -1,3 +1,4 @@
+import { ProfileStyle } from '@/components/ProfileStyle';
 import { useRouter } from 'expo-router';
 import { runnerLevelLabel } from '@runlime/shared/community';
 import { Avatar } from '@/components/Avatar';
@@ -25,6 +26,7 @@ export default function ProfileScreen() {
       <Row label="Home area" value={area} />
       <Row label="Account" value={profile.account_privacy === 'public' ? 'Public' : 'Private'} />
       <Row label="Runner level" value={runnerLevelLabel(profile.runner_level) ?? 'Not set'} />
+      <ProfileStyle id={profile.id} mine />
       <BadgesSection userId={profile.id} isMe />
       <ProfilePhotos userId={profile.id} isMe />
       <LinkRow label="Followers & following" onPress={() => router.push('/people')} />

@@ -1,3 +1,6 @@
+import { takeWorkout } from '@/lib/guided';
+import { LiveSharing } from '@/components/LiveSharing';
+import { Music } from '@/components/Music';
 import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
@@ -42,6 +45,7 @@ export const MAP_REDRAW_MS = 5_000;
 /** M20–M22: Start run → live run (screen can lock) → summary (save or discard). */
 export default function RunScreen() {
   const router = useRouter();
+  const [guided, setGuided] = useState(takeWorkout);
   const { c, fontSize } = useTheme();
   const allowed = useEntitlement('tracker');
   const [live, setLive] = useState<Live | null>(() => liveSummary());
@@ -150,7 +154,7 @@ export default function RunScreen() {
         bestPaceS: activity === 'run' ? bestTrackedPaceS() : null,
         activity,
       };
-      return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach });
+      return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach, ...(guided ? { guided } : {}) });
     })());
     setBusy(false);
     if (r.ok) countUsage(`run.start.${activity}`);
@@ -306,6 +310,7 @@ export default function RunScreen() {
         </View>
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">Recording continues with the screen locked. A notification shows while the run is on.</T>
+        {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <RaceMap label="Your route so far" height={260} route={route} showLabels={false} refitEvery={100} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
@@ -332,6 +337,8 @@ export default function RunScreen() {
             <Button label="Stop" variant="danger" onPress={() => setConfirmStop(true)} />
           </>
         )}
+        {activeRun()?.guided && <GuidedProgress />}
+        <Music />
       </Screen>
     );
   }
@@ -339,6 +346,7 @@ export default function RunScreen() {
   return (
     <Screen>
       <Stack.Screen options={{ title: 'Start run' }} />
+      {guided && <><T variant="title">{guided.title}</T><Button variant="secondary" label="Remove workout" onPress={() => setGuided(undefined)} /></>}
       <T>Your run is private: only you see it. It works offline and uploads when you&apos;re back online.</T>
       <Segmented<ActivityType>
         label="Activity"
@@ -436,4 +444,12 @@ export default function RunScreen() {
       <Button label="Open RunLime's phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
     </Screen>
   );
+}
+
+function GuidedProgress() {
+  const g = activeRun()?.guided;
+  if (!g) return null;
+  const i = g.workout.state?.index ?? 0;
+  const step = g.workout.steps[i];
+  return <T variant="title">{g.title} · {step ? step.type + ' · ' + ('durationS' in step ? step.durationS + ' s' : step.distanceM + ' m') : 'Workout complete'}</T>;
 }

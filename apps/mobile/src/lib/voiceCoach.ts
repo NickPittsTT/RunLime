@@ -1,4 +1,4 @@
-import { catchUpState, coachFinish, coachStep, type CoachConfig, type CoachState, type CoachTick } from '@runlime/shared/runs';
+import { COACH_QUIET_START_S, catchUpState, coachFinish, coachStep, type CoachConfig, type CoachState, type CoachTick } from '@runlime/shared/runs';
 import * as Speech from 'expo-speech';
 
 /**
@@ -11,7 +11,12 @@ import * as Speech from 'expo-speech';
 export const HOLD_MS = 15_000;
 let runId: string | null = null;
 let state: CoachState | null = null;
-let pending: { text: string; at: number } | null = null;
+let pending: { text: string; at: number; step?: number } | null = null;
+
+export function quietCoach() {
+  pending = null;
+  try { Speech.stop(); } catch { /* Speech is optional. */ }
+}
 
 export function resetCoach() {
   runId = null;
@@ -35,7 +40,7 @@ function say(text: string) {
 }
 
 /** One batch of fixes. Returns what was spoken (for tests), or null. */
-export async function coachOnFixes(id: string, cfg: CoachConfig | undefined, t: CoachTick | null, now = Date.now()): Promise<string | null> {
+export async function coachOnFixes(id: string, cfg: CoachConfig | undefined, t: CoachTick | null, now = Date.now(), guided?: { index:number; text?:string }): Promise<string | null> {
   if (!cfg || cfg.mode === 'off' || !t) return null;
   if (runId !== id || !state) {
     runId = id;
@@ -45,13 +50,16 @@ export async function coachOnFixes(id: string, cfg: CoachConfig | undefined, t: 
   }
   const r = coachStep(cfg, state, t);
   state = r.state;
-  if (r.say) pending = { text: r.say, at: now };
+  if (guided && pending?.step !== guided.index) pending = null;
+  if (guided?.text && t.movingS >= COACH_QUIET_START_S && t.elapsedS >= COACH_QUIET_START_S) {
+    pending = { text: guided.text, at: now, step: guided.index };
+  } else if (r.say && pending?.step === undefined) pending = { text: r.say, at: now };
   if (!pending) return null;
   if (now - pending.at > HOLD_MS || t.paused || t.autoPaused) {
     pending = null; // stale, or the runner stopped: silent while paused
     return null;
   }
-  if (await speaking()) return null;
+  if (await speaking() || !pending || runId !== id) return null;
   const text = pending.text;
   pending = null;
   say(text);

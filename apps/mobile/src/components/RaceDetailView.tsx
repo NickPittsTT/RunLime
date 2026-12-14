@@ -132,6 +132,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
           { id: e.id, lat: e.start_lat, lng: e.start_lng, label: course?.loop ? `Start and finish: ${e.venue_name}` : `Start: ${e.venue_name}` },
           ...(course?.finish ? [{ id: `${e.id}-finish`, ...course.finish, label: 'Finish' }] : []),
         ]} route={e.route} />
+      {!guest && e.status === 'published' && <LinkRow label="Training plan and race pace" onPress={() => router.push({ pathname: '/race-training', params: { id: e.id } })} />}
       {guest ? null : <LinkRow label={e.route ? 'Full-screen route map' : 'Full-screen map'} onPress={() => router.push({ pathname: '/race/map', params: { id: e.id } })} />}
 
       {e.description ? <T>{e.description}</T> : null}

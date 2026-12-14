@@ -1,3 +1,4 @@
+import { ProfileStyle } from '@/components/ProfileStyle';
 import { runnerLevelLabel } from '@runlime/shared/community';
 import { formatEventDate, formatEventTime } from '@runlime/shared/events';
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -126,6 +127,7 @@ export default function PersonScreen() {
           <T>This account is private. When {card.display_name} approves your request you&apos;ll see their race passport and the races they&apos;re going to.</T>
         </Notice>
       ) : null}
+      <ProfileStyle id={card.id} mine={card.is_me} key={card.id} />
       <BadgesSection userId={card.id} isMe={card.is_me} />
       <ProfilePhotos userId={card.id} isMe={card.is_me} />
       {!card.is_me ? (

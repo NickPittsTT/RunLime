@@ -1,3 +1,4 @@
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // Lock-screen stats (owner A5.3, free; message 2026-12-12-01): the recording notification shows moving time and
 // distance while the app is in the background, at most every 5 s. The native side is our expo-location patch.
 // Since 14 Dec the text goes through the patch's notification-only call; location updates are never re-sent.

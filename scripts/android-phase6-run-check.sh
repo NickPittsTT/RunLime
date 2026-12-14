@@ -109,6 +109,10 @@ if start_run_autopause_off A; then
   echo "--- crash buffer"; adb logcat -d -b crash 2>/dev/null | tail -40 || true
   echo "--- app process and lock-screen patch (last 30)"; adb logcat -d 2>/dev/null | grep -a -E "AndroidRuntime|ActivityManager.*(${APP}|Killing)|RunLimeLock|LocationTaskConsumer|ForegroundService" | tail -30 || true
   echo "--- app pid now: $(adb shell pidof "$APP" 2>/dev/null)"
+  sleep 2
+  echo "--- activity lifecycle around the unlock (events buffer, last 20)"; adb logcat -d -b events 2>/dev/null | grep -a -E "wm_on_(create|destroy|restart|start|resume|stop|paused|top_resumed_lost)_called|wm_(create|destroy|finish)_activity|am_proc_(start|died)|am_kill|wm_relaunch" | grep -a -i "runlime" | tail -20 || true
+  echo "--- configuration changes"; adb logcat -d 2>/dev/null | grep -a -iE "Config changes|handleConfigurationChanged|relaunch.*runlime" | tail -8 || true
+  echo "--- JS run-tracker lines"; adb logcat -d -s ReactNativeJS:* 2>/dev/null | grep -a "run tracker" | tail -10 || true
   # Is the screen catching up after the lock (JS busy)? Two readings of the on-screen time 2 s apart, and the notification.
   sleep 2; say "INFO  R0 pre-tap: screen time $(grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)' /tmp/ui/41-unlocked.txt) then $(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null | grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)'), notification $(note_text)"
   t_stop=$(date +%s)

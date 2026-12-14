@@ -299,7 +299,10 @@ let session = 0;
  */
 export function newAppSession(): number {
   launchCheck = null;
-  return ++session;
+  ++session;
+  // Device log only (emulator checks; no personal data): when the app's screens were created again.
+  if (activeRun()) console.warn(`run tracker: app session ${session} started during a run`);
+  return session;
 }
 export function appSession(): number {
   return session;
@@ -331,6 +334,8 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
     const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0);
     if (running && now - lastFix <= LAUNCH_STALE_MS) return 'live';
+    // Device log only (no personal data): why a run in progress was judged stopped.
+    console.warn(`run tracker: launch check says unfinished (recording service on: ${running}, seconds since last fix: ${Math.round((now - lastFix) / 1000)})`);
     if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
     return 'unfinished';
   })();

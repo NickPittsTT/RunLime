@@ -9,3 +9,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 
 - [Owner direction](owner-direction-2026-12-14.md): unrestricted pilot and goal-based coaching pivot.
 - [Codex owner hand-back](codex-owner-handoff-2026-12-14.md): consolidated decisions, remediation and scope boundaries.
+
+- [CX-REVIEW-002](reviews/CX-REVIEW-002-9c6a82a.md): four static closures, four open; runtime checks and product decisions outstanding.

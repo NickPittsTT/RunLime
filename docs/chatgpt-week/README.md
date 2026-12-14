@@ -11,3 +11,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 - [Codex owner hand-back](codex-owner-handoff-2026-12-14.md): consolidated decisions, remediation and scope boundaries.
 
 - [CX-REVIEW-002](reviews/CX-REVIEW-002-9c6a82a.md): four static closures, four open; runtime checks and product decisions outstanding.
+
+- [CX-REVIEW-003](reviews/CX-REVIEW-003-0ca6a19.md): V2 risk-based review; 13 new findings, 17 total open; independent runtime verification outstanding.

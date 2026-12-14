@@ -25,5 +25,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 17 | [2026-12-13-07](history/2026-12-13-07.md) | Pilot feedback + survey + privacy-friendly usage counts (6.29, before pilot); Phase 7 Premium/B2B list recorded in docs/phase-7/IDEAS.md (plan only) | Open |
 | 18 | [2026-12-13-08](history/2026-12-13-08.md) | Phase 7 also built BEFORE pilot (branch phase-7 after Phase 6); per-feature free/premium switches; all free during pilot with 'Premium (free during the pilot)' label; billing plan only until Phase 8; pilot date set by completion | Open |
 | 19 | [2026-12-13-09](history/2026-12-13-09.md) | Phase order 6→7→8→9 Pilot; pilot on direct APK; Phase 8A (before pilot, in our control) vs 8B (company, Play, trademark, store; parallel, not blocking) | Open |
+| 20 | [2026-12-14-01](history/2026-12-14-01.md) | Legal: Main Reviewer findings L1–L9 and a consolidated lawyer-ready pack (Word + PDF + questions) in docs/legal/lawyer-pack-2026-12/ | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

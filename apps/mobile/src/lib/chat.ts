@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { Alert, Linking } from 'react-native';
 import { z } from 'zod';
 import { callFunction } from './edgeFunctions';
+import { countUsage } from './usage';
 import { friendlyError } from './errors';
 import { supabase } from './supabase';
 
@@ -126,8 +127,11 @@ export const answerRequest = (conversationId: string, accept: boolean) =>
   rpc('answer_chat_request', { p_conversation: conversationId, p_accept: accept }, z.unknown());
 export const setMuted = (conversationId: string, muted: boolean) => rpc('set_chat_muted', { p_conversation: conversationId, p_muted: muted }, z.unknown());
 export const hideChat = (conversationId: string) => rpc('hide_chat', { p_conversation: conversationId }, z.unknown());
-export const sendMessage = (conversationId: string, body: string) =>
-  rpc('send_chat_message', { p_conversation: conversationId, p_body: body }, z.string());
+export async function sendMessage(conversationId: string, body: string): Promise<Result<string>> {
+  const r = await rpc('send_chat_message', { p_conversation: conversationId, p_body: body }, z.string());
+  if (r.ok) countUsage('chat.send');
+  return r;
+}
 
 /** Report reasons for chat (the server accepts only these). */
 export const CHAT_REPORT_REASONS = [
@@ -198,7 +202,10 @@ export async function sendImage(conversationId: string, image: PickedChatImage, 
   try {
     const res = await callFunction('chat-images', { method: 'POST', body: form });
     const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string; message?: string };
-    if (res.ok && body.id) return { ok: true, data: body.id };
+    if (res.ok && body.id) {
+      countUsage('chat.send_photo');
+      return { ok: true, data: body.id };
+    }
     return { ok: false, message: IMAGE_MESSAGES[body.error ?? ''] ?? body.message ?? 'We could not send your photo. Please try again.' };
   } catch {
     return { ok: false, message: 'We could not send your photo. Check your connection and try again.' };

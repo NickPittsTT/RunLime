@@ -131,6 +131,10 @@ describe('home: race calendar', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Emergency contact' }));
     expect(mockPush).toHaveBeenCalledWith('/emergency-contact');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Settings and help' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Send feedback' })); // 6.29
+    expect(mockPush).toHaveBeenCalledWith('/feedback');
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.queryByRole('button', { name: 'Emergency contact' })).toBeNull(); // groups close again when the menu reopens
     for (const g of ['Races', 'Run', 'Community', 'Me', 'Settings and help']) expect(screen.getByRole('button', { name: g })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));

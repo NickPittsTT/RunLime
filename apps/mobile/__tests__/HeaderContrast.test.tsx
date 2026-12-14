@@ -17,12 +17,13 @@ jest.mock('expo-router', () => {
   Stack.Protected = function Protected({ children }: { children: unknown }) {
     return children;
   };
-  return { Stack, useRouter: () => ({ push: jest.fn() }) };
+  return { Stack, useRouter: () => ({ push: jest.fn() }), useSegments: () => [] };
 });
 jest.mock('expo-splash-screen', () => ({ preventAutoHideAsync: jest.fn(async () => undefined), hideAsync: jest.fn(async () => undefined) }));
 jest.mock('expo-notifications', () => ({ getLastNotificationResponseAsync: jest.fn(async () => null), addNotificationResponseReceivedListener: () => ({ remove: jest.fn() }) }));
 jest.mock('@/lib/push', () => ({ configureForegroundNotifications: jest.fn(), ensurePushChannel: jest.fn(), syncPushRegistration: jest.fn(), watchPushToken: () => undefined }));
 jest.mock('@/lib/tracker', () => ({}));
+jest.mock('@/lib/usage', () => ({ countScreen: jest.fn(), startUsageCounts: jest.fn() }));
 jest.mock('react-native-safe-area-context', () => ({ SafeAreaProvider: ({ children }: { children: unknown }) => children }));
 jest.mock('@/state/session', () => ({
   SessionProvider: ({ children }: { children: unknown }) => children,

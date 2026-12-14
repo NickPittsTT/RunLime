@@ -1,10 +1,11 @@
 import * as Notifications from 'expo-notifications';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
 import { newAppSession } from '@/lib/tracker';
+import { countScreen, startUsageCounts } from '@/lib/usage';
 import { useSession } from '@/state/session';
 import { useHeaderOptions } from '@/lib/theme';
 
@@ -43,18 +44,33 @@ function useOpenTappedNotifications() {
   }, [router]);
 }
 
+/** 6.29: counts which screens are used (route patterns only, never ids), sent as daily totals. */
+function useCountScreens() {
+  const segments = useSegments();
+  const name = segments.join('/');
+  useEffect(() => {
+    startUsageCounts();
+  }, []);
+  useEffect(() => {
+    countScreen(name.split('/'));
+  }, [name]);
+}
+
 export default function AppLayout() {
   // Before any screen's effects run: a fresh launch check for this app session (reopen after swipe-away included).
   useState(newAppSession);
   const headerOptions = useHeaderOptions();
   useOpenTappedNotifications();
   useKeepPhoneRegistered();
+  useCountScreens();
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Races' }} />
       <Stack.Screen name="onboarding" options={{ title: 'Welcome' }} />
       <Stack.Screen name="leaderboards" options={{ title: 'Leaderboards' }} />
       <Stack.Screen name="support" options={{ title: 'Contact support' }} />
+      <Stack.Screen name="feedback" options={{ title: 'Send feedback' }} />
+      <Stack.Screen name="survey" options={{ title: 'Pilot survey' }} />
       <Stack.Screen name="pilot-notice" options={{ title: 'Before you start', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="race/[id]" options={{ title: 'Race details' }} />
       <Stack.Screen name="race/map" options={{ title: 'Map' }} />

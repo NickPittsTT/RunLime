@@ -15,6 +15,7 @@ import { SideMenu, type MenuGroup, type MenuItem } from '@/components/SideMenu';
 import { TopBar } from '@/components/TopBar';
 import { Button, Chip, LinkRow, Notice, Segmented, T, TextButton, TextField } from '@/components/ui';
 import { calendarWindow, formatUpdated, useCalendar } from '@/lib/calendar';
+import { useOpenSurvey } from '@/lib/feedback';
 import { getNearMe } from '@/lib/location';
 import { loadPilotStatus } from '@/lib/pilot';
 import { loadPreferences } from '@/lib/preferences';
@@ -160,6 +161,7 @@ export default function HomeScreen() {
     ]);
   };
 
+  const surveyOpen = useOpenSurvey();
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
   const chatOn = settings?.['chat.enabled'] !== false;
   // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
@@ -218,6 +220,9 @@ export default function HomeScreen() {
       items: [
         { key: 'settings', label: 'Settings', icon: 'settings-outline', onPress: () => router.push('/settings') },
         { key: 'emergency', label: 'Emergency contact', icon: 'medkit-outline', onPress: () => router.push('/emergency-contact') },
+        { key: 'feedback', label: 'Send feedback', icon: 'create-outline', onPress: () => router.push('/feedback') },
+        // 6.29: shown only while a pilot survey is open and not yet answered.
+        ...(surveyOpen ? [{ key: 'survey', label: 'Pilot survey', icon: 'clipboard-outline', badge: 1, onPress: () => router.push('/survey') } satisfies MenuItem] : []),
         { key: 'support', label: 'Contact support', icon: 'chatbubble-ellipses-outline', onPress: () => router.push('/support') },
         { key: 'legal', label: 'Help & legal', icon: 'help-circle-outline', onPress: () => router.push('/legal') },
         { key: 'sign-out', label: 'Sign out', icon: 'log-out-outline', danger: true, onPress: () => void signOut() },

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { deleteAllChatImages } from '@/lib/chat';
+import { deleteAllFeedbackScreenshots } from '@/lib/feedback';
 import { deleteAllPhotos } from '@/lib/photos';
 import { removePhoto } from '@/lib/profilePhoto';
 import { supabase } from '@/lib/supabase';
@@ -35,6 +36,7 @@ export default function DeleteAccountScreen() {
           // Shared photos (6.7): their files too, before the account and its rows go.
           await deleteAllPhotos();
           await deleteAllChatImages();
+          await deleteAllFeedbackScreenshots();
           const { error: err } = await supabase.rpc('delete_my_account');
           setBusy(false);
           if (err) return setError('We could not delete your account. Please try again or contact support.');

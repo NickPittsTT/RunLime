@@ -34,6 +34,7 @@ import { coachOnStop } from '@/lib/voiceCoach';
 import type { LocalRun } from '@/lib/runDb';
 import { displayRoute } from '@/lib/routeDisplay';
 import { useTheme } from '@/lib/theme';
+import { countUsage } from '@/lib/usage';
 
 type Live = NonNullable<ReturnType<typeof liveSummary>>;
 export const MAP_REDRAW_MS = 5_000;
@@ -152,6 +153,7 @@ export default function RunScreen() {
       return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach });
     })());
     setBusy(false);
+    if (r.ok) countUsage(`run.start.${activity}`);
     if (!r.ok) {
       stepSub.current?.remove();
       // Never start over an unsaved run: show it so it can be saved or discarded first.

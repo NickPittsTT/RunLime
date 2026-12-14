@@ -70,7 +70,7 @@ export default function RunDetail() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Run' }} />
+      <Stack.Screen options={{ title: run.activity_type === 'walk' ? 'Walk' : 'Run' }} />
       {saved ? (run.synced ? <Notice tone="success">Saved.</Notice> : <Notice tone="info">Saved on this phone. It uploads when you&apos;re online.</Notice>) : null}
       {run.raceName ? <T>{`Race: ${run.raceName}`}</T> : null}
       {speedStatusLabel(run.speedStatus) ? <T variant="muted" testID="run-speed-status">{speedStatusLabel(run.speedStatus)}</T> : null}

@@ -6,6 +6,7 @@
 #      keep counting while standing still (R3). Locked at least 10 minutes. Unlock; Stop → summary within 2 s (R0); save.
 #   B. battery note: the same run, 5 minutes locked, with tracker.lockscreen_stats_enabled = false (local database
 #      only), to compare the app's CPU time per locked minute with and without the updates.
+#   Voice coach (slice 6.28): during A, spoken updates and motivation keep coming with the screen locked.
 #   C. RO: start a run, replay 300 m, swipe RunLime away from recents, force-stop, reopen: the unfinished-run prompt
 #      appears and the run saves.
 # Results in /tmp/ui/result.txt; screenshots printed as base64 JPEG between markers (artifact downloads are blocked).
@@ -45,6 +46,7 @@ fi
 say "INFO  background location permission requested: $(adb shell dumpsys package "$APP" | grep -c 'ACCESS_BACKGROUND_LOCATION' || true) mentions (must be 0)"
 
 # ---- A. lock-screen stats, 10+ minutes locked, R3 standing still, R0 Stop
+adb logcat -G 16M >/dev/null 2>&1 || true
 if start_run_autopause_off A; then
   adb logcat -c || true
   for m in $(seq 4 4 160); do fix "$m"; sleep 0.8; done
@@ -54,6 +56,10 @@ if start_run_autopause_off A; then
   while [ $(( $(date +%s) - lock0 )) -lt 660 ]; do
     m=$(( m + 4 )); n=$(( n + 1 )); fix "$m"; sleep 0.8
     if [ $(( n % 120 )) -eq 0 ]; then echo "$(( $(date +%s) - lock0 )) $(note_text)" >> lock-text.txt; fi
+    if [ "$n" -eq 60 ]; then
+      echo "--- RunLimeLock log after ~1 min locked"; adb logcat -d -s RunLimeLock:* 2>/dev/null | head -6 || true
+      echo "--- JS lock-screen warnings after ~1 min locked"; adb logcat -d 2>/dev/null | grep -a -E "ReactNativeJS.*lock-screen" | head -3 || true
+    fi
   done
   before_still=$(note_text)
   for i in $(seq 1 75); do fix "$m"; sleep 0.8; done
@@ -67,6 +73,17 @@ if start_run_autopause_off A; then
   say "INFO  standing still 60 s while locked: \"$before_still\" → \"$after_still\""
   say "INFO  notification updates posted while locked: ${posts}; app CPU while locked: $(( cpu1 - cpu0 )) ticks (1/100 s) = $(awk -v c=$(( cpu1 - cpu0 )) -v s="$locked" 'BEGIN { printf "%.2f", c / 100 / (s / 60) }') CPU-s per minute"
   echo "$(( cpu1 - cpu0 )) $locked" > cpu-on.txt
+  # Voice coach (slice 6.28): a new install defaults to "Updates + motivation"; every message logs once in the speech
+  # patch ("speak"), and again when the phone's speech engine has finished it ("ended").
+  spoken=$(adb logcat -d -s RunLimeVoice:* 2>/dev/null | grep -c 'speak chars' || true)
+  ended=$(adb logcat -d -s RunLimeVoice:* 2>/dev/null | grep -c 'ended' || true)
+  refused=$(adb logcat -d -s RunLimeVoice:* 2>/dev/null | grep -c 'refused' || true)
+  say "INFO  voice coach while locked: ${spoken} messages sent to speech, ${ended} finished by the speech engine, ${refused} refused"
+  if [ "$spoken" -ge 3 ] && [ "$ended" -ge 1 ]; then
+    say "PASS  voice coach speaks with the screen locked (${spoken} messages over $(( m / 1000 )) km; the engine finished ${ended})"
+  else
+    say "FAIL  voice coach locked: ${spoken} messages, ${ended} finished (expected at least 3 and 1)"; status=1
+  fi
   echo "--- RunLimeLock log (first and last lines)"; { adb logcat -d -s RunLimeLock:* | head -8; echo ...; adb logcat -d -s RunLimeLock:* | tail -4; } || true
   echo "--- JS warnings"; adb logcat -d | grep -E "ReactNativeJS.*lock-screen" | tail -5 || true
   kms=$(awk '{ print $0 }' lock-text.txt | grep -oE '[0-9]+\.[0-9]{2} km' | cut -d' ' -f1 | tr '\n' ' ')
@@ -90,6 +107,17 @@ if start_run_autopause_off A; then
     say "PASS  R0: Stop → \"Stop run\" → summary within 2 s; run saved (\"Saved.\" $(( $(date +%s) - t_stop )) s after Stop)"
   else
     say "FAIL  R0: Stop/summary/save stopped"; shot 00-A-stop; status=1
+    # Diagnostics: what is on screen, who has focus, is the keyguard still up, what JS said; then one manual retry.
+    say "INFO  R0 screen text: $(tr '\n' ' ' < /tmp/ui/00-A-stop.txt | cut -c1-400)"
+    say "INFO  R0 focus: $(adb shell dumpsys window 2>/dev/null | grep -a -m2 -E 'mCurrentFocus|mFocusedApp' | tr -s ' ' | tr '\n' ' ')"
+    say "INFO  R0 keyguard: $(adb shell dumpsys window 2>/dev/null | grep -a -m3 -E 'mKeyguardShowing|mKeyguardOccluded|isKeyguardShowing|showing=' | tr -s ' ' | tr '\n' ' ')"
+    echo "--- R0 JS log (last 25)"; adb logcat -d -s ReactNativeJS:* 2>/dev/null | tail -25 || true
+    adb shell input keyevent 82 >/dev/null 2>&1 || true; sleep 2
+    if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
+      say "INFO  R0 retry after a menu key press (dismisses a leftover keyguard): Stop → summary → saved (counts as a FAIL above; this narrows the cause)"
+    else
+      say "INFO  R0 retry also stopped"; shot 00-A-stop-retry
+    fi
   fi
 else
   status=1

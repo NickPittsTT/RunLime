@@ -1,8 +1,19 @@
 diff --git a/android/src/main/java/expo/modules/location/LocationModule.kt b/android/src/main/java/expo/modules/location/LocationModule.kt
-index b286ea277f3658b62ab9fd9ed1df67359cea46fc..5a172c0076d79f33e52693b4bfc43757e5426622 100644
+index b286ea277f3658b62ab9fd9ed1df67359cea46fc..c3017fb89a6fbcd59d0dc2721b465aab19489a8a 100644
 --- a/android/src/main/java/expo/modules/location/LocationModule.kt
 +++ b/android/src/main/java/expo/modules/location/LocationModule.kt
-@@ -323,7 +323,10 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+@@ -313,6 +313,10 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+ 
+     AsyncFunction("startLocationUpdatesAsync") { taskName: String, options: LocationTaskOptions ->
+       val shouldUseForegroundService = options.foregroundService != null
++      if (!AppForegroundedSingleton.isForegrounded) {
++        // RunLime diagnostics (lock-screen check): which check a background call meets. No personal data.
++        Log.i("RunLimeLock", "start bg: fgPerm=${runCatching { !isMissingForegroundPermissions() }} fgs=$shouldUseForegroundService fgsPerm=${runCatching { hasForegroundServicePermissions() }} hasConsumer=${runCatching { mTaskManager.taskHasConsumerOfClass(taskName, LocationTaskConsumer::class.java) }}")
++      }
+ 
+       if (isMissingForegroundPermissions()) {
+         throw LocationBackgroundUnauthorizedException()
+@@ -323,7 +327,10 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
        if (!shouldUseForegroundService && isMissingBackgroundPermissions()) {
          throw LocationBackgroundUnauthorizedException()
        }

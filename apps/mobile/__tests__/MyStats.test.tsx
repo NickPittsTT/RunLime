@@ -24,8 +24,18 @@ describe('My Stats (6.26)', () => {
     expect(screen.getByText('Fastest 5 km')).toBeTruthy();
     expect(screen.getByText(/25:00/)).toBeTruthy(); // the review run's 16:40 never counts
     expect(screen.queryByText(/16:40/)).toBeNull();
-    expect(screen.getByText(/Typed-in times never count/)).toBeTruthy();
+    expect(screen.getByText(/typed-in times never count/)).toBeTruthy();
     for (const s of ['total-distance', 'runs-recorded', 'races-attended', 'personal-bests']) expect(screen.getByTestId(`graphic-icons/${s}`, { includeHiddenElements: true })).toBeTruthy();
+  });
+
+  it('6.28: walks count in distance and as walks, never as runs or personal bests', () => {
+    const walk = { ...run('w', 5, [100, 100, 100, 100, 100], 'counted'), activity_type: 'walk' } as RunItem;
+    render(<MyStats runs={[run('a', 5, [300, 300, 300, 300, 300], 'counted'), walk]} racesAttended={0} />);
+    expect(screen.getByLabelText('Total distance: 10.0 km')).toBeTruthy();
+    expect(screen.getByLabelText('Runs recorded: 1')).toBeTruthy();
+    expect(screen.getByLabelText('Walks recorded: 1')).toBeTruthy();
+    expect(screen.getByText(/25:00/)).toBeTruthy();
+    expect(screen.queryByText(/8:20/)).toBeNull();
   });
 
   it('no personal bests yet says so', () => {

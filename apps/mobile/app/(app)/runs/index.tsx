@@ -48,16 +48,16 @@ export default function RunHistory() {
           ))}
         </View>
       ) : null}
-      <T variant="title">Your runs</T>
+      <T variant="title">Your runs and walks</T>
       {runs && runs.length === 0 ? (
         <EmptyArt slot="empty/no-runs" testID="runs-empty">
-          <T variant="muted" style={{ textAlign: 'center' }}>No runs yet. Tap Start a run.</T>
+          <T variant="muted" style={{ textAlign: 'center' }}>No runs or walks yet. Tap Start a run.</T>
         </EmptyArt>
       ) : null}
       {runs?.map((r) => (
         <LinkRow
           key={r.id}
-          label={`${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(r.avg_pace_sec_per_km)} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : ' · waiting to upload'}`}
+          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(r.avg_pace_sec_per_km)} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : ' · waiting to upload'}`}
           onPress={() => router.push({ pathname: '/runs/[id]', params: { id: r.id } })}
         />
       ))}

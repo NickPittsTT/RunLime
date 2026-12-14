@@ -1,0 +1,125 @@
+diff --git a/android/src/main/java/expo/modules/speech/SpeechModule.kt b/android/src/main/java/expo/modules/speech/SpeechModule.kt
+index ed8d2a72383239c7b3d331b0db0b40451f6223e5..5a8a78ba9a7f775d258972a814d0c4d1cc38816a 100644
+--- a/android/src/main/java/expo/modules/speech/SpeechModule.kt
++++ b/android/src/main/java/expo/modules/speech/SpeechModule.kt
+@@ -1,5 +1,10 @@
+ package expo.modules.speech
+ 
++import android.content.Context
++import android.media.AudioAttributes
++import android.media.AudioFocusRequest
++import android.media.AudioManager
++import android.os.Build
+ import android.os.Bundle
+ import android.speech.tts.TextToSpeech
+ import android.speech.tts.UtteranceProgressListener
+@@ -60,6 +65,9 @@ class SpeechModule : Module() {
+ 
+     AsyncFunction<Unit>("stop") {
+       textToSpeech.stop()
++      // RunLime patch: nothing is left to say, so give the audio back to music now.
++      synchronized(this@SpeechModule) { pending.clear() }
++      releaseDuck()
+     }
+ 
+     AsyncFunction("speak") { id: String, text: String, options: SpeechOptions ->
+@@ -128,6 +136,13 @@ class SpeechModule : Module() {
+         ?.let(textToSpeech::setVoice)
+     }
+ 
++    // RunLime patch (voice coach, slice 6.28): speak on the media stream (follows media volume) and ask other audio,
++    // such as music, to duck while speaking; released when the queue is empty.
++    textToSpeech.setAudioAttributes(speechAttributes)
++    synchronized(this) { pending.add(id) }
++    requestDuck()
++    android.util.Log.i("RunLimeVoice", "speak chars=${text.length}")
++
+     val params = Bundle().apply {
+       options.volume?.let {
+         val volume = it.coerceAtLeast(0.0f).coerceAtMost(1.0f)
+@@ -135,12 +150,17 @@ class SpeechModule : Module() {
+       }
+     }
+ 
+-    textToSpeech.speak(
++    val queuedOk = textToSpeech.speak(
+       text,
+       TextToSpeech.QUEUE_ADD,
+       params,
+       id
+     )
++    // RunLime patch: refused at once (no engine, engine busy): nothing will call back, so release the duck now.
++    if (queuedOk != TextToSpeech.SUCCESS) {
++      android.util.Log.w("RunLimeVoice", "speak refused code=$queuedOk")
++      ended(id)
++    }
+   }
+ 
+   // TextToSpeech object related code
+@@ -167,14 +187,17 @@ class SpeechModule : Module() {
+             }
+ 
+             override fun onDone(utteranceId: String) {
++              ended(utteranceId)
+               sendEvent(speakingDoneEvent, idToMap(utteranceId))
+             }
+ 
+             override fun onStop(utteranceId: String, interrupted: Boolean) {
++              ended(utteranceId)
+               sendEvent(speakingStoppedEvent, idToMap(utteranceId))
+             }
+ 
+             override fun onError(utteranceId: String) {
++              ended(utteranceId)
+               sendEvent(speakingErrorEvent, idToMap(utteranceId))
+             }
+           })
+@@ -197,6 +220,48 @@ class SpeechModule : Module() {
+     newTtsInstance
+   }
+ 
++  // RunLime patch (voice coach): audio focus helpers.
++  private val speechAttributes: AudioAttributes = AudioAttributes.Builder()
++    .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
++    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
++    .build()
++  private var focusRequest: AudioFocusRequest? = null
++  private fun audioManager(): AudioManager? = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
++
++  private fun requestDuck() {
++    val manager = audioManager() ?: return
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      val request = focusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
++        .setAudioAttributes(speechAttributes)
++        .build()
++      focusRequest = request
++      manager.requestAudioFocus(request)
++    } else {
++      @Suppress("DEPRECATION")
++      manager.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK)
++    }
++  }
++
++  // Utterances still queued or speaking. Focus is released after the last one ends; a late callback for an
++  // utterance already cleared by stop() changes nothing (so a message said right after stop() keeps the duck).
++  private val pending = mutableSetOf<String>()
++
++  private fun ended(id: String) {
++    val idle = synchronized(this) { pending.remove(id) && pending.isEmpty() }
++    android.util.Log.i("RunLimeVoice", "ended idle=$idle")
++    if (idle) releaseDuck()
++  }
++
++  private fun releaseDuck() {
++    val manager = audioManager() ?: return
++    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
++      focusRequest?.let { manager.abandonAudioFocusRequest(it) }
++    } else {
++      @Suppress("DEPRECATION")
++      manager.abandonAudioFocus(null)
++    }
++  }
++
+   // Helpers
+   private fun idToMap(id: String) = Bundle().apply {
+     putString("id", id)

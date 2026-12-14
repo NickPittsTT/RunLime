@@ -1,10 +1,11 @@
-import { GENERAL_ESTIMATE_KG, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type RunSummary } from '@runlime/shared/runs';
+import { GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { readPublicSetting } from './settings';
-import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, saveRun, setState, type LocalRun } from './runDb';
+import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, localRuns, saveRun, setState, type LocalRun } from './runDb';
+import { coachOnFixes, resetCoach } from './voiceCoach';
 
 /**
  * Run tracking (Phase 5, Phase 0 design): expo-location updates delivered to a TaskManager task through an Android
@@ -31,6 +32,9 @@ interface ActiveRun {
   lockScreen?: boolean;
   /** Body weight for calories when none is entered (setting runs.default_weight_kg, read at Start; absent = 70). */
   defaultKg?: number;
+  /** Slice 6.28: Run or Walk (absent = run) and the voice coach settings chosen on Start (absent = no voice). */
+  activity?: ActivityType;
+  coach?: CoachConfig;
   /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
    *  app start stops the location service again if stopping it failed or hung this time. */
   stopRequestedAt?: number;
@@ -45,6 +49,10 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
   if (!a || a.stopRequestedAt) return;
   appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
   if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
+  if (a.coach && a.coach.mode !== 'off') {
+    const live = liveSummary();
+    await coachOnFixes(a.id, a.coach, live && { distanceM: live.distanceM, movingS: live.movingS, elapsedS: live.elapsedS, avgPaceSPerKm: live.avgPaceSPerKm, paused: live.paused, autoPaused: live.autoPaused }).catch(() => null);
+  }
 });
 
 /**
@@ -89,7 +97,7 @@ export async function updateLockScreenStats(now = Date.now()): Promise<boolean> 
     return true;
   } catch (e) {
     // Recording never depends on this; the warning shows in the device log for the emulator check.
-    console.warn(`lock-screen stats: ${e instanceof Error ? e.message : String(e)}`);
+    console.warn(`lock-screen stats: ${(e instanceof Error ? e.message : String(e)).replace(/\s*\n\s*/g, ' | ')}`); // one line, cause included
     return false;
   }
 }
@@ -130,7 +138,11 @@ export async function preflightStart(): Promise<StartResult | null> {
   return null;
 }
 
-export async function startRun(autoPause: boolean, link?: { eventId: string; name: string } | null): Promise<StartResult> {
+export async function startRun(
+  autoPause: boolean,
+  link?: { eventId: string; name: string } | null,
+  extra: { activity?: ActivityType; coach?: CoachConfig } = {},
+): Promise<StartResult> {
   // Never wipe a run that hasn't been saved or discarded yet.
   if (activeRun()) return { ok: false, reason: 'unfinished' };
   const defaultKgP = defaultWeightKg(); // read while the permission check runs; never delays Start by itself
@@ -140,7 +152,19 @@ export async function startRun(autoPause: boolean, link?: { eventId: string; nam
   const lockScreen = LOCK_SCREEN_IN_BUILD && Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
   clearActive();
   const defaultKg = await defaultKgP;
-  setState('active', { id: Crypto.randomUUID(), startedAt: Date.now(), pauses: [], pausedSince: null, autoPause, lockScreen, defaultKg, ...(link === undefined ? {} : { link }) } satisfies ActiveRun);
+  resetCoach();
+  setState('active', {
+    id: Crypto.randomUUID(),
+    startedAt: Date.now(),
+    pauses: [],
+    pausedSince: null,
+    autoPause,
+    lockScreen,
+    defaultKg,
+    ...(link === undefined ? {} : { link }),
+    ...(extra.activity ? { activity: extra.activity } : {}),
+    ...(extra.coach ? { coach: extra.coach } : {}),
+  } satisfies ActiveRun);
   try {
     await startUpdates();
     return { ok: true };
@@ -301,7 +325,8 @@ export function resetLaunchCheck() {
 }
 
 function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps: number | null; weightKg: number | null }): Omit<LocalRun, 'synced'> {
-  const cal = estimateCalories(s.distanceM, s.movingS, opts.weightKg, a.defaultKg ?? GENERAL_ESTIMATE_KG);
+  const activity = a.activity ?? 'run';
+  const cal = estimateCalories(s.distanceM, s.movingS, opts.weightKg, a.defaultKg ?? GENERAL_ESTIMATE_KG, activity);
   return {
     id: a.id,
     started_at: new Date(a.startedAt).toISOString(),
@@ -318,7 +343,26 @@ function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps:
     route_times_s: routeTimes(s.route, a.startedAt),
     point_count: s.route.length,
     event_id: a.link === undefined ? null : a.link === null ? NOT_LINKED : a.link.eventId,
+    activity_type: activity,
   };
+}
+
+/** Slice 6.28: the best average pace of earlier tracked runs (not walks) of at least PB_MIN_M on this phone, or null. */
+export function bestTrackedPaceS(): number | null {
+  const paces = localRuns()
+    .filter((r) => (r.activity_type ?? 'run') === 'run' && r.distance_m >= PB_MIN_M && r.avg_pace_sec_per_km)
+    .map((r) => r.avg_pace_sec_per_km!);
+  return paces.length ? Math.min(...paces) : null;
+}
+
+/**
+ * Slice 6.28: Run or Walk changed on the summary. Calories are worked out again for the new activity, with the same
+ * weight (the basis says whether it was the runner's own weight or the standard one).
+ */
+export function withActivity(run: Omit<LocalRun, 'synced'>, activity: ActivityType, weightKg: number | null): Omit<LocalRun, 'synced'> {
+  const kg = run.calories_basis === 'weight' ? weightKg : null;
+  const cal = estimateCalories(run.distance_m, run.moving_seconds, kg, activeRun()?.defaultKg ?? GENERAL_ESTIMATE_KG, activity);
+  return { ...run, activity_type: activity, calories_est: cal.kcal, calories_basis: cal.basis };
 }
 
 /** The unfinished run as a finished one (ends at its last fix; steps unknown), ready for Save. */

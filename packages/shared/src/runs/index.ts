@@ -268,8 +268,11 @@ export function formatDuration(totalS: number): string {
  */
 export const GENERAL_ESTIMATE_KG = 70;
 export const RUNNING_FROM_KMH = 8;
-export function acsmVo2(speedMPerMin: number, grade = 0): number {
-  const running = speedMPerMin * 0.06 >= RUNNING_FROM_KMH;
+/** Slice 6.28: a run uses the running equation from this speed (a jog); slower "runs" and every walk use walking. */
+export const JOG_FROM_KMH = 6;
+export function acsmVo2(speedMPerMin: number, grade = 0, activity?: 'run' | 'walk'): number {
+  const kmh = speedMPerMin * 0.06;
+  const running = activity === 'walk' ? false : activity === 'run' ? kmh >= JOG_FROM_KMH : kmh >= RUNNING_FROM_KMH;
   return running ? 0.2 * speedMPerMin + 0.9 * speedMPerMin * grade + 3.5 : 0.1 * speedMPerMin + 1.8 * speedMPerMin * grade + 3.5;
 }
 export function estimateCalories(
@@ -277,12 +280,13 @@ export function estimateCalories(
   movingS: number,
   weightKg: number | null,
   defaultKg: number = GENERAL_ESTIMATE_KG,
+  activity?: 'run' | 'walk',
 ): { kcal: number; basis: 'weight' | 'general' } {
   const kg = weightKg && weightKg >= 30 && weightKg <= 250 ? weightKg : null;
   const basis = kg ? 'weight' : 'general';
   if (movingS <= 0 || distanceM <= 0) return { kcal: 0, basis };
   const minutes = movingS / 60;
-  const vo2 = acsmVo2(distanceM / minutes);
+  const vo2 = acsmVo2(distanceM / minutes, 0, activity);
   return { kcal: Math.round(((vo2 * (kg ?? defaultKg)) / 1000) * 5 * minutes), basis };
 }
 
@@ -520,3 +524,6 @@ export function voiceText(markM: number, movingS: number, avgPaceSPerKm: number 
   const pace = avgPaceSPerKm && Number.isFinite(avgPaceSPerKm) ? ` Average pace ${spokenDuration(avgPaceSPerKm)} per kilometre.` : '';
   return `${dist}. Time ${spokenDuration(movingS)}.${pace}`;
 }
+
+export * from './coach';
+export * from './voiceLines';

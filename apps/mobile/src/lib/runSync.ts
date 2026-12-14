@@ -78,6 +78,7 @@ const serverRun = z.object({
   events: z.object({ name: z.string(), timezone: z.string().optional() }).nullable().optional(),
   speed_status: z.enum(['counted', 'review', 'approved', 'excluded', 'rejected']).optional(),
   shoe_id: z.string().nullable().optional(),
+  activity_type: z.enum(['run', 'walk']).optional(),
 });
 export type RunItem = LocalRun & { raceName: string | null; raceTimezone?: string; speedStatus?: SpeedStatus; shoeId?: string | null };
 
@@ -87,7 +88,7 @@ export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }>
   const { data, error } = await withTimeout<{ data: unknown; error: unknown }>(
     supabase
       .from('runs')
-      .select('id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, events(name, timezone), speed_status, shoe_id')
+      .select('id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, events(name, timezone), speed_status, shoe_id, activity_type')
       .order('started_at', { ascending: false })
       .limit(500),
     LOAD_TIMEOUT_MS,

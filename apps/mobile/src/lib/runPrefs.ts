@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ActivityType, TimeEveryMin, VoiceMode } from '@runlime/shared/runs';
 
 /**
  * Tracker preferences, stored on this phone only.
@@ -8,6 +9,10 @@ const AUTO_PAUSE = 'runlime.autoPause.v1';
 const WEIGHT = 'runlime.weightKg.v1';
 const STEPS_ASKED = 'runlime.stepsAsked.v1';
 const VOICE = 'runlime.voice.v1';
+const VOICE_MODE = 'runlime.voiceMode.v2';
+const VOICE_EVERY = 'runlime.voiceEvery.v2';
+const VOICE_TIME = 'runlime.voiceTime.v2';
+const ACTIVITY = 'runlime.activity.v1';
 
 export async function getAutoPause(): Promise<boolean> {
   return (await AsyncStorage.getItem(AUTO_PAUSE)) !== 'off'; // on by default
@@ -29,14 +34,49 @@ export async function stepsPermissionAsked(): Promise<boolean> {
 export async function markStepsPermissionAsked() {
   await AsyncStorage.setItem(STEPS_ASKED, 'yes');
 }
-/** Slice 6.16: spoken updates during a run (off by default; on-device speech only). */
-export async function getVoiceEvery(): Promise<'off' | 'km' | 'half'> {
-  const v = await AsyncStorage.getItem(VOICE);
-  return v === 'km' || v === 'half' ? v : 'off';
+
+/** Slice 6.28: the voice coach settings, stored on this phone. */
+export interface VoicePrefs {
+  mode: VoiceMode;
+  every: 'km' | 'half';
+  timeEveryMin: TimeEveryMin;
 }
-export async function setVoiceEvery(v: 'off' | 'km' | 'half') {
-  await AsyncStorage.setItem(VOICE, v);
+/**
+ * Defaults (owner message 2026-12-13-06 §2): "Updates + motivation" for new users, Off for existing users. On this
+ * phone, "existing" means RunLime has saved run settings here before (a run was started, or spoken updates were set).
+ * Someone who used 6.16 spoken updates keeps them as "Updates only" with the same distance.
+ */
+export async function getVoicePrefs(): Promise<VoicePrefs> {
+  const got = Object.fromEntries(await AsyncStorage.multiGet([VOICE_MODE, VOICE_EVERY, VOICE_TIME, VOICE, AUTO_PAUSE, STEPS_ASKED, WEIGHT]));
+  const mode = got[VOICE_MODE];
+  if (mode === 'off' || mode === 'updates' || mode === 'coach') {
+    const t = Number(got[VOICE_TIME]);
+    return { mode, every: got[VOICE_EVERY] === 'half' ? 'half' : 'km', timeEveryMin: t === 5 || t === 10 ? t : 0 };
+  }
+  const old = got[VOICE];
+  const existing = old != null || got[AUTO_PAUSE] != null || got[STEPS_ASKED] != null || got[WEIGHT] != null;
+  const first: VoicePrefs = {
+    mode: old === 'km' || old === 'half' ? 'updates' : existing ? 'off' : 'coach',
+    every: old === 'half' ? 'half' : 'km',
+    timeEveryMin: 0,
+  };
+  await setVoicePrefs(first);
+  return first;
+}
+export async function setVoicePrefs(p: VoicePrefs) {
+  await AsyncStorage.multiSet([
+    [VOICE_MODE, p.mode],
+    [VOICE_EVERY, p.every],
+    [VOICE_TIME, String(p.timeEveryMin)],
+  ]);
+}
+/** Run or Walk: the last choice on Start (run by default). */
+export async function getActivity(): Promise<ActivityType> {
+  return (await AsyncStorage.getItem(ACTIVITY)) === 'walk' ? 'walk' : 'run';
+}
+export async function setActivity(a: ActivityType) {
+  await AsyncStorage.setItem(ACTIVITY, a);
 }
 export async function clearRunPrefs() {
-  await AsyncStorage.multiRemove([AUTO_PAUSE, WEIGHT, STEPS_ASKED, VOICE]);
+  await AsyncStorage.multiRemove([AUTO_PAUSE, WEIGHT, STEPS_ASKED, VOICE, VOICE_MODE, VOICE_EVERY, VOICE_TIME, ACTIVITY]);
 }

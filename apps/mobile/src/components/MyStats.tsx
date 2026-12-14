@@ -10,15 +10,19 @@ const PB_LABEL: Record<number, string> = { 1: '1 km', 5: '5 km', 10: '10 km' };
 
 /**
  * My Stats (slice 6.26): total distance, runs recorded, races attended and personal bests, each with its approved
- * icon and a real-text label. Private to the runner. Personal bests are "Tracked" stats from counted runs only.
+ * icon and a real-text label. Private to the runner. Distance and time include walks; runs and walks are counted
+ * separately (slice 6.28). Personal bests are "Tracked" stats from counted runs only.
  */
 export function MyStats({ runs, racesAttended }: { runs: RunItem[]; racesAttended: number }) {
   const { c, radius, fontSize } = useTheme();
   const distanceKm = runs.reduce((t, r) => t + r.distance_m, 0) / 1000;
-  const pbs: PersonalBest[] = personalBests(runs.map((r) => ({ id: r.id, started_at: r.started_at, splits: r.splits, speedStatus: r.speedStatus })));
+  const walks = runs.filter((r) => r.activity_type === 'walk').length;
+  // Slice 6.28: personal bests come from runs only; a walk never sets a running PB.
+  const pbs: PersonalBest[] = personalBests(runs.filter((r) => r.activity_type !== 'walk').map((r) => ({ id: r.id, started_at: r.started_at, splits: r.splits, speedStatus: r.speedStatus })));
   const tiles: { slot: GraphicSlot; label: string; value: string; testID: string }[] = [
     { slot: 'icons/total-distance', label: 'Total distance', value: `${distanceKm.toFixed(1)} km`, testID: 'stat-distance' },
-    { slot: 'icons/runs-recorded', label: 'Runs recorded', value: String(runs.length), testID: 'stat-runs' },
+    { slot: 'icons/runs-recorded', label: 'Runs recorded', value: String(runs.length - walks), testID: 'stat-runs' },
+    ...(walks ? [{ slot: 'icons/runs-recorded' as GraphicSlot, label: 'Walks recorded', value: String(walks), testID: 'stat-walks' }] : []),
     { slot: 'icons/races-attended', label: 'Races attended', value: String(racesAttended), testID: 'stat-races' },
   ];
   return (
@@ -54,7 +58,7 @@ export function MyStats({ runs, racesAttended }: { runs: RunItem[]; racesAttende
         ) : (
           <T variant="caption">None yet. A personal best comes from a tracked run that passed the speed checks.</T>
         )}
-        <T variant="caption">From tracked runs that passed the speed checks. Typed-in times never count.</T>
+        <T variant="caption">From tracked runs that passed the speed checks. Walks and typed-in times never count.</T>
       </View>
     </View>
   );

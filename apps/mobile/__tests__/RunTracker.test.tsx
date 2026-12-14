@@ -6,7 +6,8 @@ const mockStart = jest.fn();
 const mockStop = jest.fn();
 const mockKeep = jest.fn();
 let mockLive: unknown = null;
-let mockVoice: 'off' | 'km' | 'half' = 'off';
+let mockVoice: { mode: 'off' | 'updates' | 'coach'; every: 'km' | 'half'; timeEveryMin: 0 | 5 | 10 } = { mode: 'off', every: 'km', timeEveryMin: 0 };
+const mockVoicePrefs = () => mockVoice;
 const mockSpeak = jest.fn();
 jest.mock('expo-speech', () => ({ speak: (t: string) => mockSpeak(t), stop: jest.fn() }));
 let mockLaunch: 'none' | 'live' | 'unfinished' = 'none';
@@ -32,7 +33,11 @@ jest.mock('@/lib/tracker', () => ({
   pauseRun: jest.fn(),
   resumeRun: jest.fn(),
   setAutoPause: jest.fn(),
+  bestTrackedPaceS: () => 330,
+  withActivity: (r: object, a: string) => ({ ...r, activity_type: a, calories_est: a === 'walk' ? 300 : 410 }),
 }));
+const mockCoachStop = jest.fn();
+jest.mock('@/lib/voiceCoach', () => ({ coachOnStop: (...a: unknown[]) => mockCoachStop(...a) }));
 const mockReqSteps = jest.fn();
 jest.mock('expo-sensors', () => ({
   Pedometer: {
@@ -51,8 +56,10 @@ jest.mock('@/lib/runPrefs', () => ({
   setAutoPausePref: jest.fn(async () => undefined),
   getWeightKg: async () => null,
   setWeightKg: jest.fn(async () => undefined),
-  getVoiceEvery: async () => mockVoice,
-  setVoiceEvery: jest.fn(async () => undefined),
+  getVoicePrefs: async () => mockVoicePrefs(),
+  setVoicePrefs: jest.fn(async () => undefined),
+  getActivity: async () => 'run',
+  setActivity: jest.fn(async () => undefined),
   stepsPermissionAsked: async () => mockAsked,
   markStepsPermissionAsked: jest.fn(async () => {
     mockAsked = true;
@@ -95,7 +102,7 @@ describe('run tracker (Phase 5)', () => {
     render(<RunScreen />);
     expect(mockReqSteps).not.toHaveBeenCalled();
     fireEvent.press(screen.getByRole('button', { name: 'Start' }));
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, undefined));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, undefined, expect.objectContaining({ activity: 'run' })));
     expect(mockReqSteps).toHaveBeenCalledTimes(1);
   });
 
@@ -154,22 +161,45 @@ describe('run tracker (Phase 5)', () => {
     await waitFor(() => expect(mockTitle).toBe('Running'), { timeout: 3000 });
   });
 
-  it('6.16: spoken updates say each km once when chosen; nothing is said when off', async () => {
-    mockSpeak.mockClear();
-    mockVoice = 'km';
-    mockLive = { distanceM: 950, movingS: 300, elapsedS: 300, avgPaceSPerKm: 316, splits: [], route: [], autoPaused: false, paused: false };
-    mockLaunch = 'live';
+  it('6.28: Walk and the voice coach chosen on Start go to the run (goal, best pace); Off hides the details', async () => {
+    mockVoice = { mode: 'off', every: 'km', timeEveryMin: 0 };
     const { unmount } = render(<RunScreen />);
-    expect(await screen.findByText('0.95 km')).toBeTruthy();
-    act(() => {
-      mockLive = { ...(mockLive as object), distanceM: 1010, movingS: 320 };
+    await screen.findByRole('button', { name: 'Start' });
+    expect(screen.queryByRole('tab', { name: 'Every ½ km' })).toBeNull();
+    fireEvent.press(screen.getByRole('tab', { name: 'Walk' }));
+    fireEvent.press(screen.getByRole('tab', { name: 'Updates + motivation' }));
+    fireEvent.press(await screen.findByRole('tab', { name: 'Every ½ km' }));
+    fireEvent.press(screen.getByRole('tab', { name: 'Every 10 min' }));
+    fireEvent.press(screen.getByRole('tab', { name: '5K' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
+    expect(mockStart.mock.calls[0][2]).toEqual({
+      activity: 'walk',
+      coach: { mode: 'coach', every: 'half', timeEveryMin: 10, goalM: 5000, bestPaceS: null, activity: 'walk' },
     });
-    await waitFor(() => expect(mockSpeak).toHaveBeenCalledTimes(1), { timeout: 3000 });
-    expect(mockSpeak.mock.calls[0][0]).toMatch(/^1 kilometre\. Time 5 minutes 20 seconds\./);
-    await new Promise((r) => setTimeout(r, 1200));
-    expect(mockSpeak).toHaveBeenCalledTimes(1); // not repeated
     unmount();
-    mockVoice = 'off';
+  });
+
+  it('6.28: Updates only sends no goal; a run uses the best tracked pace', async () => {
+    mockVoice = { mode: 'updates', every: 'km', timeEveryMin: 5 };
+    const { unmount } = render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Start' }));
+    await waitFor(() => expect(mockStart).toHaveBeenCalled());
+    expect(mockStart.mock.calls[0][2]).toEqual({ activity: 'run', coach: { mode: 'updates', every: 'km', timeEveryMin: 5, goalM: null, bestPaceS: 330, activity: 'run' } });
+    unmount();
+    mockVoice = { mode: 'off', every: 'km', timeEveryMin: 0 };
+  });
+
+  it('6.28: Stop says the finish; the summary can change Run to Walk (calories again) and saves as a walk', async () => {
+    mockLive = { distanceM: 5010, movingS: 1500, elapsedS: 1620, avgPaceSPerKm: 299, splits: [], route: [], autoPaused: false, paused: false };
+    mockStop.mockReturnValue({ ...finished, activity_type: 'run' });
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop run' }));
+    expect(mockCoachStop).toHaveBeenCalledWith(undefined, { distanceM: 5010, movingS: 1500, avgPaceSPerKm: 299 });
+    fireEvent.press(await screen.findByRole('tab', { name: 'Walk' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Save walk' }));
+    expect(mockKeep).toHaveBeenCalledWith(expect.objectContaining({ activity_type: 'walk', calories_est: 300 }));
   });
 
   it('live run: time, distance, pace; pause; stop → save uploads and opens the run', async () => {
@@ -314,7 +344,7 @@ describe('run tracker (Phase 5)', () => {
     const sw = await screen.findByLabelText('Link this run to Savannah 5K');
     expect(sw.props.value).toBe(true);
     fireEvent.press(screen.getByRole('button', { name: 'Start' }));
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, mockRace));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, mockRace, expect.anything()));
   });
 
   it('switching the link off starts an unlinked run; no race checked in: no switch', async () => {
@@ -322,7 +352,7 @@ describe('run tracker (Phase 5)', () => {
     const { unmount } = render(<RunScreen />);
     fireEvent(await screen.findByLabelText('Link this run to Savannah 5K'), 'valueChange', false);
     fireEvent.press(screen.getByRole('button', { name: 'Start' }));
-    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, null));
+    await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, null, expect.anything()));
     unmount();
     mockRace = null;
     render(<RunScreen />);

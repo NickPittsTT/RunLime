@@ -1,14 +1,13 @@
-import { decodePolyline, formatDuration, formatPace, voiceMark, voiceText, type VoiceEvery } from '@runlime/shared/runs';
+import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
-import * as Speech from 'expo-speech';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
-import { getAutoPause, getVoiceEvery, getWeightKg, markStepsPermissionAsked, setAutoPausePref, setVoiceEvery, setWeightKg, stepsPermissionAsked } from '@/lib/runPrefs';
+import { getActivity, getAutoPause, getVoicePrefs, getWeightKg, markStepsPermissionAsked, setActivity, setAutoPausePref, setVoicePrefs, setWeightKg, stepsPermissionAsked, type VoicePrefs } from '@/lib/runPrefs';
 import { raceToLink, syncRuns } from '@/lib/runSync';
 import {
   activeRun,
@@ -26,8 +25,11 @@ import {
   preflightStart,
   runLooksStalled,
   continueRun,
+  bestTrackedPaceS,
+  withActivity,
   type LaunchState,
 } from '@/lib/tracker';
+import { coachOnStop } from '@/lib/voiceCoach';
 import type { LocalRun } from '@/lib/runDb';
 import { displayRoute } from '@/lib/routeDisplay';
 import { useTheme } from '@/lib/theme';
@@ -42,13 +44,15 @@ export default function RunScreen() {
   const allowed = useEntitlement('tracker');
   const [live, setLive] = useState<Live | null>(() => liveSummary());
   const [autoPause, setAutoPauseState] = useState(true);
-  // Slice 6.16: spoken updates (on-device speech, off by default). Fire-and-forget: never touches the timer or Stop.
-  const [voice, setVoice] = useState<VoiceEvery>('off');
-  const lastSpokenM = useRef<number | null>(liveSummary()?.distanceM ?? null);
-  const voiceRef = useRef<VoiceEvery>('off');
-  useEffect(() => {
-    voiceRef.current = voice;
-  }, [voice]);
+  // Slice 6.28: Run or Walk, and the voice coach (spoken from the run's location task, so it works locked).
+  const [activity, setActivityState] = useState<ActivityType>('run');
+  const [voice, setVoice] = useState<VoicePrefs>({ mode: 'off', every: 'km', timeEveryMin: 0 });
+  const [goalKm, setGoalKm] = useState<string>('none');
+  const updateVoice = (p: Partial<VoicePrefs>) => {
+    const next = { ...voice, ...p };
+    setVoice(next);
+    void setVoicePrefs(next);
+  };
   const [weight, setWeight] = useState('');
   const [message, setMessage] = useState<string>();
   const [finished, setFinished] = useState<Omit<LocalRun, 'synced'> | null>(null);
@@ -73,7 +77,8 @@ export default function RunScreen() {
     void checkRunOnLaunch().then(setLaunch);
     if (!activeRun()) void raceToLink().then(setRace);
     void getAutoPause().then(setAutoPauseState);
-    void getVoiceEvery().then(setVoice);
+    void getVoicePrefs().then(setVoice);
+    void getActivity().then(setActivityState);
     void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
 
@@ -82,18 +87,6 @@ export default function RunScreen() {
     const t = setInterval(() => {
       const s = liveSummary();
       setLive(s);
-      if (s && !s.paused) {
-        const prev = lastSpokenM.current ?? s.distanceM; // reopened mid-run: no burst of old announcements
-        const mark = voiceMark(prev, s.distanceM, voiceRef.current);
-        lastSpokenM.current = s.distanceM;
-        if (mark !== null) {
-          try {
-            Speech.speak(voiceText(mark, s.movingS, s.avgPaceSPerKm));
-          } catch {
-            // speech is a nice-to-have; never let it affect the run
-          }
-        }
-      }
       const now = Date.now();
       if (s && (mapAt.current === 0 || now - mapAt.current >= MAP_REDRAW_MS)) {
         mapAt.current = now;
@@ -142,8 +135,15 @@ export default function RunScreen() {
     const r = pre ?? (await (async () => {
       if (typed === null || kgValid) await setWeightKg(typed);
       await setAutoPausePref(autoPause);
+      await setActivity(activity);
       await watchSteps();
-      return startRun(autoPause, race ? (linkOn ? race : null) : undefined);
+      const coach = {
+        ...voice,
+        goalM: voice.mode === 'coach' && goalKm !== 'none' ? Math.round(Number(goalKm) * 1000) : null,
+        bestPaceS: activity === 'run' ? bestTrackedPaceS() : null,
+        activity,
+      };
+      return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach });
     })());
     setBusy(false);
     if (!r.ok) {
@@ -167,13 +167,9 @@ export default function RunScreen() {
     setConfirmStop(false);
     stepSub.current?.remove();
     const kg = weight.trim() === '' ? null : Number(weight);
-    try {
-      Speech.stop();
-    } catch {
-      // nothing to stop
-    }
-    lastSpokenM.current = null;
+    const coach = activeRun()?.coach;
     const run = stopRun({ steps: steps.current, weightKg: kg !== null && kg >= 30 && kg <= 250 ? kg : null });
+    if (run) coachOnStop(coach, { distanceM: run.distance_m, movingS: run.moving_seconds, avgPaceSPerKm: run.avg_pace_sec_per_km });
     setFinished(run);
     setLive(null);
   };
@@ -252,13 +248,23 @@ export default function RunScreen() {
       <Screen>
         <Stack.Screen options={{ title: 'Run finished', headerBackVisible: false }} />
         <View testID="run-summary" style={{ gap: 6 }}>
+          <Segmented<ActivityType>
+            label="This was a"
+            options={(['run', 'walk'] as const).map((a) => ({ value: a, label: ACTIVITY_LABEL[a] }))}
+            value={finished.activity_type ?? 'run'}
+            onChange={(a) => {
+              const kg = weight.trim() === '' ? null : Number(weight);
+              setFinished(withActivity(finished, a, kg !== null && kg >= 30 && kg <= 250 ? kg : null));
+            }}
+            stretch
+          />
           <RunStats run={finished} />
           {finished.steps !== null ? <T variant="muted">{`${finished.steps} steps`}</T> : null}
         </View>
         {finished.point_count > 1 ? (
           <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
         ) : null}
-        <Button label="Save run" onPress={onSave} />
+        <Button label={finished.activity_type === 'walk' ? 'Save walk' : 'Save run'} onPress={onSave} />
         <Button
           label="Discard"
           variant="danger"
@@ -277,7 +283,7 @@ export default function RunScreen() {
     const route = mapRoute;
     return (
       <Screen>
-        <Stack.Screen options={{ title: live.paused ? 'Paused' : live.autoPaused ? 'Auto-paused' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen options={{ title: live.paused ? 'Paused' : live.autoPaused ? 'Auto-paused' : (activeRun()?.activity ?? 'run') === 'walk' ? 'Walking' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
         <View testID="run-live" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {[
             ['Time', formatDuration(live.movingS)],
@@ -326,6 +332,13 @@ export default function RunScreen() {
     <Screen>
       <Stack.Screen options={{ title: 'Start run' }} />
       <T>Your run is private: only you see it. It works offline and uploads when you&apos;re back online.</T>
+      <Segmented<ActivityType>
+        label="Activity"
+        options={(['run', 'walk'] as const).map((a) => ({ value: a, label: ACTIVITY_LABEL[a] }))}
+        value={activity}
+        onChange={setActivityState}
+        stretch
+      />
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>Auto-pause</T>
@@ -333,21 +346,61 @@ export default function RunScreen() {
         </View>
         <Switch accessibilityLabel="Auto-pause" value={autoPause} onValueChange={setAutoPauseState} />
       </View>
-      <Segmented
-        label="Spoken updates"
-        options={[
-          { value: 'off', label: 'Off' },
-          { value: 'km', label: 'Every km' },
-          { value: 'half', label: 'Every ½ km' },
-        ]}
-        value={voice}
-        onChange={(v) => {
-          setVoice(v);
-          void setVoiceEvery(v);
-        }}
+      <T style={{ fontWeight: '700' }}>Voice</T>
+      <Segmented<VoiceMode>
+        label="Voice"
+        options={(['off', 'updates', 'coach'] as const).map((m) => ({ value: m, label: VOICE_MODE_LABEL[m] }))}
+        value={voice.mode}
+        onChange={(mode) => updateVoice({ mode })}
         stretch
       />
-      <T variant="caption">Your phone says the distance, time and average pace. Spoken on the phone; nothing is sent anywhere.</T>
+      {voice.mode !== 'off' ? (
+        <>
+          <Segmented<'km' | 'half'>
+            label="Distance updates"
+            options={[
+              { value: 'km', label: 'Every km' },
+              { value: 'half', label: 'Every ½ km' },
+            ]}
+            value={voice.every}
+            onChange={(every) => updateVoice({ every })}
+            stretch
+          />
+          <Segmented<'0' | '5' | '10'>
+            label="Time updates"
+            options={[
+              { value: '0', label: 'No time updates' },
+              { value: '5', label: 'Every 5 min' },
+              { value: '10', label: 'Every 10 min' },
+            ]}
+            value={String(voice.timeEveryMin) as '0' | '5' | '10'}
+            onChange={(t) => updateVoice({ timeEveryMin: Number(t) as TimeEveryMin })}
+            stretch
+          />
+          {voice.mode === 'coach' ? (
+            <>
+              <T variant="caption">Distance goal (optional): adds halfway and last-500 m encouragement.</T>
+              <Segmented<string>
+                label="Distance goal"
+                options={[
+                  { value: 'none', label: 'None' },
+                  { value: '3', label: '3K' },
+                  { value: '5', label: '5K' },
+                  { value: '10', label: '10K' },
+                  { value: '21.1', label: '21.1K' },
+                ]}
+                value={goalKm}
+                onChange={setGoalKm}
+                stretch
+              />
+            </>
+          ) : null}
+        </>
+      ) : null}
+      <T variant="caption">
+        Spoken on your phone at media volume; music goes quieter while it speaks. Works with the screen locked. Nothing is sent anywhere. Quiet for the first 30 seconds and
+        while paused.
+      </T>
       {race ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>

@@ -1,0 +1,8 @@
+Prepared by ChatGPT for Nicholas, 2026-12-14. DRAFT: awaiting Main Reviewer review (Friday).
+
+# Friday hand-back index
+- [CX-REVIEW-001](reviews/CX-REVIEW-001-e78956c.md): static independent review of Codex submission; CHANGES REQUIRED advisory.
+- [CX-STATUS](reviews/CX-STATUS.md): eight open findings; no closures.
+- [Premium strategy](premium-strategy-proposal.md): product-level assessment, competitor comparison, free/Premium proposal and pilot validation.
+ 
+Open: independent test execution, integration compatibility, reviewer dispositions, coach input, actual-load adaptation scope, pace strategy modes, streak semantics, free First 5K / wearable import, pricing and pilot evidence. No approvals or integration. The owner passes Codex findings and seeks Main Reviewer review Friday.

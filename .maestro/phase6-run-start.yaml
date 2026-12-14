@@ -1,6 +1,11 @@
 # Phase 6 run check: one tap on Start (see checkin-run-2.yaml for why only one), then the live run screen.
 appId: tt.runlime.app.dev
 ---
+- scrollUntilVisible:
+    element:
+      text: Start
+    direction: UP
+    timeout: 10000
 - tapOn:
     text: Start
     retryTapIfNoChange: false

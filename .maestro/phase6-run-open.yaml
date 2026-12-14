@@ -9,3 +9,9 @@ appId: tt.runlime.app.dev
 - extendedWaitUntil:
     visible: Start
     timeout: 30000
+# Start sits near the top (6.28 layout); the Auto-pause switch is under "Settings for this run".
+- scrollUntilVisible:
+    element:
+      text: "Auto-pause"
+    direction: DOWN
+    timeout: 10000

@@ -30,8 +30,11 @@ start_run_autopause_off() { # $1 = label
   maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-open.yaml" || { say "FAIL  $1: run screen did not open"; shot "00-$1-open"; return 1; }
   local sw; sw=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true)
   sleep 1
-  say "INFO  $1: auto-pause switch $sw before the tap (now off)"
-  [ "$sw" = "was on" ] || { say "FAIL  $1: expected auto-pause to be on before the tap"; return 1; }
+  # The app remembers the last choice, so after part A the switch may already be off: then the tap turned it on, and a
+  # second tap turns it off again.
+  if [ "$sw" = "was off" ]; then sw=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true); sleep 1; fi
+  say "INFO  $1: auto-pause switch $sw before the last tap (now off)"
+  [ "$sw" = "was on" ] || { say "FAIL  $1: could not switch auto-pause off"; return 1; }
   maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-start.yaml" || { say "FAIL  $1: run did not start"; shot "00-$1-start"; return 1; }
 }
 adb shell appops set com.android.shell android:mock_location allow

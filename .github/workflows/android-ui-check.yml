@@ -121,6 +121,7 @@ jobs:
             ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
           fi
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+          bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Throwaway staging account (one-time code, no email sent)
         run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }}
@@ -224,6 +225,7 @@ jobs:
             ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
           fi
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+          bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Photo screens: APK built on GitHub against a local Supabase (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Install Maestro (pinned)
         run: |
@@ -309,6 +311,7 @@ jobs:
             ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q --refresh-dependencies
           fi
           cp app/build/outputs/apk/release/app-release.apk /tmp/app.apk
+          bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Graphics screens: APK built on GitHub against a local Supabase (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Install Maestro (pinned)
         run: |

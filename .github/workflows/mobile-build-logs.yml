@@ -65,6 +65,10 @@ jobs:
             rm -f /tmp/secret-values.txt
             printf -- '- Secrets in the APK: %s\n' "$scan" | tee -a "$GITHUB_STEP_SUMMARY"
             [ "$scan" = "none found" ] || exit 1
+            # Native patches compiled in (lock-screen stats, speech ducking); see scripts/check-native-patches.sh.
+            if bash ../../scripts/check-native-patches.sh /tmp/app.apk; then np="present"; else np="MISSING (lock-screen stats and voice ducking would not work)"; fi
+            printf -- '- Native patches: %s\n' "$np" | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$np" = "present" ] || exit 1
           fi
           node - <<'JS'
           const b = require('/tmp/build.json');

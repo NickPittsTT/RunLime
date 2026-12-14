@@ -24,7 +24,10 @@ const dump = (preferMaestro = false) => {
 const mode = process.argv[2] ?? 'read';
 const xml = dump(mode === 'read');
 if (mode === 'tap-switch') {
-  const m = xml.match(/class="android\.widget\.Switch"[^>]*checked="(true|false)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
+  // The Auto-pause switch by its label (the race-link switch can come first since the 6.28 layout), else the first switch.
+  const m =
+    xml.match(/class="android\.widget\.Switch"[^>]*?content-desc="Auto-pause"[^>]*checked="(true|false)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/) ??
+    xml.match(/class="android\.widget\.Switch"[^>]*checked="(true|false)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/);
   if (!m) {
     console.log('none');
     process.exit(1);

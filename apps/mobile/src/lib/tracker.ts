@@ -58,8 +58,12 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
 /**
  * Lock-screen stats (owner A5.3, free; message 2026-12-12-01): while the app is in the background, the recording
  * notification shows the run's moving time and distance, updated at most every LOCK_SCREEN_EVERY_MS when fixes arrive.
- * Android only. It relies on our expo-location patch (patches/expo-location@57.0.21.patch), which updates the
- * notification text in place without restarting location updates. Errors are ignored: recording never depends on it.
+ * Android only. It calls `runLimeUpdateNotificationAsync`, added by our expo-location patch
+ * (patches/expo-location@57.0.21.patch): it changes only the notification text and never starts, stops or restarts
+ * location updates or the foreground service. (The first version re-sent the location options instead; if that landed
+ * as the phone was unlocked, it restarted recording. Prime suspect for the run screen falling over after unlock in
+ * emulator run 49213971617.)
+ * Errors are ignored: recording never depends on it.
  * Off switch (message 2026-12-12-02): setting `tracker.lockscreen_stats_enabled` (default on), read when a run starts.
  * When it is off the app never calls the patched code paths, so the notification behaves exactly as before the patch.
  */
@@ -78,6 +82,18 @@ export async function lockScreenStatsEnabled(): Promise<boolean> {
   return (await readPublicSetting(LOCK_SCREEN_SETTING, true)) !== false;
 }
 export const LOCK_SCREEN_EVERY_MS = 5_000;
+type LockScreenNative = { runLimeUpdateNotificationAsync: (body: string) => Promise<boolean> };
+/** The patched expo-location module, or null when this build lacks the patch (then lock-screen stats stay off). */
+export function lockScreenNative(): LockScreenNative | null {
+  try {
+    // Loaded on first use (expo-location's own native module); a build without it simply has no lock-screen stats.
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: only when a run is recording in the background
+    const m = (require('expo-location/build/ExpoLocation') as { default?: Partial<LockScreenNative> | null }).default;
+    return m && typeof m.runLimeUpdateNotificationAsync === 'function' ? (m as LockScreenNative) : null;
+  } catch {
+    return null;
+  }
+}
 let lastLockScreenUpdate = 0;
 /** "12:34 · 2.35 km · 5:20 /km" (time, distance, average pace), then "· Paused" or "· Auto-paused" when stopped. */
 export function lockScreenText(s: { movingS: number; distanceM: number; avgPaceSPerKm: number | null; paused: boolean; autoPaused?: boolean }): string {
@@ -93,8 +109,9 @@ export async function updateLockScreenStats(now = Date.now()): Promise<boolean> 
   if (!live) return false;
   lastLockScreenUpdate = now;
   try {
-    await Location.startLocationUpdatesAsync(RUN_TASK, { ...UPDATE_OPTIONS, foregroundService: { ...UPDATE_OPTIONS.foregroundService!, notificationBody: lockScreenText(live) } });
-    return true;
+    const native = lockScreenNative();
+    if (!native) throw new Error('notification update unavailable (unpatched build)');
+    return await native.runLimeUpdateNotificationAsync(lockScreenText(live));
   } catch (e) {
     // Recording never depends on this; the warning shows in the device log for the emulator check.
     console.warn(`lock-screen stats: ${(e instanceof Error ? e.message : String(e)).replace(/\s*\n\s*/g, ' | ')}`); // one line, cause included

@@ -105,6 +105,10 @@ if start_run_autopause_off A; then
     say "FAIL  R3: time went from ${t_before} s to ${t_after} s while standing still locked (expected at least 45 s more)"; status=1
   fi
   shot 41-unlocked
+  # Did anything crash or restart around the unlock? (crash buffer, the app's process, the lock-screen patch)
+  echo "--- crash buffer"; adb logcat -d -b crash 2>/dev/null | tail -40 || true
+  echo "--- app process and lock-screen patch (last 30)"; adb logcat -d 2>/dev/null | grep -a -E "AndroidRuntime|ActivityManager.*(${APP}|Killing)|RunLimeLock|LocationTaskConsumer|ForegroundService" | tail -30 || true
+  echo "--- app pid now: $(adb shell pidof "$APP" 2>/dev/null)"
   # Is the screen catching up after the lock (JS busy)? Two readings of the on-screen time 2 s apart, and the notification.
   sleep 2; say "INFO  R0 pre-tap: screen time $(grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)' /tmp/ui/41-unlocked.txt) then $(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null | grep -a -m1 -oE '[0-9]+:[0-9]{2}( |$)'), notification $(note_text)"
   t_stop=$(date +%s)

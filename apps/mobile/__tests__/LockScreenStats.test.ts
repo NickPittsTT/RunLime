@@ -1,6 +1,15 @@
 // Lock-screen stats (owner A5.3, free; message 2026-12-12-01): the recording notification shows moving time and
 // distance while the app is in the background, at most every 5 s. The native side is our expo-location patch.
+// Since 14 Dec the text goes through the patch's notification-only call; location updates are never re-sent.
 const mockStart = jest.fn(async () => undefined);
+const mockNotify = jest.fn(async (_body: string) => true);
+let mockNative: unknown = { runLimeUpdateNotificationAsync: (b: string) => mockNotify(b) };
+jest.mock('expo-location/build/ExpoLocation', () => ({
+  __esModule: true,
+  get default() {
+    return mockNative;
+  },
+}));
 jest.mock('expo-location', () => ({
   startLocationUpdatesAsync: (...a: unknown[]) => mockStart(...(a as [])),
   Accuracy: { High: 4 },
@@ -34,7 +43,7 @@ jest.mock('react-native', () => ({
 // eslint-disable-next-line import/first
 import { LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
 
-beforeEach(() => mockStart.mockClear());
+beforeEach(() => (mockStart.mockClear(), mockNotify.mockClear()));
 
 describe('lock-screen stats', () => {
   it('text: moving time, distance and average pace (message 2026-12-13-06 §1.5); Paused / Auto-paused when stopped', () => {
@@ -45,31 +54,37 @@ describe('lock-screen stats', () => {
     expect(lockScreenText({ movingS: 20, distanceM: 50, avgPaceSPerKm: null, paused: false })).toBe('0:20 · 0.05 km');
   });
 
-  it('in the background: updates the notification body only, at most every 5 s', async () => {
+  it('in the background: changes the notification text only, at most every 5 s, never re-sending location options', async () => {
     expect(await updateLockScreenStats(400_000)).toBe(true);
-    const opts = (mockStart.mock.calls[0] as unknown as [string, { foregroundService: { notificationTitle: string; notificationBody: string }; timeInterval: number }])[1];
-    expect(opts.foregroundService.notificationTitle).toBe('RunLime is recording your run');
-    expect(opts.foregroundService.notificationBody).toMatch(/^\d+:\d\d · \d+\.\d\d km · \d+:\d\d \/km$/);
+    expect(mockNotify.mock.calls[0]![0]).toMatch(/^\d+:\d\d · \d+\.\d\d km · \d+:\d\d \/km$/);
     expect(await updateLockScreenStats(400_000 + LOCK_SCREEN_EVERY_MS - 1)).toBe(false);
     expect(await updateLockScreenStats(400_000 + LOCK_SCREEN_EVERY_MS)).toBe(true);
-    expect(mockStart).toHaveBeenCalledTimes(2);
+    expect(mockNotify).toHaveBeenCalledTimes(2);
+    // Emulator run 49213971617 (run screen fell over after unlock): restarting location updates from here is the suspect.
+    expect(mockStart).not.toHaveBeenCalled();
   });
 
   it('not while the app is open (the run screen shows the numbers), and errors never break recording', async () => {
     mockAppState = 'active';
     expect(await updateLockScreenStats(900_000)).toBe(false);
     mockAppState = 'background';
-    mockStart.mockRejectedValueOnce(new Error('unpatched'));
+    mockNotify.mockRejectedValueOnce(new Error('no service'));
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     expect(await updateLockScreenStats(1_000_000)).toBe(false);
-    expect(warn).toHaveBeenCalledWith('lock-screen stats: unpatched');
+    expect(warn).toHaveBeenCalledWith('lock-screen stats: no service');
+    // A build without the patch: nothing is called, recording goes on.
+    mockNative = null;
+    expect(await updateLockScreenStats(2_000_000)).toBe(false);
+    expect(warn).toHaveBeenLastCalledWith('lock-screen stats: notification update unavailable (unpatched build)');
+    mockNative = { runLimeUpdateNotificationAsync: (b: string) => mockNotify(b) };
     warn.mockRestore();
+    expect(mockStart).not.toHaveBeenCalled();
   });
 
   it('off switch: tracker.lockscreen_stats_enabled false → the notification is never touched (message 2026-12-12-02)', async () => {
     mockActive.lockScreen = false;
     expect(await updateLockScreenStats(9_000_000)).toBe(false);
-    expect(mockStart).not.toHaveBeenCalled();
+    expect(mockNotify).not.toHaveBeenCalled();
     delete mockActive.lockScreen;
   });
 

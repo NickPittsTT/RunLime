@@ -1,53 +1,50 @@
 diff --git a/android/src/main/java/expo/modules/location/LocationModule.kt b/android/src/main/java/expo/modules/location/LocationModule.kt
-index b286ea277f3658b62ab9fd9ed1df67359cea46fc..c3017fb89a6fbcd59d0dc2721b465aab19489a8a 100644
+index b286ea2..49b1651 100644
 --- a/android/src/main/java/expo/modules/location/LocationModule.kt
 +++ b/android/src/main/java/expo/modules/location/LocationModule.kt
-@@ -313,6 +313,10 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+@@ -335,6 +335,13 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
+       return@AsyncFunction
+     }
  
-     AsyncFunction("startLocationUpdatesAsync") { taskName: String, options: LocationTaskOptions ->
-       val shouldUseForegroundService = options.foregroundService != null
-+      if (!AppForegroundedSingleton.isForegrounded) {
-+        // RunLime diagnostics (lock-screen check): which check a background call meets. No personal data.
-+        Log.i("RunLimeLock", "start bg: fgPerm=${runCatching { !isMissingForegroundPermissions() }} fgs=$shouldUseForegroundService fgsPerm=${runCatching { hasForegroundServicePermissions() }} hasConsumer=${runCatching { mTaskManager.taskHasConsumerOfClass(taskName, LocationTaskConsumer::class.java) }}")
-+      }
- 
-       if (isMissingForegroundPermissions()) {
-         throw LocationBackgroundUnauthorizedException()
-@@ -323,7 +327,10 @@ class LocationModule : Module(), SensorEventListener, ActivityEventListener {
-       if (!shouldUseForegroundService && isMissingBackgroundPermissions()) {
-         throw LocationBackgroundUnauthorizedException()
-       }
--      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null) {
-+      // RunLime patch (lock-screen stats): a task that is already running may update its notification text from the
-+      // background; starting a new foreground service from the background is still refused.
-+      if (!AppForegroundedSingleton.isForegrounded && options.foregroundService != null &&
-+        !mTaskManager.taskHasConsumerOfClass(taskName, LocationTaskConsumer::class.java)) {
-         throw ForegroundServiceStartNotAllowedException()
-       }
- 
++    // RunLime patch (lock-screen stats, message 2026-12-13-06): change only the text of the running recording
++    // notification. Never starts, stops or restarts location updates or the foreground service, so it is safe in the
++    // background and at the moment the phone is unlocked. Returns false when no recording notification is showing.
++    AsyncFunction("runLimeUpdateNotificationAsync") { body: String ->
++      return@AsyncFunction LocationTaskConsumer.runLimeUpdateNotification(body)
++    }
++
+     AsyncFunction("stopLocationUpdatesAsync") { taskName: String ->
+       mTaskManager.unregisterTask(taskName, LocationTaskConsumer::class.java)
+       return@AsyncFunction
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..b1f76600ac3af921d3e379bdb7380a7989b0bfda 100644
+index 0019485..1a6c85a 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -64,6 +64,17 @@ class LocationTaskService : Service() {
+@@ -64,6 +64,23 @@ class LocationTaskService : Service() {
      startForeground(mServiceId, notification)
    }
  
 +  // RunLime patch (lock-screen stats): same notification id, new text; no sound or vibration.
-+  fun updateNotification(serviceOptions: Bundle) {
++  fun updateNotification(serviceOptions: Bundle): Boolean {
 +    if (!::mParentContext.isInitialized) {
 +      android.util.Log.w("RunLimeLock", "updateNotification: no parent context")
-+      return
++      return false
 +    }
-+    val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
-+    manager.notify(mServiceId, buildServiceNotification(serviceOptions))
-+    android.util.Log.i("RunLimeLock", "updateNotification: posted id=$mServiceId")
++    val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return false
++    return try {
++      manager.notify(mServiceId, buildServiceNotification(serviceOptions))
++      android.util.Log.i("RunLimeLock", "updateNotification: posted id=$mServiceId")
++      true
++    } catch (e: Exception) {
++      android.util.Log.w("RunLimeLock", "updateNotification failed: ${e.javaClass.simpleName}")
++      false
++    }
 +  }
 +
    //region private
    @TargetApi(26)
    private fun buildServiceNotification(serviceOptions: Bundle): Notification {
-@@ -106,6 +117,8 @@ class LocationTaskService : Service() {
+@@ -106,6 +123,8 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
@@ -57,50 +54,41 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..b1f76600ac3af921d3e379bdb7380a79
        .build()
    }
 diff --git a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..ff5f0f28cb48a03e5385469fa7d3ddb082356b3d 100644
+index b4f6c06..16b40d8 100644
 --- a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -55,11 +55,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
  
    override fun didRegister(task: TaskInterface) {
      mTask = task
-+    mStartedOptions = task.options
++    sRunning = java.lang.ref.WeakReference(this) // RunLime patch (lock-screen stats)
      startLocationUpdates()
      maybeStartForegroundService()
    }
  
    override fun didUnregister() {
-+    mStartedOptions = null
++    if (sRunning?.get() === this) sRunning = null // RunLime patch (lock-screen stats)
      stopLocationUpdates()
      stopForegroundService()
      mTask = null
-@@ -67,8 +69,29 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
-     mLocationRequest = null
-   }
- 
-+  // RunLime patch (lock-screen stats): the options the location updates were last started with.
-+  private var mStartedOptions: Map<String, Any>? = null
+@@ -352,6 +354,20 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+   companion object {
+     private const val TAG = "LocationTaskConsumer"
+     private const val FOREGROUND_SERVICE_KEY = "foregroundService"
 +
-+  // Everything except the notification settings: these decide how location updates run.
-+  private fun locationPart(options: Map<String, Any>): Map<String, Any> = options.filterKeys { it != FOREGROUND_SERVICE_KEY }
++    // RunLime patch (lock-screen stats): the consumer of the run being recorded, if any.
++    @Volatile private var sRunning: java.lang.ref.WeakReference<LocationTaskConsumer>? = null
 +
-   override fun setOptions(options: Map<String, Any>) {
-+    val started = mStartedOptions
-+    val service = mService
-+    val inPlace = !AppForegroundedSingleton.isForegrounded && started != null && service != null && locationPart(started) == locationPart(options)
-+    // Diagnostics for the lock-screen check (no personal data: only which path ran).
-+    Log.i("RunLimeLock", "setOptions foreground=${AppForegroundedSingleton.isForegrounded} started=${started != null} service=${service != null} sameLocation=${started != null && locationPart(started) == locationPart(options)} inPlace=$inPlace")
-+    if (inPlace && started != null && service != null) {
-+      // In the background, only the notification changed (the run's live time and distance): update it in place,
-+      // without restarting location updates or the foreground service. In the foreground the original restart runs
-+      // (the app uses it to recover a stopped run).
-+      super.setOptions(options)
-+      mStartedOptions = options
-+      service.updateNotification(MapArguments(options).getArguments(FOREGROUND_SERVICE_KEY).toBundle())
-+      return
++    // Same notification (id, title, colour) with a new body text; nothing else changes. No personal data is logged.
++    fun runLimeUpdateNotification(body: String): Boolean {
++      val consumer = sRunning?.get() ?: return false
++      val task = consumer.mTask ?: return false
++      val service = consumer.mService ?: return false
++      if (!shouldUseForegroundService(task.options)) return false
++      val serviceOptions = MapArguments(task.options).getArguments(FOREGROUND_SERVICE_KEY).toBundle()
++      serviceOptions.putString("notificationBody", body)
++      return service.updateNotification(serviceOptions)
 +    }
-     super.setOptions(options)
-+    mStartedOptions = options
- 
-     // Restart location updates
-     stopLocationUpdates()
+     private var sLastTimestamp: Long = 0
+     fun shouldUseForegroundService(options: Map<String?, Any?>): Boolean {
+       return options.containsKey(FOREGROUND_SERVICE_KEY)

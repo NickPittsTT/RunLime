@@ -339,6 +339,18 @@ export default function RunScreen() {
         onChange={setActivityState}
         stretch
       />
+      {race ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <T style={{ fontWeight: '700' }}>{`Link this run to ${race.name}`}</T>
+            <T variant="caption">You&apos;re checked in. The run counts towards this race in your race totals.</T>
+          </View>
+          <Switch accessibilityLabel={`Link this run to ${race.name}`} value={linkOn} onValueChange={setLinkOn} />
+        </View>
+      ) : null}
+      {message ? <Notice tone="danger">{message}</Notice> : null}
+      <Button label="Start" onPress={() => void onStart()} busy={busy} />
+      <T style={{ fontWeight: '700', marginTop: 8 }}>Settings for this run</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>Auto-pause</T>
@@ -401,15 +413,6 @@ export default function RunScreen() {
         Spoken on your phone at media volume; music goes quieter while it speaks. Works with the screen locked. Nothing is sent anywhere. Quiet for the first 30 seconds and
         while paused.
       </T>
-      {race ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <View style={{ flex: 1 }}>
-            <T style={{ fontWeight: '700' }}>{`Link this run to ${race.name}`}</T>
-            <T variant="caption">You&apos;re checked in. The run counts towards this race in your race totals.</T>
-          </View>
-          <Switch accessibilityLabel={`Link this run to ${race.name}`} value={linkOn} onValueChange={setLinkOn} />
-        </View>
-      ) : null}
       <TextField
         label="Body weight in kg (optional)"
         hint="Only for calorie estimates. Stays on this phone; never sent to RunLime."
@@ -423,8 +426,6 @@ export default function RunScreen() {
         Battery saver to &quot;No restrictions&quot; and turn on Autostart, or the phone may stop the run.
       </Notice>
       <Button label="Open RunLime's phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
-      {message ? <Notice tone="danger">{message}</Notice> : null}
-      <Button label="Start" onPress={() => void onStart()} busy={busy} />
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 # Phase 6 legal drafts (not published)
 
-**DRAFT FOR LEGAL REVIEW. Not legal advice.** These texts describe Phase 6 features (photos, likes, comments, community times, leaderboards, finisher card, sharing) that are **not built yet**.
+**DRAFT FOR LEGAL REVIEW. Not legal advice.** These texts describe Phase 6 features (photos, cheers, comments, community times, leaderboards, finisher card, sharing) that are **not built yet**.
 
 They are kept out of `docs/legal/*.md` on purpose. Those files are published to the website and the app, and describing features that don't exist would mislead pilot users. `scripts/sync-legal.ts` reads only the top level of `docs/legal`, so nothing in this folder is published.
 

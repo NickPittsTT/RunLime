@@ -1,7 +1,7 @@
 ---
 slug: support
 title: Support
-version: 2026-10-11-draft
+version: 2026-12-14-draft2
 ---
 # RunLime Support
 
@@ -15,7 +15,7 @@ We're here to help.
 ### Common questions
 **Who can use RunLime?** Adults aged 18 and over. Children can come to races with an adult, who adds them to their group.
 
-**Does RunLime handle race registration or official results?** No. Register and get official results from the race organiser.
+**Does RunLime handle race registration or timing?** No. Register with the race organiser. Some organisers publish their official results on RunLime, labelled "Official results from [organiser]"; questions about a result go to the organiser, and you can ask us to remove your line (Report a result).
 
 **How do I delete my account?** Profile → Delete account in the app, or {{website}}/delete-account.
 

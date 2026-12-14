@@ -18,3 +18,5 @@ Status: **DRAFT v2026-10-11-draft. Not legal advice. Must be reviewed by a Trini
 | support.md | `/support` (page content) | Apple support URL |
 
 Front matter in each file: `slug`, `title`, `version`.
+
+**Lawyer pack (owner message 2026-12-14-01):** `lawyer-pack-2026-12/` holds the consolidated texts (base + Phase 6 drafts merged), Word files, one combined PDF, a read-me with the lawyer questions and a feature summary, and a ZIP. Rebuild with `python3 docs/legal/lawyer-pack-2026-12/build_pack.py` after changing any source file. `sync-legal.ts` reads only the top level of this folder, so nothing in the pack is published.

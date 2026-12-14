@@ -1,5 +1,7 @@
 # RunLime legal review pack
 
+> **Superseded for the reviewer by the consolidated pack in [`lawyer-pack-2026-12/`](lawyer-pack-2026-12/00-READ-ME-FIRST.md)** (14 December 2026, owner message 2026-12-14-01), which merges these drafts and carries the updated questions (1–33). This file stays as the working record.
+
 **DRAFT FOR LEGAL REVIEW. Nothing in this pack or the documents it lists is legal advice.** It was prepared by the software team (Claude, working for the owner) so that the owner's lawyer friends can review RunLime's legal documents in one go. Owner message 2026-12-11-03 §4; prepared 11 December 2026.
 
 ## 1. About RunLime (for context)
@@ -14,9 +16,9 @@
 | Document | Where | Purpose (one line) | Status |
 |---|---|---|---|
 | Terms of Use | [`terms-of-use.md`](terms-of-use.md) · `/legal/terms` | The agreement between users and RunLime: who can use it, user content, Premium, organiser listings, liability, law | Published draft (2026-10-18-draft5) |
-| Terms: Phase 6 changes | [`drafts/phase-6/terms-phase-6.md`](drafts/phase-6/terms-phase-6.md) | User responsibility for content, licence to display, removal/suspension, photos, likes, comments, no liability for user posts | Draft, not published |
+| Terms: Phase 6 changes | [`drafts/phase-6/terms-phase-6.md`](drafts/phase-6/terms-phase-6.md) | User responsibility for content, licence to display, removal/suspension, photos, cheers, comments, no liability for user posts | Draft, not published |
 | Privacy Policy (incl. **cookie notice**, §8) | [`privacy-policy.md`](privacy-policy.md) · `/legal/privacy` | What personal data is collected, why, who sees it, providers, retention, rights; cookies: strictly necessary only, no banner | Published draft |
-| Privacy: Phase 6 additions | [`drafts/phase-6/privacy-phase-6.md`](drafts/phase-6/privacy-phase-6.md) | Photos, comments, likes, community times, leaderboards, finisher card, sharing | Draft, not published |
+| Privacy: Phase 6 additions | [`drafts/phase-6/privacy-phase-6.md`](drafts/phase-6/privacy-phase-6.md) | Photos, comments, cheers, community times, leaderboards, finisher card, sharing | Draft, not published |
 | Refund Policy | [`refund-policy.md`](refund-policy.md) · `/legal/refunds` | Organiser listing-fee refunds by bank transfer; Premium refunds per Apple/Google | Published draft |
 | Community Guidelines | [`drafts/phase-6/community-guidelines.md`](drafts/phase-6/community-guidelines.md) | What is and isn't allowed in photos, comments, names and times | Draft, new, not published |
 | Moderation Policy | [`moderation-policy.md`](moderation-policy.md) · `/legal/moderation` | How reports are handled (post-moderation, 48 h, child safety first), sanctions, appeals | Published draft4 (11 Dec: "no approval before content appears" added) |
@@ -36,7 +38,7 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
    - race galleries (only runners who checked in at that race with GPS);
    - each runner's race photos on their profile, grouped by race;
    - a "Following" page, grouped by race and race day;
-   - likes and comments.
+   - cheers (a one-tap reaction; no list of who cheered) and comments.
 
    Visibility follows the account's Private/Public setting, never on the public website. Location data is stripped. Photos are deleted after 12 months (setting).
 2. **Post-moderation (owner decision 11 Dec):**
@@ -58,7 +60,7 @@ Published pages are on the staging website under `/legal/…`. Ask the owner for
 4. **Defamation and harassment in comments.** What is RunLime's exposure for user comments? Is the "no liability for user posts" wording in Terms §9 enforceable? What should be done on receiving a complaint, and are records to be kept?
 5. **Licence to display** (Terms §3): adequate and fair? Is it limited enough?
 6. **"Shared at your own risk":** enforceable or misleading?
-6a. **Look-and-feel and trademark risk of the photo feature** (owner, 12 Dec). RunLime has photo sharing, a feed, likes and comments, which many apps have. We avoid copying any one app's distinctive look (for example Instagram's gradient avatar rings, "Stories"/"Reels" names or layouts, its icon row, fonts or logo shapes), and we don't use other companies' trademarks for our features. Our design record is `docs/phase-6/PHOTOS-DISTINCTIVENESS.md`. Is there any trade dress, passing-off or copyright risk in Trinidad and Tobago (or in the app stores' rules) with the current screens? The one place another platform is named is the "Follow RunLime" link to RunLime's own account on that platform (Help & legal and the website footer, hidden until set). Is naming the platform there acceptable?
+6a. **Look-and-feel and trademark risk of the photo feature** (owner, 12 Dec). RunLime has photo sharing, a feed, reactions ("Cheer") and comments, which many apps have. We avoid copying any one app's distinctive look (for example Instagram's gradient avatar rings, "Stories"/"Reels" names or layouts, its icon row, fonts or logo shapes), and we don't use other companies' trademarks for our features. Our design record is `docs/phase-6/PHOTOS-DISTINCTIVENESS.md`. Is there any trade dress, passing-off or copyright risk in Trinidad and Tobago (or in the app stores' rules) with the current screens? The one place another platform is named is the "Follow RunLime" link to RunLime's own account on that platform (Help & legal and the website footer, hidden until set). Is naming the platform there acceptable?
 
 **Data protection**
 

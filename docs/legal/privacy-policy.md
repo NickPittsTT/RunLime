@@ -1,11 +1,11 @@
 ---
 slug: privacy
 title: Privacy Policy
-version: 2026-10-31-draft7
+version: 2026-12-14-draft8
 ---
 # RunLime Privacy Policy
 
-**Last updated:** 31 October 2026 (draft)
+**Last updated:** 14 December 2026 (draft)
 
 RunLime is a calendar for 5K and similar road races in Trinidad and Tobago, with tools to RSVP, check in on race day, track your own runs and follow other runners. RunLime is operated by {{operator_name}} ("RunLime", "we", "us"). Contact us at {{support_email}}.
 
@@ -26,7 +26,6 @@ RunLime accounts are only for adults aged **18 and over**. When you first open t
 | Account privacy setting (Private by default, or Public) | Settings | To control who can see your race passport and the races you are attending | Your choice |
 | Consent records (terms, privacy, location, health data, public sharing) | When you agree | To show what you agreed to and when | Legal obligation / your consent |
 | Emergency contact (optional) | Profile | So you have it on hand on race day | Your choice; it's encrypted before it is stored |
-| Weight (optional) | Health data settings | To estimate calories burned | Your explicit consent, which you can withdraw at any time |
 | Followers, follow requests, blocks | When you use social features | To run followers and safety tools | Needed for those features |
 | Club memberships | When you join a club | To show club activity you opted into | Your choice |
 | RSVPs (status, number of adults and **number** of children in your group) | When you RSVP | Reminders; organisers see totals only | Needed for the feature |
@@ -41,7 +40,7 @@ RunLime accounts are only for adults aged **18 and over**. When you first open t
 | Support messages | When you contact us | To help you | Needed to answer you |
 | Subscription status (from Apple or Google, via RevenueCat) | If you subscribe | To unlock Premium | Needed for the service. We never see your card details |
 | Organiser details (organisation name, contact email and phone, website, description) and payment records for listings | If you apply as an organiser | To verify organisers and invoice listings | Contract / legal obligation (tax records) |
-| Crash reports and privacy-respecting usage analytics (no advertising IDs, no session recordings) | While using the app | To fix bugs and improve RunLime | Legitimate interest; you can opt out in Settings |
+| Crash reports (only once crash reporting is added; see section 4) | If the app crashes | To fix bugs | Legitimate interest. No advertising IDs, no session recordings, no location |
 
 **Location.** We ask for location only "while using the app". Check-in reads your position once, when you tap **Check in**. If you start a run, tracking continues with the screen off and a visible notification (Android) or location indicator (iOS) for as long as the run lasts. We never track you in the background at any other time.
 
@@ -66,7 +65,9 @@ We use trusted providers that process data on our behalf under contract:
 - Apple and Google (sign-in, app stores, in-app purchases)
 - Expo (app builds and push notification delivery: your phone's push token and the notification text)
 - Google Firebase Cloud Messaging (delivers push notifications to Android phones: the push token and the notification text)
-- When these features are added: RevenueCat (subscription status), Sentry (crash reports) and PostHog (privacy-respecting analytics, without cookies)
+- When these features are added: RevenueCat (subscription status) and Sentry (crash reports). We will update this list before either receives any data.
+
+We use **no third-party analytics or advertising service** in the app or on the website.
 
 This means your data is transferred to and stored outside Trinidad and Tobago, mainly in the United States. Where it is, we rely on our providers' contractual safeguards.
 

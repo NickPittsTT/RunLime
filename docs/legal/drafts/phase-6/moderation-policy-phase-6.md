@@ -14,7 +14,7 @@ RunLime uses **post-moderation**. Content appears as soon as it is posted; **not
 - Administrators can remove any content and suspend or close accounts. Every action is in our audit log.
 
 ## "What can be posted": add
-Photos (to race galleries where the runner checked in, and to their profile), comments on photos and likes.
+Photos (to race galleries where the runner checked in, and to their profile), comments on photos and cheers (a one-tap reaction).
 
 ## Replace "Profile photos" with "Photos" (profile and posted photos)
 - Post only photos you took or have the right to share; everyone shown agreed.

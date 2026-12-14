@@ -1,0 +1,27 @@
+# Slices 6.15 (heat guide) and 6.28 (Run/Walk, voice coach on the Start screen): screenshots for the owner's report.
+appId: tt.runlime.app.dev
+---
+- openLink: runlime://heat-guide
+- extendedWaitUntil:
+    visible: "General guidance, not medical advice.*"
+    timeout: 30000
+- extendedWaitUntil:
+    visible: ".*(slower than usual|usual pace|couldn.t be loaded).*"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-30-heat-guide
+- openLink: runlime://run
+- extendedWaitUntil:
+    visible: Activity
+    timeout: 30000
+- tapOn: Walk
+- tapOn: Updates + motivation
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-31-start-walk-coach
+- scrollUntilVisible:
+    element: Distance goal
+    direction: DOWN
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-32-start-coach-options
+- pressKey: back

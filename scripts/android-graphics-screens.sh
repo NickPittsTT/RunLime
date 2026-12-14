@@ -29,6 +29,12 @@ else
     else
       say "FAIL  $mode: chat flow stopped (screens captured so far are below)"; adb exec-out screencap -p > "/tmp/ui/$mode-98-chat-stopped.png" || true; status=1
     fi
+    # Slices 6.15 and 6.28 (message 2026-12-13-06): heat guide, Run/Walk and the voice coach on the Start screen.
+    if maestro test "$GITHUB_WORKSPACE/.maestro/phase6-new-screens.yaml" -e MODE="$mode"; then
+      say "PASS  $mode: heat guide and Start screen captured"
+    else
+      say "FAIL  $mode: new-screens flow stopped"; adb exec-out screencap -p > "/tmp/ui/$mode-97-new-stopped.png" || true; status=1
+    fi
   done
 fi
 for f in /tmp/ui/*.png; do

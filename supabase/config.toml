@@ -433,3 +433,8 @@ verify_jwt = false
 # Phase 3 fixes: report alert emails, called by pg_cron (public.dispatch_admin_alerts) with a shared secret.
 [functions.admin-alerts]
 verify_jwt = false
+
+# Phase 6 photo purge: pg_cron (public.dispatch_photo_purge) calls it with a shared secret and no user token. Signed-in
+# calls are still checked inside the function (userSession asks Auth for the user behind the token).
+[functions.photos]
+verify_jwt = false

@@ -25,6 +25,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const space = (usage ?? null) as { file_warn?: boolean; db_warn?: boolean; file_percent?: number; db_percent?: number; warn_percent?: number } | null;
   return (
     <div>
+      <div className="rl-workspace rl-workspace-admin"><strong>RunLime Internal Administration</strong><p className="text-sm">Authorised RunLime employees only</p></div>
       <nav aria-label="Admin" className="flex flex-wrap gap-x-5 gap-y-2 mb-8 pb-4 border-b border-line">
         <Link href="/admin">Overview</Link>
         <Link href="/admin/organisers">Organisers</Link>

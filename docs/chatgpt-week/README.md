@@ -2,7 +2,7 @@ Prepared by ChatGPT for Nicholas, 2026-12-14. DRAFT: awaiting Main Reviewer revi
 
 # Friday hand-back index
 - [CX-REVIEW-001](reviews/CX-REVIEW-001-e78956c.md): static independent review of Codex submission; CHANGES REQUIRED advisory.
-- [CX-STATUS](reviews/CX-STATUS.md): eight open findings; no closures.
+- [CX-STATUS](reviews/CX-STATUS.md): current register: 17 open findings, four static closures; see review 003.
 - [Premium strategy](premium-strategy-proposal.md): product-level assessment, competitor comparison, free/Premium proposal and pilot validation.
  
 Open: independent test execution, integration compatibility, reviewer dispositions, coach input, actual-load adaptation scope, pace strategy modes, streak semantics, free First 5K / wearable import, pricing and pilot evidence. No approvals or integration. The owner passes Codex findings and seeks Main Reviewer review Friday.
@@ -13,3 +13,7 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 - [CX-REVIEW-002](reviews/CX-REVIEW-002-9c6a82a.md): four static closures, four open; runtime checks and product decisions outstanding.
 
 - [CX-REVIEW-003](reviews/CX-REVIEW-003-0ca6a19.md): V2 risk-based review; 13 new findings, 17 total open; independent runtime verification outstanding.
+
+## 18 December owner additions
+- [Feature 14 — Daily Activity & Step Tracking](feature-14-daily-steps-2026-12-18.md): owner-requested narrow scope addition, free pilot, personal steps, platform-native integrations and privacy acceptance criteria.
+- [Android and Apple iOS parity direction](cross-platform-owner-direction-2026-12-18.md): all Phase 7 features must support both platforms, document parity and actual native verification, and flag any dependency/device blockers. Supersedes Android-only product assumptions; Android pilot sequencing remains unchanged pending explicit owner decision. Neither addition closes existing CX findings or authorises integration.

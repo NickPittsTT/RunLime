@@ -5,19 +5,21 @@ import { Linking } from 'react-native';
 import { Music } from '@/components/Music';
 import { ProfileStyle } from '@/components/ProfileStyle';
 import { ClubTools } from '@/components/ClubTools';
-import { chooseWorkout, programme, takeWorkout } from '@/lib/guided';
+import { plannedWorkout, chooseWorkout, programme, takeWorkout } from '@/lib/guided';
 import { importWatch } from '@/lib/watch';
 import { beginSharing, sendPosition, stopSharing } from '@/lib/livePosition';
 
+let mockOwner='runner';
 const mockState: Record<string,unknown> = {};
 const mockRpc = jest.fn();
 const mockSettings: Record<string,unknown> = {};
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter:() => ({ push:mockPush }) }));
-jest.mock('@/lib/supabase', () => ({ supabase:{ rpc:(...a:unknown[]) => mockRpc(...a) } }));
+jest.mock('@/lib/supabase', () => ({ supabase:{ auth:{getSession:async () => ({data:{session:{user:{id:mockOwner}}}})}, rpc:(...a:unknown[]) => mockRpc(...a) } }));
 jest.mock('@/lib/settings', () => ({ usePublicSettings:() => mockSettings,readPublicSetting:async (_:string,d:unknown) => d }));
 jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k],setState:(k:string,v:unknown) => { mockState[k]=v; } }));
 beforeEach(() => {
+  mockOwner='runner';
   mockRpc.mockReset().mockResolvedValue({ data:null,error:null });
   mockSettings['premium.enabled'] = false;
   mockState.active = { id:'run' };
@@ -98,4 +100,52 @@ it('explains gaps in private statistics without inventing estimates', () => {
   expect(screen.getByText(/only outings available/)).toBeTruthy();
   expect(screen.getByText(/Record at least three runs/)).toBeTruthy();
   expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0);
+});
+
+it('preserves the time budget and distinguishes tempo, intervals and easy dates', () => {
+  const steps=plannedWorkout('intervals',1201).steps;
+  expect(steps.map(s => s.type)).toEqual(['warm-up','run','recover','run','recover','run','cool-down']);
+  expect(steps.reduce((sum,s)=>sum+('durationS' in s?s.durationS:0),0)).toBe(1201);
+  expect(plannedWorkout('tempo',900).steps.map(s=>s.type)).toEqual(['warm-up','run','cool-down']);
+  expect(plannedWorkout('easy',900).steps).toEqual([{type:'run',durationS:900}]);
+});
+it('rejects unsorted or repeated bands, invalid readings and overlapping watch sessions', () => {
+  const session={ start:1,end:100,type:'run',metres:20,samples:[98] };
+  expect(importWatch([session,{...session,start:2,end:90}],[100])).toHaveLength(1);
+  expect(() => importWatch([session],[100,100])).toThrow();
+  expect(() => importWatch([session],[140,100])).toThrow();
+  expect(() => importWatch([{...session,samples:[-1]}],[100])).toThrow();
+});
+const link={id:'d62a53f8-1e52-4676-9673-c68f4f023c16',expires:'2035-01-01T00:00:00Z'};
+it('serialises opens and revokes an open completed after stop',async () => {
+  let resolve!: (result:unknown)=>void;
+  mockRpc.mockImplementationOnce(() => new Promise(r=>{resolve=r;}));
+  const started=beginSharing('run',['friend']);
+  await expect(beginSharing('run',['friend'])).rejects.toThrow();
+  await waitFor(()=>expect(mockRpc).toHaveBeenCalled());
+  await stopSharing();
+  resolve({data:link});
+  expect(await started).toBeUndefined();
+  expect(mockRpc).toHaveBeenLastCalledWith('close_live',{p_id:link.id});
+  expect(mockState.share).toBeNull();
+});
+it('does not send a fix across accounts',async () => {
+  mockRpc.mockResolvedValueOnce({data:link});
+  await beginSharing('run',['friend']);
+  mockOwner='other';
+  await sendPosition('run',{timestamp:Date.now(),coords:{latitude:10,longitude:1}});
+  expect(mockRpc).not.toHaveBeenCalledWith('live_fix',expect.anything());
+  expect(mockState.share).toBeNull();
+});
+it('does not restore a share after stop during a fix',async () => {
+  mockRpc.mockResolvedValueOnce({data:link});
+  await beginSharing('run',['friend']);
+  let resolve!: (result:unknown)=>void;
+  mockRpc.mockImplementationOnce(() => new Promise(r=>{resolve=r;}));
+  const update=sendPosition('run',{timestamp:Date.now(),coords:{latitude:10,longitude:1}});
+  await waitFor(()=>expect(mockRpc).toHaveBeenCalledTimes(2));
+  await stopSharing();
+  resolve({data:true});
+  await update;
+  expect(mockState.share).toBeNull();
 });

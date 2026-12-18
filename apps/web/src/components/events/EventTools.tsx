@@ -7,7 +7,7 @@ import { access } from '@runlime/shared/training';
 
 const tz = 'America/Port_of_Spain';
 const schema = z.object({
-  deadline:z.string().nullable(),price:z.number().nullable(),instructions:z.string().nullable(),
+  deadline:z.string().nullable(),renewable:z.boolean(),
   stats:z.object({ going:z.number(),maybe:z.number(),attended:z.number(),results:z.number() }).nullable(),
   order:z.object({ reference:z.uuid(),amount:z.number(),state:z.string(),refund:z.number() }).nullable(),
 });
@@ -16,10 +16,9 @@ export async function EventTools({ id, admin, result }: { id:string; admin:boole
   const { data } = await db.rpc('event_tools',{ p_event:id });
   const parsed = schema.safeParse(data);
   if (!parsed.success) return <p>Event tools unavailable.</p>;
-  const { stats,order,deadline,price,instructions } = parsed.data;
+  const { stats,order,deadline,renewable } = parsed.data;
   const settings = Object.fromEntries((await getPublicSettings()).map(s => [s.key,s.value]));
   const label = access(settings,'organiser_analytics').label;
-  const featured = access(settings,'featured').label;
   async function submit(form:FormData) {
     'use server';
     const path = (admin ? '/admin/events/' : '/organiser/events/') + id;
@@ -43,18 +42,14 @@ export async function EventTools({ id, admin, result }: { id:string; admin:boole
       {action('deadline','Save deadline')}
     </form>
     <h3 className="font-bold">Featured placement</h3>
-    {featured && <small>{featured}</small>}
-    {price !== null && <p>TT${order?.amount ?? price} · bank transfer only. {instructions || 'Payments are unavailable.'}</p>}
-    {order ? <>
-      <p>Request status · {order.state.replace('_',' ')}</p>
-      {order.amount>0 && <p>Transfer reference {order.reference}</p>}
-      {order.refund>0 && <p>Refund TT${order.refund}</p>}
-      {admin && order.state==='requested' && <form action={submit}>{order.amount>0 ? action('transfer_received','Confirm transfer received and feature') : action('approve','Approve free placement')}</form>}
-      {admin && order.state==='refund_due' && <form action={submit}>{action('refund_sent','Confirm bank refund sent')}</form>}
-    </> : <form action={submit}>
-      <p>For published upcoming races. Subject to approval.</p>
-      {(price===null || instructions) && action('request','Request Featured placement')}
-    </form>}
+    <p>Free during the pilot. Upcoming published races need admin approval.</p>
+    {order && <p>Request status · {order.state==='live' && renewable ? 'expired' : order.state.replace('_',' ')}</p>}
+    {order && order.amount>0 ? <p>Contact support for manual reconciliation.</p> : <>
+      {admin && order?.state==='requested' && <form action={submit}>{action('approve','Approve free placement')}</form>}
+      {(order?.state==='requested' || (order?.state==='live' && !renewable)) &&
+        <form action={submit}>{action('cancel','Cancel placement')}</form>}
+      {renewable && order?.state!=='requested' && <form action={submit}>{action('request','Request Featured placement')}</form>}
+    </>}
     {result && <p role="status">{result==='saved' ? 'Event tools updated.' : 'Could not update. Check your access, dates and race status.'}</p>}
   </section>;
 }

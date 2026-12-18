@@ -28,7 +28,7 @@ const config: ExpoConfig = {
     supportsTablet: false,
     usesAppleSignIn: true,
     config: { usesNonExemptEncryption: false },
-    infoPlist: { ITSAppUsesNonExemptEncryption: false },
+    infoPlist: { ITSAppUsesNonExemptEncryption: false, NSHealthShareUsageDescription: 'Choose whether to read daily steps or workouts, walking and running distance and heart rate for private summaries on this phone.' },
   },
   android: {
     package: bundleId.replace(/-/g, '_'),

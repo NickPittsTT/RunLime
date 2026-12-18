@@ -1,3 +1,5 @@
+import { stopSharing } from '@/lib/livePosition';
+import { forgetSteps } from '@/lib/stepPrefs';
 import { clearPlans } from '@/lib/planStore';
 import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
@@ -69,7 +71,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSession(data.session);
       void loadProfile(data.session);
     });
+    let previous:string|undefined;
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (previous && previous !== s?.user.id) {
+        void stopSharing().catch(() => undefined);
+        void forgetSteps(previous).catch(() => undefined);
+        chooseWorkout(undefined);
+      }
+      previous = s?.user.id;
       // Photo links were signed for the previous account: never reuse them for the next one.
       if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') forgetPhotoUrls();
       setSession(s);
@@ -88,6 +97,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       refreshProfile: () => loadProfile(session),
       signOut: async () => {
         setPassedDob(null);
+        void stopSharing().catch(() => undefined);
+        if (session?.user.id) await forgetSteps(session.user.id).catch(() => undefined);
         // This phone stops getting the account's push notifications (retried later if offline), and the next
         // Google sign-in shows the account chooser. Neither may block signing out.
         await disablePushForThisPhone();

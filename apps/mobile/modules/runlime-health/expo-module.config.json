@@ -1,1 +1,1 @@
-{"platforms":["android"],"android":{"modules":["tt.runlime.health.RunLimeHealthModule"]}}
+{"platforms":["android","apple"],"apple":{"modules":["RunLimeHealthModule"]},"android":{"modules":["tt.runlime.health.RunLimeHealthModule"]}}

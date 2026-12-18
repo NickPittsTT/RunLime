@@ -12,6 +12,8 @@ import expo.modules.kotlin.Promise
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 import java.util.concurrent.Executor
 
@@ -21,7 +23,7 @@ class Explanation : Activity() {
     setContentView(TextView(this).apply {
       setPadding(48, 96, 48, 48)
       textSize = 18f
-      text = "RunLime reads exercise, distance and heart rate on request to show recent walks, runs and heart-rate bands on this phone. No routes or uploads. Close the import screen to clear the results. Manage access in Health Connect."
+      text = "RunLime separately reads daily step totals for personal history and goals, or exercise, distance and heart rate on request to show recent walks, runs and heart-rate bands on this phone. No routes or uploads. Close the import screen to clear the results. Manage access in Health Connect."
     })
   }
 }
@@ -29,6 +31,15 @@ class Explanation : Activity() {
 class RunLimeHealthModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("RunLimeHealth")
+    AsyncFunction("steps") { dates: List<String>, promise: Promise ->
+      if (Build.VERSION.SDK_INT < 34 || dates.size !in 1..30) {
+        promise.reject("E_UNAVAILABLE", "Health Connect unavailable", null)
+      } else {
+        val context = requireNotNull(appContext.reactContext)
+        val manager = requireNotNull(context.getSystemService(HealthConnectManager::class.java))
+        Reader(manager, context.mainExecutor, promise).steps(dates)
+      }
+    }
     AsyncFunction("read") { days: Int, promise: Promise ->
       if (Build.VERSION.SDK_INT < 34 || days !in 1..30) {
         promise.reject("E_UNAVAILABLE", "Health Connect unavailable", null)
@@ -43,6 +54,39 @@ class RunLimeHealthModule : Module() {
 
 @android.annotation.TargetApi(34)
 private class Reader(val manager: HealthConnectManager, val executor: Executor, val promise: Promise) {
+  private fun range(start: Instant, end: Instant) = TimeInstantRangeFilter.Builder()
+    .setStartTime(start).setEndTime(end).build()
+
+  // One platform aggregate per civil day. Never add individual data origins together.
+  fun steps(dates: List<String>) {
+    val zone = ZoneId.of("America/Port_of_Spain")
+    val totals = mutableListOf<Map<String, Any?>>()
+    fun next(i: Int) {
+      if (i == dates.size) {
+        promise.resolve(totals)
+        return
+      }
+      try {
+        val day = LocalDate.parse(dates[i])
+        val window = range(day.atStartOfDay(zone).toInstant(), day.plusDays(1).atStartOfDay(zone).toInstant())
+        val request = AggregateRecordsRequest.Builder<Long>(window)
+          .addAggregationType(StepsRecord.STEPS_COUNT_TOTAL).build()
+        manager.aggregate(request, executor, object : OutcomeReceiver<AggregateRecordsResponse<Long>, HealthConnectException> {
+          override fun onResult(result: AggregateRecordsResponse<Long>) {
+            totals.add(mapOf("date" to dates[i], "count" to result.get(StepsRecord.STEPS_COUNT_TOTAL)?.toDouble()))
+            next(i + 1)
+          }
+          override fun onError(error: HealthConnectException) {
+            promise.reject("E_READ", "Check Health Connect access", null)
+          }
+        })
+      } catch (_: Exception) {
+        promise.reject("E_READ", "Check Health Connect access", null)
+      }
+    }
+    next(0)
+  }
+
   private fun <T : Record> page(type: Class<T>, range: TimeRangeFilter, rows: MutableList<T> = mutableListOf(),
                                token: Long = -1, done: (List<T>) -> Unit) {
     try {
@@ -65,7 +109,7 @@ private class Reader(val manager: HealthConnectManager, val executor: Executor, 
 
   fun load(days: Int) {
     val now = Instant.now()
-    val window = TimeRangeFilter.between(now.minus(days.toLong(), ChronoUnit.DAYS), now)
+    val window = range(now.minus(days.toLong(), ChronoUnit.DAYS), now)
     page(ExerciseSessionRecord::class.java, window) { sessions ->
       val activities = sessions.filter { it.exerciseType == ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING ||
         it.exerciseType == ExerciseSessionType.EXERCISE_SESSION_TYPE_WALKING }
@@ -80,7 +124,7 @@ private class Reader(val manager: HealthConnectManager, val executor: Executor, 
           val origin = s.metadata.dataOrigin.packageName
           val metres = distances.filter { it.metadata.dataOrigin.packageName == origin &&
             it.startTime >= s.startTime && it.endTime <= s.endTime }.sumOf { it.distance.inMeters }
-          page(HeartRateRecord::class.java, TimeRangeFilter.between(s.startTime, s.endTime)) { heart ->
+          page(HeartRateRecord::class.java, range(s.startTime, s.endTime)) { heart ->
             val samples = heart.filter { it.metadata.dataOrigin.packageName == origin }.flatMap { it.samples }
               .filter { it.time >= s.startTime && it.time < s.endTime }.map { it.beatsPerMinute.toInt() }
             results.add(mapOf("start" to s.startTime.toEpochMilli().toDouble(), "end" to s.endTime.toEpochMilli().toDouble(),

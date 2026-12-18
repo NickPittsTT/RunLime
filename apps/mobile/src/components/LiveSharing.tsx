@@ -18,19 +18,24 @@ export function LiveSharing({ run }: { run:string }) {
   const send = (id:string) => Share.share({ message:'See my current run position in RunLime. Only selected followers can open this link. runlime://live?id=' + id });
   const begin = async () => {
     setBusy(true);
+    let id:string|undefined;
     try {
-      const id = await beginSharing(run,ids);
+      id = await beginSharing(run,ids);
       if (id) {
         const result = await send(id);
-        if (result.action === Share.dismissedAction) stopSharing();
+        if (result.action === Share.dismissedAction) await stopSharing(id);
       }
-    } catch { stopSharing(); setNote('Could not share. Check your connection and chosen followers.'); }
+    } catch { if (id) await stopSharing(id); setNote('Could not share. Check your connection and chosen followers.'); }
     finally { setBusy(false); }
   };
   if (s?.run === run) return <>
     <Notice>{now < Math.min(s.expires,s.until) ? 'Live position sharing is on' : 'Sharing expired or offline'} · {ids.length || 'Selected'} contacts</Notice>
     <T>Latest possible end {new Date(s.expires).toLocaleTimeString()}. Stop sharing to close the link now.</T>
-    <Button variant="danger" label="Stop sharing" onPress={() => { stopSharing(); setContacts(undefined); setIds([]); setNote('Sharing stopped here. If offline, the last fix expires automatically.'); }} />
+    <Button variant="danger" label="Stop sharing" onPress={() => {
+      setContacts(undefined); setIds([]);
+      setNote('Sharing stopped here. Closing link…');
+      void stopSharing(s.id).then(closed => setNote(closed ? 'Link closed.' : 'Closure unconfirmed. The last fix expires automatically.')).catch(() => setNote('Could not confirm stop. Check your connection.'));
+    }} />
     {!!note && <T>{note}</T>}
     <Button variant="secondary" label="Send link again" onPress={() => void send(s.id).catch(() => setNote('Could not send link.'))} />
   </>;

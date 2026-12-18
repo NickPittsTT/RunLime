@@ -14,8 +14,9 @@ export default function Training() {
   return <Screen>
     <T variant="headline">Your training</T>
     <T>Open a race on the calendar for a dated plan and race pace splits.</T>
+    <LinkRow label="Daily steps and goal" onPress={() => router.push('/steps')} />
     <Feature id="stats" title="Advanced stats"><LinkRow label="Advanced stats" onPress={() => router.push('/advanced')} /></Feature>
-    <Feature id="health" title="Watch workouts"><LinkRow label="Import from Health Connect" onPress={() => router.push('/health')} /></Feature>
+    <Feature id="health" title="Watch workouts"><LinkRow label="Import watch workouts" onPress={() => router.push('/health')} /></Feature>
     <Feature id="smart_alerts" title="Smart race alerts"><LinkRow label="Smart race alerts" onPress={() => router.push('/smart-alerts')} /></Feature>
     <T variant="title">Guided workouts</T>
     <T variant="muted">Switch on voice updates at Start for spoken steps. Each workout includes a five-minute walk at each end.</T>

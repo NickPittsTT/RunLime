@@ -1,42 +1,56 @@
-import { requireOptionalNativeModule } from 'expo';
-import { useState } from 'react';
-import { PermissionsAndroid, Platform, type Permission } from 'react-native';
+import { healthReader, provider } from '@/lib/healthReader';
+import { useSession } from '@/state/session';
+import { useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { formatDuration } from '@runlime/shared/runs';
 import { Feature } from '@/components/Feature';
 import { Button, Screen, T } from '@/components/ui';
 import { usePublicSettings, settingNumber } from '@/lib/settings';
 import { importWatch } from '@/lib/watch';
 
-const permissions = ['READ_EXERCISE','READ_DISTANCE','READ_HEART_RATE'].map(p => ('android.permission.health.'+p) as Permission);
 function Import() {
   const settings = usePublicSettings();
   const days = Math.min(30,settingNumber(settings,'health.lookback_days',14));
   const [results,setResults] = useState<ReturnType<typeof importWatch>>([]);
   const [message,setMessage] = useState('');
   const [busy,setBusy] = useState(false);
+  const generation = useRef(0);
+  useEffect(() => {
+    const invalidate = () => { generation.current++; };
+    const sub = AppState.addEventListener('change',state => {
+      if (state === 'background') { generation.current++; setResults([]); setBusy(false); }
+    });
+    return () => { invalidate(); sub.remove(); };
+  },[]);
   const read = async () => {
+    const request = ++generation.current;
     setBusy(true); setResults([]); setMessage('');
     try {
-      const native = requireOptionalNativeModule<{ read(days:number):Promise<unknown> }>('RunLimeHealth');
-      if (Platform.OS !== 'android' || Number(Platform.Version)<34 || !native) return setMessage('This needs Android 14 or later with Health Connect and a compatible RunLime build.');
-      const grants = await PermissionsAndroid.requestMultiple(permissions);
-      if (!permissions.every(p => grants[p] === PermissionsAndroid.RESULTS.GRANTED)) return setMessage('Import cancelled. Review your permissions in Health Connect.');
+      const native = await healthReader('workouts',true);
+      if (request !== generation.current) return;
+      if (native === 'unsupported') return setMessage('Unavailable. Use Android 14+ with Health Connect or an iPhone with a HealthKit-enabled build.');
+      if (native === 'denied') return setMessage('Import cancelled. Review permissions in '+provider+'.');
       const rows = importWatch(await native.read(days),settings?.['health.band_edges'] ?? [100,120,140,160]);
+      if (request !== generation.current) return;
       setResults(rows);
-      if (!rows.length) setMessage('No running or walking sessions found.');
-    } catch { setMessage('Could not import. Check your Health Connect access.'); }
+      if (!rows.length) setMessage('No readable sessions. Check permissions or your watch sync.');
+    } catch { setMessage('Could not import. Check your '+provider+' access.'); }
     finally { setBusy(false); }
   };
   return <>
     <T variant="headline">Watch workouts</T>
-    <T>Read the past {days} days of exercise, distance and heart rate from Health Connect. Results stay on this screen. No uploads, boards or badges. Change access in Health Connect.</T>
+    <T>Read the past {days} days of exercise, distance and heart rate from {provider}. Results stay on this screen. No uploads, boards or badges. Change access in {provider}. Overlapping workouts are shown once.</T>
     <Button label="Allow and import" busy={busy} onPress={() => void read()} />
     <T>{message}</T>
     {results.length > 0 && <Button label="Clear results" variant="secondary" onPress={() => setResults([])} />}
     {results.map(s => <T key={s.start+'-'+s.end+s.type}>{s.type} · {new Date(s.start).toLocaleDateString('en-TT',{timeZone:'America/Port_of_Spain'})} · {formatDuration((s.end-s.start)/1000)} · {s.metres ? (s.metres/1000).toFixed(2)+' km' : 'Distance unavailable'}
-      {'\nHeart-rate zones · readings by beats per minute'}
+      {'\nHeart-rate bands · readings by beats per minute'}
       {s.bands.some(b => b.count) ? s.bands.map(b => '\n'+b.label+' bpm · '+b.count) : '\nNo readings'}
     </T>)}
   </>;
 }
-export default function Health() { return <Screen><Feature id="health" title="Watch workouts"><Import /></Feature></Screen>; }
+export default function Health() { return <Screen><Feature id="health" title="Watch workouts"><AccountImport /></Feature></Screen>; }
+function AccountImport() {
+  const { session, profile } = useSession();
+  return profile && session?.user.id === profile.id ? <Import key={profile.id} /> : null;
+}

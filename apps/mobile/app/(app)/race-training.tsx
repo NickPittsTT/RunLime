@@ -7,7 +7,7 @@ import { formatDuration, parseClock } from '@runlime/shared/runs';
 import { Feature } from '@/components/Feature';
 import { Button, LinkRow, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
 import { useRace, type RaceDetail } from '@/lib/raceDetail';
-import { chooseWorkout } from '@/lib/guided';
+import { chooseWorkout, plannedWorkout } from '@/lib/guided';
 import { useHistory } from '@/lib/trainingHistory';
 import { useSession } from '@/state/session';
 
@@ -60,11 +60,13 @@ function Plan({ race, owner }: { race: RaceDetail; owner: string }) {
       {plan.raceReady && <Notice>Short race-ready plan. Fewer than three weeks to race day.</Notice>}
       {plan.needsBaseline && <Notice>Enter a positive weekly baseline to schedule training.</Notice>}
       <T variant="caption">Any saved run on a planned date counts as completed, even a short run. Missed dates reduce later targets. Off-plan minutes are excluded.</T>
+      <T variant="caption">Tempo includes a walk at each end. Timed intervals alternate three runs and two recoveries between walks. Easy and long runs use one timer.</T>
       {plan.weeks[active]?.map(s => {
         const text = s.date + ' · ' + s.type + (s.type !== 'race' && s.durationS ? ' · ' + formatDuration(s.durationS) : '');
         if (s.type === 'race' || s.type === 'rest' || s.date !== today) return <T key={s.date}>{text}</T>;
+        const kind = s.type;
         return <LinkRow key={s.date} label={'Start ' + text} onPress={() => {
-          chooseWorkout({ title: text, workout: { steps: [{ type: 'run', durationS: s.durationS }] } });
+          chooseWorkout({ title: text, workout: plannedWorkout(kind,s.durationS) });
           router.push('/run');
         }} />;
       })}
@@ -82,7 +84,7 @@ function Pace({ race }: { race: RaceDetail }) {
   const { history } = useHistory();
   if (!race.route?.length) return <T>No course points available for splits.</T>;
   const calculate = () => {
-    const points = race.route!.map(([lng,lat]) => ({ lat,lng }));
+    const points = race.route!.map(([lng,lat],i) => ({ lat,lng,elevation:race.elevations?.[i] }));
     const today = new Date().toISOString();
     setError(''); setPlan(undefined);
     try {
@@ -108,7 +110,7 @@ function Pace({ race }: { race: RaceDetail }) {
     {error && <T>{error}</T>}
     {plan && <>
       <T>{plan.source === 'target' ? 'Target' : 'Estimate'} · {formatDuration(plan.totalS)} over {(plan.totalM/1000).toFixed(2)} km</T>
-      {plan.evenSplits && <T>No elevation data. Using even pace.</T>}
+      <T>{plan.evenSplits ? 'No complete elevation profile. Using even pace.' : 'Using heights supplied with the calendar route.'}</T>
       {plan.splits.map((s,i) => <Row key={i} label={(i + s.distanceM/1000).toFixed(2) + ' km'} value={formatDuration(s.seconds) + ' · total ' + formatDuration(s.atS)} />)}
     </>}
   </>;

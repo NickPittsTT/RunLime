@@ -14,11 +14,21 @@ Sharing starts only if you choose approved followers and start sharing during a 
 
 The link continues during pauses. Tap Stop sharing or end the run to stop updates. The server removes the live entry on receiving the stop request. If the phone is offline, the last position may remain visible briefly. By default access ends after 45 seconds without a fresh position or four hours in total, whichever comes first. Expired entries cannot be read and are scheduled for deletion every minute. A copy already seen by a recipient cannot be withdrawn. The route you choose to save privately is separate.
 
-The phone share sheet sends the link through the app you select. That app may retain the message under its own terms. Map tiles are requested through the existing map provider. Link messages do not include coordinates. Live sharing needs a working connection. It is not an emergency service.
+The phone share sheet sends the link through the app you select. That app may retain the message under its own terms. To display the map, OpenFreeMap receives tile requests. Your IP address and the requested area and zoom may reveal the approximate location being viewed. Link messages do not include coordinates. Live sharing needs a working connection. It is not an emergency service.
 
-## Health Connect
+## Daily steps and watch workouts
 
-If you choose to import, RunLime requests read access to exercise sessions, distance and heart rate. It uses recent runs and walks to display workout summaries and counts of heart-rate readings by band. The default window is 14 days. RunLime uses no exercise routes or background health access. The results stay in memory on this phone. Clear them on the import screen or close the screen. RunLime does not upload these records, write to Health Connect or use them for advertising or ranking. You can withdraw permission in Health Connect. This does not delete the original records in other apps.
+You decide separately whether to read steps and whether to view recent workouts from Health Connect on Android or Apple Health on iPhone. Connect only a device that holds your own data. The operating system may keep permission after you leave RunLime. Review or withdraw access in your phone’s health settings. Apple may show no readable records if you decline access.
+
+RunLime asks for daily totals from the platform. A connected phone or watch can update them without a GPS outing. The steps screen reads up to 30 days on opening and while visible. It does not record steps in the background. The default refresh is every five minutes and on return. Totals can be incomplete or change after a sync. We use Trinidad and Tobago dates. Your chosen goal and connection preference are stored separately for your account in secure storage on the phone. Disconnect and clear goal removes these preferences. RunLime also requests removal at sign-out, including during account deletion. A device storage failure can prevent removal.
+
+Viewing workouts reads recent running and walking sessions, their distance and heart-rate readings. The default period is 14 days. RunLime shows one summary for overlapping workouts, favouring the longer session. Heart-rate bands count readings. We do not calculate time in a band. You can clear the results or close the screen.
+
+Health readings and daily totals are processed in memory. RunLime does not retain imported workout records or daily totals in your account, write back to the health provider or use these data for coaching, leaderboards, race awards, advertising, usage counts or sharing. Clearing RunLime data does not change your original records.
+
+## Checks for counsel before publication
+
+Verify that map-provider retention, crash reports, OS previews, backups and database recovery logs match the final disclosures. A deleted live row can still exist in a backup. No guaranteed backup purge interval has been verified. Confirm deletion handling on restore, Keychain persistence and local storage failure notices. Native health flows and database deletion are awaiting device and local database tests.
 
 ## Alerts, appearance, music and community
 

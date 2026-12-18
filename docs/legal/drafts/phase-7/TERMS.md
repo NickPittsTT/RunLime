@@ -8,12 +8,14 @@ During the pilot every available feature is free. “Premium (free during the pi
 
 Training suggestions use the dates of saved runs. A short run can count as a completed outing. You can walk, finish early or repeat a week. First 5K is a timed walk–run programme. It does not guarantee you will cover 5 km. Estimates depend on recorded data. Hills change the allocation of a target time, and heat may extend it. Check course information and registration deadlines with the organiser. Alerts can arrive late or fail to arrive.
 
+Daily step counts come from your chosen health provider. Device coverage, permissions and sync delays affect what appears. Choose your own goal. The current day and incomplete periods are labelled partial. Steps never count towards race awards. Imported outings are private viewing summaries and overlapping sessions may be omitted.
+
 Club leaders may send relevant announcements to approved members. Do not include sensitive information, publish another person's details without permission or use announcements for unsolicited advertising. Existing conduct, reporting and blocking rules apply. Team comparisons are for recognition only.
 
 Featured listings are labelled and require review. Placement does not mean RunLime endorses the race. Registration and entry fees remain with the organiser. No listing payment is requested during the pilot.
 
-## Future website transfer notice for legal review only
+A pending or active free placement can be cancelled. A fresh request after cancellation or expiry needs a new approval. The pilot accepts no transfers. Do not send money or bank details. Contact support about an unexpected transfer.
 
-If a listing charge is approved later, the organiser portal will show the price in Trinidad and Tobago dollars. Use bank transfer only, quoting the request reference. Do not send card details. Activation follows verification. Refunds are by bank transfer under the Refund Policy. Rejected listings, cancellations before publication and duplicate payments qualify for full reimbursement. The displayed policy determines the percentage for cancellation after publication and the time for processing refunds.
+## Internal review before any future listing charge
 
-Before enabling any charges, confirm the processing window, bank instructions, cancellation percentage, duplicate-transfer reconciliation and refund procedure with Nicholas and counsel. There is no automated bank connection.
+A separate owner decision, implementation and legal review would be required for website bank transfers. Confirm eligibility, currency, reconciliation of duplicate or unmatched transfers, cancellation and refund deadlines, retention and audit controls before accepting money. No card handling or automated bank connection.

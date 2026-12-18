@@ -29,6 +29,7 @@ export function RaceMap({
   label,
   interactive = true,
   showLabels = true,
+  followPin,
   refitEvery,
 }: {
   pins?: MapPin[];
@@ -44,11 +45,17 @@ export function RaceMap({
    * re-created (external review T2, message 2026-12-12-03 §2e: a changing `key` destroyed and rebuilt the native map
    * every ~3 minutes, which can stall a low-end phone); the route line updates in place.
    */
+  followPin?: boolean;
   refitEvery?: number;
 }) {
   const { c, radius } = useTheme();
   const points: [number, number][] = [...pins.map((p) => [p.lng, p.lat] as [number, number]), ...(route ?? [])];
   const camera = useRef<CameraRef>(null);
+  const lat = pins[0]?.lat;
+  const lng = pins[0]?.lng;
+  useEffect(() => {
+    if (followPin && lat != null && lng != null) camera.current?.jumpTo({ center:[lng,lat] });
+  },[followPin,lat,lng]);
   const refitStep = refitEvery ? Math.floor((route?.length ?? 0) / refitEvery) : 0;
   useEffect(() => {
     if (!refitEvery || refitStep === 0 || !route || route.length < 2) return;

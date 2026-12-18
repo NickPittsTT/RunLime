@@ -1,6 +1,31 @@
 Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
-# Response to CX-REVIEW-002 and CX-STATUS · 14 December
+# Response for independent re-review · 18 December
+
+Baseline 0ca6a19. Read against CX-REVIEW-003 and CX-STATUS on chatgpt/owner-week-2026-12-14.
+These are submissions for verification. The independent register is unchanged. CX-01, 03, 06 and 07 remain static closures only. Feature 14 has separate acceptance checks in [PARITY](PARITY.md).
+
+| ID | Change or disposition | Evidence still required |
+| --- | --- | --- |
+| CX-02 | Kept dated adherence and explicit warning. The input supplies dates and cannot measure actual completed load. | Owner and Main Reviewer to specify actual duration, linkage and rescheduling before changing this contract. |
+| CX-04 | The bounded timed schedule and all 27 outings remain in FIRST-5K. The app promises no fixed final distance. | Qualified coach and owner review of outcome and name. |
+| CX-05 | Pace remains fixed before heat. Both target sources explain redistribution, with an explicit elevation fallback. | Accept this model or specify effort modelling. |
+| CX-08 | Current Monday–Sunday TT week starts at zero until an outing. Wording and boundary tests retained. | Owner decision on grace period. |
+| CX-09 | Removed the client active grant entirely. Its lifetime is zero. Feature uses public policy at mount and resume. Private settings are filtered before caching. Missing policy defaults to pilot access. Once enabled, missing candidates default closed. Protected IDs always open. No subscriber grants exist on either platform. | access.test.ts exercises missing keys, revocation and protected IDs. Offline public flags can be stale and local controls cannot enforce purchases. Before any paid release require verified user-bound, expiring server grants, cache invalidation and restore tests. |
+| CX-10 | Added 057_phase7_review.test.sql for ACLs, role restrictions, blocking, expiry job, account deletion, recipient eligibility, push claims, duplicate requests and MFA. | Local Supabase unavailable. Execute the full baseline and 056/057 against a fresh disposable stack. No security sign-off. |
+| CX-11 | livePosition serialises opens, invalidates pending starts, binds fixes to the current account and link, and checks late completions. Explicit stop reports failed confirmation. Local stop never waits for the network. Viewer clears on background. | Phase7 tests pending open, competing start, account change and late fix. Verify 057, device termination, offline stop, cron, backup retention and no location logging. |
+| CX-12 | RaceMap follows changed coordinates with jumpTo. Pause and resume following let a viewer pan without rebuilding the map. | LiveMap tests a mocked mounted camera. Check gestures on both devices. |
+| CX-13 | 20261218000100 evaluates recipient_feature for each matching account. No scheduler or publisher grant. Basic alerts unchanged. | 057 uses a transaction-only two-recipient fixture, publication and two deadline calls. Verify delivery, settings changes and push routing. |
+| CX-14 | Health Connect and HealthKit local adapters are discoverable. Separate optional permission paths and mocked checks. | Native compilation and all hardware acceptance tests blocked. See PARITY. |
+| CX-15 | Descriptive bands, reading counts, positive integer samples and strictly increasing integer edges. No personalised interpretation. | Phase7 tests boundaries and malformed values. Check native reading quality and rounding. |
+| CX-16 | View-only. Each import rebuilds summaries. Longest workout wins overlaps, then sample count and distance. Adjacent workouts remain separate. This can suppress genuine overlapping outings. No durable merge or awards. | Accept temporary viewing and overlap policy or specify durable private provenance and deletion. Compare late sync on real sources. |
+| CX-17 | Plan selection now constructs timed warm-up, run and cool-down for tempo, and alternating run/recovery blocks for intervals. Total duration preserved. Easy and long use the planned timer. | Phase7 mapping and existing coach tests. Review timing and cues with coach and on device. |
+| CX-18 | raceDetailSchema preserves a complete supplied third coordinate in metres separately from map pairs. Race preparation passes it into the existing splitter. Partial profiles give even pace with a visible explanation. | RaceAndSuggest fixture and shared hill, heat and rounding tests. Current editor supplies pairs. Verify real authorised course data and provenance before claiming hill support. |
+| CX-19 | Featured RPCs and website allow only free placements. Independent of consumer flags and recipient status. No activation path or payment instructions. Verified organisation members, accepted event editors and MFA admins use existing can_edit_event. Approval requires MFA admin. | Execute 057 and browser tests. Any fee activation requires a separately authorised change. |
+| CX-20 | One current free order per event. Locked request rejects duplicates. Cancel or expire, then renew with a fresh reference and approval. Existing audit trigger records state transitions. No transfer actions accepted. | For unexpected funds, freeze the request. A finance reviewer must match bank reference, amount, time and payer to an order and flag duplicates or unmatched receipts. A second authorised reviewer must approve return to the verified source and record bank evidence and reconciliation. This is a proposed manual policy only. No paid launch until cancellation, refund deadlines, access and audit retention are approved and tested. |
+| CX-21 | Updated unpublished drafts for viewport disclosure, backup uncertainty, provider overlap, device storage, optional access and zero-fee orders. | Verify inventory and retention in the deployed architecture before any publication. Counsel and Nicholas must approve. |
+
+# Historical response to CX-REVIEW-002 and CX-STATUS · 14 December
 
 Version 2 authorises the app wiring. The public training export uses review/plans, review/workouts,
 review/racePacePlan and review/stats. CX-01, 03, 06 and 07 have static review evidence.

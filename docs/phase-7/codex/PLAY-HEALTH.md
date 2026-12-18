@@ -1,24 +1,20 @@
 Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
-# Phase 8 Play declaration worksheet
+# Phase 8 health declaration worksheet
 
-No submission made. The local module uses the Android 14+ platform Health Connect API. No additional SDK or account.
-Verify current Play requirements in Phase 8 before requesting distribution permission.
+No submission or store configuration. Use only for review of the merged manifest and signed app. The two user actions have separate read requests. No route, write, clinical, extended history or background health access.
 
-| Read permission | Purpose visible to the user |
-| --- | --- |
-| android.permission.health.READ_EXERCISE | Identify running and walking sessions and their times |
-| android.permission.health.READ_DISTANCE | Sum distance records from the same source within an outing |
-| android.permission.health.READ_HEART_RATE | Count samples from that source in descriptive beats-per-minute bands |
+| Android Health Connect read permission | Apple HealthKit read type | Visible purpose |
+| --- | --- | --- |
+| android.permission.health.READ_STEPS | stepCount | Private daily totals and progress towards a user-chosen goal |
+| android.permission.health.READ_EXERCISE | workoutType | Recent running and walking sessions |
+| android.permission.health.READ_DISTANCE | distanceWalkingRunning | Distance associated with a workout |
+| android.permission.health.READ_HEART_RATE | heartRate | Counts of readings in labelled beats-per-minute bands |
 
-Declare the fitness use case, complete the health-app and Data safety forms against the merged release manifest,
-provide the reviewed privacy notice and in-app demonstration, and verify the system permission-usage explanation.
-Show the user action, optional consent, denied and revoked states, Clear results and the Health Connect settings path.
-No route, write, extended history, background health, advertising or external processing permission is needed.
-Only time and distance summaries and readings are passed to local display logic. No server import.
-Verify on an Android 14+ device with overlapping sources, no heart samples, partial permissions and re-import.
-Check older Android and iOS show the availability message. Verify clean release logs, local-only handling and clear on exit.
+Android uses framework Health Connect on Android 14 or later. Check actual provider availability, system permission rationale activity and APK merged permissions. Verify the Play fitness use case, Data safety and health declaration against the final app. Supply approved privacy text, scope justification and a demonstration of each opt-in, refusal and removal path. No write-back or access to health records for advertising.
 
-Keep store billing separate. Revisit only after the company, Play organisation account, owner and policy gates.
-Plan store-managed purchase, server verification, restore and expiry, and one-tap cancellation from Settings and Premium.
-Keep pilot access independent of any store response. No billing implementation or identifiers in this branch.
+Apple uses a local Expo module with the system HealthKit framework, targeting iOS 16+ subject to the app's own minimum. app.config.ts supplies NSHealthShareUsageDescription. The HealthKit capability and com.apple.developer.healthkit entitlement are **not enabled**. Nicholas and the Main Reviewer must separately authorise capability and signing work. The authorised team needs a suitable App ID, provisioning profile, Xcode and a compatible physical iPhone. Check the signed entitlements and purpose string, App Privacy disclosures and HealthKit rules before release. No NSHealthUpdateUsageDescription or background delivery is requested. Apple hides read denial, so an empty result can mean no readable data or permission withheld.
+
+Android requests STEPS_COUNT_TOTAL per TT day. Apple uses cumulative HealthKit statistics in absolute 24-hour intervals anchored at TT midnight. No summing per-device counts. Source priority, rounding, out-of-order sync and overlapping phone/watch totals need comparison with each platform for the same time span. No integration with coaching, public sharing, advertising, usage telemetry or awards.
+
+Use standalone and paired phones, disabled providers and unsupported versions. Check before and after grant, partial grant, revocation, regrant, flight mode, midnight, changed device timezone, restart, lock, termination, overlapping sessions and late watch sync. Compare daily totals and partial weeks/months, verify absent readings stay unknown and confirm no payloads, raw samples or totals leave the device. Check goal deletion and account changes. Confirm no recurring permission prompt on ordinary refresh. Exercise Clear results, Disconnect and sign-out. Confirm native background behaviour and local backup exclusions before approving any privacy promise.

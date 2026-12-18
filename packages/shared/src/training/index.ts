@@ -7,3 +7,4 @@ export * from './review/racePacePlan';
 export { intervals, tempo, type Workout } from './workouts';
 export { day, dateOf } from './calendar';
 export type { Effort, RaceEffort } from './review/estimates';
+export * from './steps';

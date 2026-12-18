@@ -12,7 +12,7 @@ const text = z.string().nullable().optional().transform((v) => v ?? null);
 export const raceDetailSchema = calendarEventSchema.extend({
   description: z.string().nullable().transform((v) => v ?? ''),
   status_reason: text,
-  route: z.array(z.tuple([z.number(), z.number()])).nullable().optional().transform((v) => v ?? null),
+  route: z.array(z.union([z.tuple([z.number(),z.number()]),z.tuple([z.number(),z.number(),z.number().nullable()])])).nullable().optional().transform((v) => v ?? null),
   registration_url: text,
   registration_instructions: text,
   package_collection: text,
@@ -23,7 +23,12 @@ export const raceDetailSchema = calendarEventSchema.extend({
   regions: z.object({ name: z.string() }).nullable().optional(),
   event_media: z.array(z.object({ id: z.string(), kind: z.string(), storage_path: z.string(), alt_text: z.string().nullable(), sort: z.number() })).default([]),
   event_sponsors: z.array(z.object({ id: z.string(), name: z.string(), url: z.string().nullable(), sort: z.number() })).default([]),
-});
+}).transform(({route,...detail}) => ({
+  ...detail,
+  // Keep ordinary map vertices two-dimensional. Only accept a complete course profile.
+  route:route?.map(([lng,lat]):[number,number] => [lng,lat]) ?? null,
+  ...(route?.length && route.every(p => p[2] != null) ? { elevations:route.map(p => p[2]!) } : {}),
+}));
 export type RaceDetail = z.infer<typeof raceDetailSchema>;
 
 export function eventMediaUrl(path: string): string {

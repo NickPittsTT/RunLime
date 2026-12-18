@@ -3,14 +3,17 @@ import { z } from 'zod';
 const session = z.object({ start:z.number(),end:z.number(),metres:z.number().nonnegative(),
   type:z.enum(['run','walk']),samples:z.array(z.int().positive()) }).refine(s => s.end > s.start);
 export function importWatch(raw: unknown, edges: unknown) {
-  const bounds = z.array(z.number().positive()).min(1).parse(edges).sort((a,b) => a-b);
-  const unique = new Set<string>();
-  return z.array(session).parse(raw).filter(s => {
-    const key = [s.start,s.end,s.type].join('/');
-    if (unique.has(key)) return false;
-    unique.add(key);
+  const bounds = z.array(z.int().positive()).min(1)
+    .refine(values => values.every((v,i) => !i || v>values[i-1]!)).parse(edges);
+  // Prefer the longest complete session in an overlap. Never merge readings across sources.
+  const chosen: z.infer<typeof session>[] = [];
+  return z.array(session).parse(raw).sort((a,b) =>
+    (b.end-b.start)-(a.end-a.start) || b.samples.length-a.samples.length || b.metres-a.metres
+  ).filter(s => {
+    if (chosen.some(r => r.start<s.end && r.end>s.start)) return false;
+    chosen.push(s);
     return true;
-  }).map(({ samples,...s }) => {
+  }).sort((a,b) => b.start-a.start).map(({ samples,...s }) => {
     const counts = Array<number>(bounds.length+1).fill(0);
     for (const bpm of samples) {
       const i = bounds.findIndex(n => bpm < n);

@@ -6,7 +6,7 @@ import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
-import { Alert, AppState, Linking, Switch, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { useEntitlement } from '@/lib/entitlements';
@@ -309,7 +309,7 @@ export default function RunScreen() {
           ))}
         </View>
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
-        <T variant="caption">Recording continues with the screen locked. A notification shows while the run is on.</T>
+        <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <RaceMap label="Your route so far" height={260} route={route} showLabels={false} refitEvery={100} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -375,6 +375,7 @@ export default function RunScreen() {
         <Switch accessibilityLabel="Auto-pause" value={autoPause} onValueChange={setAutoPauseState} />
       </View>
       <T style={{ fontWeight: '700' }}>Voice</T>
+      {Platform.OS==='ios' && <T variant="caption">Turn off silent mode to hear spoken updates on iPhone.</T>}
       <Segmented<VoiceMode>
         label="Voice"
         options={voiceModesOffered(motivationOk).map((m) => ({ value: m, label: VOICE_MODE_LABEL[m] }))}

@@ -415,7 +415,7 @@ export function finishUnfinishedRun(weightKg: number | null): Omit<LocalRun, 'sy
   const a = activeRun();
   const s = unfinishedSummary();
   if (!a || !s) return null;
-  stopSharing();
+  void stopSharing().catch(() => undefined);
   void stopUpdates();
   return toLocalRun(a, s, s.endedAt, { steps: null, weightKg });
 }
@@ -432,7 +432,7 @@ export function stopRun(opts: { steps: number | null; weightKg: number | null })
   const a = activeRun();
   if (!a) return null;
   const now = Date.now();
-  stopSharing();
+  void stopSharing().catch(() => undefined);
   setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
   const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, ...autoPauseOpts(a) });
@@ -481,7 +481,7 @@ export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
   clearActive();
 }
 export function discardActiveRun() {
-  stopSharing();
+  void stopSharing().catch(() => undefined);
   clearActive();
   void stopUpdates();
 }

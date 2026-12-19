@@ -17,3 +17,6 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 ## 18 December owner additions
 - [Feature 14 — Daily Activity & Step Tracking](feature-14-daily-steps-2026-12-18.md): owner-requested narrow scope addition, free pilot, personal steps, platform-native integrations and privacy acceptance criteria.
 - [Android and Apple iOS parity direction](cross-platform-owner-direction-2026-12-18.md): all Phase 7 features must support both platforms, document parity and actual native verification, and flag any dependency/device blockers. Supersedes Android-only product assumptions; Android pilot sequencing remains unchanged pending explicit owner decision. Neither addition closes existing CX findings or authorises integration.
+
+## 19 December owner decisions
+- [CX-02, CX-04, CX-05 and CX-08 owner decisions](phase-7-owner-decisions-2026-12-19.md): actual-load adaptation, timed First 5K subject to coach review, fixed-target pace and TT Sunday streak grace. Owner product choices resolved; implementation and independent verification, coaching, device, database, legal and integration gates remain open.

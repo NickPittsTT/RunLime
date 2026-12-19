@@ -30,5 +30,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 22 | [2026-12-14-03](history/2026-12-14-03.md) | Codex builds ALL of Phase 7 (brief v2); Claude Code does not build Phase 7, only integrates after review and owner approval; meanwhile Phase 6 fixes | Open |
 | 23 | [2026-12-14-04](history/2026-12-14-04.md) | Owner: remove the header illustration (landscape band) everywhere; no replacement art; with the next Phase 6 fix round | Open |
 | 24 | [2026-12-18-01](history/2026-12-18-01.md) | Owner notes: confirm training plans reach the app (Phase 7), add daily step counting (Phase 7, personal only), clearer wording/placement for posting photos (Phase 6 fix round) | Open |
+| 25 | [2026-12-19-01](history/2026-12-19-01.md) | Profile header: replace the removed banner with the approved logo lockup (design commit 9b4b2f8, MR-007 pass); replaces the no-replacement line of 14-04; Android verify, light and dark | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

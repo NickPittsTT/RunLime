@@ -5,6 +5,15 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 Review branch only. Main Reviewer review and Nicholas's explicit approval must precede integration.
 No deployment, payment activation, legal publication or Play submission is authorised by this document.
 
+## 19 December owner decisions
+
+- [x] Checked main 9491b9d and branch 047a639 before development. Main was already included. No migration, new permission, billing logic or dependency added in this update.
+- [x] Implemented the four confirmed product choices. Review the [evidence and dispositions](RESPONSE-CX.md) and [test output](README.md). The independent reviewer owns CX-STATUS.
+- [ ] On Android and iPhone create a plan, launch a timed session, pause, stop early and save. Reopen it and check actual moving seconds. Test discard, recovery, saving as a walk, missed days, offline sync, linking a moved run, unlinking, deletion, replacement and sign-out. Ensure a run cannot occupy two slots or create a second target and that steps never count.
+- [ ] Check the shortened and repeated First 5K cues, mute and locked screen. Obtain qualified coach review before release.
+- [ ] Compare a real authorised route with and without height. Verify time source and distance, heat percentage, cumulative rounding and identical pre-heat finish over different gradients.
+- [ ] Keep a streak through Sunday 23:59 TT, then cross Monday midnight with and without activity. Test a device abroad, app resume and duplicate sync. Recheck the 18 December platform and privacy gates below.
+
 ## 18 December update
 
 - [x] Checked both remotes twice. main 9491b9d is an ancestor of 0ca6a19. No merge or conflict resolution needed.
@@ -18,7 +27,7 @@ No deployment, payment activation, legal publication or Play submission is autho
 
 - [x] 14 December 2026. Merged main be8e2ad in 24f55e1, then 9491b9d in 1f444cb. Both clean. The second brought in Maestro checks and the latest report. No Phase 6 behaviour discarded.
 - [ ] Check the latest main and migration order again before integration. Repeat the unit and database checks after changes.
-- [ ] Resolve the four decisions in [RESPONSE-CX](RESPONSE-CX.md). Obtain qualified review of [First 5K](FIRST-5K.md) and legal review of both L7 drafts.
+- [ ] Independently verify the four decisions in [RESPONSE-CX](RESPONSE-CX.md). Obtain qualified review of [First 5K](FIRST-5K.md) and legal review of both L7 drafts.
 - [ ] Use the project Node version and locked dependencies. Run the commands in [README](README.md). Confirm the mobile native module resolves and compile a local Android development build on an authorised machine.
 - [ ] In a disposable local Supabase stack with pg_cron, apply migrations through 20261214001100, then 1200 access, 1300 live sharing, 1400 notification kinds, 1500 community, 1600 presentation and 1700 organiser tools, followed by 20261218000100_phase7_review.sql. Check steps.history_days=30 and steps.refresh_seconds=300. Commit the enum migration before using the kinds. Run pnpm db:test including 056_phase7.test.sql and 057_phase7_review.test.sql. Check existing RLS, audit and account deletion tests too.
 - [ ] Verify both new tables deny direct reads and writes, anonymous RPCs fail, and the admin paths require MFA. Confirm no precise fixes enter logs, analytics, exports, public routes or notification payloads. Inspect expiry jobs and storage retention including backups before enabling live sharing.

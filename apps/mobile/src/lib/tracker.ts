@@ -1,3 +1,4 @@
+import { linkRun } from './planStore';
 import { nextCue } from '@runlime/shared/training';
 import type { Guided } from './guided';
 import { sendPosition, stopSharing } from './livePosition';
@@ -477,8 +478,13 @@ export async function endRecordingForSignOut(): Promise<void> {
   await stopLocationUpdatesSafely();
 }
 export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
+  const active=activeRun();
   saveRun(run);
   clearActive();
+  if (active?.id===run.id && active.guided?.plan && run.activity_type!=='walk') {
+    // Save only the reference locally. The plan validates the actual run again on each replay.
+    void linkRun(active.guided.plan,run.id).catch(() => undefined);
+  }
 }
 export function discardActiveRun() {
   void stopSharing().catch(() => undefined);

@@ -97,7 +97,8 @@ export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }>
   );
   if (error || !Array.isArray(data)) return { runs: local.map((r) => ({ ...r, raceName: null })), offline: true };
   const server = z.array(serverRun).safeParse(data);
-  const fromServer: RunItem[] = (server.success ? server.data : []).map((r) => ({ ...r, route_polyline: r.route_polyline ?? '', synced: true, raceName: r.events?.name ?? null, raceTimezone: r.events?.timezone, speedStatus: r.speed_status, shoeId: r.shoe_id ?? null }));
+  if (!server.success) return { runs:local.map(r=>({...r,raceName:null})), offline:true };
+  const fromServer: RunItem[] = server.data.map((r) => ({ ...r, route_polyline: r.route_polyline ?? '', synced: true, raceName: r.events?.name ?? null, raceTimezone: r.events?.timezone, speedStatus: r.speed_status, shoeId: r.shoe_id ?? null }));
   const ids = new Set(fromServer.map((r) => r.id));
   const waiting = local.filter((r) => !r.synced && !ids.has(r.id)).map((r) => ({ ...r, raceName: null }));
   return { runs: [...waiting, ...fromServer].sort((a, b) => b.started_at.localeCompare(a.started_at)), offline: false };

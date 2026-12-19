@@ -28,3 +28,14 @@ it('CX-06 declines distant projections, pauses and unverified race context', () 
     expect(() => racePacePlan({ points, best: { ...best, run: { ...run, ...change } } })).toThrow();
   }
 });
+it('CX-05 reconciles rounded splits with the displayed finish and retains source evidence',()=>{
+  const course=[...points,point(3473,15)];
+  for (const source of [{best},{targetS:1241}]) {
+    const plan=racePacePlan({points:course,...source,heat:7.5});
+    expect(plan.heatPct).toBe(7.5);
+    expect(plan.totalS).toBeGreaterThan(plan.baseS);
+    expect(plan.displaySplits.reduce((n,s)=>n+s.seconds,0)).toBe(Math.round(plan.totalS));
+    expect(plan.displaySplits.at(-1)?.atS).toBe(Math.round(plan.totalS));
+    expect(plan.reference?.date).toBe('best' in source ? run.date : undefined);
+  }
+});

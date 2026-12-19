@@ -21,6 +21,10 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 | 13 L7 | Not applicable | Not applicable | Drafts only. Counsel must review the actual data inventory and platform notices. |
 | 14 Daily steps | Blocked | Blocked | stepHistory, Steps and HealthReader pass synthetic checks. Native overlap, TT boundaries, device capability, restart and revocation remain unverified. |
 
+## 19 December follow-up
+
+Both platforms use the same plan replay, TT dates, First 5K choices and rounded split display. Session references stay in existing account-scoped SecureStore. Tracker save carries the link across pause and recovery without adding fields to upload payloads. Platform-neutral tests exercise the mobile flows with mocked storage and navigation. No new native API is required. Neither platform has a hardware pass. Repeat the device steps in INTEGRATION including a real course, locked voice cues, secure storage failure, sign-out, offline movement across weeks and the TT Sunday boundary.
+
 ## Inherited experience and release risks
 
 - app/_layout.tsx protects the app stack with ready status. Profile setup and the existing 18+ rule remain in force. Check direct links before sign-in, incomplete profiles, underage rejection, sign-out and deletion. Apple sign-in uses the native nonce flow. Google iOS needs its registered client and URL scheme. No identity settings changed.

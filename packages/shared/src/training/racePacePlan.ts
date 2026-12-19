@@ -67,5 +67,5 @@ export function racePacePlan(input: RacePaceInput) {
     atS += seconds;
     return { distanceM: chunk.distanceM, seconds, atS, paceSPerKm: seconds * 1000 / chunk.distanceM };
   });
-  return { splits, totalS, totalM, evenSplits, heatPct, guide };
+  return { splits, baseS:base, totalS, totalM, evenSplits, heatPct, guide };
 }

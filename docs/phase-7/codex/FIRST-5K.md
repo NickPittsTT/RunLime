@@ -3,12 +3,17 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 # First 5K
 
 For adult beginners. The goal is to build a routine towards 5 km. The last outing ends on time,
-whatever distance you cover. The programme needs a qualified coach's review and Nicholas's decision on the goal.
+whatever distance you cover. Nicholas confirmed this timed goal on 19 December. Qualified coaching review and device checks are pending.
 
 Choose three days each week with a day off between outings. Repeat the same outing on all three days.
 Start with a five-minute gentle walk. Alternate the runs and walks below, walking between runs only.
 After the last run, walk gently for five minutes. Walk instead of running or repeat a week whenever you like.
-The totals include all three outings. Weekly total time includes the opening and closing walks.
+Choose **Shorten by one run and its walk** to leave out the final run and its preceding walk.
+Keep both five-minute walks. You can restore the full version at any time. For example, week one
+then has six one-minute runs and five walks between them. If you miss a day, skip it or repeat
+the week at your own pace. Avoid putting two outings together to catch up.
+
+The totals below assume three full outings. Weekly total time includes the opening and closing walks.
 
 | Week | Runs per outing | Walk between runs | Weekly running seconds | Weekly total seconds |
 | --- | --- | --- | ---: | ---: |

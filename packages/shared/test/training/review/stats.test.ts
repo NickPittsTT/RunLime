@@ -31,8 +31,23 @@ it('CX-08 counts through this local week, including across New Year and a missed
   const last = { ...race, date: '2023-12-31' };
   expect(personalStats([last], '2024-01-01T03:59:59Z').streak.throughCurrentWeek).toBe(1);
   for (const date of ['2024-01-01', '2024-01-07']) {
-    expect(personalStats([last], date).streak.throughCurrentWeek).toBe(0);
+    expect(personalStats([last], date).streak.throughCurrentWeek).toBe(1);
     expect(personalStats([last, { ...race, date }], date).streak.throughCurrentWeek).toBe(2);
   }
   expect(personalStats([last, { ...race, date: '2024-01-08' }], '2024-01-08').streak.throughCurrentWeek).toBe(1);
+});
+it('CX-08 holds through TT Sunday and breaks only at the next Monday after an empty week',()=>{
+  const last={...race,date:'2023-12-31'};
+  for (const now of ['2024-01-01T04:00:00Z','2024-01-07T04:00:00Z','2024-01-08T03:59:59Z']) {
+    expect(personalStats([last,last],now).streak).toEqual({throughCurrentWeek:1,activeThisWeek:false,longest:1});
+  }
+  expect(personalStats([last],'2024-01-08T04:00:00Z').streak.throughCurrentWeek).toBe(0);
+  expect(personalStats([],today).streak.throughCurrentWeek).toBe(0);
+});
+it('CX-08 counts a leap-day walk once and ignores rejected or future outings',()=>{
+  const walk={...race,date:'2024-02-29',type:'walk' as const};
+  const next={...race,date:'2024-03-04T04:00:00Z'};
+  expect(personalStats([walk,walk,next],'2024-03-04T03:59:59Z').streak.throughCurrentWeek).toBe(1);
+  expect(personalStats([walk,next,next],next.date).streak.throughCurrentWeek).toBe(2);
+  expect(personalStats([walk,{...next,speedStatus:'rejected'}],next.date).streak.activeThisWeek).toBe(false);
 });

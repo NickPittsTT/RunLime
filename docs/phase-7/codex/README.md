@@ -1,6 +1,6 @@
 Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
-# Phase 7 · Version 2 and owner additions · 18 December 2026
+# Phase 7 · Version 2 and owner decisions · 19 December 2026
 
 Branch `codex/phase-7-logic`. Independent review only. Main Reviewer review and Nicholas's approval are pending.
 [Integration checklist and main sync log](INTEGRATION.md) · [Independent review response](RESPONSE-CX.md) ·
@@ -26,10 +26,10 @@ Use the review variants for the four modules. Their boundary and replay tests li
 
 | Feature | Build and entry points | Data, setting and verification |
 | --- | --- | --- |
-| 1 · Calendar plans | review/plans.ts, race-training.tsx, planStore.ts. Dated 5, 10 or 21.1 km plans, partial weeks, taper and missed-date replay. | Device secure storage per account until removal or sign-out. plans.test.ts. |
+| 1 · Calendar plans | review/plans.ts, race-training.tsx, planStore.ts. Dated 5, 10 or 21.1 km plans, partial weeks, taper and replay from actual recorded running time. | Device secure storage per account until removal or sign-out. plans.test.ts. |
 | 2 · Guided sessions | review/workouts.ts, training.tsx, guided.ts, tracker.ts and voiceCoach.ts. Intervals, tempo and nine weeks of three timed outings. | Active recording state, existing audio preferences. workouts.test.ts, VoiceCoach.test.ts and Phase7.test.tsx. |
 | 3 · Pace | review/racePacePlan.ts and RaceDetailView → race-training. Fixed pre-heat target or comparable tracked race. | User enters extra percentage from the heat guide. Complete supplied heights are honoured. Existing two-coordinate routes use even pace. racePacePlan.test.ts. |
-| 4 · Personal stats | review/stats.ts, review/estimates.ts and advanced.tsx. Trends, historical pace thirds, year totals, strict weekly streak and estimates. | trainingHistory.ts and runSync.ts read own available history, up to 500 remote runs. stats.test.ts and Phase7.test.tsx. |
+| 4 · Personal stats | review/stats.ts, review/estimates.ts and advanced.tsx. Trends, historical pace thirds, year totals, TT weekly streak with Sunday grace and estimates. | trainingHistory.ts and runSync.ts read own available history, up to 500 remote runs. stats.test.ts and Phase7.test.tsx. |
 | 5 · Access | training/access.ts, Feature.tsx, entitlements.ts, premium and settings routes, website EventTools. | 1200 phase7_access, access.test.ts and 056. No billing. See pilot rules below. |
 | 6 · App wiring | Home menu → Training, calendar race → preparation, run.tsx → guided progress. | Phase7, RunTracker, StopRun and LockScreenStats suites. Hardware checks pending. |
 | 7 · Live position | LiveSharing.tsx, livePosition.ts, live.tsx, tracker and session cleanup. Signed-in selected followers only. | 1300 live_sharing. live.max_contacts 5, live.max_minutes 240, live.interval_seconds 12, live.stale_seconds 45. Phase7 and 056. |
@@ -65,12 +65,76 @@ equal moving and elapsed time, counted or approved speed, 3–42.195 km, at most
 and at least 155 seconds/km for source and prediction. These filters cannot establish maximum effort.
 Offline history may be incomplete. Tempo and interval dates have timed steps within the planned duration. Easy and long dates use a single timer.
 
-## Questions for Nicholas
+## Confirmed decisions · 19 December
 
-1. Should a short run credit a whole planned session, or should linked durations and moved sessions be specified?
-2. Is a timed walk-run progression towards 5 km the intended First 5K outcome, subject to coach review?
-3. Should hills redistribute a fixed target, or is a separate effort model wanted?
-4. Should an unfinished current week have a grace period? The displayed streak currently requires activity this week.
+The owner accepted CX-02, CX-04, CX-05 and CX-08 in docs/chatgpt-week/phase-7-owner-decisions-2026-12-19.md on chatgpt/owner-week-2026-12-14. The four product choices are settled. Independent review and the other release gates remain open.
+
+### Recorded duration and changed dates
+
+From a race plan, start today's session and save it as a run. The active recording carries the local plan key, revision and original slot date. Saving links its ID. Selecting a different workout, discarding or saving as a walk does not link a run. For a moved outing choose **Link saved run** against the original slot. Unlink to correct a mistake. The app recalculates on return from the tracker, foreground and TT midnight. A failed link save can be corrected manually. A replaced plan rejects links for its previous revision. Older saved inputs open with no links and require manual matching.
+
+- A slot can have one run and a run can occupy one slot within a plan. Multiple plans independently account for the same personal running history. References live with the plan in device secure storage. There is no upload of links. Removing a plan, replacing it or signing out clears its links. Removing a run removes its load when history refreshes. A dangling link shows unknown until unlinked.
+- Eligible input is a saved RunLime run from the plan's start date up to the day before the race, through today. Use the recorded TT start day even across midnight. The plan groups dates into its existing race-aligned blocks. The streak uses separate Monday–Sunday weeks. Only validated moving seconds count. Elapsed time checks plausibility and never supplies missing moving time. Positive distance, valid timestamps, elapsed and moving time bounds and the existing 155 seconds/km speed floor apply. Rejected records, walks, imported summaries, daily steps and the race itself do not feed running load.
+- Exact IDs count once. Conflicting measurements for one ID are withheld. For overlapping intervals take the earliest start, breaking ties by ID, and omit later overlaps. This can undercount distinct recordings. Unlinked runs consume their actual block's budget once, without marking a slot complete. A moved run consumes time only on the recorded day. It removes the original target from pending sessions. The app offers no second start on a day with an observed run.
+- A linked run below its replayed target is partial. A past slot without a link is missed if history is available. Missing linked records or duration give unknown and zero credited seconds. Offline or truncated history can undercount. Unconfirmed past slots then show unknown. The existing history query covers at most 500 remote runs plus pending local runs. Replays can change with late sync. These are duration comparisons, independent of effort or physiological load.
+- Actual time plus the remaining projected slots determines the next ceiling. Projected time is never reported as recorded. Extra running reduces remaining targets proportionally when needed. No recovery of missed minutes by extending another outing. Growth is capped at the original schedule and defaults to 8% on full blocks, with no growth on incomplete evidence. The shortened opening uses baseline-normalised exposure. A blank block applies the existing 70% restart once across consecutive blank blocks. The final taper defaults to half. No new catch-up dates.
+
+Verification example from review/plans.test.ts uses a 14-minute baseline. A 100-second partial outing and one missed outing produce at most 108 seconds of targets in the next block. A run of 480 seconds linked to a 504-second Thursday target remains partial when recorded the following Monday. Its 480 seconds count in Monday's block only. A separate 504-second early run completes the target without an extra start.
+
+### Programme, pace and streak
+
+First 5K remains a timed progression. Repeat a week or remove the last run and its preceding walk without changing the opening and closing walks. Qualified coach review and device cue testing are pending.
+
+Race preparation shows the entered target or the source race date, distance and moving time. Elevation reallocates the pre-heat total. Heat can change that total. The displayed split times are differences between rounded cumulative timestamps, including the last partial kilometre. A route without complete heights displays even pace. Only synthetic profiles were available. Verify real permitted course provenance before release. No effort-based prediction was added.
+
+The latest consecutive completed active weeks remain visible through Sunday TT. The first qualifying run or walk adds the current week once. Only an empty completed week breaks the streak. Longest streak counts active weeks only.
+
+## Verification for 19 December
+
+Node 22.24.0 and pnpm 10.28.0. Two remote checks confirmed main 9491b9d was already included and the review branch started at 047a639. No merge required. No new native dependency, permission, server field or migration. The commands below are from the 19 December update. Earlier logs are retained by date.
+
+All three uncached commands exited 0. **630 unit tests passed.** Selected output follows.
+
+```text
+pnpm test --force
+decode-uri-component:test: # pass 1
+@runlime/ui-tokens:test:       Tests  17 passed (17)
+@runlime/shared:test:       Tests  236 passed (236)
+@runlime/mobile:test: Test Suites: 66 passed, 66 total
+@runlime/mobile:test: Tests:       376 passed, 376 total
+ Tasks:    4 successful, 4 total
+Cached:    0 cached, 4 total
+
+pnpm typecheck --force
+ Tasks:    4 successful, 4 total
+Cached:    0 cached, 4 total
+
+pnpm lint --force
+@runlime/mobile:lint: ✖ 3 problems (0 errors, 3 warnings)
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+
+```
+
+Three existing lint warnings remain in CompleteProfile.test.tsx and http.test.ts. React act and delayed Jest shutdown warnings remain in the wider suite.
+
+| Additional command | Result |
+| --- | --- |
+| pnpm --filter @runlime/shared test | Exit 0. 236 tests in 26 files. An earlier assertion wrongly expected 480 seconds to complete 504 seconds. Corrected the fixture expectation to partial and added a separate complete early move. |
+| pnpm --filter @runlime/shared typecheck | Exit 0, tsc --noEmit. |
+| apps/mobile/node_modules/.bin/eslint --config apps/mobile/eslint.config.js packages/shared/src/training packages/shared/test/training --max-warnings 0 | Exit 0. Root React version detection warning. No findings. |
+| pnpm --filter @runlime/mobile test --runInBand PlanLink.test.tsx Phase7.test.tsx StopRun.test.ts | Exit 0. 33 passed in three suites. |
+| pnpm --filter @runlime/mobile exec expo-modules-autolinking resolve --platform android | Exit 0. tt.runlime.health.RunLimeHealthModule discovered. |
+| pnpm --filter @runlime/mobile exec expo-modules-autolinking resolve --platform apple | Exit 0. RunLimeHealth pod discovered. |
+| adb devices | Exit 127. No adb. |
+| xcodebuild -version | Exit 127. No Xcode. |
+| xcrun simctl list devices | Exit 127. No xcrun. |
+| maestro --version | Exit 127. No Maestro. |
+| pnpm db:test | Exit 1. supabase: not found. No pgTAP execution. |
+| pnpm e2e events.spec.ts --list | Exit 0. Two desktop tests found. |
+| pnpm e2e events.spec.ts | Exit 1 before assertions. The local server retry confirmed a missing production build in .next. No new build or configuration. |
+
+An earlier focused and full run passed the assertions but exited 1 after the new save test inherited a deliberately hanging location-service mock. The test now resolves its own mock and awaits background cleanup. The original hanging-service test remains in place. No tests were skipped. The remaining device, real-course, coach, database, browser, legal and approval checks are in [INTEGRATION](INTEGRATION.md). Native discovery and simulated mobile interactions cannot establish parity on hardware.
 
 ## Verification for 18 December
 

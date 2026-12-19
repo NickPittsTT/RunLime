@@ -11,8 +11,8 @@ function History() {
   return <>
     {offline && <T>Showing only outings available on this phone.</T>}
     <T variant="headline">Your activity</T>
-    <T>{s.streak.throughCurrentWeek} consecutive active weeks including this week · longest {s.streak.longest}</T>
-    <T variant="caption">Monday to Sunday in Trinidad and Tobago. A week starts at zero until your first outing.</T>
+    <T>{s.streak.throughCurrentWeek} consecutive active weeks · longest {s.streak.longest}</T>
+    <T variant="caption">Monday to Sunday in Trinidad and Tobago. A run or walk counts once for the week. {s.streak.activeThisWeek ? 'This week counts.' : 'You have through Sunday to keep your streak.'}</T>
     {(['weekly', 'monthly'] as const).map(key => <T key={key}>
       {key === 'weekly' ? 'Recent weeks' : 'Recent months'}
       {s[key].slice(-6).reverse().map(r => '\n' + r.start + '   ' + (r.distanceM / 1000).toFixed(2) + ' km · ' + formatDuration(r.movingS) +

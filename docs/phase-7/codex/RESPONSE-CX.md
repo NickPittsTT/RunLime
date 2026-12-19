@@ -1,6 +1,19 @@
 Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
-# Response for independent re-review · 18 December
+# 19 December · Submission for independent re-review
+
+Baseline 047a63939d37c1f5a3354bb4ada2dba046da71f2. The decisions in docs/chatgpt-week/phase-7-owner-decisions-2026-12-19.md resolve the four product questions. FIXED identifies an implementation submitted for verification. All 17 findings remain on the independent register pending reviewer action. No coach, platform, legal, database or integration approval is implied.
+
+| Finding | Disposition and evidence | Independent checks |
+| --- | --- | --- |
+| CX-02 | **FIXED**. Shared review/plans.ts replays TT-dated, validated moving seconds. planStore and tracker attach a saved run ID to a versioned, account-specific slot. Manual link and unlink support moved outings. Shared review/plans.test.ts covers partial and missing durations, duplicate and overlapping records, changed days, sparse history, weekly limits, taper and excess off-plan load. PlanLink.test.tsx and StopRun.test.ts cover start, save, correction, account separation and replacement. | Replay the worked cases in README on both devices. Verify offline sync, deletion, interrupted saves and a moved run that spans TT midnight. Assess conservative overlap and restart choices. |
+| CX-04 | **FIXED** for the requested product behaviour. The original timed progression remains. Shorten removes one run and adjacent walk, keeping both five-minute walks. Repeat and skip never queue catch-up outings. review/workouts.test.ts checks all 27 variants. Phase7.test.tsx exercises shortening, restoring and repeating. | Qualified coaching review and recorded device cue checks remain open. No guaranteed 5 km finish or safety validation. |
+| CX-05 | **FIXED** for fixed-target pacing. The split engine exposes the pre-heat time. The review wrapper records source evidence and differences between rounded cumulative times. review/racePacePlan.test.ts checks climbs, descents, missing heights, fractional heat, final partial km and totals. PlanLink.test.tsx checks visible target and fallback. | Compare a permitted real course with known heights. No verified real elevation data was available. Effort-based forecasts remain outside this phase. |
+| CX-08 | **FIXED**. The streak scan ignores only the unfinished empty TT week. A qualifying run or walk includes it immediately. review/stats.test.ts covers duplicate outings, Sunday and Monday TT midnight, New Year, leap day, future and rejected outings, gaps and empty history. | Verify local midnight refresh and resume on Android and iPhone with device zones other than TT. |
+
+The following dated submissions preserve the audit history. The four decisions above supersede earlier disputed positions. CX-09 to CX-21 still need independent disposition.
+
+# Historical response · 18 December
 
 Baseline 0ca6a19. Read against CX-REVIEW-003 and CX-STATUS on chatgpt/owner-week-2026-12-14.
 These are submissions for verification. The independent register is unchanged. CX-01, 03, 06 and 07 remain static closures only. Feature 14 has separate acceptance checks in [PARITY](PARITY.md).

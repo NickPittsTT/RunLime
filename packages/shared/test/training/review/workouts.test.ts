@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { first5K, nextCue } from '../../../src/training/review/workouts';
+import { first5K, nextCue, shorterOuting } from '../../../src/training/review/workouts';
 import type { Workout } from '../../../src/training/workouts';
 
 const mixed: Workout = { steps: [
@@ -47,4 +47,14 @@ it('CX-04 checks every week and bounds every outing including the last', () => {
     }
     previous = [run, total];
   }
+});
+it('CX-04 shortens each of the 27 outings without changing repeats or the two walks at either end',()=>{
+  first5K.forEach((week,w)=>week.forEach((original,i)=>{
+    const short=shorterOuting(w,i)!;
+    expect(short.steps).toHaveLength(original.steps.length-2);
+    expect(short.steps.at(-1)).toEqual({type:'cool-down',durationS:300});
+    expect(short.steps[0]).toEqual({type:'warm-up',durationS:300});
+    expect(short.steps.at(-2)?.type).toBe('run');
+    expect(shorterOuting(w,i)).toEqual(short);
+  }));
 });

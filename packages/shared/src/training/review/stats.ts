@@ -24,5 +24,5 @@ export function personalStats(runs: Effort[], today: string, settings?: z.input<
   const runCount = zones.reduce((n, band) => n + band.runs, 0);
   const paceBands = runCount < 3 ? [] : zones;
   return { weekly, monthly, years, predictions, runCount, paceBands,
-    streak: { throughCurrentWeek: streak.current, longest: streak.longest } };
+    streak: { throughCurrentWeek: streak.current, activeThisWeek: Boolean(weekly.at(-1)?.runs || weekly.at(-1)?.walks), longest: streak.longest } };
 }

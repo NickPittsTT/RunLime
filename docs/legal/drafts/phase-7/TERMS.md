@@ -6,7 +6,7 @@ Unpublished. Requires legal and owner review.
 
 During the pilot every available feature is free. “Premium (free during the pilot)” marks a feature being evaluated. There is no purchase, trial countdown, payment information request or automatic subscription. Later availability and terms will need separate notice and approval.
 
-Training suggestions use the dates of saved runs. A short run can count as a completed outing. You can walk, finish early or repeat a week. First 5K is a timed walk–run programme. It does not guarantee you will cover 5 km. Estimates depend on recorded data. Hills change the allocation of a target time, and heat may extend it. Check course information and registration deadlines with the organiser. Alerts can arrive late or fail to arrive.
+Training suggestions use the recorded moving time of available runs. A short linked run may count as partial. Other recorded runs also use weekly time. Check links after moving an outing. Missing data or a delayed sync can change suggestions. Skip missed outings without doubling up. You can walk, finish early or repeat a week. First 5K is a timed walk–run programme. It does not guarantee you will cover 5 km. Estimates depend on recorded data. Hills change the allocation of a target time, and heat may extend it. Check course information and registration deadlines with the organiser. Alerts can arrive late or fail to arrive.
 
 Daily step counts come from your chosen health provider. Device coverage, permissions and sync delays affect what appears. Choose your own goal. The current day and incomplete periods are labelled partial. Steps never count towards race awards. Imported outings are private viewing summaries and overlapping sessions may be omitted.
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { limits } from '../performance';
 import { dateOf, day } from '../calendar';
 import { generatePlan as schedule, type PlanInput, type Session } from '../plans';
 
@@ -37,38 +38,106 @@ export function generatePlan(input: PlanInput) {
 
 type Plan = ReturnType<typeof schedule> & { baselineS: number; needsBaseline: boolean };
 
-/** Date-only adherence. Replay from the original schedule, never add a catch-up slot. */
-export function adaptPlan(plan: Plan, completedSessions: string[], today: string): Plan {
+const recording = z.object({
+  id:z.string().trim().min(1), date:z.iso.datetime({offset:true}), endedAt:z.iso.datetime({offset:true}),
+  type:z.literal('run'), distanceM:z.number().positive(), movingS:z.int().positive().nullish(),
+  elapsedS:z.int().positive(), speedStatus:z.enum(['approved','counted','review','excluded']).optional(),
+});
+export type Recording = z.input<typeof recording>;
+type Entry = { id:string; date:string; startedAt:string; seconds:number|null };
+type Outcome = { status:'upcoming'|'missed'|'unknown'|'partial'|'complete'|'rest';
+  actualS:number|null; targetS:number; recordedDate?:string };
+
+function recordedRuns(records:Recording[], start:string, race:string, today:string) {
+  const fastest = limits.parse(undefined).fastestSPerKm;
+  const entries = new Map<string,Entry>();
+  const ids = new Map<string,z.output<typeof recording>>();
+  const conflicts = new Set<string>();
+  for (const raw of records) {
+    const result = recording.safeParse(raw);
+    if (!result.success) continue;
+    const r = result.data;
+    const prior = ids.get(r.id);
+    if (prior && (prior.date!==r.date || prior.endedAt!==r.endedAt || prior.movingS!==r.movingS ||
+      prior.distanceM!==r.distanceM || prior.elapsedS!==r.elapsedS)) conflicts.add(r.id);
+    ids.set(r.id,r);
+  }
+  // Keep one recording per interval, independent of server/local arrival order.
+  const ordered = [...ids.values()].sort((a,b) => Date.parse(a.date)-Date.parse(b.date) || (a.id<b.id ? -1 : 1));
+  let end = -Infinity;
+  for (const r of ordered) {
+    const date = dateOf(day.parse(r.date));
+    const from = Date.parse(r.date);
+    const to = Date.parse(r.endedAt);
+    if (conflicts.has(r.id) || date<start || date>=race || date>today || from<end ||
+      dateOf(day.parse(r.endedAt))>today || Math.round((to-from)/1000)<r.elapsedS) continue;
+    if (r.movingS != null && (r.movingS>r.elapsedS || r.movingS*1000/r.distanceM < fastest)) continue;
+    entries.set(r.id,{id:r.id,date,startedAt:r.date,seconds:r.movingS ?? null});
+    end=to;
+  }
+  return entries;
+}
+
+/** Replay the original plan. Only an explicit, one-to-one link marks a slot attempted.
+ * All eligible running time consumes budget on its actual TT date, including moved runs. */
+export function adaptPlan(plan:Plan, records:Recording[], today:string,
+  links:Record<string,string>={}, incomplete=false) {
   const now = dateOf(day.parse(today));
-  const done = new Set(z.array(day).parse(completedSessions).map(dateOf));
+  const runs = recordedRuns(records,plan.weeks[0]![0]!.date,plan.weeks.at(-1)!.at(-1)!.date,now);
+  const linked = new Set<string>();
+  const byDate = new Map<string,string>();
+  for (const s of plan.weeks.flat()) {
+    const id = links[s.date];
+    if (s.type==='race' || s.type==='rest' || !id || linked.has(id)) continue;
+    linked.add(id);
+    byDate.set(s.date,id);
+  }
+  const outcomes:Record<string,Outcome> = {};
+  const loads:{ actualS:number; offPlanS:number; unknown:boolean }[] = [];
   let budget = plan.baselineS;
   let restarting = false;
-  const weeks = plan.weeks.map((week, index) => {
-    const partial = index === 0 && week.length < 7 && plan.weeks.length > 1;
-    const final = index === plan.weeks.length - 1;
+  const weeks = plan.weeks.map((week,index) => {
+    const observed = [...runs.values()].filter(r => r.date>=week[0]!.date && r.date<=week.at(-1)!.date);
+    const actualS = observed.reduce((n,r) => n+(r.seconds ?? 0),0);
+    const offPlanS = observed.reduce((n,r) => n+(linked.has(r.id) ? 0 : r.seconds ?? 0),0);
+    const unknown = incomplete || observed.some(r => r.seconds===null) ||
+      week.some(s => byDate.has(s.date) && !runs.has(byDate.get(s.date)!));
+    loads.push({actualS,offPlanS,unknown});
     const planned = load(week);
     if (!planned) return week.slice();
-    const cap = final ? Math.floor(budget * plan.settings.taper) : budget;
-    const scale = Math.min(1, cap / planned);
-    let kept = 0;
-    const result = week.map((s): Session => {
-      if (s.type === 'rest' || s.type === 'race') return s;
-      const seconds = Math.floor(s.durationS * scale);
-      if (done.has(s.date) || s.date >= now) kept += seconds;
-      if (done.has(s.date) || s.date < now || scale === 1) return s;
-      return easy(s.date, seconds);
+    const partial = index===0 && week.length<7 && plan.weeks.length>1;
+    const final = index===plan.weeks.length-1;
+    const cap = Math.min(planned,final ? Math.floor(budget*plan.settings.taper) : budget);
+    const target = (s:Session) => s.type==='race' ? 0 : Math.floor(s.durationS*cap/planned);
+    const pending = (s:Session) => s.date>=now && !byDate.has(s.date) && !observed.some(r=>r.date===s.date);
+    const remaining = week.reduce((n,s) => n+(pending(s) ? target(s) : 0),0);
+    const scale = remaining ? Math.min(1,Math.max(0,cap-actualS)/remaining) : 0;
+    let futureS = 0;
+    const result = week.map((s):Session => {
+      if (s.type==='rest' || s.type==='race') return s;
+      const id = byDate.get(s.date);
+      const r = id ? runs.get(id) : undefined;
+      const actual = r?.seconds ?? null;
+      const seconds = pending(s) ? Math.floor(target(s)*scale) : target(s);
+      const status = id ? actual===null ? 'unknown' : actual<seconds ? 'partial' : 'complete'
+        : s.date<now ? incomplete ? 'unknown' : 'missed'
+        : pending(s) && seconds>0 ? 'upcoming' : 'rest';
+      outcomes[s.date]={status,actualS:actual,targetS:seconds,recordedDate:r?.date};
+      if (status==='upcoming') futureS+=seconds;
+      if (status==='rest') return easy(s.date,0);
+      return s.date<now || seconds===s.durationS ? s : easy(s.date,seconds);
     });
-    if (!kept) {
-      if (!restarting) budget = Math.floor(budget * plan.settings.restart);
-      restarting = true;
+    // Future slots are projections only. Excess load cannot raise the next week's ceiling.
+    const projected = Math.min(cap,actualS+futureS);
+    if (!projected) {
+      if (!restarting) budget=Math.floor(budget*plan.settings.restart);
+      restarting=true;
     } else {
-      // Normalise by scheduled exposure, never extrapolate a partial week above baseline.
-      const growth = index === plan.weeks.length - 2 ? 0 : plan.settings.growth;
-      budget = partial ? Math.floor(plan.baselineS * kept / planned) :
-        Math.floor(kept * (1 + growth));
-      restarting = false;
+      const growth = unknown || index===plan.weeks.length-2 ? 0 : plan.settings.growth;
+      budget = partial ? Math.floor(plan.baselineS*projected/planned) : Math.floor(projected*(1+growth));
+      restarting=false;
     }
     return result;
   });
-  return { ...plan, weeks };
+  return { ...plan,weeks,outcomes,loads,recordings:[...runs.values()] };
 }

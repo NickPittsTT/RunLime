@@ -149,3 +149,17 @@ it('does not restore a share after stop during a fix',async () => {
   await update;
   expect(mockState.share).toBeNull();
 });
+
+it('CX-04 can shorten and repeat a week without changing the original schedule',()=>{
+  render(<Training/>);
+  fireEvent.press(screen.getByText('Next week'));
+  fireEvent.press(screen.getByText('Repeat previous week'));
+  fireEvent.press(screen.getByText('Shorten by one run and its walk'));
+  fireEvent.press(screen.getByText('Choose outing 2'));
+  const short=takeWorkout();
+  expect(short?.workout.steps.filter(s=>s.type==='run')).toHaveLength(6);
+  expect(short?.workout.steps.at(-1)?.type).toBe('cool-down');
+  fireEvent.press(screen.getByText('Restore the last run'));
+  fireEvent.press(screen.getByText('Choose outing 2'));
+  expect(takeWorkout()?.workout.steps.filter(s=>s.type==='run')).toHaveLength(7);
+});

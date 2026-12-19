@@ -6,7 +6,7 @@ Unpublished. For legal and owner review before use. RunLime is for people aged 1
 
 ## Private training
 
-Your race plan uses the race, your choices and the runs available to the app. We keep the plan inputs in secure storage on this phone until you remove them or sign out. They do not sync between phones. Guided workout progress stays with your current recording on the phone. The normal rules for saving and deleting runs still apply. Pace bands, trends and estimates are calculated privately. Training, imported workouts and streaks do not count towards public boards or badges.
+Your race plan uses the race, your choices and the runs available to the app. A saved run started from a plan links to its outing. You can also link or unlink a saved run yourself. We use moving time from your available recorded runs, including unlinked runs, on the date you started them in Trinidad and Tobago. We keep the plan inputs and linked run identifiers in secure storage on this phone until you remove them or sign out. Plan links do not sync between phones. If you delete a run, its duration no longer counts once it leaves the available history. You can remove its remaining link from the plan. Guided workout progress stays with your current recording on the phone. The normal rules for saving and deleting runs still apply. Pace bands, trends and estimates are calculated privately. Training, imported workouts and streaks do not count towards public boards or badges.
 
 ## Live position
 

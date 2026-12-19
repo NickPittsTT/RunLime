@@ -9,6 +9,7 @@ import { chooseWorkout, examples, programme, type Guided } from '@/lib/guided';
 export default function Training() {
   const router = useRouter();
   const [week, setWeek] = useState(0);
+  const [shorter,setShorter] = useState(false);
   const steps = first5K[week]![0]!.steps;
   const begin = (g?: Guided) => { if (g) { chooseWorkout(g); router.push('/run'); } };
   return <Screen>
@@ -25,11 +26,12 @@ export default function Training() {
     </Feature>
     <Feature id="first5k" title="First 5K">
       <T variant="headline">First 5K</T>
-      <T>Nine weeks of timed walks and runs towards 5 km. Finish when the time is up, whatever the distance. Walk instead or repeat a week whenever you like.</T>
+      <T>Nine weeks of timed walks and runs towards 5 km. Finish when the time is up, whatever the distance. Walk instead, stop early or repeat any outing or week. Leave a day between outings. Skip missed outings without doubling up.</T>
       <T variant="title">Week {week + 1} of {first5K.length}</T>
-      <T>{steps.filter(s => s.type === 'run').length} runs of {formatDuration('durationS' in steps[1]! ? steps[1].durationS : 0)} with {formatDuration('durationS' in steps[2]! ? steps[2].durationS : 0)} walks between.</T>
-      {first5K[week]!.map((_, i) => <Button key={i} variant="secondary" label={'Choose outing ' + (i + 1)} onPress={() => begin(programme(week, i))} />)}
-      {week > 0 && <LinkRow label="Previous week" onPress={() => setWeek(week - 1)} />}
+      <T>{steps.filter(s => s.type === 'run').length - Number(shorter)} runs of {formatDuration('durationS' in steps[1]! ? steps[1].durationS : 0)} with {formatDuration('durationS' in steps[2]! ? steps[2].durationS : 0)} walks between.</T>
+      <LinkRow label={shorter ? 'Restore the last run' : 'Shorten by one run and its walk'} onPress={() => setShorter(!shorter)} />
+      {first5K[week]!.map((_, i) => <Button key={i} variant="secondary" label={'Choose outing ' + (i + 1)} onPress={() => begin(programme(week, i,shorter))} />)}
+      {week > 0 && <LinkRow label="Repeat previous week" onPress={() => setWeek(week - 1)} />}
       {week + 1 < first5K.length && <LinkRow label="Next week" onPress={() => setWeek(week + 1)} />}
     </Feature>
   </Screen>;

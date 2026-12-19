@@ -50,6 +50,7 @@ export function personalStats(runs: Activity[], today: string, settings?: z.inpu
   let current = 0;
   let longest = 0;
   for (const row of weekly) {
+    if (row === weekly.at(-1) && !row.runs && !row.walks) break;
     current = row.runs + row.walks ? current + 1 : 0;
     longest = Math.max(longest, current);
   }

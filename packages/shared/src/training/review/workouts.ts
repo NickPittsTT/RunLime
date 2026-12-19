@@ -27,3 +27,10 @@ export const first5K: Workout[][] = blocks.map(([reps, runS, walkS]) =>
     steps.push({ type: 'cool-down', durationS: 300 });
     return { steps };
   }));
+
+/** Keep the opening and closing walks. Omit the last run and its preceding walk. */
+export function shorterOuting(week:number, outing:number):Workout | undefined {
+  const steps=first5K[week]?.[outing]?.steps;
+  if (!steps) return undefined;
+  return { steps:[...steps.slice(0,-3),steps.at(-1)!] };
+}

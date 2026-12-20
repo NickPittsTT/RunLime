@@ -7,6 +7,7 @@
 #   B. battery note: the same run, 5 minutes locked, with tracker.lockscreen_stats_enabled = false (local database
 #      only), to compare the app's CPU time per locked minute with and without the updates.
 #   Voice coach (slice 6.28): during A, spoken updates and motivation keep coming with the screen locked.
+#   D. (runs first) C1b: auto-pause ON from Start, standing still, moving, switched off and on, saved time = screen.
 #   C. RO: start a run, replay 300 m, swipe RunLime away from recents, force-stop, reopen: the unfinished-run prompt
 #      appears and the run saves.
 # Results in /tmp/ui/result.txt; screenshots printed as base64 JPEG between markers (artifact downloads are blocked).
@@ -52,6 +53,49 @@ if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMA
   say "FAIL  sign-in stopped"; shot 00-signin-stopped; exit 1
 fi
 say "INFO  background location permission requested: $(adb shell dumpsys package "$APP" | grep -c 'ACCESS_BACKGROUND_LOCATION' || true) mentions (must be 0)"
+
+# ---- D. C1b (owner messages 2026-12-19-02, 2026-12-20-01): auto-pause ON from Start. Stand still 30 s, move about 200 m,
+# switch auto-pause off (time must not reset to 0:01), on again and stand still (time holds after the usual delay),
+# then Stop and compare the saved time with the screen.
+live_time() { node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" read 2>/dev/null | awk '{ print $1 }'; }
+if maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-open.yaml"; then
+  sw=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true); sleep 1
+  # Leave it ON: a tap on an ON switch turned it off, so tap again.
+  if [ "$sw" = "was on" ]; then node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch >/dev/null || true; sleep 1; fi
+  say "INFO  D: auto-pause switch was ${sw#was } before the taps (now on)"
+  if maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-start.yaml"; then
+    feed_start 0
+    sleep 30
+    t30=$(live_time); shot 50-D-on-still-30s
+    title30=$(grep -oE 'Auto-paused|Running|Walking' /tmp/ui/50-D-on-still-30s.txt | head -1 || true)
+    if [ "${t30:-0}" -ge 25 ] && [ "$title30" != "Auto-paused" ]; then say "PASS  D1: auto-pause ON from Start, standing still 30 s: the timer runs (${t30} s) and the header says \"${title30:-?}\""
+    else say "FAIL  D1: auto-pause ON from Start, standing still 30 s: timer ${t30:-none} s, header \"${title30:-?}\" (expected about 30 s, not Auto-paused)"; status=1; fi
+    feed_stop
+    for m in $(seq 4 4 200); do fix "$m"; sleep 0.8; done
+    t_move=$(live_time); shot 51-D-after-moving
+    if [ "${t_move:-0}" -ge $(( ${t30:-0} + 30 )) ]; then say "PASS  D2: then moving 200 m: ${t30} s → ${t_move} s (the standing start still counts)"
+    else say "FAIL  D2: then moving 200 m: ${t30:-none} s → ${t_move:-none} s"; status=1; fi
+    feed_start 200
+    sw2=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true); sleep 2
+    t_off=$(live_time); shot 52-D-switched-off
+    sleep 10; t_off10=$(live_time)
+    if [ "$sw2" = "was on" ] && [ "${t_off:-0}" -ge "${t_move:-1}" ] && [ $(( ${t_off10:-0} - ${t_off:-0} )) -ge 8 ]; then say "PASS  D3: switched off mid-run: ${t_move} s → ${t_off} s, then ${t_off10} s 10 s later (no reset to 0:01, keeps counting)"
+    else say "FAIL  D3: switched off mid-run (switch ${sw2:-?}): ${t_move:-none} s → ${t_off:-none} s → ${t_off10:-none} s"; status=1; fi
+    node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch >/dev/null || true
+    sleep 25
+    t_a=$(live_time); sleep 15; t_b=$(live_time); shot 53-D-on-again-standing
+    title_b=$(grep -oE 'Auto-paused|Running|Walking' /tmp/ui/53-D-on-again-standing.txt | head -1 || true)
+    if [ "$title_b" = "Auto-paused" ] && [ $(( ${t_b:-99} - ${t_a:-0} )) -le 2 ] && [ "${t_a:-0}" -ge "${t_off10:-1}" ]; then say "PASS  D4: switched on again while standing: Auto-paused, time holds (${t_a} s → ${t_b} s over 15 s), never back"
+    else say "FAIL  D4: switched on again while standing: header \"${title_b:-?}\", ${t_a:-none} s → ${t_b:-none} s"; status=1; fi
+    t_final=$(live_time)
+    if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
+      saved=$(curl -fsS "http://127.0.0.1:54321/rest/v1/runs?select=moving_seconds&order=started_at.desc&limit=1" -H "apikey: $LOCAL_SERVICE_ROLE_KEY" -H "Authorization: Bearer $LOCAL_SERVICE_ROLE_KEY" | grep -oE '[0-9]+' | head -1)
+      if [ -n "$saved" ] && [ $(( saved - ${t_final:-0} )) -le 3 ] && [ $(( ${t_final:-0} - saved )) -le 3 ]; then say "PASS  D5: saved time ${saved} s matches the screen (${t_final} s at Stop)"
+      else say "FAIL  D5: saved time ${saved:-none} s, screen ${t_final:-none} s at Stop"; status=1; fi
+    else say "FAIL  D5: Stop/save stopped"; shot 00-D-save; status=1; fi
+    feed_stop
+  else say "FAIL  D: run did not start"; shot 00-D-start; status=1; fi
+else say "FAIL  D: run screen did not open"; shot 00-D-open; status=1; fi
 
 # ---- A. lock-screen stats, 10+ minutes locked, R3 standing still, R0 Stop
 adb logcat -G 16M >/dev/null 2>&1 || true

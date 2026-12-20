@@ -1,12 +1,12 @@
 Prepared by ChatGPT for Nicholas, 2026-12-19. DRAFT: awaiting Main Reviewer review (Friday).
 
 # CX-STATUS
-Latest advisory review 004 at 0c7e636b206d76590b091c609951c8e693679e93. Tests not independently verified. No approvals.
+Latest advisory review 005 at 68759675ae90b7d19c015c4cb6a37878ca2f9956. Tests not independently verified. No approvals.
 
 | ID | Severity | Status | Next evidence |
 |---|---|---|---|
 | CX-01 | High | Closed (static) | Integration regression |
-| CX-02 | High | Open — substantial fix | Actual-load replay, account isolation, missing history |
+| CX-02 | High | Open — substantial fix | Uncertainty vs missed, replay, account isolation |
 | CX-03 | Medium | Closed (static) | Device audio verification |
 | CX-04 | High | Open — owner choice resolved | Coach review and device |
 | CX-05 | Medium | Closed (static) | Fixed-target semantics, real route remains CX-18 |
@@ -29,10 +29,13 @@ Latest advisory review 004 at 0c7e636b206d76590b091c609951c8e693679e93. Tests no
 | CX-22 | High | Open | PR1: weight and derived data, payload minimisation |
 | CX-23 | High | Open | PR2: account/version-bound consent and eligibility |
 | CX-24 | High | Open | PR3: account isolation, local outbox, exports |
-| CX-25 | High | Open | PR4: audience and small-group disclosure |
+| CX-25 | High | Open — partial fix | Contributor floors/ranges, wider audiences/differencing and DB |
 | CX-26 | High | Open | PR5: deletion and residual copies (reported) |
-| CX-27 | High | Open | PR6: live/health consent and lifecycle |
+| CX-27 | High | Open — partial fix | Optional HR native consent, step writes and live lifecycle |
 | CX-28 | High | Open | PR7: privileged access/infrastructure assurance (reported) |
 | CX-29 | Medium | Open | PR8: secondary disclosure/telemetry (reported) |
 
-29 total: 11 closed static, 18 open (13 high, 5 medium). Previous review 003: 4 static closures, 17 open. Review 004 adds seven static closures and eight privacy findings. All runtime/integration gates remain. New inherited findings require Main Reviewer scope decision; Feature 15 remains proposed only. See CX-REVIEW-004-0c7e636.md. Pilot hold recommended, no breach established.
+| CX-30 | High | Open — activation gate | Coach history coverage, cross-device race conflict, account isolation |
+| CX-31 | High | Open — activation gate | Trainer-reviewed safe input/weekly progression and rest rules |
+
+31 total: 11 closed static, 20 open (15 high, 5 medium). Review 005 adds two Personal Coach activation gates, no new closures. Review 004 history: 29 total, 11 static closed, 18 open. Feature 15 is now staged for synthetic trainer evaluation only, no route/activation or body-measurement collection. See CX-REVIEW-005-6875967.md. Pilot hold recommended; no breach established. Runtime, legal, trainer and integration gates remain. Main Reviewer scopes inherited remediation.

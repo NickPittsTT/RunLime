@@ -6,6 +6,7 @@ import { stepWindow } from '@runlime/shared/training';
 
 let mockUser='alice';
 const mockStore = new Map<string,string>();
+const mockWrite = jest.fn();
 const mockRead = jest.fn();
 const mockReader = jest.fn();
 jest.mock('@/state/session',()=>({useSession:()=>({profile:{id:mockUser},session:{user:{id:mockUser}}})}));
@@ -16,12 +17,13 @@ jest.mock('expo-router',()=>({useFocusEffect:(callback:()=>void)=>{
 }}));
 jest.mock('expo-secure-store',()=>({
   getItemAsync:async (key:string)=>mockStore.get(key),
-  setItemAsync:async (key:string,value:string)=>mockStore.set(key,value),
+  setItemAsync:async (key:string,value:string)=>{ await mockWrite(); mockStore.set(key,value); },
   deleteItemAsync:async (key:string)=>mockStore.delete(key),
 }));
 jest.mock('@/lib/healthReader',()=>({provider:'Apple Health',healthReader:(...args:unknown[])=>mockReader(...args)}));
 beforeEach(()=>{
   mockStore.clear();
+  mockWrite.mockReset();
   mockUser='alice';
   AppState.currentState='active';
   mockReader.mockReset().mockResolvedValue({steps:mockRead});
@@ -76,4 +78,19 @@ it('CX-27 disconnect invalidates a late health reply before it can reconnect',as
   await act(async()=>finish([{date:stepWindow(new Date().toISOString(),1)[0],count:999}]));
   expect(await loadSteps('alice')).toEqual({connected:false});
   expect(screen.queryByText(/999 steps/)).toBeNull();
+});
+it('CX-27 a queued goal write finishing after disconnect cannot restore the goal',async()=>{
+  await saveSteps('alice',{goal:150,connected:false});
+  let finish!:()=>void;
+  mockWrite.mockImplementationOnce(()=>new Promise<void>(done=>{finish=done;}));
+  render(<Steps/>);
+  await screen.findByText('Daily goal · 150');
+  fireEvent.changeText(screen.getByLabelText('Steps per day'),'200');
+  fireEvent.press(screen.getByText('Save goal'));
+  await waitFor(()=>expect(mockWrite).toHaveBeenCalledTimes(2));
+  fireEvent.press(screen.getByText('Disconnect and clear goal'));
+  await act(async()=>finish());
+  await screen.findByText(/Cleared. Manage/);
+  expect(await loadSteps('alice')).toEqual({connected:false});
+  expect(screen.queryByText('Daily goal · 200')).toBeNull();
 });

@@ -122,7 +122,7 @@ export function adaptPlan(plan:Plan, records:Recording[], today:string,
       const actual = r?.seconds ?? null;
       const seconds = pending(s) ? Math.floor(target(s)*scale) : target(s);
       const status = id ? actual===null ? 'unknown' : actual<seconds ? 'partial' : 'complete'
-        : s.date<now ? incomplete ? 'unknown' : 'missed'
+        : s.date<now ? unknown ? 'unknown' : 'missed'
         : pending(s) && seconds>0 ? 'upcoming' : 'rest';
       outcomes[s.date]={status,actualS:actual,targetS:seconds,recordedDate:r?.date};
       if (status==='upcoming') futureS+=seconds;

@@ -79,9 +79,9 @@ it('shows an approved earned badge only when returned for the viewer', async () 
   expect(screen.queryByText('Save profile style')).toBeNull();
 });
 it('shows aggregate club totals without send controls to a member', async () => {
-  mockRpc.mockResolvedValue({ data:{ entries:6,km:30,races:2 } });
+  mockRpc.mockResolvedValue({ data:{ entry_floor:5,km_floor:30,race_floor:0 } });
   render(<ClubTools id="club" team={false} leader={false} />);
-  expect(await screen.findByText('2 races · 6 entries · 30 km')).toBeTruthy();
+  expect(await screen.findByText('0–4 races · 5–9 entries · 30 to under 35 km')).toBeTruthy();
   expect(screen.queryByText('Send announcement')).toBeNull();
 });
 
@@ -173,4 +173,14 @@ it('CX-11 drops stale coordinates locally and clears sharing even when close is 
   mockRpc.mockRejectedValueOnce(new Error('offline'));
   expect(await stopSharing()).toBe(false);
   expect(mockState.share).toBeNull();
+});
+it('CX-25 clears the previous club on change and rejects legacy exact totals',async()=>{
+  mockRpc.mockResolvedValueOnce({data:{entry_floor:5,race_floor:0,km_floor:30}})
+    .mockResolvedValueOnce({data:{entries:6,races:1,km:31}});
+  const view=render(<ClubTools id="first" team={false} leader={false}/>);
+  await screen.findByText(/30 to under 35 km/);
+  view.rerender(<ClubTools id="second" team={false} leader={false}/>);
+  await waitFor(()=>expect(mockRpc).toHaveBeenCalledTimes(2));
+  expect(screen.queryByText(/30 to under 35 km|31 km/)).toBeNull();
+  expect(screen.getByText(/Totals need enough/)).toBeTruthy();
 });

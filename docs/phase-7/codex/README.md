@@ -6,6 +6,33 @@ Branch `codex/phase-7-logic`. Independent review only. Main Reviewer review and 
 [Integration checklist and main sync log](INTEGRATION.md) · [Independent review response](RESPONSE-CX.md) ·
 [First 5K](FIRST-5K.md) · [Premium and goals assessment](PREMIUM-AND-GOALS.md) · [Health declaration](PLAY-HEALTH.md).
 
+## Review 005 · habits-draft-2
+
+Starting SHA 68759675ae90b7d19c015c4cb6a37878ca2f9956. Two remote checks confirmed main 9491b9dfa48884142a9338573acf5a1ec6397d84 already included, 12 ahead and 0 behind. No merge needed. This section supersedes the earlier submissions below. [Independent response](RESPONSE-CX.md) covers the current 20 open items.
+
+- [Trainer examples and sign-off](COACH-REVIEW.md) and [platform matrix](PARITY.md) cover synthetic evaluation only. Shared coach.ts restricts the review inputs to the existing example range and protects Sunday to Monday rest. CoachReview.tsx binds rest confirmation to the TT week. coachSource.ts requires owner, revision and coverage evidence independent of row counts. planStore.ts signals local changes. Test fixtures simulate a second device. No production provider, enrolment or activation. No measurement, step, calorie or health import reuse.
+- Shared review/plans.ts uses uncertain coverage for past unlinked slots. PlanLink and shared tests distinguish unknown from missed. Steps exercises disconnect while a goal write is pending.
+- ClubTools now uses ranges and withholds stale or legacy summaries. Apply 20261219000200_phase7_club_ranges.sql after 20261219000100. It replaces club_snapshot only, with no new settings or tables. Test 059 checks club, team and event thresholds and withdrawal. Exact inherited boards, public totals, account isolation and comparison risks remain under review.
+- [Integration checklist](INTEGRATION.md) retains independent, Main Reviewer and Nicholas approval gates. Certified trainer assessment and certified lawyer review of every policy remain required. Only unpublished drafts changed. All pilot access stays free. No new dependencies, permissions, builds or services.
+
+### Verification from repository root
+
+| Exact command | Result |
+|---|---|
+| `pnpm --filter @runlime/mobile exec jest --runInBand CoachReview PlanLink` | Exit 0, initial 17 tests across two suites. Later additions included in the full run. |
+| `pnpm --filter @runlime/shared test` | Exit 0, 248 tests in 27 files. |
+| `pnpm --filter @runlime/mobile exec jest --runInBand Phase7 Steps` | Exit 0, 22 tests across two suites. |
+| `pnpm test --force --concurrency=1` | Exit 0, four uncached tasks. 663 passed including 397 mobile in 67 suites, 248 shared, 17 UI tokens and 1 shim. React act warnings remain. |
+| `pnpm --filter @runlime/shared typecheck` | Exit 0. |
+| `apps/mobile/node_modules/.bin/eslint --config apps/mobile/eslint.config.js packages/shared/src/training packages/shared/test/training --max-warnings 0` | Exit 0, React version detection advisory only. |
+| `pnpm typecheck --force` | Exit 0 twice, four uncached tasks each. |
+| `pnpm lint --force` | Exit 0, both uncached tasks, three existing mobile warnings in CompleteProfile.test.tsx and http.test.ts. |
+| `pnpm --filter @runlime/mobile exec jest --runInBand --verbose HomeScreen.test.tsx` | Exit 0, 16 passed in 24.971 s. Menu case 3.123 s, opens a race 0.431 s. |
+| `pnpm db:test` | Exit 1, Supabase CLI missing. No migration or pgTAP assertions executed. |
+| `pnpm e2e --list` | Exit 0, 45 tests discovered in 23 files. No browser assertions. |
+
+The earlier concurrent HomeScreen failure is preserved below. This serial suite passed HomeScreen in 19.943 seconds, with unchanged assertions and timeouts. The menu case mocks Date.now and restores it only at the end. A timeout could affect the following case. The cause of the earlier failure is unconfirmed. Reproduce under load before release. No web BUILD_ID, adb, Xcode or Maestro. No device or infrastructure verification. Review mocks cannot establish real multi-device consistency.
+
 ## Feature 15 and review 004 · staged submission
 
 Branch baseline 0c7e636b206d76590b091c609951c8e693679e93. Two remote checks found main 9491b9dfa48884142a9338573acf5a1ec6397d84 already included, 11 ahead and 0 behind. No main merge required. No PR or release. The later 19 December directive supersedes the development deferral in the earlier hand-backs below. The independent register has 18 open findings. [Updated dispositions and assigned checks](RESPONSE-CX.md) cover them all without claiming closure.

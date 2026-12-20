@@ -2,7 +2,7 @@ import { expect,it } from 'vitest';
 import { coachWeek,coachProfile,coachMonday,type CoachProfile } from '../../src/training/coach';
 import { dateOf } from '../../src/training/calendar';
 
-const profile:CoachProfile={goal:'consistency',activity:'walk',baselineMinutes:60,availableMinutes:25,days:[0,1,2,4]};
+const profile:CoachProfile={goal:'consistency',activity:'walk',previousSundayRested:true,baselineMinutes:60,availableMinutes:25,days:[0,1,2,4]};
 const manual={profile,owner:'a',now:'2026-12-14T18:00:00Z',paused:false,raceActive:false,useHistory:false};
 function row(id:string,start:string,minutes:number,activity_type='walk') {
   return {id,user_id:'a',started_at:start,ended_at:new Date(Date.parse(start)+minutes*60000).toISOString(),
@@ -67,4 +67,23 @@ it('discards history on withdrawal, race priority, pause and account switch',()=
 });
 it('cannot redistribute an already reduced slot after skipping a session',()=>{
   expect(times({...saved,edits:[{action:'skip',from:'2026-12-16'}]})).toEqual([0,0,0,0,10,0,0]);
+});
+it('CX-31 only accepts the draft fixture range and never schedules a zero baseline',()=>{
+  expect(coachProfile.safeParse(profile).success).toBe(true);
+  for (const patch of [{baselineMinutes:61},{baselineMinutes:10080},{availableMinutes:26},{availableMinutes:1440}])
+    expect(coachProfile.safeParse({...profile,...patch}).success).toBe(false);
+  expect(times({...manual,profile:{...profile,baselineMinutes:0}})).toEqual(Array(7).fill(0));
+});
+it('CX-31 protects TT Sunday to Monday rest across repeats, moves and activity types',()=>{
+  const previous={...manual,now:'2026-12-13T14:00:00Z',profile:{...profile,days:[6]}};
+  expect(times(previous)[6]).toBe(25);
+  for (const previousSundayRested of [false,undefined]) {
+    const next={...manual,profile:{...profile,previousSundayRested}};
+    expect(times(next)).toEqual([0,0,20,0,20,0,0]);
+    const move={...next,profile:{...next.profile,days:[3]}};
+    expect(times({...move,edits:[{from:'2026-12-17',action:'move',to:'2026-12-14'}]})).toEqual(times(move));
+  }
+  const sunday=row('late','2026-12-14T03:20:00Z',10,'run');
+  expect(times({...saved,source:{...saved.source,rows:[prior,sunday]}})[0]).toBe(0);
+  expect(times({...saved,source:{...saved.source,rows:[prior]}})[0]).toBe(20);
 });

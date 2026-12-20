@@ -5,6 +5,14 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 Review branch only. Main Reviewer review and Nicholas's explicit approval must precede integration.
 No deployment, payment activation, legal publication or Play submission is authorised by this document.
 
+## Review 005 · activation remains blocked
+
+- [ ] Independent reviewer to replay all 20 open items on the new SHA. See [review response](RESPONSE-CX.md). Recheck uncertain past slots, two simulated devices, pending writes and withdrawal. Keep the HomeScreen failure and all reruns in the record.
+- [ ] Apply 20261219000200_phase7_club_ranges.sql after 20261219000100_phase7_privacy.sql. Run the full local database suite including 058 and 059 with existing roles and pg_cron. Check compatibility with prior clients, opt-outs, high thresholds, missing distances, repeated observations and exact totals on other surfaces.
+- [ ] Review the [updated examples](COACH-REVIEW.md) with the certified trainer. Confirm safe bounds, day-to-day rest, week rollover and suitability independently. Require clinician advice where appropriate. Certified lawyer reviews every policy and any new optional choice. Nothing published.
+- [ ] No live Coach provider, route or activation. Require Main Reviewer scope for CX-24, a verified owner-bound history source and cross-device schedule coordination. Test real offline and delayed changes after authorisation. No measurements, health reuse or paid restrictions.
+- [ ] Verify both phone platforms and actual native integration before sign-off. Only Claude Code integrates after approval.
+
 ## Mandatory privacy gate
 
 - [x] Submitted [static assessment](PRIVACY-REVIEW.md), [inventory](DATA-INVENTORY.md) and [local test evidence](README.md) for independent review. No legal or implementation changes.
@@ -17,9 +25,9 @@ No deployment, payment activation, legal publication or Play submission is autho
 
 - [x] Recorded [Feature 15 feasibility](PERSONAL-COACH.md) and repeated the existing Phase 7 verification in README. The later owner directive permits the [staged review component](COACH-REVIEW.md).
 - [ ] Refer tracker-derived calorie fields and the local versus server export boundary to the privacy reviewer. Check the inherited Android-only device label in runSync.ts against an actual iOS upload using authorised fixtures.
-- [ ] Review [CX-REVIEW-004 response](RESPONSE-CX.md) and run all existing database tests plus 058 after applying 20261219000100_phase7_privacy.sql last. Verify contributor floor and ranges with different roles, the web events spec and unaffected free Featured controls.
+- [ ] Review [CX-REVIEW-004 response](RESPONSE-CX.md) and run all existing database tests plus 058 after applying 20261219000100_phase7_privacy.sql followed by 20261219000200_phase7_club_ranges.sql. Verify contributor floor and ranges with different roles, the web events spec and unaffected free Featured controls.
 - [ ] Require matching Android and Apple native modules for readWorkouts. Confirm basic viewing never requests or reads heart rate. Verify revoked access, queued step disconnects and live expiry on devices.
-- [ ] Keep CoachReview outside navigation. Require trainer sign-off on habits-draft-1, First 5K and race plans, certified lawyer review of every legal policy, Main Reviewer scope review, resolved isolation, coverage and privacy gates, independent verification and explicit owner approval before activation.
+- [ ] Keep CoachReview outside navigation. Require trainer sign-off on habits-draft-2, First 5K and race plans, certified lawyer review of every legal policy, Main Reviewer scope review, resolved isolation, coverage and privacy gates, independent verification and explicit owner approval before activation.
 - [ ] No body data, health reuse or additional permissions. Check race conflicts, app switcher, account changes, interrupted fetches, incomplete outboxes and TT boundaries on both platforms. Keep all pilot features free.
 
 ## 19 December owner decisions

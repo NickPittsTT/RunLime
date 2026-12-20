@@ -80,3 +80,11 @@ it('gives a current race precedence only for its owner',async()=>{
   expect(await raceTakesPriority('bob','2024-03-31')).toBe(false);
   expect(await raceTakesPriority('alice','2024-04-01')).toBe(false);
 });
+it('CX-02 shows unknown for an unlinked past session with conflicting evidence',async()=>{
+  jest.setSystemTime(new Date('2024-03-08T12:00:00Z'));
+  const r={id:'one',type:'run',distanceM:100,date:'2024-03-04T11:00:00Z',endedAt:'2024-03-04T11:03:00Z',movingS:90,elapsedS:180};
+  mockHistory.recordings=[r,{...r,movingS:120}];
+  render(<Preparation/>);
+  expect(await screen.findByText(/^2024-03-04 .*unknown$/)).toBeTruthy();
+  expect(screen.queryByText(/ · missed$/)).toBeNull();
+});

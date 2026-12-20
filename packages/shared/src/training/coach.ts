@@ -2,13 +2,16 @@ import { z } from 'zod';
 import { dateOf, day } from './calendar';
 
 // Review fixtures only. No pilot activation or automatic increases.
-export const coachVersion = 'habits-draft-1';
+export const coachVersion = 'habits-draft-2';
+// The largest examples in the trainer pack. These bound synthetic review, not exercise safety.
+export const reviewLimits = { weekly:60, outing:25 } as const;
 export const coachProfile = z.strictObject({
   goal: z.enum(['consistency','maintenance']),
   activity: z.enum(['walk','run']),
-  baselineMinutes: z.int().min(0).max(10080),
-  availableMinutes: z.int().positive().max(1440),
+  baselineMinutes: z.int().min(0).max(reviewLimits.weekly),
+  availableMinutes: z.int().positive().max(reviewLimits.outing),
   days: z.array(z.int().min(0).max(6)).min(1).max(7),
+  previousSundayRested:z.boolean().optional(),
   difficulty: z.enum(['easy','manageable','hard']).optional(),
 }).refine(p => p.goal !== 'consistency' || p.activity === 'walk');
 export type CoachProfile = z.infer<typeof coachProfile>;
@@ -105,7 +108,12 @@ export function coachWeek(input:Input) {
   }
   const minutes = Math.min(p.availableMinutes,Math.floor(budget/60/slots.size));
   for (const d of slots.keys()) slots.set(d,minutes);
-  const free = (d:number) => ![d-1,d,d+1].some(i=>history?.occupied.has(i));
+  // Missing records cannot certify rest. The same check applies to a moved outing.
+  const holdMonday = p.previousSundayRested!==true || !!history?.occupied.has(monday-1);
+  if (holdMonday && today===monday && !blocked && !uncertain)
+    reasons.push('Monday is reserved for rest unless last Sunday was a rest day.');
+  const free = (d:number) => !(d===monday && holdMonday) &&
+    ![d-1,d,d+1].some(i=>history?.occupied.has(i));
   // Cap each future slot before edits. Skipping cannot increase a later outing.
   let remaining = Math.max(0,Math.floor((budget-totals.run-totals.walk)/60));
   for (const d of slots.keys()) {

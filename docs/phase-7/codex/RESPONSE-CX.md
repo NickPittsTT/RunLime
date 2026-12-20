@@ -2,6 +2,20 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
 # 19 December · Submission for independent re-review
 
+## Review 005 follow-up · baseline 68759675ae90b7d19c015c4cb6a37878ca2f9956
+
+The independent register has 20 open findings. No reviewer dispositions changed here. This section supersedes earlier implementation details. [Trainer and legal checks](COACH-REVIEW.md) remain pending.
+
+| CX | Submitted evidence | Remaining authority or test |
+|---|---|---|
+| 02 | Shared review/plans.ts now uses the full uncertainty flag when describing unlinked past slots. Conflicts or incomplete evidence show unknown, while a confirmed empty period can show missed. Shared replay and PlanLink UI tests cover the distinction. | Independent replay, account isolation and device evidence. |
+| 30, 24 | coachSource.ts requires verified full-window coverage and a stable owner revision in addition to exact counts. CoachReview.tsx watches local race changes and a simulated second device, cancels pending requests and discards stale results. Synthetic tests cover a deletion, late revision, another race and pending sync. Manual preview does not request history. | No real cross-device provider. Main Reviewer to scope owner-bound storage, reliable coverage and coordinated race priority. Require independent tests of actual two-device and offline behaviour. |
+| 31, 04 | habits-draft-2 restricts synthetic inputs to the example range and protects Sunday to Monday rest even after moves or conflicting activity. Both the previous and new trainer fixtures are available in Git. | Certified trainer to review bounds, recovery, mixed activity and First 5K. Clinical review where needed. No activation. |
+| 25, 10 | Additive club_snapshot migration returns lower bounds for ranges after checking participation and distance contributors. ClubTools rejects exact legacy responses and resets on club change. SQL 059 adds role, threshold, event, combined totals and withdrawal examples. | Database tests not executed. Main Reviewer to reconcile exact inherited leaderboard and RSVP outputs, comparison over time and small-group disclosure. Range changes can still reveal information. |
+| 27, 11, 14, 16 | Steps.test.tsx proves a queued mock write cannot restore a removed goal. Earlier optional heart access and stale location guards remain. | Native grant, live position, expiry, provider overlap and hardware verification remain pending. |
+| 21, 22, 23, 26, 28, 29 | Unpublished legal drafts updated. No inherited tracker, acceptance, deletion, privileged authority or analytics changes. | Main Reviewer to assign inherited remediation and prove actual rights, role and processor controls. Certified lawyer to review every legal policy. |
+| 09, 18, 20 | No billing, new course data or feature gates. | Future commercial authority and verified course provenance need separate owner decisions. |
+
 ## Review 004 follow-up · baseline 0c7e636
 
 The independent status register lists 18 open findings. No closure claimed. Earlier dated sections below are historical. The owner now authorises staged Coach development under review, with activation withheld. See [trainer pack](COACH-REVIEW.md) and [privacy evidence](PRIVACY-REVIEW.md).

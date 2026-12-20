@@ -5,7 +5,9 @@ import { loadClubBoard, type ClubRow } from '@/lib/leaderboards';
 import { Button, Row, Segmented, T, TextField } from './ui';
 import { Feature } from './Feature';
 
-const totals = z.object({ races:z.number(),entries:z.number(),km:z.number() });
+const floor = z.int().nonnegative().multipleOf(5);
+const totals = z.object({ race_floor:floor,entry_floor:floor,km_floor:floor });
+const range = (lower:number) => lower+'–'+(lower+4);
 function Dashboard({ id, team }: { id:string; team:boolean }) {
   const [summary,setSummary] = useState<z.infer<typeof totals>>();
   const [rows,setRows] = useState<ClubRow[]>();
@@ -14,14 +16,14 @@ function Dashboard({ id, team }: { id:string; team:boolean }) {
     let mounted = true;
     void supabase.rpc('club_snapshot',{ p_club:id }).then(({ data }) => {
       const parsed = totals.safeParse(data);
-      if (mounted && parsed.success) setSummary(parsed.data);
+      if (mounted) setSummary(parsed.success ? parsed.data : undefined);
     });
     if (team) void loadClubBoard('km','year',basis,'team').then(data => { if (mounted) setRows(data ?? []); });
     return () => { mounted = false; };
   },[id,team,basis]);
   return <>
     <T variant="title">{team ? 'Workplace league' : 'Club dashboard'} · this year</T>
-    <T>{summary ? summary.races+' races · '+summary.entries+' entries · '+summary.km+' km' : 'Totals need enough opted-in race participants.'}</T>
+    <T>{summary ? range(summary.race_floor)+' races · '+range(summary.entry_floor)+' entries · '+summary.km_floor+' to under '+(summary.km_floor+5)+' km' : 'Totals need enough opted-in race participants.'}</T>
     <T variant="caption">Race activity only, from approved members who opted in. No prizes.</T>
     {team && <>
       <Segmented label="Compare teams" value={basis} onChange={setBasis} options={[{value:'total',label:'Total'},{value:'per_member',label:'Per member'}]} />
@@ -41,7 +43,7 @@ export function ClubTools({ id, team, leader }: { id:string; team:boolean; leade
     setBusy(false);
   };
   return <>
-    <Feature id={team ? 'workplace':'club_dashboard'} title="Dashboard"><Dashboard id={id} team={team} /></Feature>
+    <Feature id={team ? 'workplace':'club_dashboard'} title="Dashboard"><Dashboard key={id} id={id} team={team} /></Feature>
     {leader && <Feature id="announcements" title="Announcements">
       <TextField label="Announcement to approved members" value={text} onChangeText={setText} multiline />
       <Button label="Send announcement" busy={busy} disabled={!text.trim()} onPress={() => void send()} />

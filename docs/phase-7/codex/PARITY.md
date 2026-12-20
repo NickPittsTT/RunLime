@@ -22,6 +22,8 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 | 14 Daily steps | Blocked | Blocked | stepHistory, Steps and HealthReader pass synthetic checks. Native overlap, TT boundaries, device capability, restart and revocation remain unverified. |
 | 15 Personal Coach | Review component only | Review component only | Shared TT planner, synthetic React Native tests under each OS value. No mobile route or production activation. Verify accessibility, one-preview data choice, foreground transitions, account change and manual planning on both devices after approval. |
 
+Review 005 follow-up uses the same Coach and club components on both platforms. Mocked Android and iOS cover manual choices and optional history. Additional React Native fixtures exercise account revisions, invalidation and TT Sunday rest. Neither phone OS has a production coverage provider. Check both with real signed clients before activation, including two phones on one account, offline sync, a later race, cancellation, app switching and screen reader announcements. Verify old clients withhold unfamiliar club bands and new clients withhold legacy exact totals.
+
 The new workout adapter requires matching native code. Basic viewing requests exercise and distance. Heart samples require a distinct choice each time even if permission already exists. Confirm no heart query after switching back to basic, denial, regrant, background interruption and signed-device behaviour. Check steps disconnect during a delayed save. Native discovery cannot validate code compilation or runtime permissions.
 
 

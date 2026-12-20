@@ -81,9 +81,11 @@ it('CX-02 deduplicates IDs and overlapping recordings and never credits the same
   const overlap=run('b',monday+'T11:00:35Z',240);
   const plan=adaptPlan(full,[overlap,first,first],'2024-03-11',{[thursday]:'a',[monday]:'a'});
   expect(plan.loads[0]?.actualS).toBe(100);
-  expect(plan.outcomes[thursday]?.status).toBe('missed');
+  expect(plan.outcomes[thursday]?.status).toBe('unknown');
   const conflict=adaptPlan(full,[first,{...first,movingS:90}],'2024-03-11');
   expect(conflict.loads[0]?.actualS).toBe(0);
+  expect(conflict.outcomes[monday]?.status).toBe('unknown');
+  expect(adaptPlan(full,[],'2024-03-11').outcomes[monday]?.status).toBe('missed');
 });
 it('CX-02 charges a moved run only on its recorded TT date, including across blocks',()=>{
   const late=run('move','2024-03-12T03:59:00Z',480);

@@ -31,7 +31,17 @@ export function loadPlan(user:string,race:string) {
     return raw ? savedPlan.parse(JSON.parse(raw)) : undefined;
   });
 }
+// Invalidate a pending or visible preview before a local race change is queued.
+const listeners = new Set<(owner:string)=>void>();
+export function onRaceChange(listener:(owner:string)=>void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+function notify(owner:string) {
+  for (const listener of listeners) listener(owner);
+}
 export function writePlan(user:string,race:string,plan?:SavedPlan) {
+  notify(user);
   return queue(async () => {
     const plans = await read(user);
     if (plan) plans[race] = JSON.stringify(plan);
@@ -55,7 +65,10 @@ export function linkRun(link:PlanLink,id?:string) {
     return plan;
   });
 }
-export const clearPlans = (user:string) => queue(()=>store.removeItem(key(user)));
+export function clearPlans(user:string) {
+  notify(user);
+  return queue(()=>store.removeItem(key(user)));
+}
 
 // Review-only Coach must yield to any current or unrecognised saved race plan.
 export function raceTakesPriority(user:string,today:string) {

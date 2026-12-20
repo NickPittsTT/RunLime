@@ -1,3 +1,6 @@
+const mockLinkRun=jest.fn().mockResolvedValue(undefined);
+jest.mock('@/lib/planStore',()=>({linkRun:(...args:unknown[])=>mockLinkRun(...args)}));
+jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 // Message 2026-12-12-03 (owner's walk): Stop must always finish, even when Android's location service throws or never
 // answers. The summary comes first; stopping the service runs in the background with a 5 s limit.
 const mockStopUpdates = jest.fn<Promise<void>, []>();
@@ -31,7 +34,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { keepFinishedRun, appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
@@ -171,4 +174,19 @@ describe('Stop always finishes', () => {
     await jest.advanceTimersByTimeAsync(5_000);
     expect(done).toBe(true);
   });
+});
+
+it('CX-02 links the original guided slot only when its matching run is saved',async ()=>{
+  mockStopUpdates.mockResolvedValue(undefined);
+  const plan={owner:'alice',key:'race',revision:'one',date:'2026-12-19'};
+  mockState={...run(),guided:{plan}};
+  const result=stopRun({steps:100,weightKg:null})!;
+  expect(mockLinkRun).not.toHaveBeenCalled();
+  keepFinishedRun({...result,activity_type:'walk'});
+  keepFinishedRun({...result,id:'unrelated'});
+  expect(mockLinkRun).not.toHaveBeenCalled();
+  keepFinishedRun(result);
+  expect(mockLinkRun).toHaveBeenCalledTimes(1);
+  expect(mockLinkRun).toHaveBeenCalledWith(plan,'r1');
+  await new Promise(resolve=>setImmediate(resolve));
 });

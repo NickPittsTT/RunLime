@@ -3,12 +3,15 @@ import Link from 'next/link';
 
 export function RaceList({ events, areaName }: { events: CalendarEvent[]; areaName: (id: string) => string }) {
   if (events.length === 0) return <p className="text-ink-muted">No races match. Try another month or fewer filters.</p>;
+  const now = new Date().toISOString();
+  const featured = (e:CalendarEvent) => e.status==='published' && !!e.featured_until && Date.parse(e.featured_until)>Date.parse(now) && Date.parse(e.starts_at)>Date.parse(now);
   return (
     <ul className="divide-y divide-line">
-      {events.map((e) => {
+      {[...events].sort((a,b) => Number(featured(b))-Number(featured(a))).map((e) => {
         const postponed = postponementInfo(e);
         return (
         <li key={e.id} className="py-4">
+          {featured(e) && <strong className="mr-2">Featured</strong>}
           <Link href={`/e/${e.slug}`} className="text-lg font-semibold">
             {e.name}
           </Link>

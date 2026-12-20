@@ -1,3 +1,4 @@
+import { raceDetailSchema } from '@/lib/raceDetail';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import * as WebBrowser from 'expo-web-browser';
@@ -275,4 +276,11 @@ describe('preferences on a shared phone', () => {
     expect(p).toEqual({ onboarded: false, regionIds: [], distanceKm: [] });
     expect(mockUpsert).not.toHaveBeenCalled();
   });
+});
+
+it('keeps map pairs and passes only complete supplied elevation profiles to pace planning',()=>{
+  const race = raceDetailSchema.parse(detail({route:[[-61.51,10.67,8],[-61.5,10.68,44]]}));
+  expect(race.route).toEqual(detail().route);
+  expect(race.elevations).toEqual([8,44]);
+  expect(raceDetailSchema.parse(detail({route:[[-61.51,10.67,8],[-61.5,10.68]]})).elevations).toBeUndefined();
 });

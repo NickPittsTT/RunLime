@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import { usePublicSettings } from './settings';
 
 /**
@@ -19,4 +20,4 @@ export function usePremiumEnabled(): boolean {
 }
 
 /** Google Play's own subscription page for RunLime: one tap, no retention screen (CLAUDE.md, Phase 7 rule). */
-export const MANAGE_SUBSCRIPTION_URL = 'https://play.google.com/store/account/subscriptions?package=tt.runlime.app';
+export const MANAGE_SUBSCRIPTION_URL = Platform.OS === 'ios' ? 'https://apps.apple.com/account/subscriptions' : 'https://play.google.com/store/account/subscriptions?package=tt.runlime.app';

@@ -1,0 +1,99 @@
+import { z } from 'zod';
+import { FILTER } from '../runs';
+
+const kind = z.enum(['warm-up', 'run', 'walk', 'recover', 'cool-down']);
+const step = z.union([
+  z.strictObject({ type: kind, durationS: z.number().positive() }),
+  z.strictObject({ type: kind, distanceM: z.number().positive() }),
+]);
+export type Step = z.infer<typeof step>;
+const sample = z.object({ seconds: z.number().nonnegative(), metres: z.number().nonnegative() });
+const stateSchema = z.object({
+  index: z.int().nonnegative(), start: sample, last: sample,
+  halfway: z.boolean(), countdown: z.boolean(),
+});
+export type Workout = { steps: Step[]; state?: z.infer<typeof stateSchema> };
+export type Cue = { index: number; event: 'start' | 'halfway' | 'last30' | 'complete'; text: string };
+
+const starts = {
+  'warm-up': 'Start with a gentle walk.',
+  run: 'Settle into your run.',
+  walk: 'Switch to a walk.',
+  recover: 'Ease back for a breather.',
+  'cool-down': 'Walk gently to finish.',
+};
+
+/** Use cumulative active time and distance. Pass the returned workout into the next tick. */
+export function nextCue(workout: Workout, elapsedSeconds: number, distanceM: number, maxSpeedMps: number = FILTER.maxSpeedMps) {
+  const steps = z.array(step).min(1).parse(workout.steps);
+  const now = sample.parse({ seconds: elapsedSeconds, metres: distanceM });
+  const origin = { seconds: 0, metres: 0 };
+  const state = stateSchema.parse(workout.state ?? { index: 0, start: origin, last: origin, halfway: false, countdown: false });
+  const dt = now.seconds - state.last.seconds;
+  const dm = now.metres - state.last.metres;
+  if (dt < 0 || dm < 0 || dm > dt * z.number().positive().parse(maxSpeedMps)) throw new RangeError('Check workout progress');
+  const cues: Cue[] = [];
+  let entering = !workout.state;
+  while (state.index < steps.length) {
+    const index = state.index;
+    const current = steps[index]!;
+    if (entering) cues.push({ index, event: 'start', text: starts[current.type] });
+    const timed = 'durationS' in current;
+    const axis = timed ? 'seconds' : 'metres';
+    const goal = timed ? current.durationS : current.distanceM;
+    const progress = now[axis] - state.start[axis];
+    if (progress < goal) {
+      if (!state.halfway && progress >= goal / 2) {
+        state.halfway = true;
+        cues.push({ index, event: 'halfway', text: 'Halfway through this step.' });
+      }
+      // A distance step has no known end time. Avoid a countdown at the start of short steps.
+      if (timed && goal > 30 && !state.countdown && goal - progress <= 30) {
+        state.countdown = true;
+        cues.push({ index, event: 'last30', text: 'Thirty seconds or less to go.' });
+      }
+      break;
+    }
+    // Interpolate the other counter at the crossing, carrying surplus into the next step.
+    const fraction = (progress - goal) / (now[axis] - state.last[axis]);
+    state.start = { seconds: now.seconds - fraction * dt, metres: now.metres - fraction * dm };
+    state.start[axis] = now[axis] - (progress - goal);
+    state.index++;
+    state.halfway = state.countdown = false;
+    entering = true;
+    if (state.index === steps.length) cues.push({ index, event: 'complete', text: 'That’s the workout finished.' });
+  }
+  state.last = now;
+  return { cues, workout: { steps, state } };
+}
+
+const timedStep = (type: Step['type'], durationS: number): Step => ({ type, durationS });
+function session(body: Step[]): Workout {
+  return { steps: [timedStep('warm-up', 300), ...body, timedStep('cool-down', 300)] };
+}
+export const intervals = session(Array.from({ length: 4 }, (): Step[] =>
+  [{ type: 'run', distanceM: 400 }, timedStep('recover', 90)]).flat());
+export const tempo = session([timedStep('run', 900)]);
+
+// First 5K. Each tuple gives repetitions, run seconds and walk seconds between runs.
+type Block = [number, number, number];
+const weeks: [Block, Block, Block][] = [
+  [[8, 45, 90], [7, 60, 90], [8, 60, 75]],
+  [[7, 75, 90], [6, 90, 90], [7, 90, 75]],
+  [[6, 110, 90], [5, 135, 100], [6, 125, 80]],
+  [[5, 160, 100], [4, 210, 120], [5, 180, 90]],
+  [[4, 240, 105], [3, 330, 135], [4, 270, 90]],
+  [[3, 375, 120], [3, 405, 90], [2, 630, 150]],
+  [[3, 450, 90], [2, 720, 120], [2, 765, 90]],
+  [[2, 810, 90], [1, 1500, 0], [1, 1740, 0]],
+];
+export const first5K: Workout[][] = weeks.map(week => week.map(([reps, run, walk]) => {
+  const body: Step[] = [];
+  for (let i = 0; i < reps; i++) {
+    if (i) body.push(timedStep('walk', walk));
+    body.push(timedStep('run', run));
+  }
+  return session(body);
+}));
+first5K.push([session([timedStep('run', 1800)]), session([timedStep('run', 1200)]),
+  session([{ type: 'run', distanceM: 5000 }])]);

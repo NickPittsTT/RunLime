@@ -14,6 +14,7 @@
     "./community": "./src/community/index.ts",
     "./location": "./src/location/index.ts",
     "./runs": "./src/runs/index.ts",
+    "./training": "./src/training/index.ts",
     "./results": "./src/results/index.ts"
   },
   "scripts": {

@@ -1,3 +1,4 @@
+import { EventTools } from '@/components/events/EventTools';
 import { STATUS_LABEL, formatEventDate, formatEventTime } from '@runlime/shared/events';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -58,6 +59,7 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
       <PageTitle lead={`${formatEventDate(e.starts_at, e.timezone)} · ${formatEventTime(e.starts_at, e.timezone)} · ${STATUS_LABEL[e.status] ?? e.status}`}>
         {e.name}
       </PageTitle>
+      <EventTools id={id} admin={false} result={sp.tools} />
       {sp.saved && <Notice tone="success">Saved.</Notice>}
       {sp.submitted && <Notice tone="success">Submitted. We&apos;ll check it soon.</Notice>}
       {sp.duplicated && <Notice tone="success">Draft copy created. Check the date and details, then submit.</Notice>}

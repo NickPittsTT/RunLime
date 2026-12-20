@@ -8,6 +8,7 @@ import { z } from 'zod';
 export { isoToZonedLocal, parseGpx, zonedLocalToIso } from './time';
 
 export interface CalendarEvent {
+  featured_until?: string | null;
   id: string;
   slug: string;
   name: string;
@@ -32,7 +33,7 @@ export interface CalendarEvent {
 
 /** Columns for calendar rows (web + mobile select the same shape). */
 export const CALENDAR_COLUMNS =
-  'id, slug, name, starts_at, original_starts_at, timezone, status, status_reason, listing_source, region_id, venue_name, start_lat, start_lng, walk_friendly, fee_min, fee_max, currency, cause, distances:event_distances(distance_km, label)';
+  'id, slug, name, featured_until, starts_at, original_starts_at, timezone, status, status_reason, listing_source, region_id, venue_name, start_lat, start_lng, walk_friendly, fee_min, fee_max, currency, cause, distances:event_distances(distance_km, label)';
 
 /**
  * PostgREST `or` filter for calendar rows in [fromIso, toIso): races starting in the window, plus races postponed
@@ -44,6 +45,7 @@ export function calendarWindowFilter(fromIso: string, toIso: string): string {
 
 /** Validates calendar rows from the API (numeric columns may arrive as strings). */
 export const calendarEventSchema = z.object({
+  featured_until:z.string().nullish(),
   id: z.string(),
   slug: z.string(),
   name: z.string(),

@@ -1,3 +1,4 @@
+import { ClubTools } from '@/components/ClubTools';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -97,6 +98,7 @@ export default function ClubScreen() {
         </>
       )}
 
+      {me?.status === "approved" && <ClubTools id={club.id} team={club.kind === "team"} leader={club.is_leader} />}
       {club.kind === 'team' && me?.status === 'approved' ? <TeamSummary teamId={club.id} /> : null}
 
       {club.is_leader ? (

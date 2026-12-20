@@ -103,3 +103,13 @@ describe('voice settings defaults (owner message 2026-12-13-06 §2)', () => {
     expect(await AsyncStorage.getItem('runlime.voiceMode.v2')).toBeNull();
   });
 });
+
+it('uses a current workout cue ahead of a distance update and drops queued stale steps', async () => {
+  expect(await coachOnFixes('w',cfg,tick(12,10),1000,{ index:0,text:'Early' })).toBeNull();
+  mockSpeaking = true;
+  expect(await coachOnFixes('w',cfg,tick(1001,300),2000,{ index:1,text:'Run' })).toBeNull();
+  mockSpeaking = false;
+  expect(await coachOnFixes('w',cfg,tick(1002,301),2100,{ index:2 })).toBeNull();
+  expect(await coachOnFixes('w',cfg,tick(2001,600),3000,{ index:3,text:'Walk' })).toBe('Walk');
+  expect(await coachOnFixes('w',cfg,tick(2001,600,{ paused:true }),3100,{ index:3,text:'Paused' })).toBeNull();
+});

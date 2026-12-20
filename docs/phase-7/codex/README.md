@@ -9,6 +9,24 @@ Branch `codex/phase-7-logic`. Independent review only. Main Reviewer review and 
 [Android and Apple parity matrix](PARITY.md) covers all fourteen features, inherited platform assumptions and native commands.
 The [review response](RESPONSE-CX.md) addresses each of the 17 open findings. Device, database and legal verification remain outstanding.
 
+## Privacy review hand-back
+
+[Assessment and participation acknowledgment](PRIVACY-REVIEW.md) · [Field and transfer inventory](DATA-INVENTORY.md) · [Integration gates](INTEGRATION.md)
+
+For independent and Main Reviewer review. Documentation only. Assessed 11d155c635840327cd176b2a332cd1ea7fbc2b3a. Remote main 9491b9dfa48884142a9338573acf5a1ec6397d84 already included, 10 ahead and 0 behind at review start and recheck. No merge needed. Hold pilot sign-off.
+
+| Command from repository root | Result on assessed code |
+|---|---|
+| `pnpm test --force` | Exit 0. Four uncached tasks, 630 passed. Mobile 376 in 66 suites, shared 236 in 26 files, UI tokens 17 and shim 1. React act and delayed Jest shutdown warnings. |
+| `pnpm --filter @runlime/shared typecheck` | Exit 0. |
+| `apps/mobile/node_modules/.bin/eslint --config apps/mobile/eslint.config.js packages/shared/src/training packages/shared/test/training --max-warnings 0` | Exit 0. React version detection advisory, no lint findings. |
+| `pnpm typecheck --force` | Exit 0. Four uncached tasks passed. |
+| `pnpm lint --force` | Exit 0. Both uncached tasks passed. Three existing mobile test warnings in CompleteProfile.test.tsx:29 and http.test.ts:62,64. |
+| `pnpm db:test` | Exit 1. Supabase CLI absent. No database assertions ran. |
+| `pnpm e2e --list` | Exit 0. Discovered 45 tests in 23 files. No browser assertions ran. |
+
+Existing synthetic tests include RunTracker, SignOut, CompleteProfile, PilotNotice, Phase7 and PlanLink. These do not verify every privacy requirement. No web build available, no adb, Maestro or Xcode tooling, no device, actual processor, backup, live role or store tests. No build or external changes authorised. The open checks in the assessment remain required.
+
 ## Feature 15 assessment only
 
 [Personal Coach proposal](PERSONAL-COACH.md) covers goal-based activity, optional measurements, safeguards, platform tests and decisions for professional review. No Feature 15 implementation or collection is authorised. Keep the fourteen-feature review separate.

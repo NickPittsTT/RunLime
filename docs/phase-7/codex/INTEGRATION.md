@@ -5,6 +5,14 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 Review branch only. Main Reviewer review and Nicholas's explicit approval must precede integration.
 No deployment, payment activation, legal publication or Play submission is authorised by this document.
 
+## Mandatory privacy gate
+
+- [x] Submitted [static assessment](PRIVACY-REVIEW.md), [inventory](DATA-INVENTORY.md) and [local test evidence](README.md) for independent review. No legal or implementation changes.
+- [ ] Main Reviewer and Nicholas to scope inherited fixes PR1–5, decide tracker data minimisation, sharing defaults and retention. Keep Feature 15 and new processing on hold.
+- [ ] Verify PR1–8 using the assessment matrix. Attach isolated database, API, storage, web, Android and signed iOS evidence, including offline withdrawal, session change, export, file deletion and restore. Resolve residual gaps and obtain independent re-review.
+- [ ] Confirm processor terms, transfer locations, privacy contact, rights and incident drill. Reconcile actual notices and store declarations with counsel. Obtain separate professional review of participation wording. No blanket waiver.
+- [ ] Record independent CX dispositions, Main Reviewer review and Nicholas's explicit approval before integration. Keep pilot access free and privacy sign-off pending.
+
 ## Personal Coach scope boundary
 
 - [x] Recorded [Feature 15 feasibility](PERSONAL-COACH.md) and repeated the existing Phase 7 verification in README. The current implementation scope remains features 1–14.

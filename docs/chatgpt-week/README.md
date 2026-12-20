@@ -20,3 +20,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 
 ## 19 December owner decisions
 - [CX-02, CX-04, CX-05 and CX-08 owner decisions](phase-7-owner-decisions-2026-12-19.md): actual-load adaptation, timed First 5K subject to coach review, fixed-target pace and TT Sunday streak grace. Owner product choices resolved; implementation and independent verification, coaching, device, database, legal and integration gates remain open.
+
+- [Proposed Feature 15 — RunLime Personal Coach](feature-15-personal-coach-proposal-2026-12-19.md): goal-based activity coaching and optional height/weight profile; feasibility, privacy and professional review required before scope approval. No new implementation authorised by this proposal.

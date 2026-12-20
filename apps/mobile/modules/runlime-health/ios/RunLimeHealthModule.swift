@@ -12,7 +12,7 @@ public class RunLimeHealthModule: Module {
     AsyncFunction("authorise") { (activity: String) async throws -> Bool in
       guard HKHealthStore.isHealthDataAvailable() else { return false }
       let types: Set<HKObjectType> = activity == "steps" ? [self.steps] :
-        [HKObjectType.workoutType(), self.distance, self.heart]
+        (activity == "withHeart" ? [HKObjectType.workoutType(), self.distance, self.heart] : [HKObjectType.workoutType(), self.distance])
       try await self.store.requestAuthorization(toShare: [], read: types)
       // HealthKit deliberately does not reveal whether read access was denied.
       return true
@@ -20,8 +20,8 @@ public class RunLimeHealthModule: Module {
     AsyncFunction("steps") { (dates: [String]) async throws -> [[String: Any]] in
       try await self.daily(dates)
     }
-    AsyncFunction("read") { (days: Int) async throws -> [[String: Any]] in
-      try await self.workouts(days)
+    AsyncFunction("readWorkouts") { (days: Int, includeHeart: Bool) async throws -> [[String: Any]] in
+      try await self.workouts(days, includeHeart)
     }
   }
 
@@ -45,7 +45,7 @@ public class RunLimeHealthModule: Module {
     }
   }
 
-  private func workouts(_ days: Int) async throws -> [[String: Any]] {
+  private func workouts(_ days: Int, _ includeHeart: Bool) async throws -> [[String: Any]] {
     guard (1...30).contains(days) else { return [] }
     let now = Date()
     let period = HKQuery.predicateForSamples(withStart: now.addingTimeInterval(-Double(days)*86400),
@@ -56,12 +56,15 @@ public class RunLimeHealthModule: Module {
     let request = HKSampleQueryDescriptor(predicates: [.workout(match)], sortDescriptors: [])
     var rows = [[String: Any]]()
     for workout in try await request.result(for: store) {
-      let associated = HKQuery.predicateForObjects(from: workout)
-      let samples = HKSampleQueryDescriptor(predicates: [.quantitySample(type: heart, predicate: associated)],
+      var bpm = [Int]()
+      if includeHeart {
+        let associated = HKQuery.predicateForObjects(from: workout)
+        let samples = HKSampleQueryDescriptor(predicates: [.quantitySample(type: heart, predicate: associated)],
                                             sortDescriptors: [])
-      let readings = try await samples.result(for: store)
-      let unit = HKUnit.count().unitDivided(by: .minute())
-      let bpm = readings.map { Int($0.quantity.doubleValue(for: unit).rounded()) }
+        let readings = try await samples.result(for: store)
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        bpm = readings.map { Int($0.quantity.doubleValue(for: unit).rounded()) }
+      }
       let metres = workout.statistics(for: distance)?.sumQuantity()?.doubleValue(for: .meter()) ?? 0
       rows.append(["start": workout.startDate.timeIntervalSince1970*1000,
                    "end": workout.endDate.timeIntervalSince1970*1000, "metres": metres,

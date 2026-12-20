@@ -56,3 +56,11 @@ export function linkRun(link:PlanLink,id?:string) {
   });
 }
 export const clearPlans = (user:string) => queue(()=>store.removeItem(key(user)));
+
+// Review-only Coach must yield to any current or unrecognised saved race plan.
+export function raceTakesPriority(user:string,today:string) {
+  return queue(async () => Object.keys(await read(user)).some(k => {
+    const date = z.iso.date().safeParse(k.slice(-10));
+    return !date.success || date.data>=today;
+  }));
+}

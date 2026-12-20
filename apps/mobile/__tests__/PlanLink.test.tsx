@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import Preparation from '../app/(app)/race-training';
-import { savedPlan, writePlan, loadPlan, linkRun, clearPlans } from '@/lib/planStore';
+import { savedPlan, writePlan, loadPlan, linkRun, raceTakesPriority, clearPlans } from '@/lib/planStore';
 import { takeWorkout } from '@/lib/guided';
 
 const mockStore = new Map<string,string>();
@@ -73,4 +73,10 @@ it('CX-05 displays target, heat and the missing-height fallback',async ()=>{
   expect(screen.getByText('Before heat · 30:00 · Heat +10%')).toBeTruthy();
   expect(screen.getByText(/Planned finish · 33:00/)).toBeTruthy();
   expect(screen.getByText(/No complete elevation/)).toBeTruthy();
+});
+it('gives a current race precedence only for its owner',async()=>{
+  await writePlan('alice',key,plan);
+  expect(await raceTakesPriority('alice','2024-03-31')).toBe(true);
+  expect(await raceTakesPriority('bob','2024-03-31')).toBe(false);
+  expect(await raceTakesPriority('alice','2024-04-01')).toBe(false);
 });

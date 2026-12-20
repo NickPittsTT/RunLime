@@ -163,3 +163,14 @@ it('CX-04 can shorten and repeat a week without changing the original schedule',
   fireEvent.press(screen.getByText('Choose outing 2'));
   expect(takeWorkout()?.workout.steps.filter(s=>s.type==='run')).toHaveLength(7);
 });
+it('CX-11 drops stale coordinates locally and clears sharing even when close is offline',async()=>{
+  mockRpc.mockResolvedValueOnce({data:link});
+  await beginSharing('run',['friend']);
+  for (const timestamp of [Date.now()-60000,Date.now()+30000,NaN]) {
+    await sendPosition('run',{timestamp,coords:{latitude:10,longitude:1}});
+  }
+  expect(mockRpc).not.toHaveBeenCalledWith('live_fix',expect.anything());
+  mockRpc.mockRejectedValueOnce(new Error('offline'));
+  expect(await stopSharing()).toBe(false);
+  expect(mockState.share).toBeNull();
+});

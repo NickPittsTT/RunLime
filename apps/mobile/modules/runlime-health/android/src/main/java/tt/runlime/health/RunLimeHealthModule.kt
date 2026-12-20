@@ -23,7 +23,7 @@ class Explanation : Activity() {
     setContentView(TextView(this).apply {
       setPadding(48, 96, 48, 48)
       textSize = 18f
-      text = "RunLime separately reads daily step totals for personal history and goals, or exercise, distance and heart rate on request to show recent walks, runs and heart-rate bands on this phone. No routes or uploads. Close the import screen to clear the results. Manage access in Health Connect."
+      text = "RunLime separately reads daily step totals for personal history and goals, or exercise, distance and optional heart rate on request to show recent walks, runs and heart-rate bands on this phone. No routes or uploads. Close the import screen to clear the results. Manage access in Health Connect."
     })
   }
 }
@@ -40,13 +40,13 @@ class RunLimeHealthModule : Module() {
         Reader(manager, context.mainExecutor, promise).steps(dates)
       }
     }
-    AsyncFunction("read") { days: Int, promise: Promise ->
+    AsyncFunction("readWorkouts") { days: Int, includeHeart: Boolean, promise: Promise ->
       if (Build.VERSION.SDK_INT < 34 || days !in 1..30) {
         promise.reject("E_UNAVAILABLE", "Health Connect unavailable", null)
       } else {
         val context = requireNotNull(appContext.reactContext)
         val manager = requireNotNull(context.getSystemService(HealthConnectManager::class.java))
-        Reader(manager, context.mainExecutor, promise).load(days)
+        Reader(manager, context.mainExecutor, promise).load(days, includeHeart)
       }
     }
   }
@@ -107,7 +107,7 @@ private class Reader(val manager: HealthConnectManager, val executor: Executor, 
     }
   }
 
-  fun load(days: Int) {
+  fun load(days: Int, includeHeart: Boolean) {
     val now = Instant.now()
     val window = range(now.minus(days.toLong(), ChronoUnit.DAYS), now)
     page(ExerciseSessionRecord::class.java, window) { sessions ->
@@ -124,13 +124,19 @@ private class Reader(val manager: HealthConnectManager, val executor: Executor, 
           val origin = s.metadata.dataOrigin.packageName
           val metres = distances.filter { it.metadata.dataOrigin.packageName == origin &&
             it.startTime >= s.startTime && it.endTime <= s.endTime }.sumOf { it.distance.inMeters }
-          page(HeartRateRecord::class.java, range(s.startTime, s.endTime)) { heart ->
-            val samples = heart.filter { it.metadata.dataOrigin.packageName == origin }.flatMap { it.samples }
-              .filter { it.time >= s.startTime && it.time < s.endTime }.map { it.beatsPerMinute.toInt() }
+          fun append(samples: List<Int>) {
             results.add(mapOf("start" to s.startTime.toEpochMilli().toDouble(), "end" to s.endTime.toEpochMilli().toDouble(),
               "metres" to metres, "samples" to samples,
               "type" to if (s.exerciseType == ExerciseSessionType.EXERCISE_SESSION_TYPE_RUNNING) "run" else "walk"))
-            readSession(index + 1)
+            executor.execute { readSession(index + 1) }
+          }
+          if (!includeHeart) {
+            append(emptyList())
+          } else {
+            page(HeartRateRecord::class.java, range(s.startTime, s.endTime)) { heart ->
+              append(heart.filter { it.metadata.dataOrigin.packageName == origin }.flatMap { it.samples }
+                .filter { it.time >= s.startTime && it.time < s.endTime }.map { it.beatsPerMinute.toInt() })
+            }
           }
         }
         readSession(0)

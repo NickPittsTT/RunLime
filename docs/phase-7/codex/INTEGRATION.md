@@ -8,16 +8,19 @@ No deployment, payment activation, legal publication or Play submission is autho
 ## Mandatory privacy gate
 
 - [x] Submitted [static assessment](PRIVACY-REVIEW.md), [inventory](DATA-INVENTORY.md) and [local test evidence](README.md) for independent review. No legal or implementation changes.
-- [ ] Main Reviewer and Nicholas to scope inherited fixes PR1–5, decide tracker data minimisation, sharing defaults and retention. Keep Feature 15 and new processing on hold.
+- [ ] Main Reviewer and Nicholas to scope inherited fixes PR1–5, decide tracker data minimisation, sharing defaults and retention. Keep Feature 15 activation and new sensitive processing on hold.
 - [ ] Verify PR1–8 using the assessment matrix. Attach isolated database, API, storage, web, Android and signed iOS evidence, including offline withdrawal, session change, export, file deletion and restore. Resolve residual gaps and obtain independent re-review.
 - [ ] Confirm processor terms, transfer locations, privacy contact, rights and incident drill. Reconcile actual notices and store declarations with counsel. Obtain separate professional review of participation wording. No blanket waiver.
 - [ ] Record independent CX dispositions, Main Reviewer review and Nicholas's explicit approval before integration. Keep pilot access free and privacy sign-off pending.
 
 ## Personal Coach scope boundary
 
-- [x] Recorded [Feature 15 feasibility](PERSONAL-COACH.md) and repeated the existing Phase 7 verification in README. The current implementation scope remains features 1–14.
+- [x] Recorded [Feature 15 feasibility](PERSONAL-COACH.md) and repeated the existing Phase 7 verification in README. The later owner directive permits the [staged review component](COACH-REVIEW.md).
 - [ ] Refer tracker-derived calorie fields and the local versus server export boundary to the privacy reviewer. Check the inherited Android-only device label in runSync.ts against an actual iOS upload using authorised fixtures.
-- [ ] Keep any future Coach work separate. Require professional guidance and explicit Main Reviewer and owner scope approval before code, measurement entry, data reuse or permission changes.
+- [ ] Review [CX-REVIEW-004 response](RESPONSE-CX.md) and run all existing database tests plus 058 after applying 20261219000100_phase7_privacy.sql last. Verify contributor floor and ranges with different roles, the web events spec and unaffected free Featured controls.
+- [ ] Require matching Android and Apple native modules for readWorkouts. Confirm basic viewing never requests or reads heart rate. Verify revoked access, queued step disconnects and live expiry on devices.
+- [ ] Keep CoachReview outside navigation. Require trainer sign-off on habits-draft-1, First 5K and race plans, certified lawyer review of every legal policy, Main Reviewer scope review, resolved isolation, coverage and privacy gates, independent verification and explicit owner approval before activation.
+- [ ] No body data, health reuse or additional permissions. Check race conflicts, app switcher, account changes, interrupted fetches, incomplete outboxes and TT boundaries on both platforms. Keep all pilot features free.
 
 ## 19 December owner decisions
 

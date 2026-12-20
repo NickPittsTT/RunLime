@@ -8,7 +8,7 @@ import { access } from '@runlime/shared/training';
 const tz = 'America/Port_of_Spain';
 const schema = z.object({
   deadline:z.string().nullable(),renewable:z.boolean(),
-  stats:z.object({ going:z.number(),maybe:z.number(),attended:z.number(),results:z.number() }).nullable(),
+  stats:z.object({ going:z.number().nullable(),maybe:z.number().nullable(),attended:z.number().nullable(),results:z.number().nullable() }).nullable(),
   order:z.object({ reference:z.uuid(),amount:z.number(),state:z.string(),refund:z.number() }).nullable(),
 });
 export async function EventTools({ id, admin, result }: { id:string; admin:boolean; result?:string }) {
@@ -32,11 +32,15 @@ export async function EventTools({ id, admin, result }: { id:string; admin:boole
     } catch { ok = false; }
     redirect(path+'?tools='+(ok ? 'saved':'error'));
   }
+  const band = (n:number|null) => n===null || n<5 ? 'withheld' : Math.floor(n/5)*5+'–'+(Math.floor(n/5)*5+4);
   const action = (value:string,text:string) => <button className="underline font-semibold" name="action" value={value}>{text}</button>;
   return <section className="mb-6 rounded-xl border border-line p-4 space-y-3">
     <h2 className="text-xl font-bold">Event insights</h2>
     {label && <small>{label}</small>}
-    {stats && <p>{stats.going} adults going · {stats.maybe} maybe · {stats.attended} check-ins · {stats.results} counted race entries</p>}
+    {stats && <>
+      <p>Small groups are withheld. Counts are shown in ranges.</p>
+      <p>Adults going {band(stats.going)} · Maybe {band(stats.maybe)} · Check-ins {band(stats.attended)} · Counted race entries {band(stats.results)}</p>
+    </>}
     <form action={submit} className="flex flex-wrap gap-3">
       <label>Registration closes (TT time) <input name="deadline" type="datetime-local" defaultValue={deadline ? isoToZonedLocal(deadline,tz) : ''} /></label>
       {action('deadline','Save deadline')}

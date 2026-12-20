@@ -53,13 +53,16 @@ export async function sendPosition(run: string, fix: { timestamp:number; coords:
   const s = currentShare();
   if (!s || s.run !== run || fix.timestamp - s.sent < s.interval) return;
   if (Date.now() >= Math.min(s.until,s.expires)) return stopSharing();
+  // Discard delayed background batches before coordinates reach the network.
+  if (!Number.isFinite(fix.timestamp) || fix.timestamp<=Date.now()-s.ttl || fix.timestamp>Date.now()+5000) return;
   setState('share',{ ...s,sent:fix.timestamp });
   const owner = await currentOwner();
   if (currentShare()?.id !== s.id || currentShare()?.sent !== fix.timestamp) return;
   if (!owner || owner !== s.owner) return stopSharing(s.id);
+  if (Date.now() >= Math.min(s.until,s.expires,fix.timestamp+s.ttl)) return stopSharing(s.id);
   const { data,error } = await supabase.rpc('live_fix',{ p_id:s.id, p_lat:fix.coords.latitude, p_lng:fix.coords.longitude, p_at:new Date(fix.timestamp).toISOString() });
   const latest = currentShare();
   if (latest?.id !== s.id || latest.sent !== fix.timestamp) return;
-  if (!error && data === true) setState('share',{ ...latest,until:fix.timestamp+s.ttl });
+  if (!error && data === true) setState('share',{ ...latest,until:Math.min(Date.now(),fix.timestamp)+s.ttl });
   else if (!error) return stopSharing(s.id);
 }

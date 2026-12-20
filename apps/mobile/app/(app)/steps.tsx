@@ -80,12 +80,14 @@ function Daily({ owner }: { owner:string }) {
   const progress = goal && total != null ? stepProgress(total,goal) : undefined;
   const save = async () => {
     if (prompting.current) return setNotice('Finish connecting first.');
+    const token = ++version.current;
     const n = stepGoal.safeParse(/^\d+$/.test(input.trim()) ? Number(input) : null);
     if (!n.success) return setNotice('Choose a positive whole number.');
     try {
       await saveSteps(owner,{ goal:n.data,connected });
+      if (token!==version.current) return;
       setGoal(n.data); setNotice('Goal saved on this phone.');
-    } catch { setNotice('Could not save your goal.'); }
+    } catch { if (token===version.current) setNotice('Could not save your goal.'); }
   };
   const disconnect = async () => {
     version.current++;

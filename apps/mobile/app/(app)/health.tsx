@@ -22,30 +22,33 @@ function Import() {
     });
     return () => { invalidate(); sub.remove(); };
   },[]);
-  const read = async () => {
+  const [heart,setHeart] = useState(false);
+  const read = async (includeHeart:boolean) => {
     const request = ++generation.current;
     setBusy(true); setResults([]); setMessage('');
     try {
-      const native = await healthReader('workouts',true);
+      const native = await healthReader(includeHeart?'withHeart':'workouts',true);
       if (request !== generation.current) return;
       if (native === 'unsupported') return setMessage('Unavailable. Use Android 14+ with Health Connect or an iPhone with a HealthKit-enabled build.');
       if (native === 'denied') return setMessage('Import cancelled. Review permissions in '+provider+'.');
-      const rows = importWatch(await native.read(days),settings?.['health.band_edges'] ?? [100,120,140,160]);
+      const rows = importWatch(await native.readWorkouts(days,includeHeart),settings?.['health.band_edges'] ?? [100,120,140,160]);
       if (request !== generation.current) return;
-      setResults(rows);
+      setHeart(includeHeart); setResults(rows);
       if (!rows.length) setMessage('No readable sessions. Check permissions or your watch sync.');
     } catch { setMessage('Could not import. Check your '+provider+' access.'); }
     finally { setBusy(false); }
   };
   return <>
     <T variant="headline">Watch workouts</T>
-    <T>Read the past {days} days of exercise, distance and heart rate from {provider}. Results stay on this screen. No uploads, boards or badges. Change access in {provider}. Overlapping workouts are shown once.</T>
-    <Button label="Allow and import" busy={busy} onPress={() => void read()} />
+    <T>Read the past {days} days of exercise and distance from {provider}. Results stay on this screen. No uploads, boards or badges. Change access in {provider}. Overlapping workouts are shown once.</T>
+    <Button label="View workouts without heart rate" busy={busy} onPress={() => void read(false)} />
+    <T>Optional · Include heart rate to count readings in each band for this view only.</T>
+    <Button label="View workouts with heart rate" variant="secondary" busy={busy} onPress={() => void read(true)} />
     <T>{message}</T>
     {results.length > 0 && <Button label="Clear results" variant="secondary" onPress={() => setResults([])} />}
     {results.map(s => <T key={s.start+'-'+s.end+s.type}>{s.type} · {new Date(s.start).toLocaleDateString('en-TT',{timeZone:'America/Port_of_Spain'})} · {formatDuration((s.end-s.start)/1000)} · {s.metres ? (s.metres/1000).toFixed(2)+' km' : 'Distance unavailable'}
-      {'\nHeart-rate bands · readings by beats per minute'}
-      {s.bands.some(b => b.count) ? s.bands.map(b => '\n'+b.label+' bpm · '+b.count) : '\nNo readings'}
+      {heart && '\nHeart-rate bands · readings by beats per minute'}
+      {!heart ? null : s.bands.some(b => b.count) ? s.bands.map(b => '\n'+b.label+' bpm · '+b.count) : '\nNo readings'}
     </T>)}
   </>;
 }

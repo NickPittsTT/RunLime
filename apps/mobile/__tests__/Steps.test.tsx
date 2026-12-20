@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AppState } from 'react-native';
 import Steps from '../app/(app)/steps';
 import { loadSteps,saveSteps,forgetSteps } from '@/lib/stepPrefs';
@@ -62,4 +62,18 @@ it('displays genuine zero, drops stale results on failure and isolates a switche
   await waitFor(()=>expect(screen.getByText('Allow step access')).toBeTruthy());
   expect(screen.queryByText(/Daily goal · 23/)).toBeNull();
   expect(mockRead).toHaveBeenCalledTimes(2);
+});
+it('CX-27 disconnect invalidates a late health reply before it can reconnect',async()=>{
+  await saveSteps('alice',{goal:100,connected:false});
+  let finish!:(rows:unknown[])=>void;
+  mockRead.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
+  render(<Steps/>);
+  await screen.findByText('Daily goal · 100');
+  fireEvent.press(screen.getByText('Allow step access'));
+  await waitFor(()=>expect(mockRead).toHaveBeenCalled());
+  fireEvent.press(screen.getByText('Disconnect and clear goal'));
+  await screen.findByText(/Cleared. Manage/);
+  await act(async()=>finish([{date:stepWindow(new Date().toISOString(),1)[0],count:999}]));
+  expect(await loadSteps('alice')).toEqual({connected:false});
+  expect(screen.queryByText(/999 steps/)).toBeNull();
 });

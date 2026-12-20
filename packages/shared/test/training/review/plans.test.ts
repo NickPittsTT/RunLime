@@ -117,3 +117,11 @@ it('CX-02 recognises a full session and an early move without a second start',()
   expect(plan.loads[0]?.offPlanS).toBe(0);
   expect(load(plan.weeks[1]!)).toBeLessThanOrEqual(545);
 });
+it('CX-02 flags uncertain evidence and excludes pending and rejected reviews from credit',()=>{
+  for (const speedStatus of ['excluded','review'] as const) {
+    const p=adaptPlan(full,[{...first,speedStatus}],'2024-03-11',{[monday]:first.id});
+    expect(p.loads[0]).toMatchObject({unknown:true,actualS:0});
+    expect(p.outcomes[monday]?.status).toBe('unknown');
+  }
+  expect(adaptPlan(full,[{...first,movingS:101}],'2024-03-11').loads[0]?.unknown).toBe(true);
+});

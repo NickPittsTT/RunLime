@@ -49,17 +49,18 @@ type Outcome = { status:'upcoming'|'missed'|'unknown'|'partial'|'complete'|'rest
   actualS:number|null; targetS:number; recordedDate?:string };
 
 function recordedRuns(records:Recording[], start:string, race:string, today:string) {
+  let uncertain = false;
   const fastest = limits.parse(undefined).fastestSPerKm;
   const entries = new Map<string,Entry>();
   const ids = new Map<string,z.output<typeof recording>>();
   const conflicts = new Set<string>();
   for (const raw of records) {
     const result = recording.safeParse(raw);
-    if (!result.success) continue;
+    if (!result.success) { uncertain=true; continue; }
     const r = result.data;
     const prior = ids.get(r.id);
     if (prior && (prior.date!==r.date || prior.endedAt!==r.endedAt || prior.movingS!==r.movingS ||
-      prior.distanceM!==r.distanceM || prior.elapsedS!==r.elapsedS)) conflicts.add(r.id);
+      prior.distanceM!==r.distanceM || prior.elapsedS!==r.elapsedS || prior.speedStatus!==r.speedStatus)) conflicts.add(r.id);
     ids.set(r.id,r);
   }
   // Keep one recording per interval, independent of server/local arrival order.
@@ -69,13 +70,14 @@ function recordedRuns(records:Recording[], start:string, race:string, today:stri
     const date = dateOf(day.parse(r.date));
     const from = Date.parse(r.date);
     const to = Date.parse(r.endedAt);
-    if (conflicts.has(r.id) || date<start || date>=race || date>today || from<end ||
-      dateOf(day.parse(r.endedAt))>today || Math.round((to-from)/1000)<r.elapsedS) continue;
-    if (r.movingS != null && (r.movingS>r.elapsedS || r.movingS*1000/r.distanceM < fastest)) continue;
+    if (date<start || date>=race || date>today) continue;
+    if (conflicts.has(r.id) || from<end || r.speedStatus==='excluded' || r.speedStatus==='review' ||
+      dateOf(day.parse(r.endedAt))>today || Math.round((to-from)/1000)<r.elapsedS) { uncertain=true; continue; }
+    if (r.movingS != null && (r.movingS>r.elapsedS || r.movingS*1000/r.distanceM < fastest)) { uncertain=true; continue; }
     entries.set(r.id,{id:r.id,date,startedAt:r.date,seconds:r.movingS ?? null});
     end=to;
   }
-  return entries;
+  return { entries,uncertain };
 }
 
 /** Replay the original plan. Only an explicit, one-to-one link marks a slot attempted.
@@ -83,7 +85,7 @@ function recordedRuns(records:Recording[], start:string, race:string, today:stri
 export function adaptPlan(plan:Plan, records:Recording[], today:string,
   links:Record<string,string>={}, incomplete=false) {
   const now = dateOf(day.parse(today));
-  const runs = recordedRuns(records,plan.weeks[0]![0]!.date,plan.weeks.at(-1)!.at(-1)!.date,now);
+  const {entries:runs,uncertain} = recordedRuns(records,plan.weeks[0]![0]!.date,plan.weeks.at(-1)!.at(-1)!.date,now);
   const linked = new Set<string>();
   const byDate = new Map<string,string>();
   for (const s of plan.weeks.flat()) {
@@ -100,7 +102,7 @@ export function adaptPlan(plan:Plan, records:Recording[], today:string,
     const observed = [...runs.values()].filter(r => r.date>=week[0]!.date && r.date<=week.at(-1)!.date);
     const actualS = observed.reduce((n,r) => n+(r.seconds ?? 0),0);
     const offPlanS = observed.reduce((n,r) => n+(linked.has(r.id) ? 0 : r.seconds ?? 0),0);
-    const unknown = incomplete || observed.some(r => r.seconds===null) ||
+    const unknown = incomplete || uncertain || observed.some(r => r.seconds===null) ||
       week.some(s => byDate.has(s.date) && !runs.has(byDate.get(s.date)!));
     loads.push({actualS,offPlanS,unknown});
     const planned = load(week);

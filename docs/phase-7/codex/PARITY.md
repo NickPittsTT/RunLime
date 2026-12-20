@@ -1,6 +1,6 @@
 Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
-# Platform review · 18 December 2026
+# Platform review · 19 December 2026
 
 **No hardware pass on either platform.** Implemented means code is present, with no claim of native verification. Blocked means a required build, capability, data source or approval is missing. Verified below applies only to the named non-device checks. Android pilot sequencing remains unchanged. Nicholas and the Main Reviewer decide any iOS pilot or schedule change and all exceptions.
 
@@ -20,6 +20,10 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 | 12 Music | Implemented | Implemented | Linking uses user-selected player schemes. Check installed and absent players, return to tracker, call interruptions and in-car audio. No API integration. |
 | 13 L7 | Not applicable | Not applicable | Drafts only. Counsel must review the actual data inventory and platform notices. |
 | 14 Daily steps | Blocked | Blocked | stepHistory, Steps and HealthReader pass synthetic checks. Native overlap, TT boundaries, device capability, restart and revocation remain unverified. |
+| 15 Personal Coach | Review component only | Review component only | Shared TT planner, synthetic React Native tests under each OS value. No mobile route or production activation. Verify accessibility, one-preview data choice, foreground transitions, account change and manual planning on both devices after approval. |
+
+The new workout adapter requires matching native code. Basic viewing requests exercise and distance. Heart samples require a distinct choice each time even if permission already exists. Confirm no heart query after switching back to basic, denial, regrant, background interruption and signed-device behaviour. Check steps disconnect during a delayed save. Native discovery cannot validate code compilation or runtime permissions.
+
 
 ## 19 December follow-up
 

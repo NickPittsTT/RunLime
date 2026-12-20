@@ -22,7 +22,7 @@ You decide separately whether to read steps and whether to view recent workouts 
 
 RunLime asks for daily totals from the platform. A connected phone or watch can update them without a GPS outing. The steps screen reads up to 30 days on opening and while visible. It does not record steps in the background. The default refresh is every five minutes and on return. Totals can be incomplete or change after a sync. We use Trinidad and Tobago dates. Your chosen goal and connection preference are stored separately for your account in secure storage on the phone. Disconnect and clear goal removes these preferences. RunLime also requests removal at sign-out, including during account deletion. A device storage failure can prevent removal.
 
-Viewing workouts reads recent running and walking sessions, their distance and heart-rate readings. The default period is 14 days. RunLime shows one summary for overlapping workouts, favouring the longer session. Heart-rate bands count readings. We do not calculate time in a band. You can clear the results or close the screen.
+Viewing workouts reads recent running and walking sessions and their distance. Choose the separate heart-rate option to include those readings for that view only. Basic viewing skips heart-rate readings even after a previous grant. The default period is 14 days. RunLime shows one summary for overlapping workouts, favouring the longer session. Heart-rate bands count readings. We do not calculate time in a band. You can clear the results or close the screen.
 
 Health readings and daily totals are processed in memory. RunLime does not retain imported workout records or daily totals in your account, write back to the health provider or use these data for coaching, leaderboards, race awards, advertising, usage counts or sharing. Clearing RunLime data does not change your original records.
 
@@ -36,4 +36,10 @@ Smart alerts use the areas and distances you saved, without checking your curren
 
 Profile styles and a selected earned badge follow your profile and badge privacy choices. Shared finisher cards can leave RunLime through the phone share sheet. A music shortcut opens your selected player without sending your run details. The player's own terms apply.
 
-Club and workplace summaries use qualifying race activity from approved members who opt in to boards. Small groups are withheld. Organiser insights show totals. These features do not give employers, clubs or organisers access to your private training, live positions, routes or heart rate.
+Club and workplace summaries use qualifying race activity from approved members who opt in to boards. Small groups are withheld. The new event insights panel withholds small groups and shows larger counts in ranges. Existing public RSVP totals are separate. These features do not give employers, clubs or organisers access to your private training, live positions, routes or heart rate.
+
+## Personal Coach · proposed only, unavailable during review
+
+You can preview a week using your goal, preferred days, usual weekly minutes, available time and optional feedback. You can separately choose to use your synced RunLime outings from last week and this week for a single preview. This requests account and outing identifiers, activity type, start and finish, moving and elapsed time and review status. Check that your outings have synced. The preview does not request GPS routes, body measurements, calories, steps or imported health data.
+
+Your choices and preview are held in memory. Clear the preview to withdraw history access. Pausing or leaving the foreground also clears that preview. Leave and clear Coach to remove your inputs. Your original outings stay in your account until you delete them. Changes to saved outings appear on the next preview. Ordinary server processing of the requested records still applies.

@@ -23,7 +23,7 @@ export function useHistory() {
       void loadRuns().then(({ runs, offline }) => {
         if (!mounted || current!==sequence) return;
         setOffline(offline);
-        setLimited(runs.length>=500);
+        setLimited(runs.length>=500 || runs.some(r=>r.activity_type!=='walk' && (r.speedStatus==='rejected' || !r.activity_type)));
         setRecordings(runs.flatMap((r):Recording[] => r.activity_type==='walk' || r.speedStatus==='rejected' ? [] : [{
           id:r.id,date:r.started_at,endedAt:r.ended_at,type:'run',distanceM:r.distance_m,
           movingS:r.moving_seconds || null,elapsedS:r.elapsed_seconds,speedStatus:r.speedStatus,

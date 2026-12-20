@@ -2,6 +2,28 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
 # 19 December · Submission for independent re-review
 
+## Review 004 follow-up · baseline 0c7e636
+
+The independent status register lists 18 open findings. No closure claimed. Earlier dated sections below are historical. The owner now authorises staged Coach development under review, with activation withheld. See [trainer pack](COACH-REVIEW.md) and [privacy evidence](PRIVACY-REVIEW.md).
+
+| CX | Change or remaining decision | Owner and evidence still needed |
+|---|---|---|
+| 02 | Race replay marks invalid, conflicting, overlapping and review/excluded evidence uncertain to withhold growth. Review and excluded rows receive no credit. The mobile adapter flags rejected or ambiguous history. Existing calendar, links and timed programme remain. | Independent reviewer to replay actual-load fixtures and interrupted account switches. The unowned outbox still blocks assurance. |
+| 04 | First 5K and Coach rules are separate. | Certified trainer to review both, then device cue tests. |
+| 09, 20 | Free pilot unchanged. No paid grants, reconciliation, transfers or billing activated. | Owner to scope future authority, invalidation, reconciliation and lifecycle testing separately. |
+| 10 | Add migration 20261219000100 and suite 058 after 057. | Database reviewer to execute all migrations, policies, jobs and pgTAP in isolation. |
+| 11 | livePosition rejects stale, invalid and future-skewed fixes on device and rechecks expiry after awaiting identity. Phase7 tests cover offline close, late response and different account. | Device and database reviewers to prove offline expiry, revocation, recipient screen clearing and physical purge. |
+| 14, 16 | Separate basic and heart-inclusive workout actions on both platforms, retained temporary view with overlap treatment. | Owner to confirm overlap policy. Verify signed HealthKit capability, supported Android provider, sample counts and real device parity. |
+| 18 | No verified course height source supplied. | Owner to supply an authorised course and provenance for comparison. |
+| 21 | Draft privacy and terms updated only. | Certified lawyer to review every policy, platform declarations and lifecycle evidence. |
+| 22, 23, 24 | Coach omits body information, avoids the local outbox and uses one account-bound, abortable history query per explicit choice. No new pilot entry point. | Main Reviewer to scope inherited tracker grants and derived uploads, consent version enforcement, session-bound outbox, exports and cleanup. Require two-account, failure, recovery and deletion tests before activation. |
+| 25 | Event insights suppress each cell below five distinct accounts or the higher configured club minimum. Remaining values use five-wide bands. Club snapshot floor cannot drop below five. SQL 058 covers lone large party and threshold, web events spec checks withheld cells. | Main Reviewer to review threshold, existing public RSVP counts, profile totals, default race links, difference attacks and role tests. Bucketing provides no guarantee of anonymity. |
+| 26, 28 | No expansion of service roles or deletion authority. | Main Reviewer to commission trusted removal, chat and object reconciliation, restore exercise, recent authentication, privileged role/MFA matrix and key management evidence. |
+| 27 | No heart request or samples for basic workout viewing. New native method prevents fallback to older bundled readers. Step goal saves invalidate obsolete refreshes and cannot restore UI state after disconnect. | Native reviewers to race revocation against pending reads and writes, verify empty results and monitor storage, networking and telemetry. |
+| 29 | No Coach route, usage event, push or logging. | Owner and Main Reviewer to approve usage defaults and review inherited alerts, map traffic, logs, opt-out and processor retention using synthetic markers. |
+
+## Earlier submission
+
 Baseline 047a63939d37c1f5a3354bb4ada2dba046da71f2. The decisions in docs/chatgpt-week/phase-7-owner-decisions-2026-12-19.md resolve the four product questions. FIXED identifies an implementation submitted for verification. All 17 findings remain on the independent register pending reviewer action. No coach, platform, legal, database or integration approval is implied.
 
 | Finding | Disposition and evidence | Independent checks |

@@ -2,7 +2,7 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
 # Phase 8 health declaration worksheet
 
-No submission or store configuration. Use only for review of the merged manifest and signed app. The two user actions have separate read requests. No route, write, clinical, extended history or background health access.
+No submission or store configuration. Use only for review of the merged manifest and signed app. Daily totals, workouts without heart rate and workouts with heart rate have distinct actions. Basic workouts skip the heart query even after an earlier grant. Coach requests none of these data. No route, write, clinical, extended history or background health access.
 
 | Android Health Connect read permission | Apple HealthKit read type | Visible purpose |
 | --- | --- | --- |

@@ -6,8 +6,32 @@ Branch `codex/phase-7-logic`. Independent review only. Main Reviewer review and 
 [Integration checklist and main sync log](INTEGRATION.md) · [Independent review response](RESPONSE-CX.md) ·
 [First 5K](FIRST-5K.md) · [Premium and goals assessment](PREMIUM-AND-GOALS.md) · [Health declaration](PLAY-HEALTH.md).
 
-[Android and Apple parity matrix](PARITY.md) covers all fourteen features, inherited platform assumptions and native commands.
-The [review response](RESPONSE-CX.md) addresses each of the 17 open findings. Device, database and legal verification remain outstanding.
+## Feature 15 and review 004 · staged submission
+
+Branch baseline 0c7e636b206d76590b091c609951c8e693679e93. Two remote checks found main 9491b9dfa48884142a9338573acf5a1ec6397d84 already included, 11 ahead and 0 behind. No main merge required. No PR or release. The later 19 December directive supersedes the development deferral in the earlier hand-backs below. The independent register has 18 open findings. [Updated dispositions and assigned checks](RESPONSE-CX.md) cover them all without claiming closure.
+
+- [Certified trainer review pack](COACH-REVIEW.md) includes versioned examples and the approval checklist. Shared training/coach.ts and its index export implement habits-draft-1. apps/mobile/src/components/CoachReview.tsx is a private in-memory component outside Expo routing. coachSource.ts minimises the explicit one-preview query, planStore.ts gives current local race plans priority. No measurement or device health inputs. No new backend, storage, dependency, billing or feature switch for Coach. No pilot or production activation.
+- Shared review/plans.ts and mobile trainingHistory.ts flag uncertain history. Mobile livePosition.ts checks late fixes. Steps guards pending saves. health.tsx, healthReader.ts and both RunLimeHealthModule implementations separate basic workouts from optional heart rate. Recheck matching binaries before use.
+- New 20261219000100_phase7_privacy.sql changes event_tools and club_snapshot only. No new table or setting. Reuses clubs.leaderboard_min_members with a floor of five. EventTools.tsx shows ranges. See 058_phase7_privacy.test.sql and e2e/web/events.spec.ts. Existing public aggregate paths still need separate assessment.
+- [Parity](PARITY.md), [health worksheet](PLAY-HEALTH.md), [privacy draft](../../legal/drafts/phase-7/PRIVACY.md) and [terms draft](../../legal/drafts/phase-7/TERMS.md) updated. Certified lawyer review of every policy remains pending. No published terms changed. Keep free pilot access and race-only competition. See [integration gates](INTEGRATION.md).
+
+### Commands and results from repository root
+
+| Exact command | Result |
+|---|---|
+| `pnpm --filter @runlime/mobile exec jest --runInBand CoachReview HealthReader Steps PlanLink` | Exit 0, initial focused run 18 tests in four suites. Later cases included in the full run. |
+| `pnpm test --force` | First run exit 1 during concurrent checks. HomeScreen menu and cleanup timed out, then the race test encountered an unmounted screen. Mobile 385 passed, two failed. All other packages passed. |
+| `pnpm test --force --concurrency=1` | Exit 0, four uncached tasks. All 651 passed. Mobile 387 in 67 suites, shared 246 in 27 files, UI tokens 17 and shim 1. React act warnings. No changes to HomeScreen or timeouts. |
+| `pnpm --filter @runlime/shared typecheck` | Exit 0. |
+| `apps/mobile/node_modules/.bin/eslint --config apps/mobile/eslint.config.js packages/shared/src/training packages/shared/test/training --max-warnings 0` | Exit 0, React version detection advisory only. |
+| `pnpm typecheck --force` | Exit 0 twice, four uncached tasks each. |
+| `pnpm lint --force` | Exit 0, both uncached tasks. Three inherited mobile test warnings, CompleteProfile.test.tsx:29 and http.test.ts:62,64. |
+| `pnpm --filter @runlime/mobile exec expo-modules-autolinking resolve --platform android` | Exit 0, RunLimeHealthModule discovered. |
+| `pnpm --filter @runlime/mobile exec expo-modules-autolinking resolve --platform apple` | Exit 0, RunLimeHealth discovered. |
+| `pnpm db:test` | Exit 1, Supabase CLI missing. No database assertions ran. |
+| `pnpm e2e --list` | Exit 0, 45 tests in 23 files discovered only. |
+
+No web BUILD_ID or authorised build. No adb, Maestro or Xcode. OS mocks and autolinking cannot establish native compilation, permission behaviour or device parity. No live data, external processor, signed binary, migration execution, browser assertion, screenshot or restore exercise. The inherited tracker, registration, outbox, deletion and privileged controls still require Main Reviewer coordination.
 
 ## Privacy review hand-back
 
@@ -27,11 +51,11 @@ For independent and Main Reviewer review. Documentation only. Assessed 11d155c63
 
 Existing synthetic tests include RunTracker, SignOut, CompleteProfile, PilotNotice, Phase7 and PlanLink. These do not verify every privacy requirement. No web build available, no adb, Maestro or Xcode tooling, no device, actual processor, backup, live role or store tests. No build or external changes authorised. The open checks in the assessment remain required.
 
-## Feature 15 assessment only
+## Historical Feature 15 assessment before authorisation
 
-[Personal Coach proposal](PERSONAL-COACH.md) covers goal-based activity, optional measurements, safeguards, platform tests and decisions for professional review. No Feature 15 implementation or collection is authorised. Keep the fourteen-feature review separate.
+[Personal Coach proposal](PERSONAL-COACH.md) covers goal-based activity, optional measurements, safeguards, platform tests and decisions for professional review. At this earlier stage no Feature 15 implementation or collection was authorised.
 
-The documentation-only follow-up rechecked 0330f1e against main 9491b9d. No merge required. The following results verify the existing Phase 7 code. The proposed Coach scenarios have not been implemented or run.
+The documentation-only follow-up rechecked 0330f1e against main 9491b9d. No merge required. The following results verify the existing Phase 7 code. The original proposal predated this staged implementation.
 
 | Command | Follow-up result |
 | --- | --- |

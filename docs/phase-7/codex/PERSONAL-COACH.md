@@ -2,7 +2,9 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 
 # Feature 15 · RunLime Personal Coach
 
-**Decision requested** — Approve a professional review of a voluntary, private activity planner for adults. Start with walking consistency and maintenance. Keep the existing race planner intact. Defer collection of height and weight until the purpose, protections and wording have separate approval.
+**Historical assessment.** The 19 December authorisation permits the [staged draft](COACH-REVIEW.md). Production activation and measurements remain blocked. The following proposal predates that decision.
+
+**Original decision requested** — Approve a professional review of a voluntary, private activity planner for adults. Start with walking consistency and maintenance. Keep the existing race planner intact. Defer collection of height and weight until the purpose, protections and wording have separate approval.
 
 This is a feasibility assessment of the [19 December proposal](https://github.com/NickPittsTT/RunLime/blob/chatgpt/owner-week-2026-12-14/docs/chatgpt-week/feature-15-personal-coach-proposal-2026-12-19.md) against Phase 7 commit 0330f1e. It authorises no code, collection, permission, account, billing or release. Existing features 1–14 and their review gates take priority.
 

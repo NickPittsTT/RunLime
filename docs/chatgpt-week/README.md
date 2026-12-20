@@ -2,7 +2,7 @@ Prepared by ChatGPT for Nicholas, 2026-12-14. DRAFT: awaiting Main Reviewer revi
 
 # Friday hand-back index
 - [CX-REVIEW-001](reviews/CX-REVIEW-001-e78956c.md): static independent review of Codex submission; CHANGES REQUIRED advisory.
-- [CX-STATUS](reviews/CX-STATUS.md): current register: 18 open findings, 11 static closures; see review 004.
+- [CX-STATUS](reviews/CX-STATUS.md): current register: 20 open findings, 11 static closures; see review 005.
 - [Premium strategy](premium-strategy-proposal.md): product-level assessment, competitor comparison, free/Premium proposal and pilot validation.
  
 Open: independent test execution, integration compatibility, reviewer dispositions, coach input, actual-load adaptation scope, pace strategy modes, streak semantics, free First 5K / wearable import, pricing and pilot evidence. No approvals or integration. The owner passes Codex findings and seeks Main Reviewer review Friday.
@@ -28,3 +28,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 - [CX-REVIEW-004](reviews/CX-REVIEW-004-0c7e636.md): risk-based independent review of 19 December submission, seven further static closures, eight privacy risks mapped to CX-22–29, 18 open total. Pilot hold; inherited repairs require Main Reviewer scope, no breach established, independent runtime verification not performed. Feature 15 remains proposal only.
 
 - [Feature 15 owner direction to proceed](feature-15-owner-direction-2026-12-19.md): supersedes earlier general deferral; build staged goal-based coaching with certified trainer review, privacy and legal gates. Body-measurement collection/use remains separately gated. No pilot activation approval.
+
+- [CX-REVIEW-005](reviews/CX-REVIEW-005-6875967.md): staged Personal Coach ready for synthetic trainer assessment; privacy fixes partial, two additional activation gates, 20 open findings. No runtime verification, no pilot/integration or legal approval.

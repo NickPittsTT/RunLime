@@ -32,3 +32,6 @@ I have been offered RunLime's terms and privacy notice and understand that optio
 - Google Play health apps requirements: https://support.google.com/googleplay/android-developer/answer/13996367?hl=en
 
 Owner request records direction; no legal publication, release, credential change, external service or new collection is authorised. All pilot features remain free and platform parity remains required.
+
+## Owner confirmation — legal review
+Nicholas confirms that a certified lawyer will review **all RunLime legal policies**, not only the Phase 7 privacy additions or proposed waiver. Include existing and proposed mobile/web terms, privacy and cookie notices, participation waivers, consent/permission wording, health and safety disclaimers, pilot notices, data retention and deletion policies, and commercial/organiser policies as applicable. Refer legal questions and drafts to that lawyer; do not represent any document as counsel-approved until the review is completed and recorded. Legal review is distinct from independent technical/security verification, professional coaching review and owner release approval. No legal publication is authorised by this confirmation.

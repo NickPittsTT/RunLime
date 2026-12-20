@@ -9,6 +9,7 @@ import { useBrowserValue } from '@/lib/ageGate';
 import type { MapPin } from '@/components/map/MapView';
 import type { EventFormValues } from './eventValues';
 import { SatelliteLink } from './SatelliteLink';
+import { locationErrorMessage, NO_GEOLOCATION } from '@/lib/geo';
 import { VenueSearch, type FoundVenue } from './VenueSearch';
 
 export type { EventFormValues } from './eventValues';
@@ -50,16 +51,16 @@ export function EventForm({ initial, areas, organisations, back, suggestionId, p
   const [locError, setLocError] = useState<string | null>(null);
   const fillMyLocation = () => {
     setLocError(null);
-    if (!('geolocation' in navigator)) return setLocError('This browser cannot share its location. Tap the map instead.');
+    if (!('geolocation' in navigator)) return setLocError(NO_GEOLOCATION);
     setLocating(true);
     navigator.geolocation.getCurrentPosition(
       (p) => {
         setLocating(false);
         setV((st) => ({ ...st, startLat: Number(p.coords.latitude.toFixed(6)), startLng: Number(p.coords.longitude.toFixed(6)) }));
       },
-      () => {
+      (err) => {
         setLocating(false);
-        setLocError('Your location could not be read. Allow location for this site in the browser, or tap the map instead.');
+        setLocError(locationErrorMessage(err.code));
       },
       { enableHighAccuracy: true, timeout: 15_000, maximumAge: 0 },
     );

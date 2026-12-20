@@ -12,7 +12,7 @@ Read this first in any new Claude Code chat. Then CLAUDE.md on main (it wins on 
 ## Who does what
 - Owner: the only one who approves phases, merges to main of new phases, spending, credentials, logo and design.
 - Claude Code: builder of Phases 1 to 6 and the integrator of Phase 7. Reports in docs/reports/LATEST.md on main.
-- Codex (ChatGPT): built ALL of Phase 7 on branch codex/phase-7-logic (brief: docs/owner/CODEX-PHASE7-BRIEF-2026-12-14.md, versions 1 and 2). Claude Code does not build Phase 7 features; it maps, then integrates after review and owner approval.
+- Codex (ChatGPT): built Phase 7 on branch codex/phase-7-logic (brief: docs/owner/CODEX-PHASE7-BRIEF-2026-12-14.md, versions 1 and 2). Codex is DONE (20 Dec); the branch is frozen at 1245f18. Claude Code now owns all remaining Phase 7 work and fixes, and merges after the Main Reviewer's review and owner approval (inbox 20-03).
 - Main Reviewer (Claude chat): independent reviewer of all work; writes the owner inbox (this branch) and posts review comments on PRs signed "Main Reviewer".
 - Designer: in-app graphics on branch design/in-app-graphics (PR #7). Use only files the Main Reviewer has passed.
 

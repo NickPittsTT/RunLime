@@ -33,5 +33,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 25 | [2026-12-19-01](history/2026-12-19-01.md) | Profile header: replace the removed banner with the approved logo lockup (design commit 9b4b2f8, MR-007 pass); replaces the no-replacement line of 14-04; Android verify, light and dark | Open |
 | 26 | [2026-12-19-02](history/2026-12-19-02.md) | Observation: run started with Auto-pause ON looks stopped; switching it off shows 0:01 (possible gap in the C1 fix); reproduce and fix if real | Open |
 | 27 | [2026-12-20-01](history/2026-12-20-01.md) | Phase 6 test results: CONFIRMED timer bug with Auto-pause ON from start (C5, C1, HIGH); menu discoverability (Shoes, photos); website location button; sample results CSV | Open |
+| 28 | [2026-12-20-02](history/2026-12-20-02.md) | Owner decisions on Phase 7 map: Personal Coach approved (hidden until reviewed), CX-02/04/05/08 confirmed, followers-only live sharing OK, Claude Code fixes steps (Android 9+ plus sensor fallback), mechanical fixes only, badge-only profile panel | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

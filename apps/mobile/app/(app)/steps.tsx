@@ -38,6 +38,7 @@ function Daily({ owner }: { owner:string }) {
   const [notice,setNotice] = useState('');
   const [ask,setAsk] = useState<Ask>(null);
   const [sensorOffered,setSensorOffered] = useState(false);
+  const [sensorHere,setSensorHere] = useState(false);
   const version = useRef(0);
   const prompting = useRef(false);
   const settings = usePublicSettings();
@@ -75,6 +76,8 @@ function Daily({ owner }: { owner:string }) {
       const native = await healthReader('steps',prompt);
       if (!current()) return;
       if (native === 'install') {
+        setSensorHere(await hasStepSensor());
+        if (!current()) return;
         setStatus(provider+' is missing or needs an update on this phone.');
         setAsk('install');
         return;
@@ -127,8 +130,10 @@ function Daily({ owner }: { owner:string }) {
     setNotice(''); setSensorOffered(false);
     const health = await healthStatus();
     if (health === 'available') return setAsk('health');
+    const sensor = await hasStepSensor();
+    setSensorHere(sensor);
     if (health === 'install') return setAsk('install');
-    if (await hasStepSensor()) return setAsk('sensor');
+    if (sensor) return setAsk('sensor');
     setStatus('Steps aren’t available on this phone: no '+provider+' and no step sensor.');
   };
   const connectSensor = async () => {
@@ -180,9 +185,9 @@ function Daily({ owner }: { owner:string }) {
       <Button variant="secondary" label="Not now" onPress={() => setAsk(null)} />
     </Notice>}
     {ask === 'install' && <Notice tone="info">
-      <T>{provider} is a free Google app that keeps your step totals. It isn’t installed on this phone, or it needs an update. You can install it, or use {SENSOR_LABEL} instead.</T>
+      <T>{provider} is a free Google app that keeps your step totals. It isn’t installed on this phone, or it needs an update. {sensorHere ? 'You can install it, or use '+SENSOR_LABEL+' instead.' : 'You can install it from Google Play.'}</T>
       <Button label={'Install '+provider} onPress={() => { setAsk(null); void openHealthConnectStore(); }} />
-      <Button variant="secondary" label="Use this phone’s step sensor" onPress={() => setAsk('sensor')} />
+      {sensorHere && <Button variant="secondary" label="Use this phone’s step sensor" onPress={() => setAsk('sensor')} />}
       <Button variant="secondary" label="Not now" onPress={() => setAsk(null)} />
     </Notice>}
     {ask === 'sensor' && <Notice tone="info">

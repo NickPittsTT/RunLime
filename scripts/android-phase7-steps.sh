@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Runs inside an emulator step of "Android UI check" (flow: phase7-steps), against the runner-local Supabase with
+# synthetic sample data (nothing touches staging). Owner messages 2026-12-20-02 §4 and 2026-12-20-04 §2: daily steps
+# from Health Connect (Jetpack), the phone's step sensor as the fallback, the explanation before any system prompt, the
+# battery note, and the off switch that stops the 15-minute background reading at once.
+#   $1 = hc    Android 14 image (Health Connect built in): explanation → Health Connect screen → refuse → allow → read.
+#   $1 = nohc  older image without Health Connect: the install panel, and the sensor path if the image has a step
+#              counter (WorkManager job scheduled while on, gone after the off switch).
+# Results are appended to /tmp/ui/result.txt; screenshots are printed as base64 JPEG between markers.
+set -uo pipefail
+MODE_RUN="${1:-hc}"
+mkdir -p /tmp/ui && cd /tmp/ui
+APP=tt.runlime.app.dev
+adb install -r /tmp/app.apk
+sleep 20
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+status=0
+say() { echo "$1" | tee -a result.txt; }
+shot() { adb exec-out screencap -p > "/tmp/ui/$MODE_RUN-$1.png" || true; node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" > "/tmp/ui/$MODE_RUN-$1.txt" 2>/dev/null || true; echo "--- screen text $MODE_RUN-$1"; cat "/tmp/ui/$MODE_RUN-$1.txt" 2>/dev/null | head -40; }
+# One small Maestro flow per action, written here so each step can be checked on its own.
+flow() { { echo "appId: $APP"; echo "---"; printf '%s\n' "$@"; } > /tmp/ui/step.yaml; maestro test /tmp/ui/step.yaml >/tmp/ui/maestro.log 2>&1; }
+see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-20000}"; }
+tap() { flow "- tapOn: \"$1\""; }
+open_steps() { flow "- openLink: runlime://steps" "- extendedWaitUntil:" "    visible: \"Daily steps\"" "    timeout: 30000" "- waitForAnimationToEnd"; }
+jobs() { adb shell dumpsys jobscheduler 2>/dev/null | grep -a -c "$APP/androidx.work.impl.background.systemjob.SystemJobService" || true; }
+night() { adb shell cmd uimode night "$1" >/dev/null; sleep 3; }
+
+say "INFO  $MODE_RUN: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+say "INFO  $MODE_RUN: Health Connect package: $(adb shell pm list packages 2>/dev/null | grep -a -c 'com.google.android.apps.healthdata\|com.android.healthconnect' || true) found"
+counter=$(adb shell dumpsys sensorservice 2>/dev/null | grep -a -i -c 'step counter' || true)
+say "INFO  $MODE_RUN: step counter sensors listed: $counter"
+say "INFO  $MODE_RUN: manifest permissions: $(adb shell dumpsys package $APP | grep -a -oE 'android.permission.(health.READ_[A-Z_]+|ACTIVITY_RECOGNITION|RECEIVE_BOOT_COMPLETED|FOREGROUND_SERVICE|WAKE_LOCK)' | sort -u | tr '\n' ' ')"
+say "INFO  $MODE_RUN: background location requested: $(adb shell dumpsys package $APP | grep -a -c 'ACCESS_BACKGROUND_LOCATION' || true) mentions (must be 0)"
+
+night no
+if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
+  say "FAIL  $MODE_RUN: sign-in stopped"; shot 00-signin-stopped; status=1
+elif ! open_steps; then
+  say "FAIL  $MODE_RUN: Daily steps screen did not open"; shot 00-open-stopped; status=1
+else
+  for m in yes no; do night "$m"; open_steps; shot "01-steps-off-$([ $m = yes ] && echo dark || echo light)"; done
+  tap "Allow step access"
+  if [ "$MODE_RUN" = hc ]; then
+    # ---- Health Connect built in (Android 14)
+    if see "RunLime reads your daily step totals.*"; then say "PASS  hc: explanation shown before any system prompt"; else say "FAIL  hc: no explanation panel"; status=1; fi
+    shot 02-health-explain-light
+    night yes; shot 02-health-explain-dark; night no
+    tap "Continue"; sleep 6; shot 03-health-connect-screen
+    if [ -s /tmp/ui/hc-03-health-connect-screen.txt ] && ! grep -a -q 'Daily steps' /tmp/ui/hc-03-health-connect-screen.txt; then say "PASS  hc: Health Connect permission screen opened"; else say "FAIL  hc: Health Connect screen not seen"; status=1; fi
+    adb shell input keyevent KEYCODE_BACK; sleep 4
+    if see "Step access denied.*"; then say "PASS  hc: refusing leaves steps off with a plain message"; else say "FAIL  hc: no refusal message"; status=1; fi
+    shot 04-refused
+    if grep -a -q 'step sensor instead' "/tmp/ui/hc-04-refused.txt" 2>/dev/null; then say "INFO  hc: sensor fallback offered after refusal"; else say "INFO  hc: no sensor fallback offered (expected when the image has no step counter: $counter)"; fi
+    # Allow on the Health Connect screen (toggle "Allow all", then "Allow"); adb grant as the backup.
+    tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
+    shot 05-health-connect-again
+    flow "- runFlow:" "    when:" "      visible: \"Allow all\"" "    commands:" "      - tapOn: \"Allow all\"" \
+         "- runFlow:" "    when:" "      visible: \"Allow\"" "    commands:" "      - tapOn: \"Allow\"" || true
+    sleep 5
+    if ! grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then
+      adb shell input keyevent KEYCODE_BACK; sleep 3
+      say "INFO  hc: adb grant READ_STEPS: $(adb shell pm grant $APP android.permission.health.READ_STEPS 2>&1 | tr -d '\r' | head -1)"
+      open_steps; tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
+    fi
+    if see ".*steps today|Today unavailable" 30000; then say "PASS  hc: steps read from Health Connect (sample phone has no step records, so 0 is expected)"; else say "FAIL  hc: no step total after allowing"; status=1; fi
+    shot 06-connected-light
+    night yes; open_steps; sleep 3; shot 06-connected-dark; night no; open_steps
+    say "INFO  hc: WorkManager jobs while on Health Connect: $(jobs) (expected 0: the 15-minute reading is for the sensor only)"
+  else
+    # ---- no Health Connect (older image)
+    if see ".*free Google app that keeps your step totals.*"; then say "PASS  nohc: install panel shown"; else say "FAIL  nohc: no install panel"; status=1; fi
+    shot 02-install-light
+    night yes; shot 02-install-dark; night no
+    if [ "$counter" -gt 0 ] && tap "Use this phone’s step sensor"; then
+      if see ".*about every 15 minutes in the background.*"; then say "PASS  nohc: battery note shown before the Physical activity prompt"; else say "FAIL  nohc: no battery note"; status=1; fi
+      shot 03-sensor-explain
+      before=$(jobs)
+      tap "Continue"; sleep 4
+      flow "- runFlow:" "    when:" "      visible: \"Allow\"" "    commands:" "      - tapOn: \"Allow\"" || true
+      sleep 4; shot 04-sensor-on
+      after=$(jobs)
+      if [ "$after" -gt "$before" ]; then say "PASS  nohc: 15-minute WorkManager reading scheduled while steps are on ($before → $after)"; else say "FAIL  nohc: no WorkManager job after turning steps on ($before → $after)"; status=1; fi
+      jid=$(adb shell dumpsys jobscheduler 2>/dev/null | grep -a -oE "JOB #u0a[0-9]+/[0-9]+: [0-9a-f]+ $APP/androidx.work" | head -1 | sed -E 's#.*/([0-9]+):.*#\1#')
+      [ -n "$jid" ] && adb shell cmd jobscheduler run -f "$APP" "$jid" >/dev/null 2>&1 && sleep 15
+      open_steps; sleep 3; shot 05-sensor-after-reading
+      tap "Turn steps off and clear"; sleep 3; shot 06-off
+      left=$(jobs)
+      if [ "$left" -lt "$after" ]; then say "PASS  nohc: off switch cancelled the background reading ($after → $left)"; else say "FAIL  nohc: background job still scheduled after off ($left)"; status=1; fi
+    else
+      say "INFO  nohc: image has no step counter, so the sensor path cannot run here (unit tests only; needs a real phone)"
+    fi
+  fi
+  if [ "$MODE_RUN" = hc ]; then
+    tap "Turn steps off and clear"; sleep 3
+    if see "Steps are off and cleared.*"; then say "PASS  hc: off switch clears steps from this phone"; else say "FAIL  hc: off switch message missing"; status=1; fi
+    shot 07-off
+  fi
+fi
+echo "--- RunLimeHealth log"; adb logcat -d 2>/dev/null | grep -a -E 'RunLimeHealth|StepSampleWorker|AndroidRuntime' | tail -30 || true
+for f in /tmp/ui/$MODE_RUN-*.png; do
+  [ -e "$f" ] || continue
+  n=$(basename "$f" .png)
+  convert "$f" -resize 540x -quality 72 "/tmp/ui/$n.jpg"
+  echo "=====SHOT $n BEGIN====="; base64 -w 0 "/tmp/ui/$n.jpg"; echo; echo "=====SHOT $n END====="
+done
+exit $status

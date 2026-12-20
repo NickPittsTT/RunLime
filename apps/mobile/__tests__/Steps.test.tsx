@@ -151,6 +151,15 @@ it('missing Health Connect offers the free app or the sensor',async ()=>{
   expect(mockStore2).toHaveBeenCalled();
   expect(mockReader).not.toHaveBeenCalled();
 });
+it('missing Health Connect on a phone without a step sensor offers only the free app',async ()=>{
+  mockStatus.mockResolvedValueOnce('install');
+  mockHasSensor.mockResolvedValueOnce(false);
+  render(<Steps/>);
+  fireEvent.press(screen.getByText('Allow step access'));
+  expect(await screen.findByText('Install Apple Health')).toBeTruthy();
+  expect(screen.queryByText('Use this phone’s step sensor')).toBeNull();
+  expect(screen.getByText(/install it from Google Play/)).toBeTruthy();
+});
 it('a refused Physical activity permission leaves steps off and starts nothing',async ()=>{
   mockStatus.mockResolvedValueOnce('unsupported');
   mockAllowed.mockResolvedValueOnce(false);

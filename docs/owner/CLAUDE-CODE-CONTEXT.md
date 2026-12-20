@@ -1,0 +1,37 @@
+# RunLime: context for a NEW Claude Code chat (status 20 Dec 2026)
+
+Read this first in any new Claude Code chat. Then CLAUDE.md on main (it wins on any conflict), docs/reports/LATEST.md on main, and the open messages in docs/owner/INBOX.md on this branch.
+
+## The project
+- RunLime: a free 18+ race calendar, run tracker and runner community app for Trinidad and Tobago. Owner: Nicholas Gibson (GitHub NickPittsTT). Repo NickPittsTT/RunLime. "RunLime" is the name; runlimett / RunLime TT are handles only.
+- Vision: "a bit of a social app whilst being an app for training".
+- Stack: Expo SDK 57 React Native (Android first; no iOS build exists), Next.js 16 on Cloudflare Workers (OpenNext), Supabase staging project fmnmylqxrmxuzmdcvmhs (free plan, Postgres RLS, pgTAP, Edge Functions), Firebase/FCM, EAS builds (free plan, 15 Android builds a month; count them), MapLibre + OpenFreeMap, Nominatim, Open-Meteo, Sentry (owner creates the account).
+- Supabase project hptjlgcleruwdtuyqflf is NOT RunLime. Never touch it.
+- Staging site: https://runlime-web-staging.runlimett.workers.dev
+
+## Who does what
+- Owner: the only one who approves phases, merges to main of new phases, spending, credentials, logo and design.
+- Claude Code: builder of Phases 1 to 6 and the integrator of Phase 7. Reports in docs/reports/LATEST.md on main.
+- Codex (ChatGPT): built ALL of Phase 7 on branch codex/phase-7-logic (brief: docs/owner/CODEX-PHASE7-BRIEF-2026-12-14.md, versions 1 and 2). Claude Code does not build Phase 7 features; it maps, then integrates after review and owner approval.
+- Main Reviewer (Claude chat): independent reviewer of all work; writes the owner inbox (this branch) and posts review comments on PRs signed "Main Reviewer".
+- Designer: in-app graphics on branch design/in-app-graphics (PR #7). Use only files the Main Reviewer has passed.
+
+## Branches
+main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), design/in-app-graphics (PR #7), owner-inbox (this branch: read only for Claude Code), claude/phase-7-paused (any earlier Claude Phase 7 work), chatgpt/owner-week-2026-12-14 (ChatGPT assistant docs).
+
+## Where things stand (20 Dec)
+- Phases 1 to 5: approved by the owner (13 Dec).
+- Phase 6: built, on staging, test APK 611ab294 (built from main 1840d04). Owner tested 18 to 20 Dec: 28 of 33 passed. Open fixes are in inbox 2026-12-18-01, 12-19-01, 12-19-02, 12-20-01. HIGH: the timer does not start when a run starts with Auto-pause ON (C5 and C1 failed). No new APK until that is fixed and tested.
+- Phase 7: Codex says it is more or less complete; latest commit 1245f18 (20 Dec 04:15), 119 files changed against main, main already merged in. It includes "Personal Coach", which was NOT in the brief: list it separately for the owner.
+- Phase order: 6 social and race, 7 training and Premium, 8A launch readiness in our control (before the pilot), 8B company, Play account, trademark (parallel, never blocks the pilot), 9 pilot last. Everything is built before the pilot. Pilot uses directly installed APKs. Earliest pilot about 9 Feb.
+
+## Rules that never change
+- Credentials: never create, change or delete credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first (only exception: the documented EXPO_PUBLIC_* build sync). Never ask the owner to paste a secret into chat.
+- Free tiers only; no spending without the owner's approval.
+- New database changes only as migrations with RLS and pgTAP tests.
+- Fix and test every bug before an EAS build. No shortcuts. One combined paste for the owner, never split.
+- Game rule: only race-linked tracked runs (checked in, passing speed checks) and official results count on leaderboards, club boards and badges. Everyday runs, walks and steps are personal stats only.
+- Premium: built per feature as setting premium.features.<id>, premium.enabled off, everything free during the pilot. Never paywalled: leaderboards, badges, basic tracker, safety including live location sharing, data download, lock-screen stats, basic race alerts.
+- Sharing via the phone's share sheet only. Photo reaction is "Cheer". Tagline "Run • Discover • Belong". Spoken lines must be original.
+- Interim logo approved (design commit 09a5061). Profile header lockup passed (design commit 9b4b2f8). The landscape header art is rejected.
+- The owner speaks plainly and wants direct answers with confidence levels, tables, no filler.

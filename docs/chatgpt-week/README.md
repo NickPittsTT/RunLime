@@ -2,7 +2,7 @@ Prepared by ChatGPT for Nicholas, 2026-12-14. DRAFT: awaiting Main Reviewer revi
 
 # Friday hand-back index
 - [CX-REVIEW-001](reviews/CX-REVIEW-001-e78956c.md): static independent review of Codex submission; CHANGES REQUIRED advisory.
-- [CX-STATUS](reviews/CX-STATUS.md): current register: 17 open findings, four static closures; see review 003.
+- [CX-STATUS](reviews/CX-STATUS.md): current register: 18 open findings, 11 static closures; see review 004.
 - [Premium strategy](premium-strategy-proposal.md): product-level assessment, competitor comparison, free/Premium proposal and pilot validation.
  
 Open: independent test execution, integration compatibility, reviewer dispositions, coach input, actual-load adaptation scope, pace strategy modes, streak semantics, free First 5K / wearable import, pricing and pilot evidence. No approvals or integration. The owner passes Codex findings and seeks Main Reviewer review Friday.
@@ -24,3 +24,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 - [Proposed Feature 15 — RunLime Personal Coach](feature-15-personal-coach-proposal-2026-12-19.md): goal-based activity coaching and optional height/weight profile; feasibility, privacy and professional review required before scope approval. No new implementation authorised by this proposal.
 
 - [Privacy review and waiver proposal](privacy-review-and-waiver-proposal-2026-12-19.md): owner-requested cross-project data inventory, privacy/security gate, inherited weight/calorie concern, optional consent and draft participation acknowledgment for counsel. No legal publication or new data collection authorised.
+
+- [CX-REVIEW-004](reviews/CX-REVIEW-004-0c7e636.md): risk-based independent review of 19 December submission, seven further static closures, eight privacy risks mapped to CX-22–29, 18 open total. Pilot hold; inherited repairs require Main Reviewer scope, no breach established, independent runtime verification not performed. Feature 15 remains proposal only.

@@ -1,0 +1,272 @@
+# Phase 7 integration map
+
+Prepared by Claude Code (integrator) for Nicholas, Port of Spain. **Version 2, 20 Dec 2026:** updated with your decisions in messages **2026-12-20-02** and **2026-12-20-03** (sections 9–11). Version 1 (the read-only assessment) is sections 0–8; where they differ, sections 9–11 win.
+
+**Docs only.** Nothing was merged, deployed, built or changed on any other branch, and no credentials were touched.
+
+**Scope:** branch `codex/phase-7-logic`, **frozen at `1245f18`** (20-03), against `main` (`9491b9d` at assessment; `26738fa` on 20 Dec, which adds only `docs/phase-7/INTEGRATION-CHECKLIST.md`). Brief: `docs/owner/CODEX-PHASE7-BRIEF-2026-12-14.md` (v1 + v2) on `owner-inbox`. Open Phase 6 fixes: inbox 2026-12-14-04, 12-18-01, 12-19-01, 12-19-02 and 12-20-01.
+
+**Gate:** merge to `main`, staging deploy and APK come only after the Main Reviewer has reviewed Codex at `1245f18` plus Claude Code's changes, and after your approval. Phase 6 fixes (20-01, timer first) land on `main` before the Phase 7 merge (20-03).
+
+Confidence: **High** = read in the code or a file today. **Medium** = inferred or partly checked. **Low** = not checked.
+
+## 0. Summary (version 1)
+
+> **Version 2:** rows 2, 6 and 7 are decided (section 9). The steps fix is planned in section 11. The estimate (row 10) is now about 7–9.5 days (section 11.7).
+
+| # | Finding | Confidence |
+|---|---|---|
+| 1 | Brief v2 features 5–13 are all present. Features 1–4 are present, using the "review" variants. Feature 14 (daily steps) comes from your message 18-01. | High |
+| 2 | **Personal Coach (feature 15) is not in the brief.** It is staged: shared logic, a hidden review screen and a database read, with no route. Its "authorisation" cites a 19 Dec ChatGPT-branch document that the Main Reviewer hasn't reviewed. **Needs your decision** (section 2). | High |
+| 3 | **No database test has ever run.** Codex reported `pnpm db:test`: exit 1, Supabase CLI missing. The 9 migrations and the pgTAP files 056–059 are untested, and so is the web e2e suite (no build). | High |
+| 4 | The **timer-bug fix (20-01) collides with Phase 7**, in the code (`tracker.ts`, `run.tsx`) and in behaviour: guided cues, plan linking and estimates all use *moving* time and go quiet while "auto-paused". Fix Phase 6 first, then re-test Phase 7 on top of it. | High |
+| 5 | **Menu (20-01) and profile header (19-01) collide.** Codex adds "Training and insights" inside the collapsed Run group, which is the discoverability problem you just reported. `ProfileStyle` draws its own "Run • Discover • Belong" panel, which would duplicate the tagline under the new header. | High |
+| 6 | **Live sharing works with approved RunLime followers only.** A family member without the app can't follow, which is narrower than the brief's "chosen contacts". Your decision. | High |
+| 7 | **Health Connect needs Android 14 or later.** It uses the built-in Android API, not the Jetpack library. There's no phone-sensor fallback for steps, though 18-01 asked for one. The native code has never been compiled. | High (code) / Medium (impact on your Redmi) |
+| 8 | Paid Featured listings are switched off in the database (`amount = 0` constraint). The bank-transfer path and refund triggers are dormant. That matches the pilot rules, but the paid flow will need building later. | High |
+| 9 | Migration timestamps (`20261214001200` … `20261219000200`) are older than any Phase 6 fix migration dated after 20 Dec. If such a migration reaches staging first, `supabase db push` refuses the older files. | Medium |
+| 10 | Estimate: about **5–7 working days** of Claude Code integration after approval, plus your device testing, 1 EAS build and 1 spare. | Medium |
+
+## 1. Built against brief v2, feature by feature
+
+| # | Brief item | What Codex built (main files) | Matches brief? | Notes / owner decision |
+|---|---|---|---|---|
+| 1 | Plan generator to a race date, with adapt, taper, short-notice flag | `shared/training/review/plans.ts` (the v1 `plans.ts` is kept but not exported); `race-training.tsx`; `planStore.ts` (device secure storage) | Yes | Plans live only on the device (SecureStore): they're lost on sign-out or a new phone. Growth 8%, taper 50%, restart 70% (19 Dec decisions). |
+| 2 | Guided workouts, step engine, First 5K | `review/workouts.ts`, `guided.ts`, `training.tsx`; cues through `voiceCoach.ts`; `FIRST-5K.md` | Yes | First 5K needs your approval and a qualified coach review (Codex flags both). Name rule respected ("First 5K"). |
+| 3 | Race-day pace plan with climbs and heat | `review/racePacePlan.ts`; reached from `RaceDetailView` → `race-training` | **Partly** | Heat is a percentage the user types in from the heat guide. The brief said to call `heat.ts` read-only to compute it. Even pace when heights are missing (as briefed). |
+| 4 | Advanced personal stats, PB predictions, streaks | `review/stats.ts`, `review/estimates.ts`, `advanced.tsx`, `trainingHistory.ts` | Yes | Riegel estimate with strict inputs: a checked-in race, 3–42.2 km, at most 90 days old. Reads up to 500 remote runs. |
+| 5 | Free/Premium switches, never-paywalled list, paywall off, no billing | Migrations `…1200` and `20261218000100`; `training/access.ts`, `Feature.tsx`; `entitlements.ts` now always returns tracker=true | Yes | 21 `premium.features.*` rows. Free during the pilot: first5k, music, featured. `premium.enabled` stays off. "Manage or cancel subscription" shows in Settings only when Premium is enabled. **Check:** the paywall screen also needs it (CLAUDE.md). |
+| 6 | Screens for 1–4 | Routes `training`, `advanced`, `race-training`; Home menu entry; race-page link | Yes | 18-01 item 1: a plan is reachable from the menu ("Training and insights", **inside the collapsed Run group**) and from a published race page ("Training plan and race pace"). |
+| 7 | Live location sharing (free, safety) | Migration `…1300` (`live_positions`, no direct grants, 4 RPCs, cron every minute); `LiveSharing.tsx`, `livePosition.ts`, `live.tsx`; `sendPosition` called from the background location task | **Narrower** | Viewers must be signed-in approved followers (at most 5). The link alone grants nothing. **Decision:** is followers-only acceptable for safety sharing? Updates continue while paused (PR6). |
+| 8 | Smart race alerts; basic alerts stay free | Migrations `…1400` (2 enum values), `…1500` (trigger on publish, cron every 15 min for deadlines); `smart-alerts.tsx` | Yes | Both preferences are off by default. Adds `events.registration_closes_at`, edited from the website EventTools panel. |
+| 9 | Health Connect import (exercise, distance, heart rate) | `modules/runlime-health` (Kotlin + Swift); `health.tsx`, `watch.ts`, `healthReader.ts` | Yes, with limits | **Android 14+ only.** Never compiled. Asks for workouts and heart rate together (PR6). Nothing is uploaded; results stay in memory. Codex also added iOS HealthKit (not built; no iOS build exists). |
+| 10 | Personalisation | Migration `…1600` (`profile_theme`, `showcase_badge`); `ProfileStyle.tsx`, `FinisherCard.tsx` | Yes | `ProfileStyle` overlaps the 19-01 header (section 3). The themes use tokens only (`colors.forest/ink/lime`). |
+| 11 | Club and organiser tools, Featured, workplace leagues | Migrations `…1500` (`club_snapshot`, `announce_club`), `…1700` (`featured_orders`, `event_tools`, `change_event_tool`), `20261219000100/0200` (ranges and floors); `ClubTools.tsx`; web `EventTools.tsx` | Yes; Featured is free-only | Club and event figures are now **lower bounds in bands of five**, hidden below 5 contributors. Organisers no longer see exact RSVP counts in this panel. Featured: request, admin approval, 7 days, renewal; the paid path is blocked. |
+| 12 | "Open music" button | `Music.tsx` on the run screen | Yes | Deep links only. Untested on a phone. |
+| 13 | L7 legal drafts | `docs/legal/drafts/phase-7/PRIVACY.md`, `TERMS.md` | Yes | Unpublished. Lawyer review needed. |
+| 14 | *(18-01, not in the brief file)* Daily steps | `steps.tsx`, `stepPrefs.ts`, `shared/training/steps.ts`, the native module | Partly | Health Connect only (Android 14+). **No phone step-sensor fallback** (18-01 said "or the phone step sensor"). No server storage, 30-day window, free. The 18-01 "brief amendment" isn't in the brief file on `owner-inbox`. Confirm it was sent. |
+
+**Brief rules check.** Every commit starts with `codex:`. Every doc carries the DRAFT header. No dependencies were added (no `package.json` dependency change). Only `packages/shared/package.json` changed: one line, the `training` export. CI, `CLAUDE.md`, the icon and the logo are untouched. Main is included (13 ahead, 0 behind). **High**
+
+## 2. NOT in the brief: Personal Coach (**decided 20-02: approved, hidden until reviewed**; see section 9)
+
+| Item | Detail |
+|---|---|
+| What | A "Personal Coach" habit planner (walking consistency, maintenance, and so on): `packages/shared/src/training/coach.ts` (152 lines, **exported** from `@runlime/shared/training`); `apps/mobile/src/components/CoachReview.tsx` (172 lines); `apps/mobile/src/lib/coachSource.ts` (reads the user's own `runs` rows); tests `coach.test.ts`, `CoachReview.test.tsx`; docs `PERSONAL-COACH.md`, `COACH-REVIEW.md`. |
+| State | **Not reachable in the app**: no route or menu entry imports `CoachReview`. No new table, setting or permission, and no measurements (height and weight are deferred). |
+| Authority cited | "The 19 December authorisation" in a proposal on `chatgpt/owner-week-2026-12-14` (`docs/chatgpt-week/feature-15-personal-coach-proposal-2026-12-19.md` and `phase-7-owner-decisions-2026-12-19.md`). CLAUDE.md says to ignore that branch until the Main Reviewer has reviewed it, and there's **no owner-inbox message** authorising feature 15. |
+| Same caveat | The "four confirmed product choices" of 19 Dec (CX-02/04/05/08: recorded duration, First 5K changes, pace, streaks) come from the same ChatGPT-branch document. They change features 1–4, so confirm them too. |
+| Options | **A (recommended):** integrate without Coach. Drop `coach.ts`, `CoachReview*` and `coachSource.ts` from the integration, and park them on a branch until you approve feature 15. **B:** integrate the code as dormant (hidden), as Codex left it. **C:** approve feature 15 as a new scope, with a coach and lawyer review first. |
+
+## 3. Overlap with Phase 6 and the open Phase 6 fixes
+
+Codex changed 33 existing files. These are the ones that meet the Phase 6 fix round (being done in a separate chat).
+
+| Open fix | Phase 6 files likely touched | Codex changes in the same place | Conflict type | Handling |
+|---|---|---|---|---|
+| **20-01 §1 / 19-02 timer, Auto-pause ON from the start (HIGH)** | `packages/shared/src/runs/index.ts` (`summarise`, auto-pause modes); `apps/mobile/src/lib/tracker.ts` (`liveSummary`, `autoPauseOpts`, `setAutoPause`); `run.tsx` header; lock-screen text | `tracker.ts` (+36: guided cues and `sendPosition` in the location task, `stopSharing`, `linkRun`); `run.tsx` (+23: guided, LiveSharing, Music); `StopRun`, `RunTracker`, `LockScreenStats`, `VoiceCoach` tests | **Text and behaviour** | Guided cues stop whenever `live.autoPaused` is true and step on `movingS`. Plan linking credits validated *moving* seconds. Estimates need moving time to equal elapsed time. If the fix changes what counts as moving or paused at second 0, the Phase 7 tests must be re-run on top of it, and Codex's fixtures may need updating. **Land the Phase 6 fix on `main` first.** |
+| **20-01 §2 / 18-01 §3 menu discoverability (Shoes, photos)** | `apps/mobile/app/(app)/index.tsx` (side-menu groups); `HomeScreen.test.tsx` | `index.tsx` adds `training` inside the Run group | **Text** (same `items` array) | Put "Training and insights" wherever you pick for the most-used items. It would otherwise be hidden like Shoes. `HomeScreen.test` timed out once under parallel runs on Codex's machine. |
+| **18-01 §3 "Share a photo" on the race page** | `RaceDetailView.tsx` | Adds the "Training plan and race pace" row under the map | Text (nearby lines) | Order the rows on purpose: photo action, training link, map. |
+| **19-01 profile header lockup / 14-04 landscape removed** | `profile.tsx` (top of the screen) | `profile.tsx` and `person/[id].tsx` add `<ProfileStyle>`, which draws a dark panel reading "Run • Discover • Belong" when a theme or showcase badge is set | **Design** | Two taglines and two dark plaques. Decide whether `ProfileStyle` keeps its panel (I suggest showcase badge only, no tagline). Owner or Main Reviewer call. |
+| 20-01 §3 website "Use my current location" | Web new-race form (location) | Web `EventTools.tsx` on the event editor pages; no change to the location code | Low | Check the editor pages build after both changes. |
+| 20-01 §4 sample results CSV link | Organiser event page, Results panel | `apps/web/src/app/organiser/events/[id]/page.tsx` (+2, mounts EventTools) | Low (same file) | Simple merge. |
+| Any Phase 6 migration | `supabase/migrations/2026122x…` | 9 migrations dated 14–19 Dec | **Order** | See section 4. |
+
+Other shared files to recheck after merging: `session.tsx` (sign-out and account-switch cleanup), `settings.ts` (public settings now refresh on resume and filter `is_public`), `_layout.tsx` (routes; no usage counts on steps/health/live), `entitlements.ts`, `premium.ts`, `runSync.ts`, `voiceCoach.ts`, `FinisherCard.tsx`, `RaceMap.tsx`, `app.config.ts` (iOS health string only). **High**
+
+## 4. Migrations, RLS and pgTAP
+
+### Order (apply after `main`'s latest, `20261214001100_storage_warning.sql`)
+
+| Order | Migration | What it does | New table (RLS) | pgTAP |
+|---|---|---|---|---|
+| 1 | `20261214001200_phase7_access.sql` | 21 `premium.features.*` settings plus a check constraint; `feature_open`, rewritten `my_entitlements` and `has_feature` | none | 056 |
+| 2 | `20261214001300_live_sharing.sql` | `live_positions`; `open_live`, `live_fix`, `read_live`, `close_live`; cron `expire-live-positions` every minute; revoke-on-unfollow trigger; 4 settings | **`live_positions`**: RLS on, all grants revoked, no policies (RPC only) | 056, 057 |
+| 3 | `20261214001400_notification_kinds.sql` | Enum values `smart_race`, `club_news` (must commit before use; keep it a separate file) | none | 056 |
+| 4 | `20261214001500_phase7_community.sql` | `events.registration_closes_at`, `deadline_sent_for`; notification prefs; publish trigger; cron `smart-registration-deadlines` every 15 min; `club_snapshot`, `announce_club`; 5 settings | none (new columns only) | 056 |
+| 5 | `20261214001600_presentation.sql` | `profiles.profile_theme`, `showcase_badge`; `profile_style`, `save_profile_style` | none | 056 |
+| 6 | `20261214001700_organiser_tools.sql` | `featured_orders` (audited); `event_tools`, `change_event_tool`; `end_featured` trigger (refund states); 2 settings | **`featured_orders`**: RLS on, all grants revoked, no policies | 056, 057 |
+| 7 | `20261218000100_phase7_review.sql` | `recipient_active` (always false), `recipient_feature`; rewrites `feature_open`, `has_feature`, `smart_matches`, `send_deadlines`, `event_tools`, `change_event_tool`; **`pilot_zero_amount` (not valid) on `featured_orders`**; 2 step settings | none | 057 |
+| 8 | `20261219000100_phase7_privacy.sql` | `event_tools` and `club_snapshot`: floor of 5 contributors, bands of 5 | none | 058 |
+| 9 | `20261219000200_phase7_club_ranges.sql` | `club_snapshot` returns `race_floor`/`entry_floor`/`km_floor` (**new keys**; older clients get no figures) | none | 059 |
+
+### Coverage check (static reading; nothing was executed)
+
+| Check | Result | Confidence |
+|---|---|---|
+| Every new table has RLS enabled and no grants to `anon`/`authenticated` | Yes (2 tables) | High |
+| Every new `SECURITY DEFINER` function pins `search_path = ''` | Yes (all read) | High |
+| New functions revoked from `public`/`anon`; trigger functions revoked from `authenticated` | Yes. So `024_security_baseline` (anon list, trigger functions) should still pass | Medium (not run) |
+| Helper functions and columns the migrations use exist on `main` (`setting_num`, `premium_status`, `is_blocked_between`, `can_see_details`, `is_club_leader`, `can_edit_event`, `race_activity`, `featured_until`, `badges_hidden`, `region_ids`, `distance_km[]`, `notification_settings.clubs`, the enum values) | Yes | High |
+| pgTAP per policy | 056 (~33 assertions), 057 (~18), 058 (4), 059 (8), all using `no_plan` where existing tests pin `plan(n)`; they cover denial, scheduler, free list, live read and write, revocation, expiry, club and event floors, MFA admin, the business-fee block and account deletion | High (read) |
+| **pgTAP executed** | **Never** (no Supabase CLI in Codex's environment) | High |
+| Data export (`export_my_data`) includes the new profile fields, the smart-alert preferences and organiser `featured_orders` | Not updated by Codex. Needs checking | Low |
+| Two new pg_cron jobs (every minute; every 15 min) on the free plan | Small load, but it adds to the existing jobs | Medium |
+
+### Timestamp risk
+
+Codex's files sort before any migration the Phase 6 fix round might add (dated after 20 Dec). Once a newer migration is on staging, `supabase db push` refuses the older Codex files unless `--include-all` is used. **Options:** (a) no Phase 6 migrations before integration (probably true: the open fixes are app and web only); or (b) at integration, rename Codex's 9 files to timestamps after `main`'s latest. They have never been applied anywhere, so renaming is safe. Recorded and reported. **Medium**
+
+## 5. Merge risks
+
+| # | Risk | Likelihood / impact | Mitigation |
+|---|---|---|---|
+| R1 | Migrations fail on a real database (never run) | Medium / High | Disposable local Supabase with pg_cron. Run the full pgTAP suite (about 1023 + ~63) before anything else. |
+| R2 | Timer fix and guided/plan logic disagree on moving versus elapsed time | High / High | Phase 6 fix first. Then run the Phase 7 jest suites and the device tests with Auto-pause ON and OFF. |
+| R3 | Native Health module fails to compile (Kotlin, Health Connect framework API) | Medium / High (blocks the APK) | Local or CI Android dev build (`mobile-dev-build.yml`, emulator) before any EAS build. If it fails, return the defect to Codex, or exclude the module and its screens from the first APK. |
+| R4 | Live sharing: a network call from the background location task every fix; battery and data; keeps sending while paused | Medium / Medium | Emulator plus Redmi check with the screen locked for 30 min. Confirm the 12 s interval holds. |
+| R5 | Side menu and profile UI collide with the Phase 6 changes | High / Low | Merge by hand. Screenshots light and dark, for the owner. |
+| R6 | Flaky `HomeScreen.test` under parallel runs | Medium / Low | Run CI twice. Don't change timeouts to get green. Report it if it recurs. |
+| R7 | Club and event figures change from exact numbers to bands of five; older APKs show nothing | High / Low | Expected (privacy). Tell testers. Website and app ship together. |
+| R8 | Unreviewed scope enters `main` (Personal Coach; the 19 Dec decisions from the ChatGPT branch) | High / Medium | Section 2: owner decision before the merge. |
+| R9 | Health permissions appear in the APK manifest (`READ_STEPS`, `READ_EXERCISE`, `READ_DISTANCE`, `READ_HEART_RATE`) | High / Low now (direct APK), Medium for Play | The existing APK check blocks only background location. Health declaration in Phase 8 (`PLAY-HEALTH.md`). |
+| R10 | Plans are stored only on the device | High / Low | Owner awareness: a new phone or sign-out loses plans. |
+| R11 | Codex's 20 open independent-review items (RESPONSE-CX) and privacy findings PR1–PR8 (5 of them inherited from Phases 1–6) | High / Medium | Main Reviewer decides which block the merge. The inherited PR1–PR5 aren't Phase 7 work. |
+
+## 6. Test plan (after approval; the steps checks are added in section 11.5)
+
+**Order:** Phase 6 fix round on `main` → Main Reviewer review → owner approval → integration branch `claude/phase-7-integration` cut from `main` → merge `codex/phase-7-logic` (no rebase; the Codex branch is left unchanged) → the tests below → PR to `main` → owner approval → staging → APK.
+
+| Layer | What | Pass rule |
+|---|---|---|
+| Unit | `pnpm test --force --concurrency=1`, then the default concurrency; `pnpm typecheck --force`; `pnpm lint --force` | All green. Expect about 663 or more plus the Phase 6 fix tests. No skips. |
+| pgTAP | Local Supabase + pg_cron; apply all migrations; `pnpm db:test` (full suite including 024, 056–059, deletion and audit tests) | All green. Fix the migrations, not the tests. |
+| Security | Supabase Security Advisor (splinter) in CI; `scan-build-secrets`; app-boundaries check | No ERROR. No secrets. |
+| Web e2e | Build the web app locally (synthetic env), `pnpm e2e` (45 tests, including `events.spec.ts` for EventTools and Featured) | All green |
+| CI | Full `ci.yml` on the PR | Green twice (flakiness check) |
+| Emulator (Android 14, light and dark) | Phase 6 regression (`android-ui-check`, check-in run check, lock screen, Stop, swipe-away recovery); new: Training, plan create, replace and remove; guided session with voice and screen locked; Auto-pause ON from the start with a guided session; race pace; advanced stats; steps (Health Connect on the emulator); watch import; live sharing between 2 synthetic accounts, including expiry and unfollow; smart alerts; club tools; finisher card and themes; music button | All pass. Screenshots in the report. |
+| Owner on the Redmi | The `INTEGRATION.md` device list, shortened: First 5K session, plan linking after a real run, live sharing to a second phone, steps (**needs Android 14+**), lock screen, timer with Auto-pause ON | Owner checklist |
+| Not possible | iOS (no build), HealthKit | Stated as not tested |
+
+## 7. Estimate (Claude Code time after approval; **superseded by section 11.7**)
+
+| Step | Days |
+|---|---|
+| Pre-flight (fresh fetch, Phase 6 fix on main, Coach decision applied, migration timestamps) | 0.5 |
+| Merge and conflicts (`tracker.ts`, `run.tsx`, `index.tsx`, `profile.tsx`, `RaceDetailView.tsx`) | 0.5–1 |
+| Local database and pgTAP first run, with fixes or returns to Codex | 1–1.5 |
+| Web build and e2e | 0.5 |
+| Android dev build (native module) and emulator checks, light and dark | 1.5–2 |
+| PR, report, staging deploy (after approval), 1 EAS build | 0.5–1 |
+| **Total** | **about 5–7 working days**, plus owner device testing |
+
+EAS: 1 build, plus 1 spare (8 of 15 were used this month as of 14 Dec; recheck). Free tiers only, no spending. Doesn't put the ~9 Feb pilot at risk if integration starts by early January. **Medium**
+
+## 8. Decisions for you (**all six answered in 20-02 and 20-03**; see section 9)
+
+1. Personal Coach: option A, B or C (section 2).
+2. Confirm the 19 Dec "owner decisions" (CX-02/04/05/08) that came from the ChatGPT branch.
+3. Live sharing for approved followers only: OK for the pilot?
+4. Steps on Android 14+ only, with no sensor fallback: OK, or send it back to Codex?
+5. Who fixes integration defects in Phase 7 code: Codex on its branch (slower, keeps the roles clean), or Claude Code in the integration branch for mechanical fixes only?
+6. `ProfileStyle` panel under the new header: keep it, or showcase badge only?
+
+## 9. Owner decisions (2026-12-20-02 and 2026-12-20-03)
+
+| # | Section 8 question | Your decision | What I do at integration |
+|---|---|---|---|
+| 1 | Personal Coach | **Approved as Phase 7 scope** (20-02 §1) | Integrate `coach.ts`, `CoachReview.tsx`, `coachSource.ts` and their tests. **Stays hidden**: no route or menu entry until the Main Reviewer has reviewed it; then you pick the menu place. Add a guard test that no screen imports `CoachReview`. No height or weight collection without asking you. Wording: general guidance, not medical advice. Qualified coach review and the L7 lawyer pack still apply before public launch. |
+| 2 | 19 Dec decisions CX-02, CX-04, CX-05, CX-08 | **Confirmed** (20-02 §2) | Keep them as Codex built them (recorded duration, First 5K changes, pace, streaks). |
+| 3 | Live sharing for approved followers only | **Accepted for the pilot**, maximum 5 (20-02 §3) | No change. **Post-pilot item:** a time-limited link for contacts without the app, after legal review. Added to `BACKLOG.md` when the integration branch lands (a docs line, no build). |
+| 4 | Steps, Android 14+ only | **Not accepted.** Claude Code fixes it: Health Connect Jetpack library (Android 9+) plus the phone step sensor as fallback (20-02 §4) | Section 11. |
+| 5 | Who fixes defects in Codex code | **Claude Code fixes everything**, mechanical and behaviour, plus Main Reviewer findings. Codex's branch is frozen at `1245f18` (20-03, replacing 20-02 §5) | Every change to Codex code goes in the log in section 10 (file, what, why). The Main Reviewer reviews `1245f18` plus that log. |
+| 6 | `ProfileStyle` panel | **Showcase badge only**: no tagline, no second dark panel under the new profile header (20-02 §6) | Change logged as C-03 in section 10. |
+
+**Integration branch:** `claude/phase-7-integration`, cut from `main` once the Phase 6 timer fix is on `main`, then `codex/phase-7-logic` merged in (no rebase; the frozen branch stays untouched). My Phase 7 work happens there. It merges to `main` only after the review and your approval.
+
+**Superseded on `main`:** `docs/phase-7/INTEGRATION-CHECKLIST.md` (`26738fa`) still says "Claude Code builds no Phase 7 features" and that Codex's branch is kept up to date with `main`. 20-03 replaces both points. I'll update that file on the integration branch, not on `main`.
+
+## 10. Change log: Claude Code changes to Codex code (frozen baseline `1245f18`)
+
+Status: **planned** = agreed, not done yet. Nothing below has been made yet. Each row becomes "done" with its commit when it lands on `claude/phase-7-integration`.
+
+| ID | File(s) | What | Why | Kind | Status |
+|---|---|---|---|---|---|
+| C-01 | `apps/mobile/modules/runlime-health/android/**` (Kotlin, `build.gradle`, manifest) | Replace the Android 14 framework API (`android.health.connect.*`) with the Jetpack library `androidx.health.connect:connect-client`. Add a step-sensor reader (`TYPE_STEP_COUNTER`) | 20-02 §4: Android 9+ plus fallback | Behaviour | planned |
+| C-02 | `apps/mobile/src/lib/healthReader.ts`, `app/(app)/steps.tsx`, `src/lib/stepPrefs.ts`, `packages/shared/src/training/steps.ts` + tests | Drop the `Platform.Version < 34` gate. Pick the source (Health Connect, then sensor). In-context explanation before each system prompt. Label the source on screen. Sensor sample store on the device only | 20-02 §4 | Behaviour | planned |
+| C-03 | `apps/mobile/src/components/ProfileStyle.tsx` (+ its tests) | Show the showcase badge only. Remove the "Run • Discover • Belong" text and the dark `forest`/`ink` panel. The theme picker stays | 20-02 §6 | Behaviour (UI) | planned |
+| C-04 | new test, e.g. `apps/mobile/__tests__/CoachHidden.test.ts` | Fail if any route under `app/` imports `CoachReview` or `coachSource` | 20-02 §1: hidden until reviewed | Test only | planned |
+| C-05 | `supabase/migrations/20261214001200…20261219000200` (9 files) | Rename to timestamps after `main`'s latest, **only if** the Phase 6 fix round adds a migration first | Section 4 timestamp risk | Mechanical | conditional |
+| C-06 | `apps/mobile/app/(app)/index.tsx` | Place "Training and insights" according to your Phase 6 menu choice (20-01 §2) | Merge with the Phase 6 menu change | Mechanical (merge) | planned |
+| C-07 | `docs/phase-7/INTEGRATION-CHECKLIST.md` (on the integration branch) | Bring it in line with 20-03 | Section 9 | Docs | planned |
+| C-08 | `docs/legal/drafts/phase-7/PRIVACY.md` (draft, unpublished) | Add the step-sensor source: what is read, stored only on the phone, how it is deleted | 12-18-01 §2 (legal) and 20-02 §4 | Docs (draft) | planned |
+
+Later rows: merge conflicts, pgTAP or e2e failures found on the first runs, and Main Reviewer findings.
+
+## 11. Daily steps fix plan (20-02 §4)
+
+### 11.1 Requirements → how they are met
+
+| Requirement (20-02 §4, 12-18-01 §2) | Plan |
+|---|---|
+| Health Connect Jetpack library, Android 9+ | `androidx.health.connect:connect-client`, the latest **stable** version pinned exactly. Free Google library, no account, no service receiving data. On Android 9–13 it needs the Health Connect app. On 14+ it uses the built-in Health Connect. |
+| Step sensor fallback when Health Connect is missing or refused | Native read of `Sensor.TYPE_STEP_COUNTER`: register, take one value, unregister. Uses the **ACTIVITY_RECOGNITION** permission the APK already declares through `expo-sensors` (used today for steps during a run), so no new permission is added for the fallback. |
+| Permission asked in context, reason shown | On the Daily steps screen, a plain sentence before each system prompt. Health Connect: "RunLime reads your daily step totals from Health Connect to show them on this phone. Nothing is uploaded." Sensor: "RunLime uses this phone's step sensor to count your daily steps. Steps stay on this phone." "Not now" keeps the screen usable. |
+| Off switch kept | Codex's Disconnect stays. It also clears the sensor samples. The OS grant can only be withdrawn in Android settings, and the screen says so. |
+| Personal only, no server storage | No Supabase call anywhere in the steps path (jest test asserts it). Samples stay in device storage per account (`steps.samples.<user id>`), up to 30 days, removed on Disconnect, sign-out (`forgetSteps`) and account deletion. Not in usage counts (Codex already skips the route). Not in the data export (nothing on the server). |
+| Never on leaderboards or badges | `race_activity()` is untouched. Existing pgTAP for boards and badges must still pass. No steps field reaches `runs` or any RPC. |
+| Steps during a tracked walk or run | Already there (`expo-sensors` Pedometer on the run screen). Unchanged; recheck on the emulator. |
+
+### 11.2 Source choice (one source at a time, never added together)
+
+1. Health Connect available (`getSdkStatus == SDK_AVAILABLE`) and `READ_STEPS` granted → daily totals from `aggregateGroupByPeriod(StepsRecord.COUNT_TOTAL)` by Trinidad and Tobago day. Health Connect removes phone and watch duplicates itself.
+2. Health Connect needs installing or updating (Android 9–13) → offer "Install Health Connect" (opens the Play Store page, a free app, no payment), or "Use this phone's step sensor instead".
+3. Health Connect refused, or the user picks the sensor → step sensor, if the phone has one and ACTIVITY_RECOGNITION is granted.
+4. Neither → "Steps aren't available on this phone" with the reason. The rest of the app is unaffected.
+
+The screen always shows the source: "From Health Connect" or "From this phone's step sensor".
+
+### 11.3 Step sensor: what it can and can't do (honest limits)
+
+| Fact | Consequence | Handling |
+|---|---|---|
+| The counter counts every step since the phone last restarted, even when RunLime is closed | Steps between two app opens are never lost | Store samples (time, counter value). Steps = the difference between samples. |
+| RunLime only reads it while the Steps screen is open (no background service, as Codex designed) | If two samples are on different days, the split by day is unknown | Steps go to the day of the later sample, and the earlier day is marked **"partial"**, using the existing `partial` flag in `stepHistory`. Opening the app once a day gives near-exact days. |
+| A restart resets the counter to 0 | Steps between the last sample and the restart are lost | Detect it (value lower than the last sample, or boot time changed). Start a new baseline and mark that day partial. |
+| No history before the first sample | The first day shows only steps since connecting | Text: "Counting starts today." |
+| Some phones have no step sensor | No fallback | Shown as unavailable (11.2, step 4). |
+
+**Option for you (not in the plan unless you say so):** a light periodic sample through Android WorkManager, about every 15 minutes with no location. Days would then be near-exact without opening the app. The cost is a background job and a little battery, so it needs your decision.
+
+### 11.4 Work items
+
+1. **Native (Kotlin):** Jetpack client wrapper (`sdkStatus`, request `READ_STEPS` through the Health Connect permission contract, aggregate by day); `stepSensor()` (available? read one value plus boot time); move the workout, distance and heart-rate reads to the same library (one API, which also makes **watch workouts** work on Android 9+; logged as part of C-01, so tell me if you want workouts left on 14+ only). Manifest: the Health Connect `queries` entry and the permissions-rationale activity for Android 9–13; the existing usage activity for 14+.
+2. **Build settings:** the Jetpack library needs a minimum Android version of API 26 (Android 8). If Expo's default minimum (lower) blocks the build, I'll either keep the minimum and guard the code (preferred: no phones dropped), or ask you before raising it to API 26.
+3. **JavaScript:** C-02 (source choice, explanations, labels, sample store, partial days) and C-08 (legal draft).
+4. **Shared logic (pure, tested):** `sensorDays(samples, now)`: differences, restarts, midnight in TT time, the 30-day window, leap day, impossible values (a negative or huge jump is rejected, not counted).
+5. **iOS:** Codex's HealthKit code is unchanged; there's no iOS build. Stated as not tested.
+
+### 11.5 Tests and verification
+
+| Layer | Checks |
+|---|---|
+| Shared (vitest) | `sensorDays`: one day, gap across midnight (partial), restart, first sample, 30-day cut, 29 Feb, rejected jumps; `stepHistory` unchanged results for Health Connect data |
+| Mobile (jest) | Source choice for all four cases; explanation shown before each prompt; "Not now"; Disconnect clears the goal and samples; sign-out and account switch clear them; **no Supabase call** in the steps path; no step value in any upload payload |
+| Native compile | Android Gradle build of the app with the module, in GitHub Actions (the existing `android-ui-check` "github-build" route: x86_64, debug-signed, **never distributed**). That is an emulator test build, not an EAS build or a test APK for you. Say if you want even that held back. |
+| Emulator | **Android 14 image** (built-in Health Connect): permission explanation → grant → screen shows Health Connect as the source (empty data shows "unknown", never 0) → Disconnect. **Android 10 or 11 image** (no Health Connect app): falls back to the sensor path; the emulator has no real step sensor, so check the "no sensor" message and that nothing crashes. Screenshots light and dark. New Maestro flow `steps.yaml`. |
+| Not checkable on an emulator | Real step totals, phone plus watch duplicates, accuracy against another app. **These need your Redmi.** |
+| Regression | Phase 6 run check (steps during a run), lock screen, `race_activity` pgTAP, security baseline 024 |
+
+### 11.6 Your Redmi's Android version
+
+**Not known from here.** The repository and reports don't record it, and the in-app feedback stores the phone model but not the Android version (as far as I could see). Please check **Settings → About phone → Android version** and send it.
+- If it's **14 or later**, Health Connect is built in.
+- If it's **9–13**, you'll be offered the free Health Connect app, or you can use the step sensor.
+
+The Redmi Note 13 series shipped with Android 13 and has had Android 14 updates, so either is possible. **Low**
+
+### 11.7 Updated estimate (Claude Code time)
+
+| Step | Days |
+|---|---|
+| Integration as in section 7 (merge, pgTAP, e2e, emulator, PR) | 4.5–6 |
+| Steps fix (native, JS, shared, tests, emulator flow) | 2–3 |
+| C-03 `ProfileStyle`, C-04 Coach guard, docs C-07/C-08 | 0.5 |
+| Main Reviewer findings | unknown (estimated after the review) |
+| **Total** | **about 7–9.5 working days**, plus your Redmi test. EAS: 1 build plus 1 spare, only after approval. |
+
+The order stays: Phase 6 timer fix on `main` → integration branch → this work → Main Reviewer review → your approval → merge, staging, APK. **Medium**
+
+
+---
+Sources read: `owner-inbox` `cc289de` (context, INBOX, history 14-04, 18-01, 19-01, 19-02, 20-01, brief v1+v2); `main` `9491b9d` (CLAUDE.md, `docs/reports/LATEST.md`, migrations, 024 test, export function); `codex/phase-7-logic` `1245f18` (README, INTEGRATION, PRIVACY-REVIEW, PERSONAL-COACH, the diff of all 119 files, all 9 migrations, pgTAP 056–059, the native module). I did not read the ChatGPT branch (CLAUDE.md), and I ran no tests. Version 2 adds: `owner-inbox` `262cc76` (20-02, 20-03); `main` `26738fa` (INTEGRATION-CHECKLIST); Codex `healthReader.ts`, `stepPrefs.ts`, `steps.ts`, the Kotlin module; `app.config.ts` on `main` (the `expo-sensors` motion permission).

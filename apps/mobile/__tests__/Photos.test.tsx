@@ -171,7 +171,7 @@ describe('photos (6.7)', () => {
     unmount();
     mockRpc.mockResolvedValue({ data: { can_post: true, photos: [] }, error: null });
     render(<RaceGallery eventId="e1" name="Savannah 5K" />);
-    fireEvent.press(await screen.findByRole('button', { name: 'Share a race photo' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Share your photo from this race' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/photos/new', params: { eventId: 'e1', name: 'Savannah 5K' } });
   });
 });

@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react-native';
 import { MyStats } from '@/components/MyStats';
 import { Avatar } from '@/components/Avatar';
-import { HeaderBand } from '@/components/HeaderBand';
+import { ProfileHeader } from '@/components/ProfileHeader';
 import type { RunItem } from '@/lib/runSync';
 
 jest.mock('@/lib/profilePhoto', () => ({ usePhotoUri: () => null }));
@@ -44,15 +44,16 @@ describe('My Stats (6.26)', () => {
   });
 });
 
-describe('initials avatar and header band (6.26)', () => {
+describe('initials avatar and profile header (6.26; owner messages 2026-12-14-04, 2026-12-19-01)', () => {
   it('initials are real text on the approved background', () => {
     render(<Avatar name="Ana Mohammed" />);
     expect(screen.getByText('AM')).toBeTruthy();
     expect(screen.getByTestId('graphic-avatar/initials-background', { includeHiddenElements: true })).toBeTruthy();
   });
-  it('the tagline is native text, outside the art', () => {
-    render(<HeaderBand />);
-    expect(screen.getByTestId('graphic-header/landscape', { includeHiddenElements: true })).toBeTruthy();
+  it('the profile header is the logo lockup labelled "RunLime", with the tagline as native text outside it', () => {
+    render(<ProfileHeader />);
+    expect(screen.getByLabelText('RunLime')).toBeTruthy();
+    expect(screen.queryByTestId('graphic-header/landscape', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByText('Run • Discover • Belong')).toBeTruthy();
   });
 });

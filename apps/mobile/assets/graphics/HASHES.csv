@@ -45,9 +45,6 @@ dark/empty/no-club@3x.png,dark/empty/no-club.svg,d7f42bf8f0687d33bdea97e8bf0fe4d
 dark/empty/no-runs.png,dark/empty/no-runs.svg,3a0f83e57db6e9263608fd3a6c11d4af046bc323,1,160,120,b9b5262e60060da8d72970a2d2821955a0c167db4be125e35df05838c3a24f95
 dark/empty/no-runs@2x.png,dark/empty/no-runs.svg,3a0f83e57db6e9263608fd3a6c11d4af046bc323,2,320,240,f3ccbf8547de4ee91a76914bdacf3bd33fd1f206dd43a1fc5aa9d046c960f012
 dark/empty/no-runs@3x.png,dark/empty/no-runs.svg,3a0f83e57db6e9263608fd3a6c11d4af046bc323,3,480,360,e8bfdbfc62490716b8899f4ab24140bb4cd3313575bf03dc5ca90cef80d48fba
-dark/header/landscape.png,dark/header/landscape.svg,fa6ff0cda8101e5ef7721ef57a90626f6a36418a,1,320,100,0f6877f1902c9f4903f31101beca594bf07716d49d1a7b71411b0de14d6a72dc
-dark/header/landscape@2x.png,dark/header/landscape.svg,fa6ff0cda8101e5ef7721ef57a90626f6a36418a,2,640,200,c9cc3c9ef0bb53b7e1aefb2f641dce8e4a6f113623b9e9a4669b6bf3fbbe1e8a
-dark/header/landscape@3x.png,dark/header/landscape.svg,fa6ff0cda8101e5ef7721ef57a90626f6a36418a,3,960,300,f7875f385f8122efba907de904bc2e9baf7e3bcc037349a39b3ffb00020527c9
 dark/icons/club.png,dark/icons/club.svg,6e3540ea9afccc4501cd91d331128187e1f39a7b,1,64,64,9bc9c7dfd2a66ec13ef29a2dd67dc69764dd3f7905eac9db78a3cf07e0ca2c8b
 dark/icons/club@2x.png,dark/icons/club.svg,6e3540ea9afccc4501cd91d331128187e1f39a7b,2,128,128,c77951fa7bb819ceb4a5ef1a9a71ec798aa175b1cfb9a7e4098a3e866e4cec25
 dark/icons/club@3x.png,dark/icons/club.svg,6e3540ea9afccc4501cd91d331128187e1f39a7b,3,192,192,a95b9050f5de4da35a0fe7df4089130e1d0d3e8263d0ecbeecdd4d570827a901
@@ -120,9 +117,6 @@ light/empty/no-club@3x.png,light/empty/no-club.svg,a91054e9f13a6e7644eff2d82c2bb
 light/empty/no-runs.png,light/empty/no-runs.svg,652af5526f6f4a1443d42dcf2bc325001cbf51a4,1,160,120,ed621bf7a1897d2bbce926a31195e17c5381e2fea0e7cf7d3da0add4c514d9c1
 light/empty/no-runs@2x.png,light/empty/no-runs.svg,652af5526f6f4a1443d42dcf2bc325001cbf51a4,2,320,240,43d65b961b30de62fa6518fbe3253ad7dce7a1bdecddb68a4b08aaba207331ff
 light/empty/no-runs@3x.png,light/empty/no-runs.svg,652af5526f6f4a1443d42dcf2bc325001cbf51a4,3,480,360,ce2493bf4e09fec54925df33cd3dcd41e9bdb0e6d9d173307058c319679ffd5c
-light/header/landscape.png,light/header/landscape.svg,fa6ff0cda8101e5ef7721ef57a90626f6a36418a,1,320,100,0f6877f1902c9f4903f31101beca594bf07716d49d1a7b71411b0de14d6a72dc
-light/header/landscape@2x.png,light/header/landscape.svg,fa6ff0cda8101e5ef7721ef57a90626f6a36418a,2,640,200,c9cc3c9ef0bb53b7e1aefb2f641dce8e4a6f113623b9e9a4669b6bf3fbbe1e8a
-light/header/landscape@3x.png,light/header/landscape.svg,fa6ff0cda8101e5ef7721ef57a90626f6a36418a,3,960,300,f7875f385f8122efba907de904bc2e9baf7e3bcc037349a39b3ffb00020527c9
 light/icons/club.png,light/icons/club.svg,904e276f5aaf6803722d66949eaf407e2c1eb807,1,64,64,3b8ac458013186c41cdb7e131d65c419d7540d37e5d036977ec9d9ae1c5ba477
 light/icons/club@2x.png,light/icons/club.svg,904e276f5aaf6803722d66949eaf407e2c1eb807,2,128,128,f27650da7b5704f677478fd536c10650a193820439f526bc020bd644b1bb09aa
 light/icons/club@3x.png,light/icons/club.svg,904e276f5aaf6803722d66949eaf407e2c1eb807,3,192,192,973c1ee4f29a1bb58fb5e90cab66b1e1c16252f3933a838f1cf37b47b40858ef

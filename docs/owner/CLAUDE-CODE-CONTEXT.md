@@ -25,6 +25,12 @@ main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), 
 - Phase 7: Codex says it is more or less complete; latest commit 1245f18 (20 Dec 04:15), 119 files changed against main, main already merged in. It includes "Personal Coach", which was NOT in the brief: list it separately for the owner.
 - Phase order: 6 social and race, 7 training and Premium, 8A launch readiness in our control (before the pilot), 8B company, Play account, trademark (parallel, never blocks the pilot), 9 pilot last. Everything is built before the pilot. Pilot uses directly installed APKs. Earliest pilot about 9 Feb.
 
+## How chats communicate
+- Instructions: only the owner inbox on this branch.
+- Phase 6 chat reports in docs/reports/LATEST.md on main.
+- Phase 7 chat reports in docs/reports/PHASE7-LATEST.md on claude/phase-7-integration (never main).
+- Main Reviewer replies through the inbox. Push after each working step; before the weekly limit, write a handover line at the top of your report.
+
 ## Rules that never change
 - Credentials: never create, change or delete credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first (only exception: the documented EXPO_PUBLIC_* build sync). Never ask the owner to paste a secret into chat.
 - Free tiers only; no spending without the owner's approval.

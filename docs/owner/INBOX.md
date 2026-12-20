@@ -35,5 +35,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 27 | [2026-12-20-01](history/2026-12-20-01.md) | Phase 6 test results: CONFIRMED timer bug with Auto-pause ON from start (C5, C1, HIGH); menu discoverability (Shoes, photos); website location button; sample results CSV | Open |
 | 28 | [2026-12-20-02](history/2026-12-20-02.md) | Owner decisions on Phase 7 map: Personal Coach approved (hidden until reviewed), CX-02/04/05/08 confirmed, followers-only live sharing OK, Claude Code fixes steps (Android 9+ plus sensor fallback), mechanical fixes only, badge-only profile panel | Open |
 | 29 | [2026-12-20-03](history/2026-12-20-03.md) | Codex done: branch frozen at 1245f18; Claude Code owns all remaining Phase 7 work and fixes (replaces 20-02 item 5); merge only after Main Reviewer review and owner approval | Open |
+| 30 | [2026-12-20-04](history/2026-12-20-04.md) | Phase 7 chat: report in docs/reports/PHASE7-LATEST.md on its own branch (never main); background step sampling yes; create claude/phase-7-integration now and start steps | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

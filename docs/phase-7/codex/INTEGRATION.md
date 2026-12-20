@@ -5,6 +5,12 @@ Prepared by Codex for Nicholas. DRAFT: awaiting Main Reviewer review.
 Review branch only. Main Reviewer review and Nicholas's explicit approval must precede integration.
 No deployment, payment activation, legal publication or Play submission is authorised by this document.
 
+## Personal Coach scope boundary
+
+- [x] Recorded [Feature 15 feasibility](PERSONAL-COACH.md) and repeated the existing Phase 7 verification in README. The current implementation scope remains features 1–14.
+- [ ] Refer tracker-derived calorie fields and the local versus server export boundary to the privacy reviewer. Check the inherited Android-only device label in runSync.ts against an actual iOS upload using authorised fixtures.
+- [ ] Keep any future Coach work separate. Require professional guidance and explicit Main Reviewer and owner scope approval before code, measurement entry, data reuse or permission changes.
+
 ## 19 December owner decisions
 
 - [x] Checked main 9491b9d and branch 047a639 before development. Main was already included. No migration, new permission, billing logic or dependency added in this update.

@@ -9,6 +9,26 @@ Branch `codex/phase-7-logic`. Independent review only. Main Reviewer review and 
 [Android and Apple parity matrix](PARITY.md) covers all fourteen features, inherited platform assumptions and native commands.
 The [review response](RESPONSE-CX.md) addresses each of the 17 open findings. Device, database and legal verification remain outstanding.
 
+## Feature 15 assessment only
+
+[Personal Coach proposal](PERSONAL-COACH.md) covers goal-based activity, optional measurements, safeguards, platform tests and decisions for professional review. No Feature 15 implementation or collection is authorised. Keep the fourteen-feature review separate.
+
+The documentation-only follow-up rechecked 0330f1e against main 9491b9d. No merge required. The following results verify the existing Phase 7 code. The proposed Coach scenarios have not been implemented or run.
+
+| Command | Follow-up result |
+| --- | --- |
+| pnpm test --force | Exit 0, 4 uncached tasks. 376 mobile, 236 shared, 17 UI tokens and 1 shim passed. 630 total. |
+| pnpm typecheck --force | Exit 0, 4 uncached tasks passed. |
+| pnpm --filter @runlime/shared typecheck | Exit 0. |
+| pnpm lint --force | Exit 0, 2 uncached tasks. Three existing warnings, no errors. |
+| apps/mobile/node_modules/.bin/eslint --config apps/mobile/eslint.config.js packages/shared/src/training packages/shared/test/training --max-warnings 0 | Exit 0, React version detection notice. |
+| pnpm --filter @runlime/mobile exec expo-modules-autolinking resolve --platform android | Exit 0, tt.runlime.health.RunLimeHealthModule discovered. |
+| pnpm --filter @runlime/mobile exec expo-modules-autolinking resolve --platform apple | Exit 0, RunLimeHealth discovered. |
+| pnpm db:test | Exit 1. Supabase CLI unavailable. No database assertions ran. |
+| pnpm e2e events.spec.ts --list | Exit 0. Two tests discovered. No production BUILD_ID. Browser assertions remain blocked. |
+
+Native verification still requires the Android and Apple tooling and devices listed in PARITY. No independent finding closed by this follow-up.
+
 ## Daily activity
 
 Open Training → Daily steps and goal. No race or recording is required. Choose a positive whole number and grant read access separately from watch workouts. The screen reads platform aggregates by TT day. Weekly groups start on Monday. Missing days are unknown, zero requires a real aggregate, progress stops at 100% and partial periods are marked. A failed refresh drops the old display. The time shown is the last local check. The app cannot determine when a watch last synced.

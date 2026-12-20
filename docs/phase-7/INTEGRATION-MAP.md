@@ -182,14 +182,25 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 
 | ID | File(s) | What | Why | Kind | Status |
 |---|---|---|---|---|---|
-| C-01 | `apps/mobile/modules/runlime-health/android/**` (Kotlin, `build.gradle`, manifest) | Replace the Android 14 framework API (`android.health.connect.*`) with the Jetpack library `androidx.health.connect:connect-client`. Add a step-sensor reader (`TYPE_STEP_COUNTER`) | 20-02 §4: Android 9+ plus fallback | Behaviour | planned |
-| C-02 | `apps/mobile/src/lib/healthReader.ts`, `app/(app)/steps.tsx`, `src/lib/stepPrefs.ts`, `packages/shared/src/training/steps.ts` + tests | Drop the `Platform.Version < 34` gate. Pick the source (Health Connect, then sensor). In-context explanation before each system prompt. Label the source on screen. Sensor sample store on the device only | 20-02 §4 | Behaviour | planned |
-| C-03 | `apps/mobile/src/components/ProfileStyle.tsx` (+ its tests) | Show the showcase badge only. Remove the "Run • Discover • Belong" text and the dark `forest`/`ink` panel. The theme picker stays | 20-02 §6 | Behaviour (UI) | planned |
-| C-04 | new test, e.g. `apps/mobile/__tests__/CoachHidden.test.ts` | Fail if any route under `app/` imports `CoachReview` or `coachSource` | 20-02 §1: hidden until reviewed | Test only | planned |
-| C-05 | `supabase/migrations/20261214001200…20261219000200` (9 files) | Rename to timestamps after `main`'s latest, **only if** the Phase 6 fix round adds a migration first | Section 4 timestamp risk | Mechanical | conditional |
+| C-01 | `apps/mobile/modules/runlime-health/android/**` (Kotlin, `build.gradle`, manifest) | Replace the Android 14 framework API (`android.health.connect.*`) with the Jetpack library `androidx.health.connect:connect-client`. Add a step-sensor reader (`TYPE_STEP_COUNTER`) | 20-02 §4: Android 9+ plus fallback | Behaviour | done `4b51d04` (compile: emulator run 50673135997) |
+| C-02 | `apps/mobile/src/lib/healthReader.ts`, `app/(app)/steps.tsx`, `src/lib/stepPrefs.ts`, `packages/shared/src/training/steps.ts` + tests | Drop the `Platform.Version < 34` gate. Pick the source (Health Connect, then sensor). In-context explanation before each system prompt. Label the source on screen. Sensor sample store on the device only | 20-02 §4 | Behaviour | done `deb199e`, `4b51d04`, `f651a2d` |
+| C-03 | `apps/mobile/src/components/ProfileStyle.tsx` (+ its tests) | Show the showcase badge only. Remove the "Run • Discover • Belong" text and the dark `forest`/`ink` panel. The theme picker stays | 20-02 §6 | Behaviour (UI) | done `5faec31` (theme picker hidden too: see note) |
+| C-04 | new test, e.g. `apps/mobile/__tests__/CoachHidden.test.ts` | Fail if any route under `app/` imports `CoachReview` or `coachSource` | 20-02 §1: hidden until reviewed | Test only | done `5faec31` |
+| C-05 | `supabase/migrations/20261214001200…20261219000200` (9 files) | Rename to timestamps after `main`'s latest, **only if** the Phase 6 fix round adds a migration first | Section 4 timestamp risk | Mechanical | not needed so far: `main` added no migration (checked at merge `ec5a2cc`) |
 | C-06 | `apps/mobile/app/(app)/index.tsx` | Place "Training and insights" according to your Phase 6 menu choice (20-01 §2) | Merge with the Phase 6 menu change | Mechanical (merge) | planned |
-| C-07 | `docs/phase-7/INTEGRATION-CHECKLIST.md` (on the integration branch) | Bring it in line with 20-03 | Section 9 | Docs | planned |
-| C-08 | `docs/legal/drafts/phase-7/PRIVACY.md` (draft, unpublished) | Add the step-sensor source: what is read, stored only on the phone, how it is deleted | 12-18-01 §2 (legal) and 20-02 §4 | Docs (draft) | planned |
+| C-07 | `docs/phase-7/INTEGRATION-CHECKLIST.md` (on the integration branch) | Bring it in line with 20-03 | Section 9 | Docs | done `a26f035` |
+| C-08 | `docs/legal/drafts/phase-7/PRIVACY.md` (draft, unpublished) | Add the step-sensor source: what is read, stored only on the phone, how it is deleted | 12-18-01 §2 (legal) and 20-02 §4 | Docs (draft) | done `a26f035` |
+| C-09 | `apps/mobile/app/(app)/steps.tsx` + `__tests__/Steps.test.tsx` | The "Install Health Connect" panel offers the phone's step sensor only when the phone has one | A phone with neither would start a background job that can never read | Behaviour (UI) | done `f651a2d` |
+| C-10 | `apps/web/src/app/admin/(console)/events/[id]/page.tsx`, `apps/web/src/app/organiser/events/[id]/page.tsx` | Move Codex's `EventTools` ("Event insights") from under the title to just above the attendance panel | It pushed the C3 "Confirm the new pin" panel off a phone screen: 4 Playwright C3 tests failed (CI run 50673442800) | Mechanical (layout) | done, retest pending |
+
+**Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
+steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,
+the profile header and the Vite pin) was merged into `claude/phase-7-integration` at `ec5a2cc` with no conflicts; all
+unit tests, typecheck, lint and the boundary check pass after it. **C-03 note:** with the dark panel gone the theme
+picker had no visible effect, so it is hidden as well (the stored theme is untouched); see decision D-3 in
+`docs/reports/PHASE7-LATEST.md`. **Known limit:** Android 9+ may hold back step-counter events from an app in the
+background, so a WorkManager reading can come back empty; the worker then records the reason and never invents a
+value. The real-phone check decides whether a foreground service is needed (decision D-2).
 
 Later rows: merge conflicts, pgTAP or e2e failures found on the first runs, and Main Reviewer findings.
 

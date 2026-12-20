@@ -50,7 +50,6 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
       <PageTitle lead={`${formatEventDate(e.starts_at, e.timezone)} · ${formatEventTime(e.starts_at, e.timezone)} · ${STATUS_LABEL[e.status] ?? e.status}`}>
         {e.name}
       </PageTitle>
-      <EventTools id={id} admin={true} result={sp.tools} />
       {sp.saved && <Notice tone="success">Saved.</Notice>}
       {sp.results === 'uploaded' && <Notice tone="success">Official results uploaded.</Notice>}
       {sp.results === 'removed' && <Notice tone="success">Official results removed.</Notice>}
@@ -83,6 +82,8 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
           </Link>
         </p>
       )}
+      {/* Phase 7 event insights: below the notices and the C3 "Confirm the new pin" panel, which must stay at the top on a phone (map C-10). */}
+      <EventTools id={id} admin={true} result={sp.tools} />
       {['published', 'postponed', 'cancelled'].includes(e.status) && <AttendancePanel supabase={supabase} eventId={e.id} />}
       <div className="grid lg:grid-cols-[1fr_20rem] gap-8">
         <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/admin/events" />

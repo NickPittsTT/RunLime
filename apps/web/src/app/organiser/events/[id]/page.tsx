@@ -59,7 +59,6 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
       <PageTitle lead={`${formatEventDate(e.starts_at, e.timezone)} · ${formatEventTime(e.starts_at, e.timezone)} · ${STATUS_LABEL[e.status] ?? e.status}`}>
         {e.name}
       </PageTitle>
-      <EventTools id={id} admin={false} result={sp.tools} />
       {sp.saved && <Notice tone="success">Saved.</Notice>}
       {sp.submitted && <Notice tone="success">Submitted. We&apos;ll check it soon.</Notice>}
       {sp.duplicated && <Notice tone="success">Draft copy created. Check the date and details, then submit.</Notice>}
@@ -96,6 +95,8 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
           <Button type="submit">Submit for approval</Button>
         </form>
       )}
+      {/* Phase 7 event insights: below the notices and the C3 "Confirm the new pin" panel, which must stay at the top on a phone (map C-10). */}
+      <EventTools id={id} admin={false} result={sp.tools} />
       {['published', 'postponed', 'cancelled'].includes(e.status) && <AttendancePanel supabase={supabase} eventId={e.id} />}
       <div className="grid lg:grid-cols-[1fr_22rem] gap-8">
         <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/organiser/events" />

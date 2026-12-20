@@ -3,8 +3,16 @@ plugins {
   id 'expo-module-gradle-plugin'
 }
 group = 'tt.runlime.health'
-version = '1.0.0'
+version = '1.1.0'
 android {
   namespace "tt.runlime.health"
-  defaultConfig { versionCode 1; versionName "1.0.0" }
+  defaultConfig { versionCode 2; versionName "1.1.0" }
+}
+dependencies {
+  // Owner message 2026-12-20-02 §4: Health Connect through the Jetpack library (Android 9+ with the Health Connect
+  // app; built in from Android 14), and WorkManager for the 15-minute step-sensor reading (2026-12-20-04 §2).
+  // Exact versions, no ranges. Both are free Google libraries; neither sends data anywhere.
+  implementation 'androidx.health.connect:connect-client:1.1.0'
+  implementation 'androidx.work:work-runtime-ktx:2.11.2'
+  implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
 }

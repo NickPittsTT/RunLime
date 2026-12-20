@@ -20,7 +20,18 @@ jest.mock('expo-secure-store',()=>({
   setItemAsync:async (key:string,value:string)=>{ await mockWrite(); mockStore.set(key,value); },
   deleteItemAsync:async (key:string)=>mockStore.delete(key),
 }));
-jest.mock('@/lib/healthReader',()=>({provider:'Apple Health',healthReader:(...args:unknown[])=>mockReader(...args)}));
+const mockStatus = jest.fn();
+const mockStore2 = jest.fn();
+jest.mock('@/lib/healthReader',()=>({provider:'Apple Health',healthReader:(...args:unknown[])=>mockReader(...args),
+  healthStatus:()=>mockStatus(),openHealthConnectStore:()=>mockStore2()}));
+const mockHasSensor = jest.fn();
+const mockAllowed = jest.fn();
+const mockHistory = jest.fn();
+const mockStart = jest.fn();
+const mockStop = jest.fn();
+jest.mock('@/lib/stepSensor',()=>({SENSOR_LABEL:'this phone’s step sensor',BATTERY_NOTE:'Battery: about every 15 minutes',
+  hasStepSensor:()=>mockHasSensor(),sensorAllowed:(p:boolean)=>mockAllowed(p),sensorHistory:(...a:unknown[])=>mockHistory(...a),
+  startSensor:(o:string)=>mockStart(o),stopSensor:(o:string)=>mockStop(o)}));
 beforeEach(()=>{
   mockStore.clear();
   mockWrite.mockReset();
@@ -28,7 +39,18 @@ beforeEach(()=>{
   AppState.currentState='active';
   mockReader.mockReset().mockResolvedValue({steps:mockRead});
   mockRead.mockReset().mockResolvedValue([]);
+  mockStatus.mockReset().mockResolvedValue('available');
+  mockStore2.mockReset();
+  mockHasSensor.mockReset().mockResolvedValue(true);
+  mockAllowed.mockReset().mockResolvedValue(true);
+  mockHistory.mockReset().mockResolvedValue({rows:[],partial:[]});
+  mockStart.mockReset().mockResolvedValue(undefined);
+  mockStop.mockReset().mockResolvedValue(undefined);
 });
+async function allow() {
+  fireEvent.press(screen.getByText('Allow step access'));
+  fireEvent.press(await screen.findByText('Continue'));
+}
 it('restores only this account’s preferences and clears a queued save on sign-out',async ()=>{
   const prefs={goal:25,connected:true};
   await saveSteps('alice',prefs);
@@ -41,10 +63,10 @@ it('keeps denied and unsupported separate from zero',async ()=>{
   mockReader.mockResolvedValueOnce('denied').mockResolvedValueOnce('unsupported');
   render(<Steps/>);
   expect(mockReader).not.toHaveBeenCalled();
-  fireEvent.press(screen.getByText('Allow step access'));
+  await allow();
   expect(await screen.findByText(/denied or revoked/)).toBeTruthy();
-  fireEvent.press(screen.getByText('Allow step access'));
-  expect(await screen.findByText(/Unavailable. Use Android/)).toBeTruthy();
+  await allow();
+  expect(await screen.findByText(/Unavailable on this iPhone|unavailable on this phone/)).toBeTruthy();
   expect(mockRead).not.toHaveBeenCalled();
 });
 it('displays genuine zero, drops stale results on failure and isolates a switched account',async ()=>{
@@ -71,10 +93,10 @@ it('CX-27 disconnect invalidates a late health reply before it can reconnect',as
   mockRead.mockImplementationOnce(()=>new Promise(resolve=>{finish=resolve;}));
   render(<Steps/>);
   await screen.findByText('Daily goal · 100');
-  fireEvent.press(screen.getByText('Allow step access'));
+  await allow();
   await waitFor(()=>expect(mockRead).toHaveBeenCalled());
-  fireEvent.press(screen.getByText('Disconnect and clear goal'));
-  await screen.findByText(/Cleared. Manage/);
+  fireEvent.press(screen.getByText('Turn steps off and clear'));
+  await screen.findByText(/Steps are off and cleared/);
   await act(async()=>finish([{date:stepWindow(new Date().toISOString(),1)[0],count:999}]));
   expect(await loadSteps('alice')).toEqual({connected:false});
   expect(screen.queryByText(/999 steps/)).toBeNull();
@@ -88,9 +110,69 @@ it('CX-27 a queued goal write finishing after disconnect cannot restore the goal
   fireEvent.changeText(screen.getByLabelText('Steps per day'),'200');
   fireEvent.press(screen.getByText('Save goal'));
   await waitFor(()=>expect(mockWrite).toHaveBeenCalledTimes(2));
-  fireEvent.press(screen.getByText('Disconnect and clear goal'));
+  fireEvent.press(screen.getByText('Turn steps off and clear'));
   await act(async()=>finish());
-  await screen.findByText(/Cleared. Manage/);
+  await screen.findByText(/Steps are off and cleared/);
   expect(await loadSteps('alice')).toEqual({connected:false});
   expect(screen.queryByText('Daily goal · 200')).toBeNull();
+});
+
+it('explains before any system prompt, and Not now asks nothing',async ()=>{
+  render(<Steps/>);
+  fireEvent.press(screen.getByText('Allow step access'));
+  expect(await screen.findByText(/reads your daily step totals from Apple Health/)).toBeTruthy();
+  expect(mockReader).not.toHaveBeenCalled();
+  fireEvent.press(screen.getByText('Not now'));
+  expect(screen.getByText('Allow step access')).toBeTruthy();
+  expect(mockReader).not.toHaveBeenCalled();
+});
+it('refused Health Connect offers the step sensor; its screen shows the battery note; partial days are marked',async ()=>{
+  const dates=stepWindow(new Date().toISOString(),2);
+  mockReader.mockResolvedValueOnce('denied');
+  mockHistory.mockResolvedValueOnce({rows:[{date:dates[0],count:4321},{date:dates[1],count:8000}],partial:[dates[0],dates[1]]});
+  render(<Steps/>);
+  await allow();
+  fireEvent.press(await screen.findByText('Use this phone’s step sensor instead'));
+  expect(await screen.findByText(/Battery: about every 15 minutes/)).toBeTruthy();
+  expect(mockAllowed).not.toHaveBeenCalledWith(true);
+  fireEvent.press(screen.getByText('Continue'));
+  expect(await screen.findByText('4321 steps today')).toBeTruthy();
+  expect(mockAllowed).toHaveBeenCalledWith(true);
+  expect(mockStart).toHaveBeenCalledWith('alice');
+  expect(await loadSteps('alice')).toEqual({connected:true,source:'sensor'});
+  expect(screen.getByText('From this phone’s step sensor')).toBeTruthy();
+  expect(screen.getByText('8000 · partial')).toBeTruthy();
+});
+it('missing Health Connect offers the free app or the sensor',async ()=>{
+  mockStatus.mockResolvedValueOnce('install');
+  render(<Steps/>);
+  fireEvent.press(screen.getByText('Allow step access'));
+  fireEvent.press(await screen.findByText('Install Apple Health'));
+  expect(mockStore2).toHaveBeenCalled();
+  expect(mockReader).not.toHaveBeenCalled();
+});
+it('a refused Physical activity permission leaves steps off and starts nothing',async ()=>{
+  mockStatus.mockResolvedValueOnce('unsupported');
+  mockAllowed.mockResolvedValueOnce(false);
+  render(<Steps/>);
+  fireEvent.press(screen.getByText('Allow step access'));
+  fireEvent.press(await screen.findByText('Continue'));
+  expect(await screen.findByText(/Physical activity access was refused/)).toBeTruthy();
+  expect(mockStart).not.toHaveBeenCalled();
+  expect(await loadSteps('alice')).toEqual({connected:false});
+});
+it('the off switch stops the 15-minute reading at once and clears the account',async ()=>{
+  await saveSteps('alice',{connected:true,source:'sensor',goal:5000});
+  render(<Steps/>);
+  fireEvent.press(await screen.findByText('Turn steps off and clear'));
+  await screen.findByText(/Steps are off and cleared/);
+  expect(mockStop).toHaveBeenCalledWith('alice');
+  expect(await loadSteps('alice')).toEqual({connected:false});
+});
+it('no phone with neither source says so plainly',async ()=>{
+  mockStatus.mockResolvedValueOnce('unsupported');
+  mockHasSensor.mockResolvedValueOnce(false);
+  render(<Steps/>);
+  fireEvent.press(screen.getByText('Allow step access'));
+  expect(await screen.findByText(/aren’t available on this phone/)).toBeTruthy();
 });

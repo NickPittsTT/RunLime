@@ -1,10 +1,23 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <!-- The Health Connect library declares Android 8 (API 26) as its minimum; the app supports Android 7. Every call is
+       guarded at run time (Health Connect needs Android 9+), so no phone is dropped (integration map 11.4). -->
+  <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
   <uses-permission android:name="android.permission.health.READ_STEPS"/>
   <uses-permission android:name="android.permission.health.READ_EXERCISE"/>
   <uses-permission android:name="android.permission.health.READ_DISTANCE"/>
   <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+  <!-- Android 9 to 13: find the Health Connect app. -->
+  <queries>
+    <package android:name="com.google.android.apps.healthdata" />
+  </queries>
   <application>
-    <activity android:name="tt.runlime.health.Explanation" android:exported="false"/>
+    <!-- Android 9 to 13: the Health Connect app opens this to show why RunLime asks. -->
+    <activity android:name="tt.runlime.health.Explanation" android:exported="true">
+      <intent-filter>
+        <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE"/>
+      </intent-filter>
+    </activity>
+    <!-- Android 14+: the same explanation from the system's permission screen. -->
     <activity-alias android:name="tt.runlime.health.Usage" android:targetActivity="tt.runlime.health.Explanation"
       android:exported="true" android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
       <intent-filter>

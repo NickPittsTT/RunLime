@@ -2,26 +2,42 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { stepHistory, stepGoal, stepProgress, stepWindow } from '@runlime/shared/training';
-import { Button, Row, Screen, Segmented, T, TextField } from '@/components/ui';
-import { healthReader, provider } from '@/lib/healthReader';
+import { Button, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
+import { healthReader, healthStatus, openHealthConnectStore, provider } from '@/lib/healthReader';
+import { BATTERY_NOTE, SENSOR_LABEL, hasStepSensor, sensorAllowed, sensorHistory, startSensor } from '@/lib/stepSensor';
 import { forgetSteps, loadSteps, saveSteps } from '@/lib/stepPrefs';
 import { usePublicSettings, settingNumber } from '@/lib/settings';
 import { useSession } from '@/state/session';
 
 type History = ReturnType<typeof stepHistory>;
+type Ask = 'health'|'install'|'sensor'|null;
+
 export default function Steps() {
   const { session,profile } = useSession();
   return profile && session?.user.id === profile.id ? <Daily key={profile.id} owner={profile.id} /> : null;
+}
+
+/** A day, week or month is partial when its own data says so or (step sensor) when any day inside it is partial. */
+function isPartial(period:'daily'|'weekly'|'monthly',row:{ date:string; partial?:boolean },today:string|undefined,days:string[]) {
+  if (period === 'daily') return row.date === today || days.includes(row.date);
+  if (row.partial) return true;
+  if (period === 'monthly') return days.some(d => d.startsWith(row.date));
+  const start = Date.parse(row.date);
+  return days.some(d => Date.parse(d) >= start && Date.parse(d) < start + 7*86400000);
 }
 
 function Daily({ owner }: { owner:string }) {
   const [goal,setGoal] = useState<number>();
   const [input,setInput] = useState('');
   const [connected,setConnected] = useState(false);
+  const [source,setSource] = useState<'health'|'sensor'>();
   const [result,setResult] = useState<History>();
+  const [partial,setPartial] = useState<string[]>([]);
   const [period,setPeriod] = useState<'daily'|'weekly'|'monthly'>('daily');
   const [status,setStatus] = useState('');
   const [notice,setNotice] = useState('');
+  const [ask,setAsk] = useState<Ask>(null);
+  const [sensorOffered,setSensorOffered] = useState(false);
   const version = useRef(0);
   const prompting = useRef(false);
   const settings = usePublicSettings();
@@ -37,22 +53,51 @@ function Daily({ owner }: { owner:string }) {
       if (!current()) return;
       setGoal(prefs.goal);
       setConnected(prefs.connected);
+      setSource(prefs.source);
       if (!prefs.connected && !prompt) { setResult(undefined); return; }
       setResult(undefined);
+      const now = new Date().toISOString();
+      const dates = stepWindow(now,days);
+      if (prefs.source === 'sensor') {
+        setStatus('Checking '+SENSOR_LABEL+'…');
+        if (!await sensorAllowed(false)) {
+          if (current()) setStatus('Physical activity access is off for RunLime. Turn it on in Android settings, or turn steps off.');
+          return;
+        }
+        const counted = await sensorHistory(owner,dates,now);
+        if (!current()) return;
+        setPartial(counted.partial);
+        setResult(stepHistory(counted.rows,dates,now));
+        setStatus('Last checked '+new Date().toLocaleTimeString('en-TT',{ timeZone:'America/Port_of_Spain' })+' TT. Days marked partial are incomplete.');
+        return;
+      }
       setStatus('Checking '+provider+'…');
       const native = await healthReader('steps',prompt);
       if (!current()) return;
-      if (native === 'unsupported') return setStatus('Unavailable. Use Android 14+ with Health Connect or an iPhone with a HealthKit-enabled build.');
-      if (native === 'denied') return setStatus('Step access denied or revoked. Review Health Connect permissions.');
-      const now = new Date().toISOString();
-      const dates = stepWindow(now,days);
+      if (native === 'install') {
+        setStatus(provider+' is missing or needs an update on this phone.');
+        setAsk('install');
+        return;
+      }
+      if (native === 'unsupported') {
+        setStatus(Platform.OS === 'ios' ? 'Unavailable on this iPhone.' : provider+' is unavailable on this phone.');
+        if (await hasStepSensor()) setSensorOffered(true);
+        return;
+      }
+      if (native === 'denied') {
+        setStatus('Step access denied or revoked. Review '+provider+' permissions.');
+        if (await hasStepSensor()) setSensorOffered(true);
+        return;
+      }
       const raw = await native.steps(dates);
       if (!current()) return;
       const next = stepHistory(raw,dates,new Date().toISOString());
       if (next.stale) return setStatus('Stale data after midnight. Refresh again.');
-      if (prompt && !prefs.connected) await saveSteps(owner,{ ...prefs, connected:true });
+      if (prompt && (!prefs.connected || prefs.source !== 'health')) await saveSteps(owner,{ ...prefs, connected:true, source:'health' });
       if (!current()) return;
       setConnected(true);
+      setSource('health');
+      setPartial([]);
       setResult(next);
       setStatus('Last checked '+new Date().toLocaleTimeString('en-TT',{ timeZone:'America/Port_of_Spain' })+' TT. Sources may sync late or be offline.');
     } catch {
@@ -76,6 +121,35 @@ function Daily({ owner }: { owner:string }) {
     });
     return () => { sub.remove(); clear(); };
   },[refresh,refreshMs]));
+
+  /** In context: explain first, then the system prompt (owner messages 2026-12-18-01 §2, 2026-12-20-02 §4). */
+  const begin = async () => {
+    setNotice(''); setSensorOffered(false);
+    const health = await healthStatus();
+    if (health === 'available') return setAsk('health');
+    if (health === 'install') return setAsk('install');
+    if (await hasStepSensor()) return setAsk('sensor');
+    setStatus('Steps aren’t available on this phone: no '+provider+' and no step sensor.');
+  };
+  const connectSensor = async () => {
+    setAsk(null);
+    const token = ++version.current;
+    try {
+      if (!await sensorAllowed(true)) {
+        if (token === version.current) setStatus('Physical activity access was refused, so steps stay off. You can allow it later in Android settings.');
+        return;
+      }
+      const prefs = await loadSteps(owner);
+      await startSensor(owner);
+      await saveSteps(owner,{ ...prefs, connected:true, source:'sensor' });
+      if (token !== version.current) return;
+      setConnected(true); setSource('sensor');
+      await refresh();
+    } catch {
+      if (token === version.current) setStatus('Could not start the step sensor.');
+    }
+  };
+
   const total = result?.daily[0]?.count;
   const progress = goal && total != null ? stepProgress(total,goal) : undefined;
   const save = async () => {
@@ -84,39 +158,60 @@ function Daily({ owner }: { owner:string }) {
     const n = stepGoal.safeParse(/^\d+$/.test(input.trim()) ? Number(input) : null);
     if (!n.success) return setNotice('Choose a positive whole number.');
     try {
-      await saveSteps(owner,{ goal:n.data,connected });
+      await saveSteps(owner,{ goal:n.data,connected,...(source ? { source } : {}) });
       if (token!==version.current) return;
       setGoal(n.data); setNotice('Goal saved on this phone.');
     } catch { if (token===version.current) setNotice('Could not save your goal.'); }
   };
   const disconnect = async () => {
     version.current++;
-    setResult(undefined); setGoal(undefined); setConnected(false); setInput(''); setStatus('');
-    try { await forgetSteps(owner); setNotice('Cleared. Manage device permissions in '+provider+'.'); }
-    catch { setNotice('Could not remove preferences. Revoke access in '+provider+'.'); }
+    const where = source === 'sensor' ? 'Android settings (Physical activity)' : provider;
+    setResult(undefined); setGoal(undefined); setConnected(false); setSource(undefined); setInput(''); setStatus(''); setAsk(null); setPartial([]);
+    try { await forgetSteps(owner); setNotice('Steps are off and cleared from this phone. Manage device permissions in '+where+'.'); }
+    catch { setNotice('Could not remove preferences. Revoke access in '+where+'.'); }
   };
+  const from = source === 'sensor' ? 'From '+SENSOR_LABEL : 'From '+provider;
   return <Screen>
     <T variant="headline">Daily steps</T>
-    <T>Read this phone’s {provider} totals for the last {days} days, including today. Only connect your own device. Source priority and coverage depend on your device and watch.</T>
-    <T>Private to this screen. No GPS workout needed. Refreshes while open and on return. Your choice and goal stay on this device until cleared or signed out.</T>
-    <Button label={connected ? 'Refresh steps' : 'Allow step access'} onPress={() => void refresh(!connected)} />
-    {connected && <Button variant="secondary" label="Review step access" onPress={() => void refresh(true)} />}
+    <T>Your daily steps for the last {days} days, including today, from {provider} or {SENSOR_LABEL}. Private to you: nothing is uploaded, steps are never on your profile, and they never count on leaderboards or badges.</T>
+    {ask === 'health' && <Notice tone="info">
+      <T>RunLime reads your daily step totals from {provider} to show them, your goal and your history on this phone. Nothing is uploaded.</T>
+      <Button label="Continue" onPress={() => { setAsk(null); void refresh(true); }} />
+      <Button variant="secondary" label="Not now" onPress={() => setAsk(null)} />
+    </Notice>}
+    {ask === 'install' && <Notice tone="info">
+      <T>{provider} is a free Google app that keeps your step totals. It isn’t installed on this phone, or it needs an update. You can install it, or use {SENSOR_LABEL} instead.</T>
+      <Button label={'Install '+provider} onPress={() => { setAsk(null); void openHealthConnectStore(); }} />
+      <Button variant="secondary" label="Use this phone’s step sensor" onPress={() => setAsk('sensor')} />
+      <Button variant="secondary" label="Not now" onPress={() => setAsk(null)} />
+    </Notice>}
+    {ask === 'sensor' && <Notice tone="info">
+      <T>RunLime uses {SENSOR_LABEL} to count your daily steps. Android will ask for “Physical activity” access. Steps stay on this phone.</T>
+      <T>{BATTERY_NOTE}</T>
+      <Button label="Continue" onPress={() => void connectSensor()} />
+      <Button variant="secondary" label="Not now" onPress={() => setAsk(null)} />
+    </Notice>}
+    {!ask && <Button label={connected ? 'Refresh steps' : 'Allow step access'} onPress={() => void (connected ? refresh() : begin())} />}
+    {!ask && connected && source !== 'sensor' && <Button variant="secondary" label="Review step access" onPress={() => void refresh(true)} />}
+    {!ask && sensorOffered && <Button variant="secondary" label="Use this phone’s step sensor instead" onPress={() => { setSensorOffered(false); setAsk('sensor'); }} />}
     {!!status && <T>{status}</T>}
+    {connected && source === 'sensor' && <T variant="caption">{BATTERY_NOTE}</T>}
     {result && <>
       <T variant="headline">{total == null ? 'Today unavailable' : total+' steps today'}</T>
+      <T variant="caption">{from}</T>
       {progress && <T>{progress.percent}% of goal · {progress.remaining} steps remaining</T>}
-      <T>Today is partial. Missing days are unknown.{Platform.OS==='ios' ? ' Apple Health hides whether access was denied.' : ''}</T>
+      <T>Today is partial. Missing days are unknown.{Platform.OS==='ios' ? ' Apple Health hides whether access was denied.' : ''}{source === 'sensor' ? ' The step sensor counts from when you turned steps on, and a phone restart can lose some steps.' : ''}</T>
     </>}
     <T variant="title">{goal ? 'Daily goal · '+goal : 'Choose your own goal'}</T>
     <TextField label="Steps per day" keyboardType="number-pad" value={input} onChangeText={setInput} />
     <Button label="Save goal" onPress={() => void save()} />
     {!!notice && <T>{notice}</T>}
-    {(connected || goal) && <Button variant="secondary" label="Disconnect and clear goal" onPress={() => void disconnect()} />}
+    {(connected || goal) && <Button variant="secondary" label="Turn steps off and clear" onPress={() => void disconnect()} />}
     {result && <>
       <T variant="title">History</T>
       <T>Trinidad and Tobago time. Weeks start on Monday. Partial totals include available days only.</T>
       <Segmented label="Period" value={period} onChange={setPeriod} options={[{ value:'daily',label:'Day' },{ value:'weekly',label:'Week' },{ value:'monthly',label:'Month' }]} />
-      {result[period].map(row => <Row key={row.date} label={row.date} value={row.count == null ? 'Unavailable' : String(row.count)+(('partial' in row ? row.partial : row.date===result.daily[0]?.date) ? ' · partial' : '')} />)}
+      {result[period].map(row => <Row key={row.date} label={row.date} value={row.count == null ? 'Unavailable' : String(row.count)+(isPartial(period,row,result.daily[0]?.date,partial) ? ' · partial' : '')} />)}
     </>}
   </Screen>;
 }

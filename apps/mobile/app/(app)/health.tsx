@@ -1,4 +1,4 @@
-import { healthReader, provider } from '@/lib/healthReader';
+import { healthReader, openHealthConnectStore, provider } from '@/lib/healthReader';
 import { useSession } from '@/state/session';
 import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -23,13 +23,15 @@ function Import() {
     return () => { invalidate(); sub.remove(); };
   },[]);
   const [heart,setHeart] = useState(false);
+  const [install,setInstall] = useState(false);
   const read = async (includeHeart:boolean) => {
     const request = ++generation.current;
     setBusy(true); setResults([]); setMessage('');
     try {
       const native = await healthReader(includeHeart?'withHeart':'workouts',true);
       if (request !== generation.current) return;
-      if (native === 'unsupported') return setMessage('Unavailable. Use Android 14+ with Health Connect or an iPhone with a HealthKit-enabled build.');
+      if (native === 'unsupported') return setMessage('Unavailable on this phone. Needs Android 9 or later with Health Connect, or an iPhone with a HealthKit-enabled build.');
+      if (native === 'install') { setInstall(true); return setMessage(provider+' is missing or needs an update on this phone. It’s a free Google app.'); }
       if (native === 'denied') return setMessage('Import cancelled. Review permissions in '+provider+'.');
       const rows = importWatch(await native.readWorkouts(days,includeHeart),settings?.['health.band_edges'] ?? [100,120,140,160]);
       if (request !== generation.current) return;
@@ -45,6 +47,7 @@ function Import() {
     <T>Optional · Include heart rate to count readings in each band for this view only.</T>
     <Button label="View workouts with heart rate" variant="secondary" busy={busy} onPress={() => void read(true)} />
     <T>{message}</T>
+    {install && <Button label={'Install '+provider} variant="secondary" onPress={() => { setInstall(false); void openHealthConnectStore(); }} />}
     {results.length > 0 && <Button label="Clear results" variant="secondary" onPress={() => setResults([])} />}
     {results.map(s => <T key={s.start+'-'+s.end+s.type}>{s.type} · {new Date(s.start).toLocaleDateString('en-TT',{timeZone:'America/Port_of_Spain'})} · {formatDuration((s.end-s.start)/1000)} · {s.metres ? (s.metres/1000).toFixed(2)+' km' : 'Distance unavailable'}
       {heart && '\nHeart-rate bands · readings by beats per minute'}

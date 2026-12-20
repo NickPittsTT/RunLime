@@ -78,9 +78,9 @@ describe('photos (6.7)', () => {
     expect(statement.props.accessibilityState).toEqual({ checked: false });
     fireEvent.press(screen.getByRole('button', { name: 'Choose a photo' }));
     await screen.findByLabelText('The photo you chose');
-    expect(screen.getByRole('button', { name: 'Post' }).props.accessibilityState).toMatchObject({ disabled: true });
+    expect(screen.getByRole('button', { name: 'Share' }).props.accessibilityState).toMatchObject({ disabled: true });
     fireEvent.press(statement);
-    fireEvent.press(screen.getByRole('button', { name: 'Post' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Share' }));
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith(expect.anything(), { eventId: 'e1', caption: '', disclaimerVersion: 'upload-2026-12-11-draft1' }));
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/photos/[id]', params: { id: 'p9' } });
   });
@@ -166,12 +166,12 @@ describe('photos (6.7)', () => {
   it('race gallery: posting only after a check-in', async () => {
     mockRpc.mockResolvedValue({ data: { can_post: false, photos: [card()] }, error: null });
     const { unmount } = render(<RaceGallery eventId="e1" name="Savannah 5K" />);
-    expect(await screen.findByText('Runners who checked in at this race can post photos here.')).toBeTruthy();
+    expect(await screen.findByText('Runners who checked in at this race can share photos here.')).toBeTruthy();
     expect(screen.getByLabelText(/^Photo by Ana, Savannah 5K, .+: Finish line$/)).toBeTruthy();
     unmount();
     mockRpc.mockResolvedValue({ data: { can_post: true, photos: [] }, error: null });
     render(<RaceGallery eventId="e1" name="Savannah 5K" />);
-    fireEvent.press(await screen.findByRole('button', { name: 'Post a photo' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Share a race photo' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/photos/new', params: { eventId: 'e1', name: 'Savannah 5K' } });
   });
 });

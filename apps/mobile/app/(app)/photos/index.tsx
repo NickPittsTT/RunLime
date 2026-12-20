@@ -35,13 +35,13 @@ export default function PhotoFeedScreen() {
         />
       }
     >
+      <Button label="Share a race photo" onPress={() => router.push('/photos/new')} />
       <T variant="title">Following</T>
       <T variant="muted">Race photos from you and the people you follow, grouped by race.</T>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {photos === null && !error ? <T variant="muted">Loading…</T> : null}
-      {photos?.length === 0 ? <T variant="muted">Nothing here yet. Follow runners, or post a photo from a race you checked in at.</T> : null}
+      {photos?.length === 0 ? <T variant="muted">Nothing here yet. Follow runners, or share a photo from a race you checked in at.</T> : null}
       {photos?.length ? <RacePhotoGroups photos={photos} /> : null}
-      <Button label="Post a photo" variant="secondary" onPress={() => router.push('/photos/new')} />
     </Screen>
   );
 }

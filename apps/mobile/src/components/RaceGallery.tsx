@@ -24,9 +24,9 @@ export function RaceGallery({ eventId, name }: { eventId: string; name: string }
       <T variant="title">Race photos</T>
       {state.photos.length === 0 ? <T variant="muted">No photos from this race yet.</T> : <PhotoGrid photos={state.photos} />}
       {state.canPost ? (
-        <Button label="Post a photo" variant="secondary" onPress={() => router.push({ pathname: '/photos/new', params: { eventId, name } })} />
+        <Button label="Share your photo from this race" variant="secondary" onPress={() => router.push({ pathname: '/photos/new', params: { eventId, name } })} />
       ) : (
-        <T variant="caption">Runners who checked in at this race can post photos here.</T>
+        <T variant="caption">Runners who checked in at this race can share photos here.</T>
       )}
     </View>
   );

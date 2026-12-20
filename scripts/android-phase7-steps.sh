@@ -45,21 +45,29 @@ else
     if see "RunLime reads your daily step totals.*"; then say "PASS  hc: explanation shown before any system prompt"; else say "FAIL  hc: no explanation panel"; status=1; fi
     shot 02-health-explain-light
     night yes; shot 02-health-explain-dark; night no
-    tap "Continue"; sleep 6; shot 03-health-connect-screen
+    tap "Continue"; sleep 6
+    # First use: Health Connect shows its own "Get started" introduction before the permission screen.
+    if flow "- extendedWaitUntil:" "    visible: \"Get started\"" "    timeout: 4000"; then shot 03a-health-connect-intro; tap "Get started"; sleep 4; fi
+    shot 03-health-connect-screen
     if [ -s /tmp/ui/hc-03-health-connect-screen.txt ] && ! grep -a -q 'Daily steps' /tmp/ui/hc-03-health-connect-screen.txt; then say "PASS  hc: Health Connect permission screen opened"; else say "FAIL  hc: Health Connect screen not seen"; status=1; fi
-    adb shell input keyevent KEYCODE_BACK; sleep 4
+    # Refuse: "Don't allow" or "Cancel" if shown, otherwise Back.
+    flow "- runFlow:" "    when:" "      visible: \"Don.t allow\"" "    commands:" "      - tapOn: \"Don.t allow\"" || true
+    if grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then :; else adb shell input keyevent KEYCODE_BACK; fi
+    sleep 4
     if see "Step access denied.*"; then say "PASS  hc: refusing leaves steps off with a plain message"; else say "FAIL  hc: no refusal message"; status=1; fi
     shot 04-refused
     if grep -a -q 'step sensor instead' "/tmp/ui/hc-04-refused.txt" 2>/dev/null; then say "INFO  hc: sensor fallback offered after refusal"; else say "INFO  hc: no sensor fallback offered (expected when the image has no step counter: $counter)"; fi
-    # Allow on the Health Connect screen (toggle "Allow all", then "Allow"); adb grant as the backup.
+    # Allow: "Allow all", then "Allow" on the Health Connect screen.
     tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
-    shot 05-health-connect-again
-    flow "- runFlow:" "    when:" "      visible: \"Allow all\"" "    commands:" "      - tapOn: \"Allow all\"" \
-         "- runFlow:" "    when:" "      visible: \"Allow\"" "    commands:" "      - tapOn: \"Allow\"" || true
+    flow "- runFlow:" "    when:" "      visible: \"Get started\"" "    commands:" "      - tapOn: \"Get started\"" || true
+    sleep 3; shot 05-health-connect-allow
+    flow "- runFlow:" "    when:" "      visible: \"Allow all\"" "    commands:" "      - tapOn: \"Allow all\"" || true
+    flow "- runFlow:" "    when:" "      visible: \"Allow\"" "    commands:" "      - tapOn: \"Allow\"" || true
     sleep 5
     if ! grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then
+      shot 05b-still-health-connect
       adb shell input keyevent KEYCODE_BACK; sleep 3
-      say "INFO  hc: adb grant READ_STEPS: $(adb shell pm grant $APP android.permission.health.READ_STEPS 2>&1 | tr -d '\r' | head -1)"
+      say "INFO  hc: Allow not reached on screen; adb grant READ_STEPS: $(adb shell pm grant $APP android.permission.health.READ_STEPS 2>&1 | tr -d '\r' | head -1)"
       open_steps; tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
     fi
     if see ".*steps today|Today unavailable" 30000; then say "PASS  hc: steps read from Health Connect (sample phone has no step records, so 0 is expected)"; else say "FAIL  hc: no step total after allowing"; status=1; fi

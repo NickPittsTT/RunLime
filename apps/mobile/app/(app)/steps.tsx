@@ -48,7 +48,9 @@ function Daily({ owner }: { owner:string }) {
     if (prompting.current) return;
     prompting.current = prompt;
     const token = ++version.current;
-    const current = () => token === version.current && AppState.currentState !== 'background';
+    // A system permission screen (Health Connect) covers the app, and Android reports that as "background". While a
+    // prompt is open that must not cancel this request, or the answer is lost (emulator run 50673135997).
+    const current = () => token === version.current && (prompting.current || AppState.currentState !== 'background');
     try {
       const prefs = await loadSteps(owner);
       if (!current()) return;
@@ -116,7 +118,7 @@ function Daily({ owner }: { owner:string }) {
       const tomorrow = Date.parse(stepWindow(new Date().toISOString(),1)[0]+'T04:00:00Z')+86400000;
       timer=setTimeout(update,Math.max(1,Math.min(refreshMs,tomorrow-Date.now())));
     }
-    function clear() { version.current++; clearTimeout(timer); setResult(undefined); setStatus(''); }
+    function clear() { clearTimeout(timer); if (prompting.current) return; version.current++; setResult(undefined); setStatus(''); }
     update();
     const sub=AppState.addEventListener('change',state => {
       if (state === 'active') update();
@@ -137,8 +139,11 @@ function Daily({ owner }: { owner:string }) {
     setStatus('Steps aren’t available on this phone: no '+provider+' and no step sensor.');
   };
   const connectSensor = async () => {
+    if (prompting.current) return;
     setAsk(null);
     const token = ++version.current;
+    prompting.current = true;
+    let started = false;
     try {
       if (!await sensorAllowed(true)) {
         if (token === version.current) setStatus('Physical activity access was refused, so steps stay off. You can allow it later in Android settings.');
@@ -149,10 +154,11 @@ function Daily({ owner }: { owner:string }) {
       await saveSteps(owner,{ ...prefs, connected:true, source:'sensor' });
       if (token !== version.current) return;
       setConnected(true); setSource('sensor');
-      await refresh();
+      started = true;
     } catch {
       if (token === version.current) setStatus('Could not start the step sensor.');
-    }
+    } finally { prompting.current = false; }
+    if (started) await refresh();
   };
 
   const total = result?.daily[0]?.count;

@@ -47,6 +47,14 @@ beforeEach(()=>{
   mockStart.mockReset().mockResolvedValue(undefined);
   mockStop.mockReset().mockResolvedValue(undefined);
 });
+const mockAppListeners = new Set<(state:string)=>void>();
+function mockAppStateEmit(state:string) { mockAppListeners.forEach(l=>l(state)); }
+beforeEach(()=>{
+  mockAppListeners.clear();
+  jest.spyOn(AppState,'addEventListener').mockImplementation(((_:string,l:(state:string)=>void)=>{
+    mockAppListeners.add(l); return { remove:()=>{ mockAppListeners.delete(l); } };
+  }) as unknown as typeof AppState.addEventListener);
+});
 async function allow() {
   fireEvent.press(screen.getByText('Allow step access'));
   fireEvent.press(await screen.findByText('Continue'));
@@ -58,6 +66,30 @@ it('restores only this account’s preferences and clears a queued save on sign-
   expect(await loadSteps('bob')).toEqual({connected:false});
   await Promise.all([saveSteps('alice',prefs),forgetSteps('alice')]);
   expect(await loadSteps('alice')).toEqual({connected:false});
+});
+it('keeps the answer when the Health Connect screen sends the app to the background',async ()=>{
+  let answer:(v:unknown)=>void = ()=>undefined;
+  mockReader.mockImplementationOnce(()=>new Promise(r=>{ answer=r; }));
+  render(<Steps/>);
+  await allow();
+  await waitFor(()=>expect(mockReader).toHaveBeenCalledWith('steps',true));
+  // Android reports the covered app as background, then active again when the system screen closes.
+  act(()=>{ AppState.currentState='background'; mockAppStateEmit('background'); });
+  act(()=>{ AppState.currentState='active'; mockAppStateEmit('active'); });
+  await act(async ()=>{ answer('denied'); });
+  expect(await screen.findByText(/denied or revoked/)).toBeTruthy();
+});
+it('saves the connection after allowing even though the app was in the background',async ()=>{
+  let answer:(v:unknown)=>void = ()=>undefined;
+  mockReader.mockImplementationOnce(()=>new Promise(r=>{ answer=r; }));
+  mockRead.mockResolvedValue([{date:'2026-12-20',count:1234}]);
+  render(<Steps/>);
+  await allow();
+  await waitFor(()=>expect(mockReader).toHaveBeenCalledWith('steps',true));
+  act(()=>{ AppState.currentState='background'; mockAppStateEmit('background'); });
+  await act(async ()=>{ answer({steps:mockRead}); });
+  act(()=>{ AppState.currentState='active'; mockAppStateEmit('active'); });
+  await waitFor(async ()=>expect(await loadSteps('alice')).toEqual({connected:true,source:'health'}));
 });
 it('keeps denied and unsupported separate from zero',async ()=>{
   mockReader.mockResolvedValueOnce('denied').mockResolvedValueOnce('unsupported');

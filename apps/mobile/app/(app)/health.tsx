@@ -15,10 +15,12 @@ function Import() {
   const [message,setMessage] = useState('');
   const [busy,setBusy] = useState(false);
   const generation = useRef(0);
+  // The Health Connect screen covers the app (Android reports background); that must not drop the answer.
+  const asking = useRef(false);
   useEffect(() => {
     const invalidate = () => { generation.current++; };
     const sub = AppState.addEventListener('change',state => {
-      if (state === 'background') { generation.current++; setResults([]); setBusy(false); }
+      if (state === 'background' && !asking.current) { generation.current++; setResults([]); setBusy(false); }
     });
     return () => { invalidate(); sub.remove(); };
   },[]);
@@ -28,7 +30,8 @@ function Import() {
     const request = ++generation.current;
     setBusy(true); setResults([]); setMessage('');
     try {
-      const native = await healthReader(includeHeart?'withHeart':'workouts',true);
+      asking.current = true;
+      const native = await healthReader(includeHeart?'withHeart':'workouts',true).finally(() => { asking.current = false; });
       if (request !== generation.current) return;
       if (native === 'unsupported') return setMessage('Unavailable on this phone. Needs Android 9 or later with Health Connect, or an iPhone with a HealthKit-enabled build.');
       if (native === 'install') { setInstall(true); return setMessage(provider+' is missing or needs an update on this phone. It’s a free Google app.'); }

@@ -54,6 +54,14 @@ else
       say "FAIL  $mode: new-screens flow stopped"; adb exec-out screencap -p > "/tmp/ui/$mode-97-new-stopped.png" || true; status=1
     fi
   done
+  # Owner message 2026-12-19-01: the Profile plaque on a small phone (360 dp wide, like a 5-inch phone), light and dark.
+  adb shell wm size 720x1520; adb shell wm density 320; sleep 3
+  for mode in light dark; do
+    adb shell cmd uimode night "$([ "$mode" = dark ] && echo yes || echo no)"; sleep 3
+    if maestro test "$GITHUB_WORKSPACE/.maestro/profile-header.yaml" -e MODE="$mode"; then say "PASS  $mode: Profile header on a 360 dp wide screen"
+    else say "FAIL  $mode: Profile header on a small screen"; status=1; fi
+  done
+  adb shell wm size reset; adb shell wm density reset; adb shell cmd uimode night no
 fi
 for f in /tmp/ui/*.png; do
   [ -e "$f" ] || continue

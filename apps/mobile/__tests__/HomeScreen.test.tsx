@@ -114,12 +114,17 @@ describe('home: race calendar', () => {
     expect(screen.getByText('AL')).toBeTruthy();
     expect(screen.getByText('Speedy')).toBeTruthy();
     expect(await screen.findByText('1 race · 12.3 km')).toBeTruthy(); // real totals, not a placeholder (review T7)
+    // Option A: the most-used items are one tap away, without opening a group
+    for (const name of ['Start a run', 'Race photos', 'Shoes', 'Leaderboards', 'Profile and badges']) expect(screen.getByRole('button', { name })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Shoes' }));
+    expect(mockPush).toHaveBeenCalledWith('/shoes');
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     // 6.14: groups start closed; opening one shows its items
-    expect(screen.queryByRole('button', { name: 'Leaderboards' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Clubs' })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Community' }));
     expect(screen.getByRole('button', { name: 'Community' }).props.accessibilityState).toMatchObject({ expanded: true });
-    fireEvent.press(screen.getByRole('button', { name: 'Leaderboards' }));
-    expect(mockPush).toHaveBeenCalledWith('/leaderboards');
+    fireEvent.press(screen.getByRole('button', { name: 'Clubs' }));
+    expect(mockPush).toHaveBeenCalledWith('/clubs');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     fireEvent.press(screen.getByRole('button', { name: 'Run history' }));
     expect(mockPush).toHaveBeenCalledWith('/runs');

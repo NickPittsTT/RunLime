@@ -165,10 +165,15 @@ export default function HomeScreen() {
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
   const chatOn = settings?.['chat.enabled'] !== false;
   // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
+  // Option A (proposal, messages 2026-12-18-01 §3 and 2026-12-20-01 §2): the most-used items one tap away, no group.
   const menu: MenuItem[] = [
+    { key: 'start', label: 'Start a run', icon: 'play-circle-outline', onPress: () => router.push('/run') },
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
     { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
+    { key: 'shoes', label: 'Shoes', icon: 'footsteps-outline', onPress: () => router.push('/shoes') },
+    { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
+    { key: 'profile', label: 'Profile and badges', icon: 'person-circle-outline', onPress: () => router.push('/profile') },
   ];
   const menuGroups: MenuGroup[] = [
     {
@@ -185,10 +190,8 @@ export default function HomeScreen() {
       title: 'Run',
       icon: 'walk-outline',
       items: [
-        { key: 'start', label: 'Start a run', icon: 'play-circle-outline', onPress: () => router.push('/run') },
         { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
         { key: 'heat', label: 'Heat guide', icon: 'sunny-outline', onPress: () => router.push('/heat-guide') },
-        { key: 'shoes', label: 'Shoes', icon: 'footsteps-outline', onPress: () => router.push('/shoes') },
       ],
     },
     {
@@ -196,7 +199,6 @@ export default function HomeScreen() {
       title: 'Community',
       icon: 'people-outline',
       items: [
-        { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
         { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
         { key: 'followers', label: 'Followers', icon: 'person-add-outline', onPress: () => router.push('/people') },
         // 6.27: hidden at once when an admin turns chat off (chat.enabled).
@@ -208,7 +210,6 @@ export default function HomeScreen() {
       title: 'Me',
       icon: 'person-circle-outline',
       items: [
-        { key: 'profile', label: 'Profile and badges', icon: 'person-circle-outline', onPress: () => router.push('/profile') },
         { key: 'data', label: 'Your data', icon: 'document-text-outline', onPress: () => router.push('/your-data') },
         ...(premiumOn ? [{ key: 'premium', label: 'Premium', icon: 'star-outline', onPress: () => router.push('/premium') } satisfies MenuItem] : []),
       ],

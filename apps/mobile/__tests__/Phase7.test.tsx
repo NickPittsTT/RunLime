@@ -76,7 +76,15 @@ it('shows an approved earned badge only when returned for the viewer', async () 
   mockRpc.mockResolvedValue({ data:{ theme:'forest',badge:'first_stride' } });
   render(<ProfileStyle id="member" mine={false} />);
   expect(await screen.findByText('Showcase · First Stride')).toBeTruthy();
-  expect(screen.queryByText('Save profile style')).toBeNull();
+  expect(screen.queryByText('Save showcase')).toBeNull();
+});
+it('shows the showcase badge only: no tagline, no theme panel or picker (C-03)', async () => {
+  mockRpc.mockResolvedValue({ data:{ theme:'night',badge:null } });
+  render(<ProfileStyle id="member" mine={false} />);
+  await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('profile_style',{ p_user:'member' }));
+  expect(screen.queryByText(/Run • Discover • Belong/)).toBeNull();
+  expect(screen.queryByText(/Showcase/)).toBeNull();
+  expect(screen.queryByText('Profile theme')).toBeNull();
 });
 it('shows aggregate club totals without send controls to a member', async () => {
   mockRpc.mockResolvedValue({ data:{ entry_floor:5,km_floor:30,race_floor:0 } });

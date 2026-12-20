@@ -434,6 +434,21 @@ describe('C1b: auto-pause on from Start (owner Phase 6 test, messages 2026-12-19
     expect(Math.abs(saved.distanceM - 540)).toBeLessThan(10); // 180 s at 3 m/s
   });
 
+  it('moving, then standing with no new fixes at all: auto-paused 10 s after the last route point, saved = screen', () => {
+    // Emulator part D (20 Dec): a phone standing still may send few or no new fixes. The timer must not keep running.
+    const pts = track(0, 60); // moving 0–60 s, then nothing
+    for (const s of [65, 69]) expect(live(pts, s * 1000).movingS).toBe(s);
+    for (const s of [70, 90, 150]) {
+      const l = live(pts, s * 1000);
+      expect(l.movingS).toBe(70);
+      expect(l.autoPaused).toBe(true);
+    }
+    expect(summarise(pts, { startedAt: 0, now: 150_000, autoPause: true }).movingS).toBe(70);
+    // A late batch that shows the runner kept moving counts that time after all.
+    const late = [...pts, { t: 100_000, lat: pts[pts.length - 1]!.lat + 120 / M_PER_DEG, lng: -61.5, acc: 5 }];
+    expect(live(late, 100_000).movingS).toBe(100);
+  });
+
   it('on from Start, standing 30 s, switched off: no reset to 0:01, the time keeps counting from the real elapsed time', () => {
     const pts = track(90, 90);
     const off: [number, boolean][] = [[30_000, false]];

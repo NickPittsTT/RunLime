@@ -201,7 +201,8 @@ export function summarise(
   }
   // Standing still adds no route points (they're under MIN_STEP_M apart), so the loop above never sees the slow
   // stretch. Emulator check (f), message 2026-12-12-03 §5: the time stopped but the screen still said "Running".
-  // Good fixes that keep arriving near the last route point for AUTO_PAUSE.afterMs mean auto-paused too (once moving).
+  // AUTO_PAUSE.afterMs near the last route point (good fixes staying close, or none at all) means auto-paused too
+  // (once moving).
   const lastKept = route[route.length - 1] ?? null;
   const autoPause = modeAt(opts.now);
   // C1: a switch after the last route point ends an auto-paused stretch that was still open.
@@ -222,7 +223,11 @@ export function summarise(
       const from = Math.max(lastKept.t, modes[i]![0]);
       let latest: TrackPoint | null = null;
       for (const p of fixes) if (p.t > lastKept.t && p.t <= e && keepPoint(lastKept, p) && !spansGap(lastKept.t, p.t) && !overlapsPause(lastKept.t, p.t)) latest = p;
-      if (latest && latest.t - from >= AUTO_PAUSE.afterMs && distanceM(lastKept.lat, lastKept.lng, latest.lat, latest.lng) / ((latest.t - lastKept.t) / 1000) < AUTO_PAUSE.pauseBelowMps) {
+      // Owner 2026-12-20-01 (emulator part D): a phone standing still can send few or no new fixes, so no fix since the
+      // last route point also means standing still (a late batch that shows movement moves the route on and this
+      // stretch with it). Measured to the end of the stretch, not to the last fix.
+      const still = latest === null || distanceM(lastKept.lat, lastKept.lng, latest.lat, latest.lng) / ((latest.t - lastKept.t) / 1000) < AUTO_PAUSE.pauseBelowMps;
+      if (still && e - from >= AUTO_PAUSE.afterMs) {
         autoPausedRaw.push([from + AUTO_PAUSE.afterMs, e]);
         if (i === modes.length - 1) tailPaused = true;
       }

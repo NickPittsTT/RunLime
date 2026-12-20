@@ -2,6 +2,7 @@
 import { NOMINATIM_ATTRIBUTION, PRECISION_LABEL, pinFarFromAddress, type GeocodePrecision } from '@runlime/shared/location';
 import { useState } from 'react';
 import { Button, Field, Input, Notice } from '@/components/ui';
+import { locationErrorMessage, NO_GEOLOCATION } from '@/lib/geo';
 import { searchVenueAction, type VenueHit } from '@/lib/events/checkin-actions';
 
 export interface FoundVenue {
@@ -42,10 +43,10 @@ export function VenueSearch({ pin, found, onPin, onFound, warnM = 1000 }: {
     setHits(null);
   };
   const useMyLocation = () => {
-    if (!navigator.geolocation) return setMessage('This browser cannot share its location.');
+    if (!navigator.geolocation) return setMessage(NO_GEOLOCATION);
     navigator.geolocation.getCurrentPosition(
       (p) => onPin(Math.round(p.coords.latitude * 1e6) / 1e6, Math.round(p.coords.longitude * 1e6) / 1e6),
-      () => setMessage('Location not available. Allow location for this site, or place the pin on the map.'),
+      (err) => setMessage(locationErrorMessage(err.code)),
       { enableHighAccuracy: true, timeout: 15000 },
     );
   };

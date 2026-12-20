@@ -6,9 +6,9 @@ import { useColorScheme, type ImageSourcePropType } from 'react-native';
  * (hashes in assets/graphics/HASHES.csv). Swapping art is a file swap plus screenshots, never a code change.
  * PNG with @2x/@3x densities (the app's existing approach; React Native picks the density). Light and dark versions.
  * Names and initials are always real text next to the art, never baked into it.
- * Interim until the redrawn shoe passes review (MR-23): badges/first-stride*, empty/no-runs, header/landscape.
+ * Interim until the redrawn shoe passes review (MR-23): badges/first-stride*, empty/no-runs. (header/landscape removed from the app, owner message 2026-12-14-04.)
  */
-export const GRAPHIC_SLOTS = ['badges/century-club', 'badges/century-club-locked', 'badges/first-stride', 'badges/first-stride-locked', 'badges/long-run-21k', 'badges/long-run-21k-locked', 'badges/race-regular', 'badges/race-regular-locked', 'badges/road-regular', 'badges/road-regular-locked', 'medals/rank-1', 'medals/rank-2', 'medals/rank-3', 'icons/club', 'icons/leaderboard', 'icons/personal-bests', 'icons/races-attended', 'icons/runs-recorded', 'icons/total-distance', 'empty/empty-leaderboard', 'empty/no-badges', 'empty/no-club', 'empty/no-runs', 'avatar/initials-background', 'header/landscape'] as const;
+export const GRAPHIC_SLOTS = ['badges/century-club', 'badges/century-club-locked', 'badges/first-stride', 'badges/first-stride-locked', 'badges/long-run-21k', 'badges/long-run-21k-locked', 'badges/race-regular', 'badges/race-regular-locked', 'badges/road-regular', 'badges/road-regular-locked', 'medals/rank-1', 'medals/rank-2', 'medals/rank-3', 'icons/club', 'icons/leaderboard', 'icons/personal-bests', 'icons/races-attended', 'icons/runs-recorded', 'icons/total-distance', 'empty/empty-leaderboard', 'empty/no-badges', 'empty/no-club', 'empty/no-runs', 'avatar/initials-background'] as const;
 export type GraphicSlot = (typeof GRAPHIC_SLOTS)[number];
 
 const light: Record<GraphicSlot, ImageSourcePropType> = {
@@ -36,7 +36,6 @@ const light: Record<GraphicSlot, ImageSourcePropType> = {
   'empty/no-club': require('../../assets/graphics/light/empty/no-club.png') as ImageSourcePropType,
   'empty/no-runs': require('../../assets/graphics/light/empty/no-runs.png') as ImageSourcePropType,
   'avatar/initials-background': require('../../assets/graphics/light/avatar/initials-background.png') as ImageSourcePropType,
-  'header/landscape': require('../../assets/graphics/light/header/landscape.png') as ImageSourcePropType,
 };
 const dark: Record<GraphicSlot, ImageSourcePropType> = {
   'badges/century-club': require('../../assets/graphics/dark/badges/century-club.png') as ImageSourcePropType,
@@ -63,7 +62,6 @@ const dark: Record<GraphicSlot, ImageSourcePropType> = {
   'empty/no-club': require('../../assets/graphics/dark/empty/no-club.png') as ImageSourcePropType,
   'empty/no-runs': require('../../assets/graphics/dark/empty/no-runs.png') as ImageSourcePropType,
   'avatar/initials-background': require('../../assets/graphics/dark/avatar/initials-background.png') as ImageSourcePropType,
-  'header/landscape': require('../../assets/graphics/dark/header/landscape.png') as ImageSourcePropType,
 };
 
 export function graphicFor(slot: GraphicSlot, scheme: string | null | undefined): ImageSourcePropType {

@@ -95,6 +95,10 @@ export function ResultsPanel({
         <input type="hidden" name="rows" value={parsed ? JSON.stringify(parsed.rows) : ''} />
         <Field label={current ? 'Replace with a new CSV file' : 'CSV file'} htmlFor="results-csv" hint="Columns such as Place, Bib, Name, Category, Distance, Time. Name is required.">
           <input id="results-csv" type="file" accept=".csv,text/csv" onChange={(e) => void onFile(e.target.files?.[0])} />
+          {/* Owner message 2026-12-20-01 §4: show organisers the format (made-up names, safe to try on a test race). */}
+          <a href="/samples/official-results-sample.csv" download className="block mt-1 text-sm underline">
+            Download a sample CSV
+          </a>
         </Field>
         {fileError && <Notice tone="danger">{fileError}</Notice>}
         {parsed && (

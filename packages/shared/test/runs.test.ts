@@ -142,7 +142,10 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     };
     expect(at(6).autoPaused).toBe(false); // under AUTO_PAUSE.afterMs: not yet
     expect(at(40).autoPaused).toBe(true);
-    expect(at(40).movingS).toBe(at(6).movingS); // no time while standing
+    // 20 Dec (message 2026-12-20-01): the timer runs until auto-pause starts (AUTO_PAUSE.afterMs after stopping), then
+    // holds still; it never goes back to take those seconds off.
+    expect(at(40).movingS).toBe(at(80).movingS); // no time while auto-paused
+    expect(at(40).movingS - at(6).movingS).toBe(AUTO_PAUSE.afterMs / 1000 - 6);
     // moving again clears it
     const all = [...run, ...still(end, 40, 1)];
     const more = straightRun(20, 3).map((p) => ({ ...p, t: all[all.length - 1]!.t + p.t + 1000, lat: end.lat + (p.lat - run[0]!.lat) + 2e-5 }));
@@ -395,5 +398,69 @@ describe('spoken updates (6.16)', () => {
   it('says distance, time and pace in words', () => {
     expect(voiceText(1000, 330, 330)).toBe('1 kilometre. Time 5 minutes 30 seconds. Average pace 5 minutes 30 seconds per kilometre.');
     expect(voiceText(2500, 3725, null)).toBe('2.5 kilometres. Time 1 hour 2 minutes 5 seconds.');
+  });
+});
+
+describe('C1b: auto-pause on from Start (owner Phase 6 test, messages 2026-12-19-02 and 2026-12-20-01)', () => {
+  // A fix every 2 s. still(from, to): standing at the start point; then moving north at 3 m/s.
+  const M_PER_DEG = 111_320;
+  const track = (stillUntilS: number, moveUntilS: number, stillAgainUntilS = moveUntilS): TrackPoint[] => {
+    const pts: TrackPoint[] = [];
+    let lat = 10.6;
+    for (let t = 0; t <= stillAgainUntilS * 1000; t += 2000) {
+      if (t > stillUntilS * 1000 && t <= moveUntilS * 1000) lat += 6 / M_PER_DEG;
+      pts.push({ t, lat, lng: -61.5, acc: 5 });
+    }
+    return pts;
+  };
+  const live = (pts: TrackPoint[], now: number, changes: [number, boolean][] = [], autoPause = true) =>
+    summarise(pts.filter((p) => p.t <= now), { startedAt: 0, now, autoPause, autoPauseChanges: changes.filter(([t]) => t <= now), live: true });
+
+  it('on from Start, standing still: the timer runs from Start and the run is not auto-paused', () => {
+    const pts = track(60, 60);
+    for (const s of [1, 5, 15, 30, 60]) {
+      const l = live(pts, s * 1000);
+      expect(l.movingS).toBe(s); // was 0:00 on APK 611ab294
+      expect(l.autoPaused).toBe(false); // header "Running", not "Auto-paused"
+    }
+  });
+
+  it('on from Start, standing 20 s, then moving: the 20 s count, and the saved time matches the screen', () => {
+    const pts = track(20, 200);
+    expect(live(pts, 20_000).movingS).toBe(20);
+    expect(live(pts, 200_000).movingS).toBe(200);
+    const saved = summarise(pts, { startedAt: 0, now: 200_000, autoPause: true });
+    expect(saved.movingS).toBe(200);
+    expect(Math.abs(saved.distanceM - 540)).toBeLessThan(10); // 180 s at 3 m/s
+  });
+
+  it('on from Start, standing 30 s, switched off: no reset to 0:01, the time keeps counting from the real elapsed time', () => {
+    const pts = track(90, 90);
+    const off: [number, boolean][] = [[30_000, false]];
+    let prev = 0;
+    for (let now = 1000; now <= 90_000; now += 1000) {
+      const m = live(pts, now, off).movingS;
+      expect(m).toBe(Math.round(now / 1000)); // never 0:01 after the switch
+      expect(m - prev).toBe(1);
+      prev = m;
+    }
+    expect(summarise(pts, { startedAt: 0, now: 90_000, autoPause: true, autoPauseChanges: off }).movingS).toBe(90);
+  });
+
+  it('off from Start, switched on while moving, then a stop: auto-paused after the usual delay, time holds, no jumps', () => {
+    const pts = track(0, 100, 160); // moving 0–100 s, standing 100–160 s
+    const on: [number, boolean][] = [[50_000, true]];
+    let prev = 0;
+    for (let now = 1000; now <= 160_000; now += 1000) {
+      const m = live(pts, now, on, false).movingS;
+      expect(m).toBeGreaterThanOrEqual(prev);
+      expect(m - prev).toBeLessThanOrEqual(1);
+      prev = m;
+    }
+    const end = live(pts, 160_000, on, false);
+    expect(end.autoPaused).toBe(true);
+    expect(Math.abs(end.movingS - (100 + AUTO_PAUSE.afterMs / 1000))).toBeLessThanOrEqual(2);
+    const saved = summarise(pts, { startedAt: 0, now: 160_000, autoPause: false, autoPauseChanges: on });
+    expect(Math.abs(saved.movingS - end.movingS)).toBeLessThanOrEqual(2);
   });
 });

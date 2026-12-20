@@ -1,0 +1,9 @@
+# Owner message 2026-12-19-01: the Profile logo plaque on a small phone width (the script sets the size first).
+appId: tt.runlime.app.dev
+---
+- openLink: runlime://profile
+- extendedWaitUntil:
+    visible: Run • Discover • Belong
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-06s-profile-header-small

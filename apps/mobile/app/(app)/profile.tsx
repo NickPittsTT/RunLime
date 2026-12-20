@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { runnerLevelLabel } from '@runlime/shared/community';
 import { Avatar } from '@/components/Avatar';
 import { BadgesSection } from '@/components/BadgesSection';
-import { HeaderBand } from '@/components/HeaderBand';
+import { ProfileHeader } from '@/components/ProfileHeader';
 import { ProfilePhotos } from '@/components/ProfilePhotos';
 import { useAreas } from '@/lib/regions';
 import { Button, LinkRow, Row, Screen, T } from '@/components/ui';
@@ -18,7 +18,7 @@ export default function ProfileScreen() {
   const area = areas?.find((a) => a.id === profile.home_region_id)?.name ?? '…';
   return (
     <Screen>
-      <HeaderBand />
+      <ProfileHeader />
       <Avatar name={profile.display_name} path={profile.avatar_path} size={88} />
       <T variant="headline">Hi, {profile.display_name}</T>
       <T variant="muted">{session?.user.email}</T>

@@ -25,3 +25,18 @@ describe('official results CSV (6.21)', () => {
     expect(parseResultTime('')).toBeNull();
   });
 });
+
+describe('sample CSV on the website (owner message 2026-12-20-01 §4)', () => {
+  it('apps/web/public/samples/official-results-sample.csv parses: 8 results, every column read, times in seconds', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const text = readFileSync(fileURLToPath(new URL('../../../apps/web/public/samples/official-results-sample.csv', import.meta.url)), 'utf8');
+    const r = parseResultsCsv(text);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.rows).toHaveLength(8);
+    expect(r.skipped).toEqual([]);
+    expect(Object.keys(r.columns).sort()).toEqual(['bib', 'category', 'name', 'place', 'time_s'].sort());
+    expect(r.rows[0]).toMatchObject({ place: 1, bib: '101', name: 'Sample Runner One' });
+    expect(r.rows[7]!.time_s).toBe(3735);
+  });
+});

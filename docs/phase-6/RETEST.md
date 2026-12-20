@@ -15,11 +15,15 @@ them (`docs/phase-6/VOICE-LINES.md`); the coach speaks updates only.
 | # | What to check | How | Pass when |
 |---|---|---|---|
 | C1 | Auto-pause switched during a run | Start a run with Auto-pause **on**. Walk 2 minutes, stand still 1 minute (header says "Auto-paused"), switch Auto-pause **off**, stand 1 minute, switch it back **on**, walk 2 minutes, stop | The moving time never jumps back or forward when you switch; standing with Auto-pause off counts as moving time; the saved run shows the same time as the screen did |
+| C1b-1 | Auto-pause **on** from Start, standing still (20 Dec bug) | Auto-pause **on**, tap Start, stand still 30 s with a stopwatch started at the same time | The time counts from 0:00 with the stopwatch (about 0:30 after 30 s). The header says "Running" (or "Walking"), not "Auto-paused" |
+| C1b-2 | Auto-pause **on** from Start, then moving | Same, stand 20 s, then walk 2 minutes, Stop and save | The time includes the 20 s at the start; the saved run shows the same time as the screen at Stop |
+| C1b-3 | Auto-pause **on** from Start, switched **off** | Auto-pause **on**, Start, stand 30 s, switch Auto-pause **off**, stand 30 s | No reset to 0:01: about 0:30 when you switch, about 1:00 thirty seconds later |
+| C1b-4 | Auto-pause **off** from Start, switched **on** | Auto-pause **off**, Start, walk 1 minute, switch Auto-pause **on**, stand still 1 minute | The time keeps going while walking, counts about 10 s more after you stop, then holds; the header says "Auto-paused"; it never goes back |
 | R3 | Auto-pause off from the start (re-run as written) | Auto-pause **off** before starting. Stand 1 minute, lock the phone 1 minute, unlock | The time keeps counting the whole 2 minutes |
 | C2 | "Recording stopped" prompt | During a run (after GPS has found you), cover the phone or go indoors | The prompt appears after about 30 seconds without GPS; never while paused or while stopping |
 | C3 | Moving a live race's pin (website, **already on staging** since 13 Dec) | On the website, open a published or postponed race, move the start pin, save | An amber "New pin (waiting for confirmation)" marker with a dashed line, a notice at the top, and the "Confirm the new pin" panel at the top of the page; admin confirms → the pin moves |
 | C4 | Distance accuracy (no code change) | Walk **at least 1.5 km** with RunLime and another running app side by side on the same phone or two phones together; export both GPX files | RunLime is within 5% of the other app. If it's still more than 5% low, send both GPX files and I'll investigate |
-| C5 | "Auto-paused" header | Auto-pause on, stand still | The header says "Auto-paused", and "Running" again once you move |
+| C5 | "Auto-paused" header (retest with the 20 Dec fix) | Auto-pause on, walk at least 1 minute, then stand still | The header says "Auto-paused", and "Running" again once you move |
 
 ## B. New in Phase 6
 | # | What to check | How | Pass when |

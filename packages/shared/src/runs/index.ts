@@ -98,25 +98,6 @@ export function summarise(
     for (const [from, m] of modes) if (from <= t) on = m;
     return on;
   };
-  /** ms of [a, b] during which auto-pause was off. */
-  const offWithin = (a: number, b: number) => {
-    let sum = 0;
-    for (let i = 0; i < modes.length; i++) {
-      if (modes[i]![1]) continue;
-      const s = Math.max(a, modes[i]![0]);
-      const e = Math.min(b, i + 1 < modes.length ? modes[i + 1]![0] : Infinity);
-      if (e > s) sum += e - s;
-    }
-    return sum;
-  };
-  /** ms of [a, b] that are both auto-pause-off and inside a manual pause. */
-  const offPausedWithin = (a: number, b: number) =>
-    pauses.reduce((s, [p0, p1]) => {
-      const from = Math.max(a, p0);
-      const to = Math.min(b, p1);
-      return to > from ? s + offWithin(from, to) : s;
-    }, 0);
-
   // Recording gaps: consecutive fixes of any quality more than GAP_MS apart once manual pause time is taken out.
   const gaps: [number, number][] = [];
   for (let i = 1; i < fixes.length; i++) {
@@ -135,37 +116,54 @@ export function summarise(
     route.push(p);
   }
 
-  // Moving time for auto-pause off: clock time between consecutive fixes, without gaps and manual pauses, counted only
-  // while auto-pause was off (C1).
-  const counted = (a: number, b: number) => b - a - pausedWithin(a, b) <= GAP_MS;
-  const clockMovingUpTo = (t: number) => {
-    let sum = 0;
-    for (let i = 1; i < fixes.length; i++) {
-      const a = fixes[i - 1]!.t;
-      if (a >= t) break;
-      const b = Math.min(fixes[i]!.t, t);
-      if (counted(a, fixes[i]!.t)) sum += offWithin(a, b) - offPausedWithin(a, b);
+  // Time (owner 2026-12-20-01 §1, C5/C1 with auto-pause on from Start): in both modes the time is clock time from
+  // Start minus the stretches that don't count: manual pauses, auto-paused stretches and (saved run only) recording
+  // gaps and the tail after the last fix. An auto-paused stretch starts AUTO_PAUSE.afterMs after the runner slowed
+  // down, only once the run has been moving (never at second 0), and only while auto-pause is on; it ends when
+  // moving again or when auto-pause is switched off. So the timer runs from Start, stops only for real stops, and a
+  // switch never resets or jumps it.
+  const autoPausedRaw: [number, number][] = [];
+  let pausedFrom: number | null = null;
+  const lastChangeAtOrBefore = (t: number) => {
+    let at = opts.startedAt;
+    for (const [from] of modes) if (from <= t) at = from;
+    return at;
+  };
+  /** Clock time in [startedAt, t] outside the given stretches (merged, so overlaps are not taken out twice). */
+  const countedUpTo = (t: number, out: [number, number][]) => {
+    const parts = out
+      .map(([a, b]): [number, number] => [Math.max(a, opts.startedAt), Math.min(b, t)])
+      .filter(([a, b]) => b > a)
+      .sort((x, y) => x[0] - y[0]);
+    let excluded = 0;
+    let curA = -Infinity;
+    let curB = -Infinity;
+    for (const [a, b] of parts) {
+      if (a > curB) {
+        if (curB > curA) excluded += curB - curA;
+        curA = a;
+        curB = b;
+      } else curB = Math.max(curB, b);
     }
-    return sum / 1000;
+    if (curB > curA) excluded += curB - curA;
+    return Math.max(0, t - opts.startedAt - excluded);
   };
 
   let distance = 0;
-  let moving = 0;
   const splits: number[] = [];
   let nextKm = 1000;
   let movingAtLastSplit = 0;
   let slowSince: number | null = null;
-  let autoPaused = false;
-  const autoPause = modeAt(opts.now);
-  const everOff = modes.some(([, m]) => !m);
+  let hasMoved = false;
   let prevOn = modes[0]![1];
   for (let i = 1; i < route.length; i++) {
     const a = route[i - 1]!;
     const b = route[i]!;
-    // Each stretch uses the mode in force when it started (C1); a switch resets the auto-pause state.
+    // Each stretch uses the mode in force when it started (C1); a switch ends any auto-paused stretch.
     const segOn = modeAt(a.t);
     if (segOn !== prevOn) {
-      autoPaused = false;
+      if (pausedFrom !== null) autoPausedRaw.push([pausedFrom, lastChangeAtOrBefore(a.t)]);
+      pausedFrom = null;
       slowSince = null;
       prevOn = segOn;
     }
@@ -174,28 +172,28 @@ export function summarise(
       continue;
     }
     const d = distanceM(a.lat, a.lng, b.lat, b.lng);
-    const dt = (b.t - a.t) / 1000;
-    const v = d / dt;
+    const v = d / ((b.t - a.t) / 1000);
     if (segOn) {
-      if (autoPaused) {
+      if (pausedFrom !== null) {
         if (v > AUTO_PAUSE.resumeAboveMps) {
-          autoPaused = false;
+          autoPausedRaw.push([pausedFrom, a.t]);
+          pausedFrom = null;
           slowSince = null;
         } else continue;
-      } else if (v < AUTO_PAUSE.pauseBelowMps) {
+      } else if (hasMoved && v < AUTO_PAUSE.pauseBelowMps) {
         slowSince ??= a.t;
         if (b.t - slowSince >= AUTO_PAUSE.afterMs) {
-          autoPaused = true;
+          pausedFrom = slowSince + AUTO_PAUSE.afterMs;
           continue;
         }
       } else slowSince = null;
-      moving += dt;
     }
+    if (v >= AUTO_PAUSE.pauseBelowMps) hasMoved = true;
     distance += d;
     while (distance >= nextKm) {
       // the km boundary was crossed inside this segment: interpolate the time
       const over = (distance - nextKm) / d;
-      const at = segOn ? moving - over * dt + clockMovingUpTo(a.t) : moving + clockMovingUpTo(b.t - over * (b.t - a.t));
+      const at = countedUpTo(b.t - over * (b.t - a.t), [...pauses, ...autoPausedRaw, ...gaps]) / 1000;
       splits.push(Math.round(at - movingAtLastSplit));
       movingAtLastSplit = at;
       nextKm += 1000;
@@ -203,31 +201,58 @@ export function summarise(
   }
   // Standing still adds no route points (they're under MIN_STEP_M apart), so the loop above never sees the slow
   // stretch. Emulator check (f), message 2026-12-12-03 §5: the time stopped but the screen still said "Running".
-  // Good fixes that keep arriving near the last route point for AUTO_PAUSE.afterMs mean auto-paused too.
+  // Good fixes that keep arriving near the last route point for AUTO_PAUSE.afterMs mean auto-paused too (once moving).
   const lastKept = route[route.length - 1] ?? null;
-  // C1: auto-pause switched on after the last route point starts fresh, measured from the switch.
-  const lastSwitch = modes[modes.length - 1]![0];
-  if (autoPause && lastKept && lastSwitch > lastKept.t) autoPaused = false;
-  if (autoPause && !autoPaused && lastKept) {
-    const from = Math.max(lastKept.t, lastSwitch);
-    let latest: TrackPoint | null = null;
-    for (const p of fixes) if (p.t > lastKept.t && keepPoint(lastKept, p) && !spansGap(lastKept.t, p.t) && !overlapsPause(lastKept.t, p.t)) latest = p;
-    if (latest && latest.t - from >= AUTO_PAUSE.afterMs && distanceM(lastKept.lat, lastKept.lng, latest.lat, latest.lng) / ((latest.t - lastKept.t) / 1000) < AUTO_PAUSE.pauseBelowMps) autoPaused = true;
+  const autoPause = modeAt(opts.now);
+  // C1: a switch after the last route point ends an auto-paused stretch that was still open.
+  const firstSwitchAfter = lastKept ? modes.find(([from], i) => i > 0 && from > lastKept.t)?.[0] : undefined;
+  if (pausedFrom !== null && firstSwitchAfter !== undefined) {
+    autoPausedRaw.push([pausedFrom, firstSwitchAfter]);
+    pausedFrom = null;
+  }
+  // Each stretch with auto-pause on after the last route point (the one it falls in, and any switched on later) is
+  // auto-paused from AUTO_PAUSE.afterMs after it starts if the fixes stayed near that point; a stretch switched on
+  // later is measured from the switch. The stretch ends at the next switch or now.
+  let tailPaused = false;
+  if (hasMoved && pausedFrom === null && lastKept) {
+    for (let i = 0; i < modes.length; i++) {
+      if (!modes[i]![1]) continue;
+      const e = i + 1 < modes.length ? modes[i + 1]![0] : opts.now;
+      if (e <= lastKept.t) continue;
+      const from = Math.max(lastKept.t, modes[i]![0]);
+      let latest: TrackPoint | null = null;
+      for (const p of fixes) if (p.t > lastKept.t && p.t <= e && keepPoint(lastKept, p) && !spansGap(lastKept.t, p.t) && !overlapsPause(lastKept.t, p.t)) latest = p;
+      if (latest && latest.t - from >= AUTO_PAUSE.afterMs && distanceM(lastKept.lat, lastKept.lng, latest.lat, latest.lng) / ((latest.t - lastKept.t) / 1000) < AUTO_PAUSE.pauseBelowMps) {
+        autoPausedRaw.push([from + AUTO_PAUSE.afterMs, e]);
+        if (i === modes.length - 1) tailPaused = true;
+      }
+    }
+  }
+  if (pausedFrom !== null) autoPausedRaw.push([pausedFrom, opts.now]);
+  const autoPaused = autoPause && ((pausedFrom !== null && pausedFrom <= opts.now) || tailPaused);
+  // Auto-paused time only ever comes out of stretches with auto-pause on.
+  const autoPausedOut: [number, number][] = [];
+  for (const [p0, p1] of autoPausedRaw) {
+    for (let i = 0; i < modes.length; i++) {
+      if (!modes[i]![1]) continue;
+      const s = Math.max(p0, modes[i]![0]);
+      const e = Math.min(p1, i + 1 < modes.length ? modes[i + 1]![0] : Infinity);
+      if (e > s) autoPausedOut.push([s, e]);
+    }
   }
   const last = fixes[fixes.length - 1] ?? null;
   const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
   const gapMs = gaps.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);
-  if (everOff) {
-    // Owner 2026-12-12-03 (§2c R3): with auto-pause off the live timer is wall-clock time from Start minus manual
-    // pauses, refreshed every second whatever the GPS does (late or batched fixes can't freeze it). The saved run
-    // also drops recording gaps (GAP_MS rule) and anything after the last fix beyond GAP_MS. C1: only the stretches
-    // with auto-pause off are counted this way; stretches with it on keep the moving time counted above.
-    const offWall = (offWithin(opts.startedAt, opts.now) - offPausedWithin(opts.startedAt, opts.now)) / 1000;
-    const offGaps = gaps.reduce((s, [a, b]) => s + offWithin(a, b) - offPausedWithin(a, b), 0) / 1000;
+  // Owner 2026-12-12-03 (§2c R3): the live timer is refreshed every second whatever the GPS does (late or batched
+  // fixes can't freeze it). The saved run also drops recording gaps (GAP_MS rule) and anything after the last fix
+  // beyond GAP_MS.
+  const out: [number, number][] = [...pauses, ...autoPausedOut];
+  if (!opts.live) {
+    out.push(...gaps);
     const tailFrom = last ? last.t + GAP_MS : Infinity;
-    const offTail = !inPause(opts.now) && tailFrom < opts.now ? offWithin(tailFrom, opts.now) / 1000 : 0;
-    moving = Math.max(0, moving + (opts.live ? offWall : offWall - offGaps - offTail));
+    if (!inPause(opts.now) && tailFrom < opts.now) out.push([tailFrom, opts.now]);
   }
+  const moving = countedUpTo(opts.now, out) / 1000;
   return {
     distanceM: Math.round(distance),
     movingS: Math.round(moving),

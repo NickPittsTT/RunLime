@@ -16,6 +16,12 @@ test('official results (6.21): CSV upload needs permission, previews, and appear
   await page.goto(`/admin/events/${ev!.id}`);
   const panel = page.getByTestId('results-panel');
   await expect(panel.getByRole('button', { name: 'Upload results' })).toBeDisabled();
+  // Owner message 2026-12-20-01 §4: organisers can download a sample to see the format.
+  const sample = panel.getByRole('link', { name: 'Download a sample CSV' });
+  await expect(sample).toHaveAttribute('href', '/samples/official-results-sample.csv');
+  const csv = await page.request.get('/samples/official-results-sample.csv');
+  expect(csv.ok()).toBe(true);
+  expect((await csv.text()).split('\n')[0]).toBe('Place,Bib,Name,Category,Time');
   await panel.getByLabel('CSV file').setInputFiles({
     name: 'results.csv',
     mimeType: 'text/csv',

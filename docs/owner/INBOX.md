@@ -31,5 +31,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 23 | [2026-12-14-04](history/2026-12-14-04.md) | Owner: remove the header illustration (landscape band) everywhere; no replacement art; with the next Phase 6 fix round | Open |
 | 24 | [2026-12-18-01](history/2026-12-18-01.md) | Owner notes: confirm training plans reach the app (Phase 7), add daily step counting (Phase 7, personal only), clearer wording/placement for posting photos (Phase 6 fix round) | Open |
 | 25 | [2026-12-19-01](history/2026-12-19-01.md) | Profile header: replace the removed banner with the approved logo lockup (design commit 9b4b2f8, MR-007 pass); replaces the no-replacement line of 14-04; Android verify, light and dark | Open |
+| 26 | [2026-12-19-02](history/2026-12-19-02.md) | Observation: run started with Auto-pause ON looks stopped; switching it off shows 0:01 (possible gap in the C1 fix); reproduce and fix if real | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

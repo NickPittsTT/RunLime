@@ -26,3 +26,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 - [Privacy review and waiver proposal](privacy-review-and-waiver-proposal-2026-12-19.md): owner-requested cross-project data inventory, privacy/security gate, inherited weight/calorie concern, optional consent and draft participation acknowledgment for counsel. No legal publication or new data collection authorised.
 
 - [CX-REVIEW-004](reviews/CX-REVIEW-004-0c7e636.md): risk-based independent review of 19 December submission, seven further static closures, eight privacy risks mapped to CX-22–29, 18 open total. Pilot hold; inherited repairs require Main Reviewer scope, no breach established, independent runtime verification not performed. Feature 15 remains proposal only.
+
+- [Feature 15 owner direction to proceed](feature-15-owner-direction-2026-12-19.md): supersedes earlier general deferral; build staged goal-based coaching with certified trainer review, privacy and legal gates. Body-measurement collection/use remains separately gated. No pilot activation approval.

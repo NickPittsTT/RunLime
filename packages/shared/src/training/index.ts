@@ -9,4 +9,6 @@ export { day, dateOf } from './calendar';
 export type { Effort, RaceEffort } from './review/estimates';
 export * from './steps';
 export * from './stepSensor';
-export * from './coach';
+export * from './coachRules';
+export * from './coachPlan';
+export * from './coachSamples';

@@ -1,0 +1,176 @@
+/**
+ * Personal Coach v1: every number and every sentence the Coach uses (owner message 2026-12-21-06 §3, map C-20).
+ * This object is the `coach_rules` table: the trainer's changes are a data edit here, then a new `version`.
+ * The trainer pack (docs/phase-7/coach/TRAINER-PACK.md) is generated from it, so the two never drift apart.
+ * RunLime's own rules, built on public principles (gradual walk-run intervals, about 10 % a week, rest days,
+ * adult activity guidance of 150 to 300 minutes of moderate activity a week). No branded plan is copied.
+ */
+export const coachRules = {
+  version: 'coach-rules-v1-2026-12-21',
+  status: 'Draft for trainer review',
+
+  setup: {
+    daysMin: 2,
+    daysMax: 6,
+    sessionMinutes: [20, 30, 45, 60],
+    weightKg: { min: 30, max: 300 },
+    heightCm: { min: 120, max: 230 },
+  },
+
+  /** The six start levels. `startSessionMinutes` is week 1's session length (never more than the person's choice). */
+  levels: [
+    { id: 1, name: 'Gentle walking', kind: 'walk', startSessionMinutes: 15, stage: 0 },
+    { id: 2, name: 'Brisk walking', kind: 'walk', startSessionMinutes: 20, stage: 0 },
+    { id: 3, name: 'Walk-run start', kind: 'walk_run', startSessionMinutes: 20, stage: 1 },
+    { id: 4, name: 'Walk-run build', kind: 'walk_run', startSessionMinutes: 25, stage: 4 },
+    { id: 5, name: 'Continuous running builder', kind: 'walk_run', startSessionMinutes: 25, stage: 7 },
+    { id: 6, name: 'Regular runner', kind: 'run', startSessionMinutes: 30, stage: 10 },
+  ],
+  /** The answer to "What can you do now?" picks the start level. */
+  levelFromAnswer: { cant_walk_30: 1, walk_30: 2, run_1: 3, run_10: 5, run_30: 6 },
+
+  /** Higher starting weight (worked out internally, never shown or named) or age 60+: one level lower, slower stages. */
+  adjustment: {
+    bodyMassIndexFrom: 30,
+    ageBands: ['60+'],
+    levelsLower: 1,
+    /** Qualifying weeks needed before the next walk-run stage (others: `progression.weeksPerStage`). */
+    weeksPerStage: 2,
+  },
+
+  progression: {
+    /** Weekly minutes grow by at most this share, and only after a completed week that felt easy or manageable.
+     *  Sessions grow in whole minutes (at least 1), so the weekly total never rises by more than this. */
+    maxWeeklyIncrease: 0.1,
+    /** Qualifying weeks before the next walk-run stage. */
+    weeksPerStage: 1,
+    /** Never raise minutes and the walk-run stage in the same week. */
+    oneChangeAtATime: true,
+    /** Walkers on a running goal move to walk-run stage 1 after this many qualifying weeks at 20+ minute sessions. */
+    walkToRunAfterWeeks: 2,
+    walkToRunSessionMinutes: 20,
+  },
+
+  breaks: {
+    /** Days without any outing before the plan steps back one week. */
+    stepBackAfterDays: 7,
+    /** Days without any outing before Coach asks the set-up level question again. */
+    restartAfterDays: 14,
+  },
+
+  week: {
+    /** Session days by number of days chosen (0 = Monday … 6 = Sunday). Every pattern leaves at least one rest day. */
+    dayPatterns: { 2: [1, 4], 3: [0, 2, 5], 4: [0, 1, 3, 5], 5: [0, 1, 3, 4, 6], 6: [0, 1, 2, 3, 4, 5] } as Record<number, number[]>,
+    /** On running goals, a session the day after a running session becomes a brisk walk (no two hard days in a row). */
+    noRunDaysInARow: true,
+    /** Warm-up and cool-down walk inside every walk-run or run session (minutes, each). */
+    warmUpMinutes: 5,
+  },
+
+  /** Walk-run stages, in seconds. Stage 0 is walking only; the last stage is continuous running. */
+  stages: [
+    { stage: 0, run: 0, walk: 0, label: 'Brisk walk' },
+    { stage: 1, run: 60, walk: 120, label: 'Run 1 min, walk 2 min' },
+    { stage: 2, run: 60, walk: 90, label: 'Run 1 min, walk 1½ min' },
+    { stage: 3, run: 120, walk: 120, label: 'Run 2 min, walk 2 min' },
+    { stage: 4, run: 180, walk: 120, label: 'Run 3 min, walk 2 min' },
+    { stage: 5, run: 300, walk: 120, label: 'Run 5 min, walk 2 min' },
+    { stage: 6, run: 480, walk: 120, label: 'Run 8 min, walk 2 min' },
+    { stage: 7, run: 600, walk: 60, label: 'Run 10 min, walk 1 min' },
+    { stage: 8, run: 900, walk: 60, label: 'Run 15 min, walk 1 min' },
+    { stage: 9, run: 1200, walk: 0, label: 'Run 20 min without stopping' },
+    { stage: 10, run: 0, walk: 0, label: 'Continuous easy run' },
+  ],
+
+  goals: {
+    walk_more: { name: 'Walk more', weeklyCeiling: 150, finalStage: 0, longSession: false },
+    start_running: { name: 'Start running', weeklyCeiling: 120, finalStage: 10, longSession: false },
+    first_5k: { name: 'First 5K or a race plan', weeklyCeiling: 0, finalStage: 10, longSession: false },
+    run_further: { name: 'Run further (10K)', weeklyCeiling: 200, finalStage: 10, longSession: true },
+    lose_weight: { name: 'Lose weight through activity', weeklyCeiling: 150, finalStage: 10, longSession: false },
+  },
+  /** Run further: one longer session a week, this share longer than the others (never past the chosen length). */
+  longSessionExtra: 0.5,
+
+  loseWeight: {
+    /** Public adult guidance: build to 150 minutes a week, then towards 300. */
+    firstTarget: 150,
+    secondTarget: 300,
+    /** Weeks held at the first target before the ceiling rises to the second. */
+    holdWeeks: 2,
+    /** Walkers (levels 1 and 2) stay on brisk walking for this goal. */
+    walkersMoveToWalkRun: false,
+    /** Healthy pace guide shown to the person (kg a week). */
+    paceGuideKg: [0.5, 1],
+    /** Faster than this (kg a week) for `fastLossWeeks` weeks in a row → gentle doctor note, no increase that week. */
+    fastLossKgPerWeek: 1,
+    fastLossWeeks: 2,
+    /** Weight below this body mass index (never shown or named) → the same note and no increase. */
+    lowBodyMassIndex: 18.5,
+  },
+
+  calories: {
+    /** Assumed speeds for the estimate (the tracker's ACSM equations; docs/phase-5/CALORIES.md). */
+    walkKmh: 5,
+    runKmh: 8,
+    /** Without a weight, the tracker's standard weight. */
+    defaultKg: 70,
+  },
+
+  emergency: { ambulance: '811', police: '999', fire: '990', confirmed: false },
+
+  readiness: [
+    { id: 'heart', text: 'Has a doctor ever said you have a heart condition, or do you get chest pain?' },
+    { id: 'faint', text: 'Do you faint or get dizzy?' },
+    { id: 'limit', text: 'Has a doctor told you to limit your physical activity?' },
+    { id: 'pregnant', text: 'Are you pregnant?' },
+    { id: 'joint', text: 'Do you have a joint or bone problem that activity makes worse?' },
+    { id: 'medication', text: 'Do you take medication for blood pressure or your heart?' },
+  ],
+
+  wording: {
+    caveatTitle: 'Before you use Coach',
+    caveat:
+      'RunLime is not a doctor or medical service. This is a suggested plan based on general fitness guidance and the answers you give. It is not medical advice. Check with a doctor before starting, especially if you have a health condition, are pregnant, or have not been active for a long time. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. You take part at your own risk.',
+    caveatTick: 'I have read this and want to use Coach',
+    caveatVersion: 'coach-caveat-v1-2026-12-21',
+    everyScreen: 'Suggested plan, not medical advice. Check with a doctor if unsure.',
+    readinessTitle: 'A few health questions',
+    readinessIntro: 'Answer yes or no. Your answers stay on this phone.',
+    doctorTitle: 'Please check with a doctor before starting this plan',
+    doctor:
+      'You answered yes to at least one health question. Talk to a doctor before you start, and tell them what you plan to do.',
+    doctorTick: 'I have checked or I accept the risk',
+    privacy:
+      'Your Coach answers, weight and check-ins stay on this phone. They are never sent to RunLime, other people or crash reports. They do not move to a new phone. Delete them at any time.',
+    feelQuestion: 'How did that feel?',
+    feelOptions: { easy: 'Easy', manageable: 'Manageable', hard: 'Hard', pain: 'Pain or unwell' },
+    pain:
+      'Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (ambulance).',
+    paused: 'Coach is paused. Resume only when you feel well, ideally after a check with a doctor.',
+    weekQuestion: 'How did this week feel?',
+    weightPrompt: 'Optional: your weight this week. Only you see it.',
+    increase: 'Well done. This week is a little longer.',
+    stageUp: 'Well done. Your run intervals move up this week.',
+    repeat: 'This week repeats last week. That is normal: steady weeks build fitness.',
+    hold: 'You have reached this goal’s weekly time. Keep it steady.',
+    stepBack: 'Welcome back. After a break, this week steps back one week.',
+    restart: 'Welcome back. After two weeks off, tell Coach what you can do now and it will restart your plan.',
+    fastLoss:
+      'Your weight is coming down faster than about 1 kg a week. Consider checking with a doctor. Coach keeps this week the same.',
+    lowWeight: 'Consider checking with a doctor before losing more weight. Coach keeps this week the same.',
+    lowGoal: 'That goal weight may be lower than is healthy for your height. Consider checking with a doctor.',
+    needMoreTime: 'To build towards 150 minutes a week, add days or longer sessions in your Coach answers.',
+    paceGuide: 'A healthy pace is about 0.5 to 1 kg a week. Activity also helps your heart, mood and sleep, whatever the scale says.',
+    caloriesLabel: 'estimate',
+    linked: 'Coach does not add a second plan. Use your race plan or First 5K.',
+    racePriority: 'Your race plan takes priority. Coach does not add a second plan.',
+    rest: 'Rest day',
+    walkDay: 'Easy brisk walk (the day after a run is an easy day)',
+  },
+} as const;
+
+export type CoachRules = typeof coachRules;
+export type CoachGoal = keyof CoachRules['goals'];
+export type LevelAnswer = keyof CoachRules['levelFromAnswer'];
+export type Feel = keyof CoachRules['wording']['feelOptions'];

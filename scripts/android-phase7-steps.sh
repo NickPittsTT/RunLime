@@ -86,7 +86,7 @@ else
       say "INFO  hc: Allow not reached on screen; adb grant READ_STEPS: $(adb shell pm grant $APP android.permission.health.READ_STEPS 2>&1 | tr -d '\r' | head -1)"
       open_steps; tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
     fi
-    if see ".*steps today|Today unavailable" 30000; then say "PASS  hc: steps read from Health Connect (sample phone has no step records, so 0 is expected)"; else say "FAIL  hc: no step total after allowing"; status=1; fi
+    if see ".*steps today|No steps recorded today.*|Today unavailable" 30000; then say "PASS  hc: steps read from Health Connect (sample phone has no step records, so 0 is expected)"; else say "FAIL  hc: no step total after allowing"; status=1; fi
     shot 06-connected-light
     night yes; open_steps; sleep 3; shot 06-connected-dark; night no; open_steps
     say "INFO  hc: WorkManager jobs while on Health Connect: $(jobs) (expected 0: the 15-minute reading is for the sensor only)"

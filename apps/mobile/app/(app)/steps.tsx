@@ -208,7 +208,7 @@ function Daily({ owner }: { owner:string }) {
     {!!status && <T>{status}</T>}
     {connected && source === 'sensor' && <T variant="caption">{BATTERY_NOTE}</T>}
     {result && <>
-      <T variant="headline">{total == null ? 'Today unavailable' : total+' steps today'}</T>
+      <T variant="headline">{total == null ? (source === 'sensor' ? 'Today unavailable' : 'No steps recorded today in '+provider) : total+' steps today'}</T>
       <T variant="caption">{from}</T>
       {progress && <T>{progress.percent}% of goal · {progress.remaining} steps remaining</T>}
       <T>Today is partial. Missing days are unknown.{Platform.OS==='ios' ? ' Apple Health hides whether access was denied.' : ''}{source === 'sensor' ? ' The step sensor counts from when you turned steps on, and a phone restart can lose some steps.' : ''}</T>

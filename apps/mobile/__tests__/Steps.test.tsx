@@ -91,6 +91,14 @@ it('saves the connection after allowing even though the app was in the backgroun
   act(()=>{ AppState.currentState='active'; mockAppStateEmit('active'); });
   await waitFor(async ()=>expect(await loadSteps('alice')).toEqual({connected:true,source:'health'}));
 });
+it('D-6: connected with no step records today says so in words, not as an error',async ()=>{
+  mockRead.mockResolvedValue([]);
+  render(<Steps/>);
+  await allow();
+  expect(await screen.findByText('No steps recorded today in Apple Health')).toBeTruthy();
+  expect(screen.queryByText('Today unavailable')).toBeNull();
+  expect(screen.queryByText('0 steps today')).toBeNull();
+});
 it('keeps denied and unsupported separate from zero',async ()=>{
   mockReader.mockResolvedValueOnce('denied').mockResolvedValueOnce('unsupported');
   render(<Steps/>);

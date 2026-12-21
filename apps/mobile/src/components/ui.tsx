@@ -277,10 +277,11 @@ export function ShortcutChip({ label, onPress }: { label: string; onPress: () =>
   );
 }
 
-export function Chip({ label, selected, onPress, accessibilityHint }: { label: string; selected: boolean; onPress: () => void; accessibilityHint?: string }) {
+export function Chip({ label, selected, onPress, accessibilityHint, testID }: { label: string; selected: boolean; onPress: () => void; accessibilityHint?: string; testID?: string }) {
   const { c, radius } = useTheme();
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="checkbox"
       accessibilityState={{ checked: selected }}
       accessibilityLabel={label}

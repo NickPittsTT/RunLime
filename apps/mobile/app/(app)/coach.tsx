@@ -63,12 +63,12 @@ function FirstOpen({ onAccept }: { onAccept: () => void }) {
   );
 }
 
-function Choices<V extends string | number>({ label, options, value, onChange }: { label: string; options: [V, string][]; value: V | undefined; onChange: (v: V) => void }) {
+function Choices<V extends string | number>({ label, options, value, onChange, testID }: { label: string; options: [V, string][]; value: V | undefined; onChange: (v: V) => void; testID?: string }) {
   return (
     <View style={{ gap: 6 }} accessibilityRole="radiogroup" accessibilityLabel={label}>
       <T style={{ fontWeight: '700' }}>{label}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {options.map(([v, text]) => <Chip key={String(v)} label={text} selected={value === v} onPress={() => onChange(v)} />)}
+        {options.map(([v, text]) => <Chip key={String(v)} testID={testID ? `${testID}-${v}` : undefined} label={text} selected={value === v} onPress={() => onChange(v)} />)}
       </View>
     </View>
   );
@@ -157,7 +157,7 @@ function Setup({ initial, units, restart, onDone }: {
       <T variant="title">{w.readinessTitle}</T>
       <T variant="muted">{w.readinessIntro}</T>
       {coachRules.readiness.map(q => (
-        <Choices key={q.id} label={q.text} value={answers[q.id] === undefined ? undefined : answers[q.id] ? 'yes' : 'no'}
+        <Choices key={q.id} testID={`coach-ready-${q.id}`} label={q.text} value={answers[q.id] === undefined ? undefined : answers[q.id] ? 'yes' : 'no'}
           onChange={v => setAnswers({ ...answers, [q.id]: v === 'yes' })} options={[['yes', 'Yes'], ['no', 'No']]} />
       ))}
       {error ? <Notice tone="danger">{error}</Notice> : null}

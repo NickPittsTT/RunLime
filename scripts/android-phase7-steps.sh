@@ -136,7 +136,10 @@ if [ "$HC" = yes ]; then
     shot 12-coach-setup-light; night yes; shot 12-coach-setup-dark; night no
     tap "Lose weight through activity"; tap "I can walk for 30 minutes"
     flow "- scrollUntilVisible:" "    element:" "      id: coach-weight" "    direction: DOWN" "- tapOn:" "    id: coach-weight" "- inputText: \"96\"" "- hideKeyboard"
-    for i in 1 2 3 4 5 6; do scroll_tap "No"; done
+    # One "No" per health question, by id (tapping the text "No" six times hit the first question each time).
+    for q in heart faint limit pregnant joint medication; do
+      flow "- scrollUntilVisible:" "    element:" "      id: coach-ready-$q-no" "    direction: DOWN" "    timeout: 20000" "- tapOn:" "    id: coach-ready-$q-no"
+    done
     scroll_tap "Make my plan"
     if see "Week 1 .*" 20000; then say "PASS  $MODE_RUN: plan shown"; else say "FAIL  $MODE_RUN: no plan after set-up"; status=1; fi
     flow "- scrollUntilVisible:" "    element:" "      text: \"Week 1 .*\"" "    direction: UP"

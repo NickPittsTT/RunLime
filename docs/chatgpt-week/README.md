@@ -30,3 +30,6 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 - [Feature 15 owner direction to proceed](feature-15-owner-direction-2026-12-19.md): supersedes earlier general deferral; build staged goal-based coaching with certified trainer review, privacy and legal gates. Body-measurement collection/use remains separately gated. No pilot activation approval.
 
 - [CX-REVIEW-005](reviews/CX-REVIEW-005-6875967.md): staged Personal Coach ready for synthetic trainer assessment; privacy fixes partial, two additional activation gates, 20 open findings. No runtime verification, no pilot/integration or legal approval.
+
+## 21 December — separate content assignment
+- [Coach content handoff — schema v1](coach-content-handoff-2026-12-21.md): Claude Code published schema and ten fixture kinds; separate codex/coach-content branch from integration commit 5601fb5 or later. Content-only paths, coverage targets, trainer-readable reconciliation, validation before push and no merges or code. No release approval.

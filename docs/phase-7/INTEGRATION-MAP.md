@@ -176,6 +176,17 @@ EAS: 1 build, plus 1 spare (8 of 15 were used this month as of 14 Dec; recheck).
 
 **Superseded on `main`:** `docs/phase-7/INTEGRATION-CHECKLIST.md` (`26738fa`) still says "Claude Code builds no Phase 7 features" and that Codex's branch is kept up to date with `main`. 20-03 replaces both points. I'll update that file on the integration branch, not on `main`.
 
+**Owner answers to Report 1 (21 Dec, in chat):**
+
+| D | Answer | What it means here |
+|---|---|---|
+| D-1 | The Redmi's Android version follows separately | Real-phone check waits for it |
+| D-2 | Option (a): readings when the app opens, days marked "partial", no permanent notification | No foreground service. The approved 15-minute WorkManager reading stays (20-04 §2); the reading on app open is already there, so a phone that holds back background readings still gets right totals, with uncertain days marked partial |
+| D-3 | Keep profile themes hidden and out of Phase 7 | C-03 stays as built; no migration |
+| D-4 | Real-phone step test goes in the Phase 7 test APK after the Main Reviewer's review and owner approval | No separate build |
+| D-5 | Main Reviewer reviews `claude/phase-7-integration` now (diff against `main`) | Report the C-11 emulator re-test in Report 2 |
+| C-06 | The Phase 6 chat does menu option B (shortcuts row on Home) | Merge it when it lands on `main`; then add a Training shortcut if Phase 7 needs one, and say so in the report |
+
 ## 10. Change log: Claude Code changes to Codex code (frozen baseline `1245f18`)
 
 Status: **planned** = agreed, not done yet. Nothing below has been made yet. Each row becomes "done" with its commit when it lands on `claude/phase-7-integration`.

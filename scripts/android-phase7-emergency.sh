@@ -37,7 +37,12 @@ tap_text() {
 adb install -r /tmp/app.apk
 sleep 15
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
-adb emu geo fix -61.5190 10.6549 >/dev/null 2>&1 || true
+adb shell appops set com.android.shell android:mock_location allow
+for p in gps fused; do adb shell cmd location providers add-test-provider $p >/dev/null 2>&1; adb shell cmd location providers set-test-provider-enabled $p true >/dev/null 2>&1; done
+at() { for p in gps fused; do adb shell cmd location providers set-test-provider-location $p --location "$1,$2" --accuracy 5 >/dev/null 2>&1 || true; done; }
+# A short route: about 13 m a step, east and then north-east ($1 = first step, $2 = last step).
+walk() { local i; for i in $(seq "$1" "$2"); do at "$(awk -v i="$i" 'BEGIN{printf "%.5f", 10.6549 + (i>7 ? (i-7)*0.0001 : 0)}')" "$(awk -v i="$i" 'BEGIN{printf "%.5f", -61.5190 + i*0.00009}')"; sleep 3; done; }
+at 10.6549 -61.5190
 say "INFO  $M: Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
 say "INFO  $M: may place calls: $(adb shell dumpsys package $APP | grep -a -c 'CALL_PHONE') mentions (must be 0)"
 
@@ -77,8 +82,7 @@ adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2
 # ---- 3. While recording, phone locked with a PIN
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
 check "run started" see_id run-live 30000
-# A short route (about 15 m every 2 s) for the replay check after the run.
-for i in $(seq 0 14); do adb emu geo fix "$(awk -v i="$i" 'BEGIN{printf "%.5f", -61.5190 + i*0.00014}')" "$(awk -v i="$i" 'BEGIN{printf "%.5f", 10.6549 + (i>7 ? (i-7)*0.00012 : 0)}')" >/dev/null 2>&1; sleep 2; done
+walk 0 14 # for the replay after the run
 shot 44-run-live
 echo "--- notifications"; adb shell dumpsys notification --noredact 2>/dev/null | grep -a -E "NotificationRecord\(|android.title=|actions=|\[[0-9]\] \"" | grep -a -A4 "$APP" | head -30
 adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
@@ -128,6 +132,19 @@ for v in Light Dark Outdoors; do
 done
 flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
 
+# ---- 3b. Scenario S02 (message 2026-12-21-15): force stop while recording, then reopen
+flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
+if see_id run-live 30000; then
+  walk 0 10
+  adb shell am force-stop $APP; sleep 3
+  adb shell pidof $APP >/dev/null && fail "force stop did not end the app"
+  adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 6
+  flow "- openLink: runlime://run" >/dev/null
+  check "after a force stop the unfinished run is offered" see_id run-unfinished 40000
+  shot 59-after-force-stop
+  flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
+else fail "second run did not start"; shot 59-second-run-stopped; fi
+
 # ---- 4. Coach after six months and gamification (2026-12-21-11 §7, §9)
 if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Before you use Coach\"" "    timeout: 30000"; then
   flow "- tapOn:" "    id: coach-caveat-tick" "- tapOn: Continue" "- extendedWaitUntil:" "    visible: \"Your Coach plan\"" "    timeout: 20000" "- tapOn: \"Start running\"" "- tapOn: \"I can run for 1 minute\"" >/dev/null
@@ -141,6 +158,15 @@ if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Bef
   check "monthly challenge joined" tap_id challenge-join; sleep 2
   tap_id milestones-on >/dev/null; sleep 2; shot 55-challenge-joined
   if flow "- openLink: runlime://library" "- scrollUntilVisible:" "    element:" "      id: focus-programmes" "    direction: DOWN" "    timeout: 40000"; then pass "focus programmes listed"; both 56-focus; else fail "no focus programmes in the library"; shot 56-stopped; fi
+  # Scenario S05: spoken cues ask other audio to lower its volume (never to stop) and give the audio back afterwards.
+  if flow "- openLink: runlime://library" "- scrollUntilVisible:" "    element:" "      id: library-start-whole-body" "    direction: DOWN" "    timeout: 40000" "- tapOn:" "    id: library-start-whole-body" "- extendedWaitUntil:" "    visible:" "      id: timer-start" "    timeout: 20000" "- tapOn:" "    id: timer-start"; then
+    sleep 15
+    adb shell dumpsys audio 2>/dev/null | grep -a -i "$APP" | grep -a -i focus | tail -12 > focus.txt; echo "--- audio focus"; cat focus.txt
+    adb logcat -d -s RunLimeVoice:* 2>/dev/null | tail -8
+    grep -a -q 'requestAudioFocus.*req=3' focus.txt && pass "a spoken cue only lowers other audio (may duck)" || fail "no 'may duck' audio focus request seen"
+    flow "- tapOn:" "    id: timer-stop" "- tapOn: \"Stop\"" >/dev/null; sleep 6
+    adb shell dumpsys audio 2>/dev/null | grep -a -i "$APP" | grep -a -q -i 'abandonAudioFocus' && pass "the audio goes back to music afterwards" || fail "audio focus was not given back"
+  else fail "circuit timer did not start"; shot 60-timer-stopped; fi
 else
   fail "Coach did not open"; shot 53-coach-stopped
 fi

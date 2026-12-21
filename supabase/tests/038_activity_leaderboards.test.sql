@@ -2,7 +2,7 @@
 -- counts (runs linked to a race you checked in to, passing the speed checks, or your official result; each race once).
 begin;
 \ir _helpers.psql
-select plan(21);
+select plan(25);
 
 -- Start with nobody opted in (a local database may hold e2e leftovers; rolled back at the end).
 update public.profiles set leaderboard_opt_in = false;
@@ -105,6 +105,19 @@ select ok((public.my_leaderboard_choice() ->> 'changed_at') is not null, 'when y
 select is(public.export_my_data() -> 'profile' ->> 'leaderboard_opt_in', 'false', 'the choice is in the data export');
 select tests.clear_authentication();
 select is((select count(*)::int from information_schema.role_column_grants where table_name = 'profiles' and column_name like 'leaderboard%' and grantee = 'authenticated' and privilege_type = 'UPDATE'), 0, 'the choice changes only through the functions');
+
+-- Scenario S06 (message 2026-12-21-15): a week starts Monday 00:00 Trinidad and Tobago time. 23:59 on Sunday is last
+-- week, 00:01 on Monday is this week.
+select is(to_char(public.leaderboard_period_start('week') at time zone 'America/Port_of_Spain', 'ID HH24:MI'), '1 00:00', 'the week starts Monday 00:00 local time');
+select is(to_char(public.leaderboard_period_start('month') at time zone 'America/Port_of_Spain', 'DD HH24:MI'), '01 00:00', 'the month starts on the 1st at 00:00 local time');
+update public.runs set started_at = public.leaderboard_period_start('week') - interval '1 minute', ended_at = public.leaderboard_period_start('week') + interval '39 minutes' where user_id = :'ben';
+select tests.authenticate_as(:'ben');
+select is((select count(*)::int from public.activity_leaderboard('km', 'week') where is_me), 0, 'a race run started Sunday 23:59 is not in this week');
+select tests.clear_authentication();
+update public.runs set started_at = public.leaderboard_period_start('week') + interval '1 minute', ended_at = public.leaderboard_period_start('week') + interval '41 minutes' where user_id = :'ben';
+select tests.authenticate_as(:'ben');
+select is((select count(*)::int from public.activity_leaderboard('km', 'week') where is_me), 1, 'a race run started Monday 00:01 is');
+select tests.clear_authentication();
 
 select * from finish();
 rollback;

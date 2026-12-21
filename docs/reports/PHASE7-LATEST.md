@@ -11,6 +11,28 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Main Reviewer Part 4: MR7-11 to MR7-14 (21 Dec 2026)
+
+| Item | Done | Commit | Tests | Confidence |
+|---|---|---|---|---|
+| MR7-11 | "Share my location with followers" now sends the nearest address, the coordinates, a map link **and** the live link in one message. If the position isn't known yet, the message says so | `6b9dbf6` (C-83) | `location.test.ts` (2), `Emergency.test.tsx` (2) | High |
+| MR7-12 | Live links are `https://<website>/live/<id>` on both screens that send them. They open the app. Without the app, the page says to open it in the app and lists 811, 999 and 990; it never asks for or shows a position and is kept out of search engines. The server still decides who sees the position. Old links keep working | `6b9dbf6` (C-84) | `appLinks.test.ts` (2), `LiveLink.test.tsx` (3), `buildConfig.test.ts`, website e2e `app-first` | High for the code; **Low on a real phone** until the Redmi check |
+| Credit | "© OpenStreetMap contributors" on both emergency screens whenever an address is shown | `6b9dbf6` (C-85) | `Emergency.test.tsx` | High |
+| MR7-13 | C-82: CI green, including pgTAP `068_checkin_same_moment` (run 50910561791) | `f1d67ad` | 5 | High |
+| MR7-14 | Plan only, nothing changed: `docs/operations/SIGNING-KEY-PLAN.md` | | | 0.9 |
+
+**Order matters for build 10:** the website with the `/live/` page and the link file must be deployed **before** build 10 is
+installed. Until then live links show "not found" and Android opens links in the browser.
+
+**Added to the Redmi checklist:** 11. Send a live link by WhatsApp and by SMS: it must be tappable, open the app for a chosen follower, and show the page without a position on a phone without the app.
+
+```
+D-14 Signing key (MR7-14). Plan: docs/operations/SIGNING-KEY-PLAN.md
+Answer: A before build 10 (recommended) / B after build 10, before testers / C Phase 8
+```
+
+---
+
 ## Report 5: 21-11 finished, emergency button, app-first website, map replay, trainer pack (21 Dec 2026)
 
 Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. Map rows C-61 to C-80. Nothing was merged to `main`, deployed, built as an APK or changed in credentials.
@@ -78,7 +100,7 @@ Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. M
 
 - Nothing here has been on a real phone yet. HyperOS on your Redmi may hide or delay the Emergency notification and the background rain check; both are in the checklist below.
 - iOS: not tested. The lock-screen sheet is Android only.
-- Phase 8: the pilot build is signed with Expo's public standard debug key, so anyone could sign an app that Android accepts as an update or as the owner of our links. Moving to our own key is a credentials change and means a reinstall, which loses data kept only on the phone (Coach, waiting runs). It is needed before the Play Store and is your decision.
+- **Now decision D-14 (Part 4, MR7-14):** the pilot build is signed with Expo's public standard debug key, so anyone could sign an app that Android accepts as an update or as the owner of our links. Moving to our own key is a credentials change and means a reinstall, which loses data kept only on the phone (Coach, waiting runs). It is needed before the Play Store and is your decision.
 - The final domain needs a new build (the address is built in) and the Play signing fingerprint in the website's link file.
 
 ### Build 10 checklist for your Redmi (scenarios S01 to S11, additions)
@@ -96,18 +118,11 @@ Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. M
 
 ### For you
 
-```
-D-12 "Join the pilot" page wording
-"RunLime is being tested by a small group of invited runners. RunLime is the race calendar and run tracker for Trinidad and Tobago. In the app you can say you're going to a race, check in on race day, record runs and walks, follow a training plan and share race photos.
-How to get an invite: 1. You need an Android phone and to be 18 or over. The iPhone app is not ready yet. 2. Contact us from the Support page and say 'I would like to join the pilot'. 3. If there is space, we send you the link to install the app and a short guide.
-Taking part is free. Places are limited while we test."
-Answer: approve / change to: ...
-```
+**D-12: approved** (21 Dec 2026).
 
-```
-D-13 Staging concurrency test (scenario S09). Staging only, about 200 synthetic users checking in to one synthetic race within 2 minutes, with repeats; all synthetic data deleted afterwards. It writes to the staging database and uses some of the free plan's monthly allowance. It needs this branch's migrations only if you want the new code tested; the check-in code itself is already on staging.
-Answer: yes, run it now / wait until after the staging deploy / no
-```
+**D-13: yes, run now** (21 Dec 2026): staging only, synthetic data, no real emails or notifications, delete afterwards. Results:
+
+Running (run 50910402191). A 5-runner trial passed its data checks, deleted everything (0 left, checked in the database) and found the C-82 bug.
 
 **For the Main Reviewer:** `event_emergency_today` can be read without signing in (needed by the public race page, race day only). The legal drafts have new sections on the emergency button, race contacts and the website (`docs/legal/drafts/phase-7/`).
 

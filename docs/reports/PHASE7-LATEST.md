@@ -4,10 +4,48 @@
 > message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
 > section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
 > `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
-> step: the open items in "Next steps" of the newest report (Report 4: waiting for the Main Reviewer and D-9 to D-11).
+> step: the build order in "Time estimate before building" (21-09 → 21-11 step 0 → rest of 21-11, 21-12, map replay); progress per step below it.
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
+
+---
+
+## Time estimate before building (21 Dec 2026; messages 21-09, 21-11, 21-12, map replay 21-07)
+
+> Your answers to Report 4 (message 21-12): **D-9** confirmed (811 ambulance, 999 police, 990 fire; pain message
+> "call 811 (or 990)"); **D-10** one big APK, build 10 contains everything, no interim build; **D-11** activity notice
+> in the app only. 21-10 is ignored (replaced by 21-11).
+
+Working days are my build days on this branch, including tests, CI and emulator rounds (one emulator round takes
+about 65 minutes). Order as you set it: 21-09 → 21-11 step 0 → the rest of 21-11 in its order, with 21-12 and the map
+replay fitted in where they share code.
+
+| # | Work | Estimate | Confidence |
+|---|---|---|---|
+| 1 | **21-09** guided Coach session from the plan, auto-link + feel, two swaps, weight-loss running offer, D-9 wording, trainer pack, tests, emulator shots | 1 to 1.5 days | High |
+| 2 | **21-11 §0** content schema (CONTENT-SCHEMA.md, zod, validation test), pushed for Codex | 2 to 3 hours | High |
+| 3 | **21-11 §1–§2** seven goals, 90–180-day programmes in 30-day blocks, block reviews, layering, hard-day / strength / lighter-week rules, plateau handling | 2 to 3 days | Medium |
+| 4 | **21-11 §3** workout library engine (module levels, guided cues for intervals, fartlek, hills, strides), circuit and mobility timer screen with spoken cues, rain-day swaps | 2 days | Medium |
+| 5 | **21-11 §4** weight-based targets (MET × kg × hours, pace choice, safe-target check, 30-day view with an activity-only range) | 1.5 days | Medium |
+| 6 | **21-11 §5–§6** train for an event (calendar race, re-date or pause on postponement with a notification, five ability levels, phases and taper, goal time, tune-up races, recovery week) and the plan catalogue (90 to 120 entries) | 3 days | Medium |
+| 7 | **21-11 §8** seasons with the Carnival/Easter table and the calculation from 2030 (2028 leap-day test), join from Coach or Home, website admin override (migration, MFA, audit log) | 1.5 to 2 days | Medium |
+| 8 | **21-11 §7 + §9** 6-month review, "What's next?", long-term library unlock, yearly review (share sheet, no body data), personal milestones, monthly challenges with friends (needs a small server table: migration, RLS, pgTAP) | 2.5 to 3 days | Medium |
+| 9 | **21-12 emergency button** (hold to open, call sheet, "Where am I" online/offline, one-tap live share, organiser medical tent and contact fields with migration/RLS/pgTAP, lock-screen notification action on Android 14 and 16, legal drafts) | 2.5 to 3 days | Medium; Low for the lock-screen part until the emulator shows Android 14/16 behaviour |
+| 10 | **21-12 website app-first** (sticky "Open app" banner, Android App Links, "Do this in the app" buttons, "Join the pilot" page with a Play Store switch, list and remove runner features without breaking organiser/admin) | 1.5 to 2 days | Medium |
+| 11 | **21-07 map replay and Light/Dark/Outdoors switch** (no satellite) | 1.5 to 2 days | Medium |
+| 12 | **21-11 Codex content integration** once Codex has pushed and the Main Reviewer has reviewed it | 1 day | Medium (depends on the content) |
+| 13 | **21-11 §10** trainer pack regenerated (everything, with 180-day samples and four event examples), PDF | 1 day | High |
+| 14 | Full regression, the complete emulator set, Report 5 | 1 to 2 days | High |
+| | **Total** | **about 25 to 30 working days (5 to 6 weeks)** | **Medium (0.6)** |
+
+- **What this means for dates:** if the work runs continuously, build 10 is ready for review **late January**. That
+  touches your testing window (late January to March) and the pilot (no earlier than about 9 February). The biggest
+  risks are the event-training engine (§5), the lock-screen emergency action, and how quickly the Codex content and
+  its review arrive.
+- **App Links need one public value from you later:** the app's signing certificate SHA-256 fingerprint (public, not
+  a secret). I won't read or change Expo credentials; I'll put a placeholder and say exactly where to find it.
+- I report progress in this file after each step, with C-xx rows in the map.
 
 ---
 

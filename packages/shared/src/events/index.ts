@@ -169,6 +169,52 @@ export function postponementInfo(
   return { headline: 'New date to be confirmed', originalDate: formatEventDateTime(e.starts_at, e.timezone, locale), hasNewDate: false };
 }
 
+/**
+ * IR-05 (independent review, owner message 2026-12-21-15): how a race goes into a calendar. Postponed without a new
+ * date: no "Add to calendar" button, and the direct .ics file says TENTATIVE "Postponed: new date to be confirmed"
+ * (never a confirmed date). Rescheduled (postponed with a new date) and restored (published again): CONFIRMED on the
+ * current date. Cancelled: unchanged (CANCELLED).
+ */
+export function calendarEntry(e: { status: string; original_starts_at?: string | null }): {
+  button: boolean;
+  status: 'CONFIRMED' | 'TENTATIVE' | 'CANCELLED';
+  note: string | null;
+} {
+  if (e.status === 'cancelled') return { button: true, status: 'CANCELLED', note: null };
+  if (e.status === 'postponed' && !e.original_starts_at) return { button: false, status: 'TENTATIVE', note: 'Postponed: new date to be confirmed' };
+  return { button: true, status: 'CONFIRMED', note: null };
+}
+
+/** One race as an iCalendar file ("Add to calendar"), with the IR-05 status rules. Lines end in CRLF. */
+export function raceIcs(
+  e: { id: string; name: string; starts_at: string; original_starts_at?: string | null; venue_name: string; status: string; registration_url?: string | null },
+  now: Date = new Date(),
+): string {
+  const stamp = (iso: string) => iso.replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const start = new Date(e.starts_at);
+  const end = new Date(start.getTime() + 2 * 3600 * 1000);
+  const entry = calendarEntry(e);
+  return [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//RunLime//Race calendar//EN',
+    'BEGIN:VEVENT',
+    `UID:${e.id}@runlime`,
+    `DTSTAMP:${stamp(now.toISOString())}`,
+    `DTSTART:${stamp(start.toISOString())}`,
+    `DTEND:${stamp(end.toISOString())}`,
+    `SUMMARY:${icsEscape(entry.note ? `${e.name} (postponed)` : e.name)}`,
+    entry.note ? `DESCRIPTION:${icsEscape(entry.note)}` : '',
+    `LOCATION:${icsEscape(e.venue_name)}`,
+    e.registration_url ? `URL:${icsEscape(e.registration_url)}` : '',
+    `STATUS:${entry.status}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ]
+    .filter(Boolean)
+    .join('\r\n') + '\r\n';
+}
+
 /** Local date key of the date a race was moved away from (postponed to a new date), else null. */
 export function movedFromDateKey(e: Pick<CalendarEvent, 'timezone'> & { original_starts_at?: string | null }): string | null {
   return e.original_starts_at ? localDateKey(e.original_starts_at, e.timezone) : null;

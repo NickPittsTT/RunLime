@@ -1,5 +1,5 @@
 import { raceShareText } from '@runlime/shared/community';
-import { courseInfo, feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
+import { calendarEntry, courseInfo, feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image, Linking, RefreshControl, Share, View } from 'react-native';
@@ -103,7 +103,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
       )}
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <View style={{ flex: 1 }}>
-          <Button label="Add to calendar" variant="secondary" onPress={() => void Linking.openURL(`${web}/calendar.ics`)} />
+          {calendarEntry(e).button ? <Button label="Add to calendar" variant="secondary" onPress={() => void Linking.openURL(`${web}/calendar.ics`)} /> : null}
         </View>
         <View style={{ flex: 1 }}>
           <Button label="Share" variant="secondary" onPress={() => void Share.share({ title: e.name, message: raceShareText({ name: e.name, date: formatEventDate(e.starts_at, e.timezone), url: web, hashtag: settingText(settings, 'share.hashtag') }) })} />

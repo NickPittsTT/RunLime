@@ -1,5 +1,5 @@
 import { goingLabel } from '@runlime/shared/community';
-import { STATUS_LABEL, feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
+import { STATUS_LABEL, calendarEntry, feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { EventMap } from '@/components/events/EventMap';
@@ -111,9 +111,11 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
             Register with the organiser ↗
           </a>
         )}
-        <a href={`/e/${e.slug}/calendar.ics`} className="rounded-lg border border-line px-5 py-3 font-semibold no-underline">
-          Add to calendar
-        </a>
+        {calendarEntry(e).button && (
+          <a href={`/e/${e.slug}/calendar.ics`} className="rounded-lg border border-line px-5 py-3 font-semibold no-underline">
+            Add to calendar
+          </a>
+        )}
         <ShareButton title={e.name} />
       </div>
 

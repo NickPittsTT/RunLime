@@ -154,12 +154,25 @@ describe('race details (M16)', () => {
     expect(original.props.children).toMatch(/30 Oct 2031, 6:00/);
     expect(StyleSheet.flatten(original.props.style)).toMatchObject({ textDecorationLine: 'line-through' });
     expect(screen.getByText(/Mon,? 17 Nov 2031 · 6:30/)).toBeTruthy(); // the date line shows the new date
+    expect(screen.getByText('Add to calendar')).toBeTruthy(); // IR-05: rescheduled = confirmed on the new date
   });
 
   it('postponed with no new date yet: "New date to be confirmed" and the listed date struck through', async () => {
     backend(detail({ status: 'postponed', status_reason: 'Heavy rain' }));
     render(<RaceScreen />);
     expect(await screen.findByText('New date to be confirmed')).toBeTruthy();
+    expect(screen.queryByText('Add to calendar')).toBeNull(); // IR-05: never offered as a confirmed date
+  });
+
+  it('IR-05: "Add to calendar" for published and cancelled races', async () => {
+    backend(detail());
+    const first = render(<RaceScreen />);
+    expect(await screen.findByText('Add to calendar')).toBeTruthy();
+    first.unmount();
+    backend(detail({ status: 'cancelled', status_reason: 'Flooding' }));
+    render(<RaceScreen />);
+    expect(await screen.findByTestId('status-banner-cancelled')).toBeTruthy();
+    expect(screen.getByText('Add to calendar')).toBeTruthy();
   });
 
   it('offline: shows the last saved copy of the race with its status and when it was updated', async () => {

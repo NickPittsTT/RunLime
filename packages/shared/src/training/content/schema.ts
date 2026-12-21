@@ -9,7 +9,12 @@
  */
 import { z } from 'zod';
 
-export const CONTENT_SCHEMA_VERSION = 1;
+export const CONTENT_SCHEMA_VERSION = 2;
+/** v2 (message 2026-12-21-14, review dispositions CX-32, CX-33 and MR7-07): `active-days` and return milestones with
+ *  short message variants, the `motivational-speeches` kind, `hydration` lines on modules and seasons, and
+ *  `eventOnly` modules (back-to-back long outings inside advanced/expert marathon plans only). */
+/** The owner-approved hydration line (MR7-07), in RunLime's own words. */
+export const HYDRATION_LINE = 'Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.';
 
 // ---------------------------------------------------------------- shared pieces
 export const contentId = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'lower-case words joined by hyphens, e.g. "brisk-walk"').max(60);
@@ -92,6 +97,11 @@ export const module = z.strictObject({
   /** Rain-day options: the outdoor module ids this can replace (June–December swaps, 21-11 §3). */
   replaces: z.array(contentId).max(10).optional(),
   cueScript: contentId.optional(),
+  /** MR7-07: required on long sessions (any level 45+ min), long runs and walks, and hill or interval sessions. */
+  hydration: text(200).optional(),
+  /** CX-33: only inside event plans built by the event engine for these distances and abilities; never offered when
+   *  browsing or starting a session otherwise (enforced in `content/library.ts`). */
+  eventOnly: z.strictObject({ distances: z.array(raceDistance).min(1), abilities: z.array(ability).min(1) }).optional(),
   levels: z.tuple([moduleLevel, moduleLevel, moduleLevel]),
 }).refine((m) => m.levels.every((l, i) => l.level === i + 1), 'levels must be 1, 2, 3 in order')
   .refine((m) => m.type !== 'rain-day' || (m.replaces?.length ?? 0) > 0, 'rain-day modules list the modules they replace');
@@ -162,6 +172,8 @@ export const season = z.strictObject({
   name: text(40),
   intro: text(320),
   focus: text(200),
+  /** MR7-07: required for the hot seasons (Carnival Ready, Vacation Season). */
+  hydration: text(200).optional(),
   exampleWeeks: z.tuple([
     z.strictObject({ title: text(60), sessions: z.array(sessionRef).min(1).max(7) }),
     z.strictObject({ title: text(60), sessions: z.array(sessionRef).min(1).max(7) }),
@@ -187,9 +199,25 @@ export const milestone = z.strictObject({
   name: text(50),
   description: text(200),
   rule: z.strictObject({
-    measure: z.enum(['outings', 'active-minutes', 'km', 'active-weeks', 'streak-weeks', 'first-run', 'longest-outing-minutes', 'programme-complete', 'block-complete', 'strength-sessions', 'season-complete']),
+    /** `active-days` (CX-32): distinct Trinidad and Tobago dates with a completed personal outing, ever; never a streak,
+     *  never reset. `first-outing-after-resume`: the first completed outing after the person paused Coach and resumed. */
+    measure: z.enum(['outings', 'active-minutes', 'km', 'active-weeks', 'streak-weeks', 'first-run', 'longest-outing-minutes', 'programme-complete', 'block-complete', 'strength-sessions', 'season-complete', 'active-days', 'first-outing-after-resume']),
     amount: z.number().positive().max(100_000),
   }),
+  /** Optional short message variants (CX-32), ids `<milestone id>-a` and `-b`. */
+  variants: z.array(z.strictObject({ id: contentId, text: text(200) })).min(1).max(2).optional(),
+}).refine((m) => (m.variants ?? []).every((v, i) => v.id === `${m.id}-${'ab'[i]}`), 'variant ids are <milestone id>-a and <milestone id>-b');
+
+// ---------------------------------------------------------------- motivational speeches (CX-32). Opt-in, private, never autoplayed.
+export const SPEECH_WORDS = { min: 25, max: 90 } as const;
+export const speech = z.strictObject({
+  id: contentId.refine((v) => v.startsWith('speech-'), 'speech ids start with "speech-"'),
+  /** The milestone it belongs to. */
+  milestone: contentId,
+  locale: z.literal('en-TT'),
+  /** Plain transcript, shown on screen with stop and skip; about 15 to 30 seconds spoken. */
+  transcript: text(600).refine((t) => { const n = t.split(/\s+/).filter(Boolean).length; return n >= SPEECH_WORDS.min && n <= SPEECH_WORDS.max; },
+    `transcripts are ${SPEECH_WORDS.min} to ${SPEECH_WORDS.max} words (about 15 to 30 seconds)`),
 });
 
 // ---------------------------------------------------------------- "What's next?" paths and review headings (E)
@@ -224,6 +252,7 @@ export const contentFile = z.discriminatedUnion('kind', [
   envelope('milestones', milestone),
   envelope('next-paths', nextPath),
   envelope('review-headings', reviewHeadings),
+  envelope('motivational-speeches', speech),
 ]);
 export type ContentFile = z.infer<typeof contentFile>;
 export type ContentKind = ContentFile['kind'];
@@ -291,6 +320,20 @@ export function validateContent(files: { file: string; json: unknown }[]): { pro
           if (m.type === 'run' && !flatSteps(l.steps).some((s) => (RUN_KINDS as readonly string[]).includes(s.kind))) problems.push({ file, path: `${at}.levels[${li}]`, message: 'a run module level needs at least one running step' });
         });
       }
+      if (data.kind === 'modules') {
+        const m = item as CoachModule;
+        const long = m.levels.some((l) => levelSeconds(l.steps) >= 45 * 60);
+        const hot = HYDRATION_MODULES.includes(m.id) || m.levels.some((l) => flatSteps(l.steps).some((x) => HYDRATION_KINDS.includes(x.kind)));
+        if ((long || hot) && !m.hydration) problems.push({ file, path: `${at}.hydration`, message: 'hydration line needed (45+ min, long, hill or interval session; MR7-07)' });
+      }
+      if (data.kind === 'seasons') {
+        const x = item as z.infer<typeof season>;
+        if ((HYDRATION_SEASONS as readonly string[]).includes(x.id) && !x.hydration) problems.push({ file, path: `${at}.hydration`, message: 'hydration line needed for a hot season (MR7-07)' });
+      }
+      if (data.kind === 'motivational-speeches') {
+        const x = item as z.infer<typeof speech>;
+        ref(file, `${at}.milestone`, 'milestones', x.milestone);
+      }
       if (data.kind === 'programmes') {
         const p = item as z.infer<typeof programme>;
         p.outline.forEach((w, wi) => w.sessions.forEach((s, si) => ref(file, `${at}.outline[${wi}].sessions[${si}].module`, 'modules', s.module)));
@@ -320,6 +363,11 @@ export function validateContent(files: { file: string; json: unknown }[]): { pro
   }
   return { problems, loaded };
 }
+
+/** MR7-07: where the hydration line is required. */
+export const HYDRATION_MODULES = ['long-walk', 'long-run', 'distance-day', 'second-day', 'trail-time', 'field-hike', 'fartlek', 'distance-intervals', 'timed-intervals', 'hill-repeats', 'ladder', 'pyramid'];
+export const HYDRATION_KINDS: string[] = ['hill-run', 'hill-walk', 'fast', 'tempo', 'race-pace'];
+export const HYDRATION_SEASONS = ['carnival-ready', 'vacation-season'] as const;
 
 /** Steps of a level with blocks expanded once (not repeated): for reference and wording checks. */
 export function flatSteps(items: z.infer<typeof moduleItem>[]): ModuleStep[] {

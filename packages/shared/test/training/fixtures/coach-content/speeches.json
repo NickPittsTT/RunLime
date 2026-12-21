@@ -1,0 +1,11 @@
+{
+  "kind": "motivational-speeches",
+  "items": [
+    {
+      "id": "speech-first-run",
+      "milestone": "first-run",
+      "locale": "en-TT",
+      "transcript": "Your first run is in the log. Take a moment to notice how it felt to start, whatever the pace or distance. There is no need to plan the next one right now. You chose to begin, and that is yours to keep."
+    }
+  ]
+}

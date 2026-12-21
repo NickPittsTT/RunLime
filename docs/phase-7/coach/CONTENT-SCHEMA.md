@@ -147,3 +147,21 @@ and review headings for block, six-month and yearly. Claude Code checks coverage
 Codex does not edit `schema.ts`, the test or this guide. If content needs a field the schema lacks, list it in
 `docs/phase-7/coach/content/README.md` under "Schema requests"; Claude Code adds it on `claude/phase-7-integration`
 (the schema version goes up and this guide is updated), and Codex merges that commit into `codex/coach-content`.
+
+## 14. Version 2 (21 Dec 2026, message 2026-12-21-14; review dispositions CX-32, CX-33, MR7-07)
+
+Codex's "Schema requests" (`docs/phase-7/coach/content/README.md`) were accepted (CX-32) and are now in the schema:
+
+| Change | Where | Rule |
+|---|---|---|
+| `active-days` milestone measure | `milestones` | Distinct Trinidad and Tobago dates with a completed personal outing, ever. Five outings on one date are one day; never a streak, never reset. New milestones `day-five`, `day-ten`, `day-thirty` |
+| `first-outing-after-resume` measure | `milestones` | Only after the person paused Coach and pressed Resume (never inferred from a gap). New milestone `return-outing` |
+| `variants` | `milestones` | Optional, 1 or 2 short messages with ids `<milestone id>-a` and `-b` |
+| `motivational-speeches` kind | new file `speeches.json` | `{ "id": "speech-…", "milestone": <milestone id>, "locale": "en-TT", "transcript": 25–90 words }`. The 16 speeches in `content/SPEECHES.md` were promoted to JSON unchanged |
+| `hydration` | `modules`, `seasons` | MR7-07: required on modules with any level of 45+ minutes, the long, hill and interval modules, and the hot seasons (Carnival Ready, Vacation Season). The owner-approved line: "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat." |
+| `eventOnly` | `modules` | CX-33: `{ "distances": [...], "abilities": [...] }`. The module appears only inside an event-engine plan for a matching distance and ability; never when browsing or starting. Set on `second-day` (back-to-back long outings): marathon, advanced and expert |
+
+Enforced in code (`packages/shared/src/training/content/library.ts`), not by wording: the long-term unlock (6 months on
+Coach, or day one for advanced and expert), `eventOnly`, no guided audio for pool modules, opt-in milestone delivery
+once per person and milestone with nothing stacked, queued or offered retroactively, and no programme counting as
+marathon readiness (CX-34).

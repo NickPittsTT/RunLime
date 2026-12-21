@@ -1,0 +1,101 @@
+{
+  "kind": "motivational-speeches",
+  "items": [
+    {
+      "id": "speech-first-outing",
+      "milestone": "first-outing",
+      "locale": "en-TT",
+      "transcript": "Your first outing is in the log. Before you close it, think of one detail you’d like to keep. It might be the sound of the morning or simply how it felt to begin. You get to choose what made today worth remembering."
+    },
+    {
+      "id": "speech-first-quiet",
+      "milestone": "first-outing",
+      "locale": "en-TT",
+      "transcript": "There’s a first entry beside your name now. That little line on the screen can mean something quite different to each person. Take a moment for what it means to you. There’s no need to plan another outing today."
+    },
+    {
+      "id": "speech-five-dates",
+      "milestone": "day-five",
+      "locale": "en-TT",
+      "transcript": "Five different days now carry a little piece of your training story. They can be close together or far apart. Was there a day that felt especially easy to fit in? That might give you an idea for another week."
+    },
+    {
+      "id": "speech-five-reflect",
+      "milestone": "day-five",
+      "locale": "en-TT",
+      "transcript": "You’ve recorded training on five separate days. Look back at the spaces between them, too. Time for rest, work and people you care about belongs in a routine. Choose a rhythm that leaves room for those things."
+    },
+    {
+      "id": "speech-ten-dates",
+      "milestone": "day-ten",
+      "locale": "en-TT",
+      "transcript": "That’s ten training days in your own time. If you could send a small tip back to yourself on day one, what would it be? It might be as simple as choosing the cooler part of the day or finding a comfortable place to start."
+    },
+    {
+      "id": "speech-ten-choice",
+      "milestone": "day-ten",
+      "locale": "en-TT",
+      "transcript": "Ten different days with a completed session. You might have a favourite by now. Picture what made that day work for you. You’re free to repeat it, try something different or take a break while you decide."
+    },
+    {
+      "id": "speech-thirty-dates",
+      "milestone": "day-thirty",
+      "locale": "en-TT",
+      "transcript": "Thirty days of training have found a place in your log. That number can stretch across many months. Take a moment to notice which choices gave you space to rest and which made it easier to return. Keep the ones that suited you."
+    },
+    {
+      "id": "speech-thirty-quiet",
+      "milestone": "day-thirty",
+      "locale": "en-TT",
+      "transcript": "You’ve reached thirty distinct training days. There’s a lot of life between a first entry and a thirtieth. If you feel like reflecting, choose one moment from those days that made you smile. You can leave the next decision for later."
+    },
+    {
+      "id": "speech-distance-five",
+      "milestone": "five-km",
+      "locale": "en-TT",
+      "transcript": "Your recorded distance adds up to five kilometres. Imagine putting those stretches end to end. Is there a corner, a view or a bit of shade that stands out? That’s a small part of the distance that only you can describe."
+    },
+    {
+      "id": "speech-distance-century",
+      "milestone": "hundred-km",
+      "locale": "en-TT",
+      "transcript": "A hundred kilometres in your log, gathered at your own pace. A number that big can make it easy to overlook the shorter stretches. Think of one you enjoyed. Even a very short outing can be the one you remember best."
+    },
+    {
+      "id": "speech-strong-six",
+      "milestone": "six-strength",
+      "locale": "en-TT",
+      "transcript": "That’s six recorded strength sessions. Think of one movement you’d feel comfortable doing again. Perhaps the version with extra support suited you best. You’re welcome to stay with it and to take the recovery time you need between sessions."
+    },
+    {
+      "id": "speech-block-reflection",
+      "milestone": "first-block",
+      "locale": "en-TT",
+      "transcript": "You’ve finished a training block. Before choosing another, ask yourself two questions. Which part fitted your week most easily? Which part would you change? Both answers matter, and it’s fine to leave the next block undecided for a while."
+    },
+    {
+      "id": "speech-programme-close",
+      "milestone": "first-programme",
+      "locale": "en-TT",
+      "transcript": "You’ve reached the end of your programme. Think back to why you chose it. That reason might still matter, or something else might feel more important now. Enjoy finishing this one. The decision about what comes next can wait."
+    },
+    {
+      "id": "speech-programme-calm",
+      "milestone": "first-programme",
+      "locale": "en-TT",
+      "transcript": "A whole programme is complete. If you’d like a keepsake from it, choose one moment you could tell a friend about. It could be funny, quiet or quite ordinary. You get to decide what’s worth celebrating today."
+    },
+    {
+      "id": "speech-return-welcome",
+      "milestone": "return-outing",
+      "locale": "en-TT",
+      "transcript": "Welcome back. You’ve recorded an outing after your pause. There’s no missing work to squeeze into this week. Give yourself time to notice how today felt, and choose what fits now. Another rest day is always an option."
+    },
+    {
+      "id": "speech-return-space",
+      "milestone": "return-outing",
+      "locale": "en-TT",
+      "transcript": "It’s good to see a new outing in your log after the break you marked. You can leave the old schedule where it is. Take today on its own terms. A shorter session or more time away can both be reasonable choices."
+    }
+  ]
+}

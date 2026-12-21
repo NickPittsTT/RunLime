@@ -270,6 +270,82 @@
         "measure": "season-complete",
         "amount": 1
       }
+    },
+    {
+      "id": "day-five",
+      "name": "Five training days",
+      "description": "Five training days in your log. You found space for each one in your own time.",
+      "rule": {
+        "measure": "active-days",
+        "amount": 5
+      },
+      "variants": [
+        {
+          "id": "day-five-a",
+          "text": "Five training days in your log. You found space for each one in your own time."
+        },
+        {
+          "id": "day-five-b",
+          "text": "That’s five different days of training. Which one suited you best?"
+        }
+      ]
+    },
+    {
+      "id": "day-ten",
+      "name": "Ten training days",
+      "description": "Ten training days recorded. There’s room between them for all the other parts of life.",
+      "rule": {
+        "measure": "active-days",
+        "amount": 10
+      },
+      "variants": [
+        {
+          "id": "day-ten-a",
+          "text": "Ten training days recorded. There’s room between them for all the other parts of life."
+        },
+        {
+          "id": "day-ten-b",
+          "text": "You’ve marked ten separate days with movement. Enjoy the rhythm you chose."
+        }
+      ]
+    },
+    {
+      "id": "day-thirty",
+      "name": "Thirty training days",
+      "description": "Thirty training days, however far apart. Take a moment to remember one you enjoyed.",
+      "rule": {
+        "measure": "active-days",
+        "amount": 30
+      },
+      "variants": [
+        {
+          "id": "day-thirty-a",
+          "text": "Thirty training days, however far apart. Take a moment to remember one you enjoyed."
+        },
+        {
+          "id": "day-thirty-b",
+          "text": "Your log now holds thirty days of training. What would you happily do again?"
+        }
+      ]
+    },
+    {
+      "id": "return-outing",
+      "name": "Welcome back",
+      "description": "Welcome back from your pause. Today’s outing stands on its own.",
+      "rule": {
+        "measure": "first-outing-after-resume",
+        "amount": 1
+      },
+      "variants": [
+        {
+          "id": "return-outing-a",
+          "text": "Welcome back from your pause. Today’s outing stands on its own."
+        },
+        {
+          "id": "return-outing-b",
+          "text": "An outing after your break. It’s fine to leave tomorrow open."
+        }
+      ]
     }
   ]
 }

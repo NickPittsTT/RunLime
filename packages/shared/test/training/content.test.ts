@@ -38,7 +38,7 @@ describe('Coach content files (src/training/content/*.json)', () => {
 
 describe('Coach content schema: the sample library', () => {
   it('a sample of every kind is valid', () => {
-    expect(new Set(fixtures.map((f) => (f.json as { kind: string }).kind)).size).toBe(10);
+    expect(new Set(fixtures.map((f) => (f.json as { kind: string }).kind)).size).toBe(11);
     expect(validateContent(fixtures).problems).toEqual([]);
   });
 
@@ -164,5 +164,26 @@ describe('Coach content schema: what it refuses', () => {
     expect(problemsWith('exercises.json', m).length).toBeGreaterThan(0);
     expect(validateContent([{ file: 'x.json', json: { kind: 'recipes', items: [{}] } }]).problems.length).toBeGreaterThan(0);
     expect(validateContent([{ file: 'x.json', json: { kind: 'milestones', items: [] } }]).problems.length).toBeGreaterThan(0);
+  });
+
+  it('v2: missing hydration lines (MR7-07), bad variant ids, a speech for an unknown milestone or of the wrong length (CX-32)', () => {
+    const m = byName('modules.json');
+    delete m.items[0].hydration;
+    expect(problemsWith('modules.json', m).some((p) => p.message.includes('hydration line needed'))).toBe(true);
+    const se = byName('seasons.json');
+    delete se.items[0].hydration;
+    expect(problemsWith('seasons.json', se).some((p) => p.message.includes('hot season'))).toBe(true);
+    const mi = byName('milestones.json');
+    mi.items.at(-1).variants[1].id = 'day-five-z';
+    expect(problemsWith('milestones.json', mi).some((p) => p.message.includes('variant ids'))).toBe(true);
+    const sp = byName('speeches.json');
+    sp.items[0].milestone = 'moon-landing';
+    expect(problemsWith('speeches.json', sp).some((p) => p.message.includes('unknown milestones id "moon-landing"'))).toBe(true);
+    const short = byName('speeches.json');
+    short.items[0].transcript = 'Well done.';
+    expect(problemsWith('speeches.json', short).some((p) => p.message.includes('words'))).toBe(true);
+    const id = byName('speeches.json');
+    id.items[0].id = 'first-run-talk';
+    expect(problemsWith('speeches.json', id).some((p) => p.message.includes('speech-'))).toBe(true);
   });
 });

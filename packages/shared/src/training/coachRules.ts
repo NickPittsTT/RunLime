@@ -94,6 +94,12 @@ export const coachRules = {
     train_for_event: { name: 'Train for an event', weeklyCeiling: 0, finalStage: 10, longSession: true, strength: [0, 1], hardRuns: true, grows: true, stages: true },
     maintenance: { name: 'Maintenance', weeklyCeiling: 300, finalStage: 10, longSession: false, strength: [1], hardRuns: true, grows: false, stages: false },
   },
+  /** Content library (message 2026-12-21-14, CX-33): long-term modules unlock after about 6 months on Coach, or from
+   *  day one for these abilities. Personal milestones and spoken reflections are opt-in (CX-32). */
+  library: { longTermUnlockDays: 182, dayOneAbilities: ['advanced', 'expert'], milestonesDefaultOn: false },
+  /** CX-34: no goal, programme or completed module (e.g. "Marathon base") ever counts as marathon readiness; only the
+   *  event engine's ability check decides a race plan's level. */
+  eventReadinessFromProgrammes: false,
   /** Programmes of 90 to 180 days in 30-day blocks (message 2026-12-21-11 §2). */
   programme: {
     lengthsDays: [90, 120, 150, 180],

@@ -9,6 +9,25 @@
         "measure": "first-run",
         "amount": 1
       }
+    },
+    {
+      "id": "day-five",
+      "name": "Five training days",
+      "description": "Five different days with training in your log.",
+      "rule": {
+        "measure": "active-days",
+        "amount": 5
+      },
+      "variants": [
+        {
+          "id": "day-five-a",
+          "text": "Five training days in your log."
+        },
+        {
+          "id": "day-five-b",
+          "text": "That is five different days of training."
+        }
+      ]
     }
   ]
 }

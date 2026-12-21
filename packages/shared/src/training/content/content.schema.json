@@ -94,6 +94,49 @@
                 "maxLength": 60,
                 "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
               },
+              "hydration": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "eventOnly": {
+                "type": "object",
+                "properties": {
+                  "distances": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "5k",
+                        "10k",
+                        "15k",
+                        "half",
+                        "marathon"
+                      ]
+                    }
+                  },
+                  "abilities": {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "beginner",
+                        "novice",
+                        "intermediate",
+                        "advanced",
+                        "expert"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "distances",
+                  "abilities"
+                ],
+                "additionalProperties": false
+              },
               "levels": {
                 "type": "array",
                 "prefixItems": [
@@ -1420,6 +1463,11 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "hydration": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
               "exampleWeeks": {
                 "type": "array",
                 "prefixItems": [
@@ -1706,7 +1754,9 @@
                       "programme-complete",
                       "block-complete",
                       "strength-sessions",
-                      "season-complete"
+                      "season-complete",
+                      "active-days",
+                      "first-outing-after-resume"
                     ]
                   },
                   "amount": {
@@ -1720,6 +1770,31 @@
                   "amount"
                 ],
                 "additionalProperties": false
+              },
+              "variants": {
+                "minItems": 1,
+                "maxItems": 2,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "maxLength": 60,
+                      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+                    },
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
@@ -1893,7 +1968,59 @@
         "items"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "motivational-speeches"
+        },
+        "items": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "milestone": {
+                "type": "string",
+                "maxLength": 60,
+                "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+              },
+              "locale": {
+                "type": "string",
+                "const": "en-TT"
+              },
+              "transcript": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 600
+              }
+            },
+            "required": [
+              "id",
+              "milestone",
+              "locale",
+              "transcript"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "additionalProperties": false
     }
   ],
-  "title": "RunLime Coach content file v1"
+  "title": "RunLime Coach content file v2"
 }

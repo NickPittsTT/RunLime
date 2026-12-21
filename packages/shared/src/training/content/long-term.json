@@ -12,6 +12,7 @@
         "none"
       ],
       "cueScript": "intervals-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -265,6 +266,7 @@
         "none"
       ],
       "cueScript": "intervals-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -518,6 +520,7 @@
         "none"
       ],
       "cueScript": "tempo-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -687,6 +690,7 @@
         "none"
       ],
       "cueScript": "intervals-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -856,6 +860,7 @@
         "none"
       ],
       "cueScript": "run-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -965,6 +970,16 @@
         "none"
       ],
       "cueScript": "run-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "eventOnly": {
+        "distances": [
+          "marathon"
+        ],
+        "abilities": [
+          "advanced",
+          "expert"
+        ]
+      },
       "levels": [
         {
           "level": 1,
@@ -1074,6 +1089,7 @@
         "none"
       ],
       "cueScript": "walk-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -1183,6 +1199,7 @@
         "none"
       ],
       "cueScript": "walk-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,
@@ -1292,6 +1309,7 @@
         "none"
       ],
       "cueScript": "hills-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,

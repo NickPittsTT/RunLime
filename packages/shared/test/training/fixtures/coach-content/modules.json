@@ -9,6 +9,7 @@
       "summary": "A steady brisk walk that builds the habit.",
       "library": "core",
       "cueScript": "walk-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
       "levels": [
         {
           "level": 1,

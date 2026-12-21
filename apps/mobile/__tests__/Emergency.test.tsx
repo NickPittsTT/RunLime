@@ -25,11 +25,13 @@ const mockLocation = {
   fix: { coords: { latitude: 10.65, longitude: -61.5, accuracy: 12 }, timestamp: Date.parse('2026-12-21T10:00:00Z') } as unknown,
 };
 const mockRemove = jest.fn();
+const mockWatch = jest.fn();
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
   requestForegroundPermissionsAsync: async () => ({ status: mockLocation.permission }),
   getLastKnownPositionAsync: async () => null,
-  watchPositionAsync: async (_: unknown, cb: (l: unknown) => void) => {
+  watchPositionAsync: async (options: unknown, cb: (l: unknown) => void) => {
+    mockWatch(options);
     if (!mockLocation.fix) throw new Error('location off');
     cb(mockLocation.fix);
     return { remove: mockRemove };
@@ -114,6 +116,11 @@ describe('the screen', () => {
     expect(await screen.findByText('Near Whitehall, Maraval Road, Port of Spain')).toBeTruthy();
     const url = String(fetchSpy.mock.calls.at(-1)![0]);
     expect(url).toMatch(/^https:\/\/nominatim\.openstreetmap\.org\/reverse\?lat=10\.65000&lon=-61\.50000&/);
+  });
+
+  it('never opens Google’s “turn on Location Accuracy” box over the numbers (seen on the Android 16 emulator)', async () => {
+    render(<EmergencyScreen />);
+    await waitFor(() => expect(mockWatch).toHaveBeenCalledWith(expect.objectContaining({ mayShowUserSettingsDialog: false })));
   });
 
   it('no permission or no position: says what to tell the dispatcher', async () => {
@@ -218,6 +225,13 @@ describe('the lock-screen sheet (Android)', () => {
   const kotlin = fs.readFileSync(path.resolve(__dirname, '../modules/runlime-health/android/src/main/java/tt/runlime/health/EmergencyActivity.kt'), 'utf8');
   const manifest = fs.readFileSync(path.resolve(__dirname, '../modules/runlime-health/android/src/main/AndroidManifest.xml'), 'utf8');
   const patch = fs.readFileSync(path.resolve(__dirname, '../../../patches/expo-location@57.0.21.patch'), 'utf8');
+  it('has its own notification channel: shown on the lock screen (not "silent"), without sound or vibration', () => {
+    const channel = /fun runLimeEmergencyChannel[\s\S]*?createNotificationChannel/.exec(patch)![0];
+    expect(channel).toContain('IMPORTANCE_DEFAULT');
+    expect(channel).toContain('setSound(null, null)');
+    expect(channel).toContain('enableVibration(false)');
+    expect(patch).toContain('Notification.Builder(this, RUNLIME_EMERGENCY_CHANNEL)');
+  });
   it('has the same numbers as the app and only ever opens the dialler', () => {
     const e = coachRules.emergency;
     expect(kotlin).toContain(`listOf("Ambulance" to "${e.ambulance}", "Police" to "${e.police}", "Fire, or backup ambulance" to "${e.fire}")`);

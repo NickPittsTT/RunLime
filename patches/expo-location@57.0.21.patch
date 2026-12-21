@@ -17,7 +17,7 @@ index b286ea277f3658b62ab9fd9ed1df67359cea46fc..49b1651f440fea921b74ea0fe84eea00
        mTaskManager.unregisterTask(taskName, LocationTaskConsumer::class.java)
        return@AsyncFunction
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4494577bf94c5db3e3f79ae0871f614e42375435 100644
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..14a467186630ed9bf8c856fb4aa1523f4c980d34 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 @@ -48,6 +48,7 @@ class LocationTaskService : Service() {
@@ -28,7 +28,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4494577bf94c5db3e3f79ae0871f614e
      stopForeground(true)
      stopSelf()
    }
-@@ -62,6 +63,70 @@ class LocationTaskService : Service() {
+@@ -62,6 +63,83 @@ class LocationTaskService : Service() {
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
      startForeground(mServiceId, notification)
@@ -56,8 +56,8 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4494577bf94c5db3e3f79ae0871f614e
 +      val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
 +      if (!show) return manager.cancel(RUNLIME_EMERGENCY_ID)
 +      val builder = if (Build.VERSION.SDK_INT >= 26) {
-+        prepareChannel(mChannelId)
-+        Notification.Builder(this, mChannelId).setTimeoutAfter(24 * 3600_000L)
++        runLimeEmergencyChannel(manager)
++        Notification.Builder(this, RUNLIME_EMERGENCY_CHANNEL).setTimeoutAfter(24 * 3600_000L)
 +      } else {
 +        @Suppress("DEPRECATION") Notification.Builder(this)
 +      }
@@ -81,6 +81,19 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4494577bf94c5db3e3f79ae0871f614e
 +    }
 +  }
 +
++  // Its own channel: Android hides "silent" (low importance) notifications on the lock screen by default, and the run's
++  // channel is one. Default importance shows there; with no sound and no vibration it stays quiet.
++  @TargetApi(26)
++  private fun runLimeEmergencyChannel(manager: NotificationManager) {
++    val channel = NotificationChannel(RUNLIME_EMERGENCY_CHANNEL, "Emergency button during a run", NotificationManager.IMPORTANCE_DEFAULT)
++    channel.description = "Opens 811, 999, 990 and where you are from the lock screen while a run records"
++    channel.setSound(null, null)
++    channel.enableVibration(false)
++    channel.setShowBadge(false)
++    channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
++    manager.createNotificationChannel(channel)
++  }
++
 +  // RunLime patch (lock-screen stats): same notification id, new text; no sound or vibration.
 +  fun updateNotification(serviceOptions: Bundle): Boolean {
 +    if (!::mParentContext.isInitialized) {
@@ -99,7 +112,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4494577bf94c5db3e3f79ae0871f614e
    }
  
    //region private
-@@ -106,6 +171,9 @@ class LocationTaskService : Service() {
+@@ -106,6 +184,9 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
@@ -109,11 +122,12 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4494577bf94c5db3e3f79ae0871f614e
        .setSmallIcon(iconsResId)
        .build()
    }
-@@ -143,6 +211,7 @@ class LocationTaskService : Service() {
+@@ -143,6 +224,8 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
 +    private const val RUNLIME_EMERGENCY_ID = 811 // RunLime patch (emergency)
++    private const val RUNLIME_EMERGENCY_CHANNEL = "runlime-emergency"
      private var sServiceId = 481756
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
        "expo.modules.location.foreground_service_icon"

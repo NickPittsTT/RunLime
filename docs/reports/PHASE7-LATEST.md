@@ -23,7 +23,16 @@ partly checked; **Low** = not checked.
 
 The live-sharing map shows no accuracy ring, because the runner's accuracy isn't stored on the server. Waiting runs now also upload as soon as you sign in; before, you had to open a run screen.
 
-**Emulator checks: not passed yet.** The steps check was cut off at its 25-minute limit on Android 14 and 16 (the script had grown). The limit is now 50 (C-89) and both checks run again on this code.
+**Emulator checks: not passed yet.** The first emergency check (run 50908326032, Android 14 and 16) found two real bugs. Both are fixed; the new run must confirm it:
+
+1. **Google's "turn on Location Accuracy" box covered 811, 999 and 990** on phones with that setting off (C-90).
+2. **The Emergency notification was not on the lock screen.** Android hides "silent" notifications there by default. It now has its own channel that shows but makes no sound (C-91).
+
+**This is a likely cause of Q2 too:** the run notification uses a silent channel, so stock Android hides it on the lock screen. It doesn't explain why it is missing from the notification panel. HyperOS not checked. Left as it is, as you asked.
+
+The other failures in that run came from the check script (C-92). What did pass on Android 14: race link opens the app, medical tent on the race page, hold to open, 811 opens the dialler, no call placed.
+
+The steps check was cut off at its 25-minute limit on Android 14 and 16 (the script had grown). The limit is now 50 (C-89). Both checks run again on this code.
 
 **Added to the Redmi checklist:** 12. During a run, lock the phone. Look for the **run** notification and the **Emergency** notification, on the lock screen and in the notification panel. Do it once with RunLime alone and once with MapMyRun also recording. Check each time that distance keeps counting.
 

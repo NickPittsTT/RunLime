@@ -109,7 +109,8 @@ export function useWhereAmI() {
         if ((await Location.requestForegroundPermissionsAsync()).status !== 'granted') return void (on && setProblem('denied'));
         const last = await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 }).catch(() => null);
         if (last) show(toPlace(last));
-        const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 5 }, (l) => show(toPlace(l)));
+        // Never let Google's "turn on Location Accuracy" box cover the emergency numbers; GPS works without it.
+        const s = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, timeInterval: 5000, distanceInterval: 5, mayShowUserSettingsDialog: false }, (l) => show(toPlace(l)));
         if (on) sub = s;
         else s.remove();
       } catch {

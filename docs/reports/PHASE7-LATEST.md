@@ -4,10 +4,76 @@
 > message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
 > section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
 > `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
-> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§6, §8, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13). Next: 21-11 §7 + §9, then 21-12 and the map replay, then §10.
+> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§6, §8, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13), IR-01 to IR-08 (21-15), 21-16/21-17 (status bar, weather swaps, indoor content). Next: 21-11 §7 + §9, then 21-12 and the map replay, then §10.
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
+
+---
+
+## Messages 21-16 and 21-17: status bar, rain and thunderstorm swaps, indoor run content (21 Dec 2026, 16:45 TT)
+
+All three items are in build 10. Map rows C-57 to C-60. Nothing was merged to `main`, deployed, built as an APK or changed in credentials. No migration this time: nothing new is stored on the server.
+
+### What you get
+
+- **Profile status bar (21-16 §1, C-57 `48c80dc`).** On the dark Profile screen, the clock and status icons are white in both light and dark mode. Other screens keep their normal status bar. Emulator check added for Android 11, 14 and 16 (C-60 `278f96f`, run in progress; results go here when it finishes).
+- **Codex indoor run content (21-17, merge `e4fa8ba` of `fae951a`, content files only; dispositions C-58 `7ff7593`).**
+  1. New `treadmill` equipment. The treadmill session is offered only to people who said "yes" to the new Coach question about treadmill or gym access, and never during a thunderstorm alert.
+  2. New content kind `weather-copy` (rain, morning, thunderstorm, lightning safety). The rain message must hold `[time]` exactly once. The morning message has no numbers or training details (it shows on the lock screen). The thunderstorm message never mentions a treadmill. All of this is enforced by the content test.
+  3. Indoor swaps for run days are matched on minutes (never longer) and effort (never harder), never on distance or calories. Walk-run days get level 1 only. The person chooses, rest always wins, the circuit timer gives the cues, and no distance is recorded indoors.
+  4. The five source rows moved into `SOURCES.md` ("Indoor run alternatives (brief 2)").
+  The indoor modules are in the trainer pack (§4d, regenerated).
+- **Rain and thunderstorm messages (21-16 §2, C-59 `70315e5`).**
+  - **Trigger.** Rain chance of 60 % or more at the usual training time, or any thunderstorm risk between 05:00 and 19:00 (weather codes 95/96/99, or lightning potential where the forecast gives it).
+  - **What it says.** "Rain expected around 4 pm: here's an indoor option", or the firmer "Lightning risk: train indoors or wait it out" with the safety note. One or two indoor choices sit underneath, and the person taps one if they want it. Nothing changes on its own.
+  - **Settings.** A new "Rainy days" card on Coach: treadmill access (yes/no), usual training time, and the morning message switch (on by default).
+  - **Morning message.** 06:00 on training days only, at most one a day, none on rest days. The lock-screen text names no training details.
+  - **Offline.** The last forecast (up to 12 hours old) is used, else the manual rainy-day button as before.
+  - **Privacy.** The phone sends Open-Meteo only a rough position: the last known position rounded to about 5 km, and only if location is already allowed (it never asks for location just for this). Otherwise it sends the centre of the home area. The forecast is kept on the phone for an hour. Nothing is stored on RunLime's server. Privacy draft updated (`docs/legal/drafts/phase-7/PRIVACY.md`). Lawyer question 29 extended to cover this use.
+  - All thresholds are in `coach_rules.weather` and in the trainer pack, so they can be changed without code.
+
+### `test:content` on the integrated revision (current branch head `278f96f`; same result on `7ff7593`)
+
+```
+> @runlime/shared@0.0.0 test:content /home/user/runlime/packages/shared
+> vitest run test/training/content.test.ts
+
+ RUN  v4.1.12 /home/user/runlime/packages/shared
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  20:42:56
+   Duration  471ms (transform 110ms, setup 0ms, import 181ms, tests 157ms, environment 0ms)
+```
+
+### Tests (all run today, passing)
+
+| Area | Tests | Confidence |
+|---|---|---|
+| Thresholds 59/60, thunder codes, home-area fallback, rounding | `weather.test.ts` (7, shared) | High |
+| Indoor matching (minutes, effort, walk-run level 1, treadmill and thunder) | `indoorSwaps.test.ts` (7, shared), `content.test.ts` (17) | High |
+| Coach screen: rain at 4 pm, thunderstorm (no treadmill), person chooses, rest day shows nothing, offline keeps the manual button | `CoachWeather.test.tsx` (7, mobile) | High |
+| Lookup: rounded position only, never asks for location, home area, 1-hour cache, offline fallback, bad replies; notice at 06:00 TT, one per day, none on rest days / when off / after 06:00 / without rain, thunderstorm wording | `CoachWeatherModule.test.ts` (10, mobile) | High |
+| Privacy: the weather file never reads the Coach store, never requests location, only touches the public area list | `Coach.test.tsx` "Coach privacy" (5) | High |
+| Full suites | mobile jest 561/561 (88 suites), shared vitest 420/420, tsc clean, eslint 0 errors (the 3 old warnings) | High |
+| Status bar on Android 11/14/16, light and dark | emulator flow `phase7-steps` (dispatched on `278f96f`) | Low until the run finishes |
+
+### Known limits (please read)
+
+- The morning message is scheduled when the app is opened (no background fetch). If the app wasn't opened the day before, there is no message. The banner on the Coach screen always uses a fresh forecast.
+- Weather messages are on the goal plan. Event-plan days use the same manual button as before. Adding them is about half a day if you want it.
+- CAPE is not used. Open-Meteo's weather codes and lightning potential cover thunderstorm risk; CAPE alone gives many false alarms in the tropics.
+
+### For you
+
+```
+Decision W-1: Open-Meteo licence (lawyer question 29). Free plan is non-commercial. If counsel says RunLime is commercial, the paid plan is needed before launch (spending needs your approval). Answer: wait for counsel / approve paid plan now / other.
+```
+
+```
+Decision W-2: rain and thunderstorm messages on event-plan days too? Yes (about half a day) / No, goal plan only for build 10.
+```
 
 ---
 

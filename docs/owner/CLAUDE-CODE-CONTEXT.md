@@ -43,6 +43,8 @@ main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), 
 
 - Website scope (21 Dec): organisers and admins plus public race pages and calendar only; every page pushes people to the app. One big APK (build 10) for all of Phase 7 (inbox 21-12).
 
+- Roles (owner, 21 Dec): Main Reviewer (Claude) is always the main reviewer; Claude Code is always the only authority to change main; ChatGPT is an independent consultant (bug review, advisory only) on branch review/independent-inbox. Its findings reach Claude Code only through the owner inbox.
+
 ## Rules that never change
 - Credentials: never create, change or delete credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first (only exception: the documented EXPO_PUBLIC_* build sync). Never ask the owner to paste a secret into chat.
 - Free tiers only; no spending without the owner's approval.

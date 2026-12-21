@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { acsmVo2 } from '../runs';
 import { coachRules, type CoachGoal, type CoachRules, type Feel } from './coachRules';
 import type { CueWording, Step, Workout } from './workouts';
+import { hardRunCues } from './content/sessions';
 
 /**
  * Personal Coach v1 planner (owner message 2026-12-21-06, map C-20). Pure functions over `coach_rules`: the same code
@@ -247,7 +248,7 @@ export function sessionWorkout(x: Session, r: CoachRules = coachRules): Workout 
   const total = x.minutes * 60;
   const style: { cues: CueWording; halfway: 'step' | 'session'; countdown: boolean } = { cues: { ...r.wording.cues, walk: x.kind === 'walk' ? r.wording.brisk : r.wording.cues.walk }, halfway: r.guided.halfway, countdown: r.guided.countdown };
   if (x.variant === 'power-intervals') style.cues = { ...style.cues, fast: r.wording.powerCue, walk: r.wording.cues.walk };
-  if (x.steps) return { steps: x.steps, ...style };
+  if (x.steps) return { steps: x.hard ? hardRunCues(x.steps, x.hard) : x.steps, ...style };
   if (x.kind === 'walk') return { steps: [{ type: 'walk', durationS: total }], ...style };
   const warm = Math.min(r.week.warmUpMinutes * 60, Math.floor(total / 3));
   const steps: Step[] = [{ type: 'warm-up', durationS: warm }];

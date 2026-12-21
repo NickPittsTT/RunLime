@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { FILTER } from '../runs';
 
 const kind = z.enum(['warm-up', 'run', 'walk', 'recover', 'cool-down', 'fast', 'easy']);
+/** Optional per-step wording (Coach library modules, 21-11 §3): `cue` is spoken when the step starts, `label` is the
+ *  plain-English instruction shown on the run screen. Older plans leave both out. */
+const extra = { cue: z.string().max(80).optional(), label: z.string().max(160).optional() };
 const step = z.union([
-  z.strictObject({ type: kind, durationS: z.number().positive() }),
-  z.strictObject({ type: kind, distanceM: z.number().positive() }),
+  z.strictObject({ type: kind, durationS: z.number().positive(), ...extra }),
+  z.strictObject({ type: kind, distanceM: z.number().positive(), ...extra }),
 ]);
 export type Step = z.infer<typeof step>;
 const sample = z.object({ seconds: z.number().nonnegative(), metres: z.number().nonnegative() });
@@ -54,7 +57,7 @@ export function nextCue(workout: Workout, elapsedSeconds: number, distanceM: num
   while (state.index < steps.length) {
     const index = state.index;
     const current = steps[index]!;
-    if (entering) cues.push({ index, event: 'start', text: words[current.type] ?? starts[current.type] });
+    if (entering) cues.push({ index, event: 'start', text: current.cue ?? words[current.type] ?? starts[current.type] });
     const timed = 'durationS' in current;
     const axis = timed ? 'seconds' : 'metres';
     const goal = timed ? current.durationS : current.distanceM;

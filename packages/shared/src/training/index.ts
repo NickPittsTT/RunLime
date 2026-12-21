@@ -14,4 +14,5 @@ export * from './coachPlan';
 export * from './coachSamples';
 export * from './coachPack';
 export * from './content/library';
+export * from './content/sessions';
 export { CONTENT_SCHEMA_VERSION, HYDRATION_LINE, contentFile, guidedSteps, levelSeconds, validateContent } from './content/schema';

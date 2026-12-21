@@ -5,6 +5,8 @@ import {
 } from '../../src/training';
 import { nextCue } from '../../src/training/review/workouts';
 import type { Workout } from '../../src/training/workouts';
+import { coachLibrary } from '../../src/training/content/library';
+import { HARD_SCRIPTS } from '../../src/training/content/sessions';
 
 const person = (over: Partial<CoachSetup> = {}): CoachSetup =>
   ({ goal: 'start_running', days: 3, sessionMinutes: 30, level: 'run_1', readiness: {}, acceptedRisk: false, ...over });
@@ -110,7 +112,7 @@ describe('§2 rules for every goal, level, number of days and session length (26
     expect(gs[0]!.plan.sessions.filter((x) => x.kind === 'strength')).toHaveLength(1);
     expect(gs.some((w) => w.plan.sessions.filter((x) => x.kind === 'strength').length === 2)).toBe(true);
   });
-  it('a hard run is a guided session whose steps add up to its minutes, with "Pick it up" and "Ease off" cues', () => {
+  it('a hard run is a guided session whose steps add up to its minutes, with the library\'s own "pick up" / "ease off" cues (§3)', () => {
     const s = person({ goal: 'run_further', level: 'run_30', days: 4, sessionMinutes: 45 });
     const x = simulate(s, 26).flatMap((w) => w.plan.sessions).find((y) => y.hard)!;
     const wo = sessionWorkout(x);
@@ -122,8 +124,11 @@ describe('§2 rules for every goal, level, number of days and session length (26
       state = r.workout;
       said.push(...r.cues.map((c) => c.text));
     }
-    expect(said.some((c) => c.startsWith('Pick it up now.'))).toBe(true);
-    expect(said.some((c) => c.startsWith('Ease off. Run easy.'))).toBe(true);
+    const script = coachLibrary().cueScripts.find((c) => c.id === HARD_SCRIPTS[x.hard!])!.cues;
+    const up = x.hard === 'hills' ? script['hill-up']! : script['pick-up']!;
+    const down = x.hard === 'hills' ? script['hill-down']! : script['ease-off']!;
+    expect(said.some((c) => up.some((l) => c.startsWith(l)) || script['last-interval']!.some((l) => c.startsWith(l)))).toBe(true);
+    if (x.hard !== 'tempo') expect(said.some((c) => down.some((l) => c.startsWith(l)))).toBe(true);
     expect(said.at(-1)).toBe('Session done. Well done.');
   });
 });

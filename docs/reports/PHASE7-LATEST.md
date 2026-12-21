@@ -10,6 +10,104 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Report 3: 21 Dec 2026, 08:20 TT (message 2026-12-21-01: D-6, D-7, menu option B, the Redmi)
+
+> Numbering: Report 2 (20 Dec, 21:30) already carried the C-11 re-test, so this one is Report 3. Message 2026-12-21-01
+> is **not on the `owner-inbox` branch yet** (latest there: `acb6d39`, 20-04), so I worked from your chat summary of
+> it. I'll read its bottom section once it is pushed and report anything I missed.
+
+### Summary
+- **Menu option B merged** from `main` (Phase 6 build 9), with no conflicts. **Phase 7 needed a Training shortcut, so I added one:** "Training" sits in the Home shortcuts row, next to Shoes. "Training and insights" stays in the side menu's Run group. This answers the 18-01 discoverability point (C-06). **High**
+- **D-6 done:** with Health Connect connected but no step records today, the screen says "No steps recorded today in Health Connect" (text only). Seen on the Android 14 and 16 emulators (C-13). **High**
+- **D-7 noted:** both stay, the 15-minute WorkManager reading and the reading on app open. No code change needed. **High**
+- **Your Redmi (Android 16, HyperOS 3.0):**
+  - **Android 16 permission screens** behave like the Android 14 emulator, checked on an Android 16 emulator: explanation first, then the Health Connect screen ("Don't allow" / "Allow" with a Steps toggle). Refuse, allow + read, and the off switch all PASS. **High**
+  - **HyperOS guidance added (C-14):** when the 15-minute reading has given nothing for 45 minutes, or Android withheld the sensor, the steps screen says how to keep it going: Battery saver "No restrictions" and Autostart on. **High** that it is built and tested; **Low** for how HyperOS really behaves until the phone test.
+  - **One gap found and fixed (C-15):** your phone has Health Connect, so the app chose it and never offered the step sensor. The 15-minute reading could therefore never run there. Now, if Health Connect has no steps today, the screen also offers "Use this phone's step sensor instead". See D-8. **High**
+- **All green** on `3c0f493`: CI (pgTAP 1086/65 files, Playwright 46/46, unit, lint, typecheck, secret scan) and emulator run 50790947057 (Android 14, 16 and 11). **High**
+
+### Commits since Report 2
+```
+3c0f493 Phase 7 C-14/C-15: HyperOS guidance when background step readings stop; sensor offered when Health Connect has no steps; Android 16 emulator step
+a6054f3 Phase 7 C-06: Training shortcut on the Home shortcuts row (menu option B merged from main); map C-06/C-13
+f280f47 Merge origin/main (menu option B d45f6b3/2dc4361, Phase 6 build 9 report) into claude/phase-7-integration
+4edd606 Phase 7 D-6: 'No steps recorded today in Health Connect' instead of 'Today unavailable' (owner 2026-12-21-01)
+```
+
+### Your answers (21-01), and what I did with each
+| # | Your answer | Done |
+|---|---|---|
+| D-1 | Redmi Note 14 Pro+ 5G, Android 16, HyperOS 3.0, Health Connect built in | Android 16 emulator added to the steps check (PASS); HyperOS guidance (C-14); phone test plan below |
+| D-2 | (a) readings on app open, partial days, no permanent notification | As built; no foreground service |
+| D-3 | Themes hidden, out of Phase 7 | As built (C-03) |
+| D-4 | Phone step test in the Phase 7 APK after review and approval | Test plan below; no separate build |
+| D-5 | Main Reviewer reviews `claude/phase-7-integration` now | Branch and compare link in Report 2; the C-11 re-test is in Report 2 |
+| D-6 | (a) "No steps recorded today in Health Connect" | Done (C-13); the sensor source keeps "Today unavailable" |
+| D-7 | Keep both readings | As built |
+| Menu B | Merge, re-test, Training shortcut if needed | Merged, all tests pass; Training shortcut added |
+
+### Tests and results
+| Check | Result | Confidence |
+|---|---|---|
+| Mobile unit tests | **429 / 429** (new: D-6 text, Training shortcut, HyperOS guidance shown and not shown, sensor offered when Health Connect has no steps, `readingsStopped` rules) | High |
+| Shared unit tests | 28 files pass | High |
+| Typecheck, lint, app boundaries | Pass; lint has the same 3 old warnings as `main` | High |
+| CI on `3c0f493` (run 50790974171) | pgTAP **1086, PASS**; Playwright **46/46**; unit, lint, typecheck, secret scan pass | High |
+| Kotlin compile + APK (run 50790947057) | Pass | High |
+| Emulator Android 14 | **5/5 PASS** (explanation, Health Connect screen, refuse, allow + read with the D-6 text, off switch) | High |
+| **Emulator Android 16** | **5/5 PASS**, same checks | High |
+| Emulator Android 11, no Health Connect | Install panel PASS | High |
+| HyperOS guidance and the 15-minute reading on a real phone | Not testable on emulators (no step counter); phone test below | — |
+
+Android 16 screens (run 50790947057):
+
+| Health Connect permission screen | Connected, no records (D-6) | Refused |
+|---|---|---|
+| ![Android 16 Health Connect](img/phase7/hc16-03-health-connect-screen.jpg) | ![Android 16 connected](img/phase7/hc16-06-connected-light.jpg) | ![Android 16 refused](img/phase7/hc16-04-refused.jpg) |
+
+### Change log: changes to Codex's code since Report 2
+| ID | File | What | Why |
+|---|---|---|---|
+| C-06 | `apps/mobile/app/(app)/index.tsx` (+ test) | "Training" in the Home shortcuts row | Menu option B; plans reachable in one tap |
+| C-13 | `steps.tsx` (+ test) | "No steps recorded today in Health Connect" | D-6 (a) |
+| C-14 | `RunLimeHealthModule.kt`, `stepSensor.ts`, `steps.tsx` (+ tests) | HyperOS guidance when background readings stop; the module records "started" when the reading is switched on | 21-01, Redmi |
+| C-15 | `steps.tsx` (+ test) | Offer the phone's sensor when Health Connect has no steps today | The 15-minute reading could never be chosen on a phone with Health Connect |
+
+### Real-phone test plan for the Phase 7 APK (after review and your approval)
+```
+Phone: Redmi Note 14 Pro+ 5G, Android 16, HyperOS 3.0
+A. Health Connect: Daily steps > Allow step access > Continue > Health Connect screen.
+   Refuse once (plain message), then allow Steps. Note what today shows.
+B. Sensor and the 15-minute reading (if A shows no steps, tap "Use this phone's step sensor instead"):
+   1. Continue on the panel with the battery note; allow "Physical activity".
+   2. Leave the defaults first: lock the phone, carry it as normal for 3 hours, do not open RunLime.
+   3. Open Daily steps: note today's total and whether the "Background step readings have stopped" box shows.
+   4. Settings > Apps > RunLime: Battery saver "No restrictions", Autostart on. Repeat 3 hours.
+   5. Compare: with the defaults, did readings stop? With the change, did they keep going?
+   6. "Turn steps off and clear": the box and the totals go away.
+C. Tell me the results (or send screenshots); I record them here and act on them.
+```
+
+### Decisions for you
+```
+D-8  On a phone with Health Connect, should the steps screen also offer the phone's own step sensor
+     when Health Connect has no steps today (built now, C-15)?
+     (a) Recommended: yes, as built. Without it the 15-minute reading can never run on your Redmi,
+         and some phones write no steps into Health Connect at all.
+     (b) No: Health Connect only when it is there; the sensor only on phones without it.
+     Note: Android 16's Health Connect screen says it includes "data tracked and stored on this
+     device", so your Redmi may record steps into Health Connect by itself. The phone test (A)
+     will show which.
+```
+
+### Next steps
+1. Read 21-01's bottom section when it is on `owner-inbox`; act on anything not covered here.
+2. Main Reviewer findings as new map rows (C-16 onward), with tests.
+3. Your answer to D-8.
+4. Still waiting for approval: merge to `main`, staging, APK, phone test.
+
+---
+
 ## Report 2: 20 Dec 2026, 21:30 TT (your answers to Report 1; C-11 re-test)
 
 ### Summary

@@ -14,15 +14,16 @@ insert into public.rsvps(user_id,event_id,status,adults) values(:'runner',:'race
 select tests.authenticate_as(:'runner');
 select throws_ok(format('select public.event_tools(%L)',:'race'),'42501',null,'Participant cannot see insights');
 select tests.authenticate_as(:'admin','aal2');
-select is(public.event_tools(:'race')->'stats'->'going','null'::jsonb,'One party cannot meet the contributor floor');
+-- MR7-03 (C-19): the event team sees exact going/maybe/attended counts from one person.
+select is(public.event_tools(:'race')->'stats'->'going','8'::jsonb,'One party of eight adults shown exactly');
 select tests.clear_authentication();
 insert into public.rsvps(user_id,event_id,status)
  select tests.create_user('p58_'||i),:'race','going' from generate_series(1,3) i;
 select tests.authenticate_as(:'admin','aal2');
-select is(public.event_tools(:'race')->'stats'->'going','null'::jsonb,'Four respondents suppressed');
+select is(public.event_tools(:'race')->'stats'->'going','11'::jsonb,'Four respondents shown exactly');
 select tests.clear_authentication();
 insert into public.rsvps(user_id,event_id,status) values(tests.create_user('fifth58'),:'race','going');
 select tests.authenticate_as(:'admin','aal2');
-select is(public.event_tools(:'race')->'stats','{"going":10,"maybe":null,"attended":null,"results":null}'::jsonb,'Five contributors, twelve adults, other cells withheld');
+select is(public.event_tools(:'race')->'stats','{"going":12,"maybe":0,"attended":0,"results":null}'::jsonb,'Twelve adults exact; counted race entries keep the floor');
 select * from finish();
 rollback;

@@ -32,14 +32,16 @@ export async function EventTools({ id, admin, result }: { id:string; admin:boole
     } catch { ok = false; }
     redirect(path+'?tools='+(ok ? 'saved':'error'));
   }
+  // MR7-03 (C-18): going, maybe and check-ins are exact for the event team; race entries stay banded.
+  const exact = (n:number|null) => String(n ?? 0);
   const band = (n:number|null) => n===null || n<5 ? 'withheld' : Math.floor(n/5)*5+'–'+(Math.floor(n/5)*5+4);
   const action = (value:string,text:string) => <button className="underline font-semibold" name="action" value={value}>{text}</button>;
   return <section className="mb-6 rounded-xl border border-line p-4 space-y-3">
     <h2 className="text-xl font-bold">Event insights</h2>
     {label && <small>{label}</small>}
     {stats && <>
-      <p>Small groups are withheld. Counts are shown in ranges.</p>
-      <p>Adults going {band(stats.going)} · Maybe {band(stats.maybe)} · Check-ins {band(stats.attended)} · Counted race entries {band(stats.results)}</p>
+      <p>Exact counts for your event. Counted race entries are withheld below 5 and shown in ranges.</p>
+      <p>Adults going {exact(stats.going)} · Maybe {exact(stats.maybe)} · Check-ins {exact(stats.attended)} · Counted race entries {band(stats.results)}</p>
     </>}
     <form action={submit} className="flex flex-wrap gap-3">
       <label>Registration closes (TT time) <input name="deadline" type="datetime-local" defaultValue={deadline ? isoToZonedLocal(deadline,tz) : ''} /></label>

@@ -30,7 +30,7 @@ test('admin enters a RunLime listing; the public sees facts + the not-affiliated
   const tools = page.locator('section').filter({ has:page.getByRole('heading',{ name:'Event insights' }) }).last();
   await expect(tools.getByText('Premium (free during the pilot)')).toBeVisible();
   await expect(tools).not.toContainText('bank transfer');
-  await expect(tools).toContainText('Adults going withheld · Maybe withheld · Check-ins withheld · Counted race entries withheld');
+  await expect(tools).toContainText('Adults going 0 · Maybe 0 · Check-ins 0 · Counted race entries withheld');
   await tools.getByLabel('Registration closes (TT time)').fill(`${nextYear}-03-05T18:00`);
   await tools.getByRole('button',{ name:'Save deadline' }).click();
   await expect(tools.getByText('Event tools updated.')).toBeVisible();

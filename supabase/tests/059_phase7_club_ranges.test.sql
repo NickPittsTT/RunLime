@@ -24,7 +24,8 @@ insert into public.runs(id,user_id,started_at,ended_at,distance_m,moving_seconds
  select gen_random_uuid(),uid,now(),now()+interval '30 minutes',5100,1500,1500,'[300,300,300,300,300]'::jsonb from members59 where n<=6;
 select tests.link_runs_to_race(uid,:'race') from members59 where n<=6;
 select tests.authenticate_as(:'admin','aal2');
-select is(public.event_tools(:'race')->'stats','{"going":null,"maybe":5,"attended":5,"results":5}'::jsonb,'Event cells have independent floors');
+-- MR7-03 (C-19): exact going/maybe/attended for the event team; results keep bands of 5.
+select is(public.event_tools(:'race')->'stats','{"going":0,"maybe":6,"attended":6,"results":5}'::jsonb,'Exact event counts; results still banded');
 select tests.authenticate_as(:'outsider');
 select throws_ok(format('select public.club_snapshot(%L)',:'team'),'42501',null,'Non-member refused');
 select tests.authenticate_as(:'member');

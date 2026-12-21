@@ -10,7 +10,91 @@ partly checked; **Low** = not checked.
 
 ---
 
-## Report 1: 20 Dec 2026, 16:40 TT (inbox 2026-12-20-02, -03, -04)
+## Report 2: 20 Dec 2026, 21:30 TT (your answers to Report 1; C-11 re-test)
+
+### Summary
+- **C-11 emulator re-test: PASS.** Run 50704428627 on Android 14 passes every step. RunLime explains first, Health Connect shows its permission screen, refusing gives a plain message, allowing on that screen connects and reads steps, and the off switch clears them. On Android 11 without Health Connect, the install panel shows. **High**
+- **Fixed on the way (C-12):** after Health Connect's first-use "Get started" screen, the request never answered, so the screen stuck on "Checking…" and blocked every later try. Now the answer is read from what is granted 4 s after RunLime is back on screen. **High**
+- **`main` merged in again** (`1acb0e4`: the Phase 6 auto-pause fix `fe51341` and its report). No conflicts. **Full CI green** on `1acb0e4`: pgTAP 1086 assertions in 65 files, Playwright 46/46, unit, lint, typecheck. **High**
+- **Your answers recorded** in the map (section 9, "Owner answers to Report 1"). **High**
+- **Main Reviewer:** the branch is ready for review against `main`. **High**
+
+### Commits since Report 1
+```
+1acb0e4 Merge origin/main (Phase 6 auto-pause fix fe51341, report 09ac2fa) into claude/phase-7-integration
+861c779 docs(phase-7): owner answers to Report 1 (D-1..D-5, C-06 menu option B) in the map
+3ae3388 test(emulator): phase7-steps revokes Health Connect grants after sign-in so refuse and allow are real
+eaade3d Phase 7 C-12: a Health Connect request that never answers settles instead of hanging
+617ed8d docs(phase-7): PHASE7-LATEST.md report 1
+```
+
+### Your answers, and what I did with each
+| # | Your answer | Done |
+|---|---|---|
+| D-1 | Redmi Android version follows separately | Waiting. The real-phone check needs it |
+| D-2 | Option (a): readings when the app opens, "partial" days, no permanent notification | **No code change needed.** The app already takes a reading each time it opens; there is no foreground service or permanent notification. The 15-minute WorkManager reading you approved in 20-04 stays. If the Redmi holds it back, totals still come out right from the app-open readings, with the uncertain days marked partial. **Tell me if you want WorkManager removed altogether** |
+| D-3 | Themes hidden, out of Phase 7 | Stays as built (C-03); no database change |
+| D-4 | Real-phone test in the Phase 7 test APK after review and approval | Noted; no separate build |
+| D-5 | Main Reviewer reviews now | Branch below; the C-11 result is in this report |
+| C-06 | Phase 6 does menu option B (Home shortcuts row) | **Not on `main` yet** (checked at `09ac2fa`). When it lands I merge it, then decide on a Training shortcut and say so here. Today "Training and insights" is in the Run group of the side menu, and the race page links to the race plan |
+
+### Tests and results
+| Check | Result | Confidence |
+|---|---|---|
+| Mobile unit tests | **422 / 422** (3 new: a hung Health Connect request settles as allowed or refused; a real answer wins) | High |
+| Shared unit tests | 28 files pass | High |
+| Typecheck, lint | Pass; lint has the same 3 old warnings as `main` | High |
+| CI on `1acb0e4` (run 50705318463) | pgTAP **1086, PASS**; Playwright **46/46**; unit, lint, typecheck, secret scan pass | High |
+| Emulator run 50676032513 (after C-11) | The request now survives the Health Connect screen ("Checking…" shown instead of nothing), but it **hung after "Get started"** → fixed in C-12 | High |
+| Emulator run 50701256205 (after C-12) | Hung request settled and steps connected; allow and refuse **not truly tested**, because the sign-in step had already granted the permissions (my script, not the app) | High |
+| **Emulator run 50704428627** (script revokes the grants first) | **Android 14: 5/5 PASS** (explanation, Health Connect screen, refuse, allow + read, off switch). **Android 11: install panel PASS** | High |
+| Background location | Still not requested (0 mentions on both emulators) | High |
+| Step sensor and 15-minute reading | **Not testable on an emulator** (no step counter on either image). Real phone after D-4 | High |
+
+Screenshots (run 50704428627), in `docs/reports/img/phase7/`:
+
+| Android 14, light | Android 14, dark |
+|---|---|
+| ![explain](img/phase7/hc-02-health-explain-light.jpg) | ![explain dark](img/phase7/hc-02-health-explain-dark.jpg) |
+| ![Health Connect screen](img/phase7/hc-03-health-connect-screen.jpg) | ![refused](img/phase7/hc-04-refused.jpg) |
+| ![connected](img/phase7/hc-06-connected-light.jpg) | ![connected dark](img/phase7/hc-06-connected-dark.jpg) |
+| ![install, Android 11](img/phase7/nohc-02-install-light.jpg) | ![install dark, Android 11](img/phase7/nohc-02-install-dark.jpg) |
+
+### Change log: changes to Codex's code since Report 1
+| ID | File | What | Why |
+|---|---|---|---|
+| C-12 | `apps/mobile/src/lib/healthReader.ts` (+ tests) | A Health Connect request that never answers settles from what is granted, 4 s after RunLime is back on screen | Emulator: stuck on "Checking…" after Health Connect's "Get started" |
+
+### Decisions for you
+```
+D-6  With Health Connect connected but no step records for a day (for example, nothing writes
+     steps to Health Connect yet), the screen says "Today unavailable". That is how Codex built it
+     and it is honest, but it can look like an error.
+     (a) Recommended: say "No steps recorded today in Health Connect" instead (text only).
+     (b) Keep "Today unavailable".
+     (c) Show 0 (not recommended: it can't tell "no steps" from "nothing connected").
+
+D-7  D-2 check: keep the approved 15-minute WorkManager reading AND the reading on app open
+     (recommended, what is built), or remove WorkManager and read only when the app opens?
+```
+
+### For the Main Reviewer
+```
+Branch: claude/phase-7-integration
+Compare: https://github.com/NickPittsTT/RunLime/compare/main...claude/phase-7-integration
+Plan and change log: docs/phase-7/INTEGRATION-MAP.md (section 10: every change to Codex code)
+Report: docs/reports/PHASE7-LATEST.md
+```
+
+### Next steps
+1. Merge the Phase 6 menu option B when it lands on `main`; decide on a Training shortcut; re-run all tests.
+2. Main Reviewer findings as new map rows (C-13 onward), each with tests.
+3. Your answers to D-6 and D-7; the Redmi's Android version (D-1).
+4. Still waiting for approval: merge to `main`, staging, APK, real-phone test.
+
+---
+
+## Report 1: 20 Dec 2026, 16:30 TT (inbox 2026-12-20-02, -03, -04)
 
 ### Summary
 - **Daily steps fix is built** (Health Connect via Jetpack on Android 9+, and the phone's step sensor as the fallback,

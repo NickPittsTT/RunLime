@@ -43,6 +43,8 @@ export const coachData = z.object({
   /** Planned sessions of past weeks by date (minutes, kcal estimate), for the 30-day view (21-11 §4). */
   planLog: z.record(z.iso.date(), z.object({ minutes: z.number().min(0), kcal: z.number().min(0) })).default({}),
   notes: z.array(z.string()).default([]),
+  /** Seasons joined (21-11 §8): "season:year" → the date joined. Personal; never on boards, never sent. */
+  seasons: z.record(z.string().max(40), z.iso.date()).default({}),
   /** Train for an event (21-11 §5): the plan's input; sessions done share `sessions` above. */
   event: z.object({
     input: eventInput,
@@ -299,4 +301,14 @@ export function applyRaceChange(data: CoachData, live: { date: string | null; st
     return { data: { ...data, event: rest }, message: coachRules.wording.eventResumed };
   }
   return { data };
+}
+
+// ---------------------------------------------------------------- seasons (21-11 §8)
+export const seasonKey = (w: { id: string; year: number }) => `${w.id}:${w.year}`;
+export function joinSeason(data: CoachData, w: { id: string; year: number }, today = todayTT()): CoachData {
+  return { ...data, seasons: { ...data.seasons, [seasonKey(w)]: dateOf(today) } };
+}
+export function leaveSeason(data: CoachData, w: { id: string; year: number }): CoachData {
+  const { [seasonKey(w)]: _, ...rest } = data.seasons;
+  return { ...data, seasons: rest };
 }

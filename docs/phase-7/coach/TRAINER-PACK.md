@@ -577,6 +577,10 @@ Goal time 2:05:00: race pace about 5:55 a km. Race-pace sessions use it; easy ru
 | eventShortBuild | Your race is close, so this is a short build: fewer weeks to grow, a full taper, and the aim is to finish feeling good. | __________ |
 | eventRedated | Your race moved to {date}. Your plan has been re-dated around the new date. | __________ |
 | eventPaused | Your race was cancelled, so your plan is paused. You can choose another race or keep training with Coach. | __________ |
+| seasonJoin | Join {name} | __________ |
+| seasonJoined | You joined {name}. Enjoy it: {days} days to go. | __________ |
+| seasonLeave | Leave this season | __________ |
+| seasonPersonal | Seasons are personal: just for you, never on boards. | __________ |
 | eventResumed | Your race is back on. Your plan carries on from this week. | __________ |
 | eventNotifyTitle | Your race plan changed | __________ |
 | eventPostponed | Your race was postponed with no new date yet. Your plan is paused until it has one. | __________ |

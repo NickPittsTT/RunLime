@@ -19,7 +19,8 @@ import { useOpenSurvey } from '@/lib/feedback';
 import { getNearMe } from '@/lib/location';
 import { loadPilotStatus } from '@/lib/pilot';
 import { loadActivityStatus } from '@/lib/activityNotice';
-import { coachOff } from '@/lib/coachStore';
+import { coachOff, joinSeason, loadCoach, saveCoach, seasonKey, todayTT, type CoachData } from '@/lib/coachStore';
+import { coachRules, dateOf, parseSeasonOverrides, seasonContent, seasonOn } from '@runlime/shared/training';
 import { loadPreferences } from '@/lib/preferences';
 import { raceDayMarks, selectRaces } from '@/lib/raceQuery';
 import { useAreas } from '@/lib/regions';
@@ -65,6 +66,13 @@ export default function HomeScreen() {
       active = false;
     };
   }, [menuOpen]);
+  const [coach, setCoach] = useState<CoachData | null>(null);
+  const profileId = profile?.id;
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    if (profileId) void loadCoach(profileId).then((d) => { if (active) setCoach(d); }).catch(() => undefined);
+    return () => { active = false; };
+  }, [profileId]));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<RaceFilters>(NO_FILTERS);
   const [text, setText] = useState('');
@@ -174,6 +182,18 @@ export default function HomeScreen() {
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
   const chatOn = settings?.['chat.enabled'] !== false;
   const coachOn = !coachOff(settings);
+  // 21-11 §8: join the current season from Home as well as from Coach (personal, on this phone).
+  const season = coachOn ? seasonOn(dateOf(todayTT()), parseSeasonOverrides(settings?.['coach.season_overrides'])) : undefined;
+  const seasonName = season ? seasonContent(season.id).name : '';
+  const seasonJoined = !!(season && coach?.seasons[seasonKey(season)]);
+  const openSeason = () => {
+    if (season && coach && profile && !seasonJoined && coach.caveat?.version === coachRules.wording.caveatVersion) {
+      const next = joinSeason(coach, season);
+      setCoach(next);
+      void saveCoach(profile.id, next);
+    }
+    router.push('/coach');
+  };
   // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
@@ -276,6 +296,7 @@ export default function HomeScreen() {
             {/* Phase 7 (map C-06, owner 2026-12-21-01): training plans one tap from Home, not only inside the Run group. */}
             <ShortcutChip label="Training" onPress={() => router.push('/training')} />
             {coachOn ? <ShortcutChip label="Coach" onPress={() => router.push('/coach')} /> : null}
+            {season ? <ShortcutChip label={seasonJoined ? seasonName : `Join ${seasonName}`} onPress={openSeason} /> : null}
             <ShortcutChip label="Shoes" onPress={() => router.push('/shoes')} />
             <ShortcutChip label="Leaderboards" onPress={() => router.push('/leaderboards')} />
             <ShortcutChip label="Profile" onPress={() => router.push('/profile')} />

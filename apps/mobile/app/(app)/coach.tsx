@@ -8,6 +8,7 @@ import {
   type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
+import { SeasonCard } from '@/components/SeasonCard';
 import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
@@ -430,10 +431,10 @@ export default function CoachScreen() {
     }} /></>;
   } else {
     stage = data.state?.status === 'paused' ? 'paused' : 'plan';
-    body = <Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
+    body = <><SeasonCard data={data} update={update} overrides={settings?.['coach.season_overrides']} /><Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
       void clearCoach(user);
       setData(emptyCoach());
-    }} />;
+    }} /></>;
   }
   return <Screen key={stage} testID="coach"><Feature id="coach" title="Coach">{body}</Feature></Screen>;
 }

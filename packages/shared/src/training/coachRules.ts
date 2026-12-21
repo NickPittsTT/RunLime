@@ -166,6 +166,21 @@ export const coachRules = {
     /** Tune-up race: no harder run that week, rest the day before, easy (or rest) the day after. */
     tuneUpDistances: ['5k', '10k', '15k', 'half'],
   },
+  /** Seasons (message 2026-12-21-11 §8). Carnival Monday and Tuesday and Ash Wednesday from the owner's table for
+   *  2027–2029; from 2030 Easter (Gregorian) −48 / −47 / −46 days. A website admin can move a season for one year
+   *  (coach_season_overrides, MFA, audit-logged). Personal and opt-in; never on boards. */
+  seasons: {
+    order: ['holiday-maintenance', 'carnival-ready', 'lent-reset', 'vacation-season', 'back-to-routine', 'christmas-countdown'],
+    table: {
+      2027: { carnivalMonday: '2027-02-08', carnivalTuesday: '2027-02-09', ashWednesday: '2027-02-10', easter: '2027-03-28' },
+      2028: { carnivalMonday: '2028-02-28', carnivalTuesday: '2028-02-29', ashWednesday: '2028-03-01', easter: '2028-04-16' },
+      2029: { carnivalMonday: '2029-02-12', carnivalTuesday: '2029-02-13', ashWednesday: '2029-02-14', easter: '2029-04-01' },
+    },
+    easterOffsets: { carnivalMonday: -48, carnivalTuesday: -47, ashWednesday: -46 },
+    /** Carnival Ready starts on 2 January; Vacation Season ends 31 August; Back to Routine 1 Sep–31 Oct; Christmas
+     *  Countdown 1 Nov–25 Dec; the holiday maintenance week 26 Dec–1 Jan. */
+    fixed: { carnivalReadyFrom: '01-02', vacationTo: '08-31', routineFrom: '09-01', routineTo: '10-31', christmasFrom: '11-01', christmasTo: '12-25', holidayFrom: '12-26', holidayTo: '01-01' },
+  },
   /** Plan catalogue (message 2026-12-21-11 §6): each event description × three build lengths, each goal × each
    *  programme length. Days a week are a starting suggestion; the person can change them. */
   catalogue: {
@@ -325,6 +340,10 @@ export const coachRules = {
     eventShortBuild: 'Your race is close, so this is a short build: fewer weeks to grow, a full taper, and the aim is to finish feeling good.',
     eventRedated: 'Your race moved to {date}. Your plan has been re-dated around the new date.',
     eventPaused: 'Your race was cancelled, so your plan is paused. You can choose another race or keep training with Coach.',
+    seasonJoin: 'Join {name}',
+    seasonJoined: 'You joined {name}. Enjoy it: {days} days to go.',
+    seasonLeave: 'Leave this season',
+    seasonPersonal: 'Seasons are personal: just for you, never on boards.',
     eventResumed: 'Your race is back on. Your plan carries on from this week.',
     eventNotifyTitle: 'Your race plan changed',
     eventPostponed: 'Your race was postponed with no new date yet. Your plan is paused until it has one.',

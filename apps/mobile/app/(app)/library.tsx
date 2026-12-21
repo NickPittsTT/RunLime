@@ -2,11 +2,11 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import {
-  coachLibrary, coachRules, day, moduleMinutes, moduleWorkout, offerable, sessionMode, type CoachModule,
+  coachLibrary, coachRules, day, moduleMinutes, offerable, sessionMode, type CoachModule,
 } from '@runlime/shared/training';
 import { Button, Chip, Notice, Screen, T } from '@/components/ui';
 import { loadCoach, todayTT } from '@/lib/coachStore';
-import { chooseWorkout } from '@/lib/guided';
+import { openModule } from '@/lib/openModule';
 import { useSession } from '@/state/session';
 
 /**
@@ -33,16 +33,7 @@ export default function Library() {
   const locked = all.filter((m) => m.library === 'long-term' && !m.eventOnly && !shown.includes(m)).length;
   const seed = todayTT();
 
-  const open = (m: CoachModule) => {
-    const lv = level[m.id] ?? 1;
-    const mode = sessionMode(m);
-    if (mode === 'route') {
-      chooseWorkout({ title: `${m.name} · level ${lv}`, workout: moduleWorkout(m, lv, seed), activity: m.type === 'run' ? 'run' : 'walk' });
-      router.push('/run');
-    } else if (mode === 'timer') {
-      router.push({ pathname: '/session-timer', params: { module: m.id, level: String(lv), seed: String(seed) } });
-    }
-  };
+  const open = (m: CoachModule) => openModule(router, m, level[m.id] ?? 1, seed);
 
   return (
     <Screen testID="library">

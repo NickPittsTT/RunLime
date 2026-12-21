@@ -28,5 +28,12 @@ export function openAppIntent(path: string, fallback: string): string {
 /** The slug in a shared race link (https://site/e/<slug> or runlime://e/<slug>), or null. */
 export const raceSlug = (v: unknown): string | null => (typeof v === 'string' && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(v) && v.length <= 200 ? v : null);
 
+/** The id in a live-position link, or null. */
+export const liveId = (v: unknown): string | null => (typeof v === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v) ? v : null);
+
+/** MR7-12: message apps only make web addresses tappable, so a live link is https on the website (it opens the app; the
+ *  page itself shows no position). Without a website address (local builds) it stays an app-only link. */
+export const liveLink = (siteUrl: string, id: string): string => (/^https:\/\//.test(siteUrl) ? `${siteUrl.replace(/\/+$/, '')}/live/${id}` : `runlime://live/${id}`);
+
 /** Runner actions that live only in the app (website race page). */
 export const APP_ACTIONS = ['Say you’re going', 'Check in on race day', 'See and share race photos', 'Get a training plan', 'Follow other runners', 'Join the race chat'] as const;

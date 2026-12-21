@@ -2,9 +2,9 @@
 import { usePathname } from 'next/navigation';
 import { OpenAppButton } from './OpenAppButton';
 
-const WORK = ['/admin', '/organiser', '/account', '/sign-in', '/complete-profile', '/get-app'];
+const WORK = ['/admin', '/organiser', '/account', '/sign-in', '/complete-profile', '/get-app', '/live'];
 
-/** 21-12: sticky on every public page; not on the organiser, admin and account pages. */
+/** 21-12: sticky on every public page; not on the organiser, admin and account pages, or where the page has its own button. */
 export function AppBanner() {
   const path = usePathname() ?? '/';
   if (WORK.some((p) => path === p || path.startsWith(`${p}/`))) return null;

@@ -112,3 +112,19 @@ test('race-day emergency details (21-12): the event team edits them; the public 
   await expect(box.getByRole('link', { name: '811' })).toHaveAttribute('href', 'tel:811');
   await anon.close();
 });
+
+test('live-position link without the app (MR7-12): a page with no position, not in search engines', async ({ browser }) => {
+  const id = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
+  const ctx = await browser.newContext({ userAgent: devices['Pixel 7'].userAgent });
+  const page = await ctx.newPage();
+  const asked: string[] = [];
+  page.on('request', (r) => asked.push(r.url()));
+  await page.goto(`/live/${id}`);
+  await expect(page.getByRole('heading', { name: 'Open this in the RunLime app' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open app' })).toHaveAttribute('href', new RegExp(`^intent://live/${id}#Intent;scheme=runlime;`));
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  await expect(page.locator('.maplibregl-map')).toHaveCount(0);
+  expect(asked.filter((u) => /read_live|live_positions/.test(u))).toEqual([]);
+  expect((await page.request.get('/live/not-an-id')).status()).toBe(404);
+  await ctx.close();
+});

@@ -149,4 +149,3 @@ export async function shareWithFollowers(): Promise<ShareResult> {
     return { state: 'failed' };
   }
 }
-export const liveLinkMessage = (id: string) => `Emergency: follow my live position in RunLime. Only the followers I chose can open this link. runlime://live?id=${id}`;

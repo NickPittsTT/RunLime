@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceM, googleSatelliteUrl, locationMessage, nominatimReverseUrl, nominatimSearchUrl, parseNominatim, parseNominatimReverse, pinFarFromAddress, precisionOf, spokenCoordinates } from '../src/location';
+import { distanceM, emergencyShareMessage, googleSatelliteUrl, locationMessage, nominatimReverseUrl, nominatimSearchUrl, parseNominatim, parseNominatimReverse, pinFarFromAddress, precisionOf, spokenCoordinates } from '../src/location';
 
 describe('distance (same formula as the database)', () => {
   it('0.002° of latitude ≈ 222 m', () => {
@@ -58,5 +58,21 @@ describe('where am I (21-12, Emergency screen)', () => {
     expect(spokenCoordinates(10.65, -61.5)).toBe('10.65000 North, 61.50000 West');
     expect(locationMessage({ lat: 10.65, lng: -61.5, address: null })).toBe('Emergency: this is where I am. 10.65000 North, 61.50000 West. https://www.google.com/maps/search/?api=1&query=10.65000%2C-61.50000');
     expect(locationMessage({ lat: 10.65, lng: -61.5, address: 'Main Road, Chaguanas' })).toContain('Near Main Road, Chaguanas.');
+  });
+});
+
+describe('emergency share message (MR7-11)', () => {
+  const link = 'https://run.example/live/abc';
+  it('has the address, the coordinates, a map link and the live link', () => {
+    const m = emergencyShareMessage({ lat: 10.65, lng: -61.5, address: 'Maraval Road, Port of Spain' }, link);
+    expect(m).toContain('Near Maraval Road, Port of Spain. 10.65000 North, 61.50000 West');
+    expect(m).toContain('https://www.google.com/maps/search/?api=1&query=10.65000%2C-61.50000');
+    expect(m.endsWith(link)).toBe(true);
+  });
+  it('without an address keeps the coordinates; without a position says so', () => {
+    expect(emergencyShareMessage({ lat: 10.65, lng: -61.5, address: null }, link)).toContain('10.65000 North');
+    const none = emergencyShareMessage(null, link);
+    expect(none).toContain('My position is not known yet');
+    expect(none).toContain(link);
   });
 });

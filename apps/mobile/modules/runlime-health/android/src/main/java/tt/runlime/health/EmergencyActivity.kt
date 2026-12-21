@@ -242,7 +242,7 @@ class EmergencyActivity : Activity() {
     val spoken = String.format(Locale.ROOT, "%.5f %s, %.5f %s", abs(l.latitude), if (l.latitude < 0) "South" else "North", abs(l.longitude), if (l.longitude < 0) "West" else "East")
     where.text = listOfNotNull(address?.let { "Near $it" }, spoken).joinToString("\n")
     detail.text = "Within about ${maxOf(5, (l.accuracy / 5).toInt() * 5)} m · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(l.time))}" +
-      if (address == null) " · without a connection there is no address: read out the numbers above" else ""
+      if (address == null) " · without a connection there is no address: read out the numbers above" else "\nAddress: © OpenStreetMap contributors"
   }
 
   private fun lookUp(l: Location): String? {

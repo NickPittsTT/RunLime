@@ -1,5 +1,7 @@
+import { liveLink } from '@runlime/shared/community';
 import { useEffect, useState } from 'react';
 import { Share } from 'react-native';
+import { config } from '@/lib/config';
 import { fetchConnections, type Person } from '@/lib/social';
 import { beginSharing, checkSignal, currentShare, shareFresh, stopSharing } from '@/lib/livePosition';
 import { Button, Chip, Notice, T } from './ui';
@@ -15,7 +17,7 @@ export function LiveSharing({ run }: { run:string }) {
     return () => clearInterval(timer);
   },[]);
   const s = currentShare();
-  const send = (id:string) => Share.share({ message:'See my current run position in RunLime. Only selected followers can open this link. runlime://live?id=' + id });
+  const send = (id:string) => Share.share({ message:'See my current run position in RunLime. Only selected followers can open this link. ' + liveLink(config.webUrl,id) });
   const begin = async () => {
     setBusy(true);
     let id:string|undefined;

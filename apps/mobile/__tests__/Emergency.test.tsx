@@ -14,6 +14,7 @@ jest.mock('@/lib/runDb', () => ({ getState: (k: string) => mockState[k] ?? null,
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } } }) } } }));
 jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_: string, d: unknown) => d }));
+jest.mock('@/lib/config', () => ({ config: { webUrl: 'https://runlime.example' } }));
 jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert: jest.fn(), armNoSignal: async () => true, disarmNoSignal: async () => undefined }));
 let mockFollowers: { id: string; display_name: string }[] = [];
 jest.mock('@/lib/social', () => ({ fetchConnections: async () => ({ followers: mockFollowers }) }));
@@ -130,16 +131,35 @@ describe('the screen', () => {
     mockState.active = { id: 'run1' };
     mockState.share_people = ['f7'];
     mockFollowers = Array.from({ length: 7 }, (_, i) => ({ id: `f${i + 1}`, display_name: `Runner ${i + 1}` }));
+    online();
     render(<EmergencyScreen />);
+    await screen.findByText('Near Whitehall, Maraval Road, Port of Spain');
+    expect(screen.getByText('Address: © OpenStreetMap contributors')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
     await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('open_live', { p_contacts: ['f7', 'f1', 'f2', 'f3', 'f4'] })); // five at most, last chosen first
     expect(await screen.findByText(/Live sharing is on with Runner 7, .*2 more can get your location by message/)).toBeTruthy();
-    expect(shareSheet).toHaveBeenCalledWith({ message: expect.stringContaining(`runlime://live?id=${share.id}`) });
+    // MR7-11: address and coordinates in the same message. MR7-12: a tappable web link.
+    const { message } = shareSheet.mock.calls[0]![0] as { message: string };
+    expect(message).toContain('Near Whitehall, Maraval Road, Port of Spain. 10.65000 North, 61.50000 West');
+    expect(message).toContain(`https://runlime.example/live/${share.id}`);
+    expect(message).not.toContain('runlime://');
     // Already on: no second link, the same one is offered again.
     mockRpc.mockClear();
     fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
     await waitFor(() => expect(shareSheet).toHaveBeenCalledTimes(2));
     expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
+  });
+
+  it('position not known yet: the message says so and still has the live link (MR7-11)', async () => {
+    mockState.active = { id: 'run1' };
+    mockFollowers = [{ id: 'f1', display_name: 'Runner 1' }];
+    mockLocation.fix = null;
+    render(<EmergencyScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
+    await waitFor(() => expect(shareSheet).toHaveBeenCalled());
+    const { message } = shareSheet.mock.calls[0]![0] as { message: string };
+    expect(message).toContain('My position is not known yet');
+    expect(message).toContain('https://runlime.example/live/');
   });
 
   it('no run, no followers or no connection: says so and the location can go by message', async () => {
@@ -203,6 +223,9 @@ describe('the lock-screen sheet (Android)', () => {
     expect(kotlin).toContain(`listOf("Ambulance" to "${e.ambulance}", "Police" to "${e.police}", "Fire, or backup ambulance" to "${e.fire}")`);
     expect(kotlin).toContain('Intent.ACTION_DIAL');
     expect(kotlin).not.toMatch(/ACTION_CALL|CALL_PHONE/);
+  });
+  it('credits OpenStreetMap when it shows an address', () => {
+    expect(kotlin).toContain('Address: © OpenStreetMap contributors');
   });
   it('is private to RunLime, shows over the lock screen in its own task, and the run notification opens it', () => {
     const activity = /<activity android:name="tt\.runlime\.health\.EmergencyActivity"[^>]*>/.exec(manifest)![0];

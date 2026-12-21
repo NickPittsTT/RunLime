@@ -93,8 +93,17 @@ export function spokenCoordinates(lat: number, lng: number): string {
   return `${Math.abs(lat).toFixed(5)} ${lat < 0 ? 'South' : 'North'}, ${Math.abs(lng).toFixed(5)} ${lng < 0 ? 'West' : 'East'}`;
 }
 
+/** Licence credit wherever an address from OpenStreetMap is shown (also in EmergencyActivity.kt). */
+export const OSM_CREDIT = '© OpenStreetMap contributors';
+
 /** The text someone sends themselves from the Emergency screen. */
 export function locationMessage(p: { lat: number; lng: number; address: string | null }): string {
   const c = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
   return `Emergency: this is where I am. ${p.address ? `Near ${p.address}. ` : ''}${spokenCoordinates(p.lat, p.lng)}. https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c)}`;
+}
+
+/** MR7-11: one message with where the person is (readable by anyone) and the live link (chosen followers only). */
+export function emergencyShareMessage(place: { lat: number; lng: number; address: string | null } | null, link: string): string {
+  const where = place ? locationMessage(place) : 'Emergency: I need help. My position is not known yet.';
+  return `${where}\n\nFollow my live position in RunLime (only the followers I chose can open it): ${link}`;
 }

@@ -1,10 +1,12 @@
-import { locationMessage, spokenCoordinates } from '@runlime/shared/location';
+import { liveLink } from '@runlime/shared/community';
+import { emergencyShareMessage, locationMessage, OSM_CREDIT, spokenCoordinates } from '@runlime/shared/location';
 import { coachRules } from '@runlime/shared/training';
 import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Share, Text, View } from 'react-native';
 import { Button, Notice, Screen, T } from '@/components/ui';
-import { liveLinkMessage, loadRaceEmergency, shareWithFollowers, useWhereAmI, type RaceEmergency, type ShareResult } from '@/lib/emergency';
+import { config } from '@/lib/config';
+import { loadRaceEmergency, shareWithFollowers, useWhereAmI, type RaceEmergency, type ShareResult } from '@/lib/emergency';
 import { useTheme } from '@/lib/theme';
 
 const NUMBERS = coachRules.emergency;
@@ -20,6 +22,11 @@ export default function EmergencyScreen() {
   const [race, setRace] = useState<RaceEmergency | null>(null);
   const [sharing, setSharing] = useState<ShareResult | 'busy' | null>(null);
   const { place, address, problem } = useWhereAmI();
+  // Starting to share takes a moment: the message uses the newest position, not the one from the tap.
+  const here = useRef<Parameters<typeof locationMessage>[0] | null>(null);
+  useEffect(() => {
+    here.current = place ? { ...place, address: address ?? null } : null;
+  }, [place, address]);
   useEffect(() => {
     let on = true;
     void loadRaceEmergency(id).then((r) => {
@@ -47,8 +54,9 @@ export default function EmergencyScreen() {
     setSharing('busy');
     const r = await shareWithFollowers();
     setSharing(r);
-    // Followers open the link in RunLime, so send it on; closing the share window does not stop the sharing.
-    if (r.state === 'on') await Share.share({ message: liveLinkMessage(r.id) }).catch(() => undefined);
+    // MR7-11: the position goes in the same message, so it helps even someone who cannot open the link. Closing the
+    // share window does not stop the sharing.
+    if (r.state === 'on') await Share.share({ message: emergencyShareMessage(here.current, liveLink(config.webUrl, r.id)) }).catch(() => undefined);
   };
 
   return (
@@ -73,6 +81,7 @@ export default function EmergencyScreen() {
         {place ? (
           <>
             {address ? <T style={{ fontSize: 24, fontWeight: '700', lineHeight: 32 }}>{`Near ${address}`}</T> : null}
+            {address ? <T variant="caption">{`Address: ${OSM_CREDIT}`}</T> : null}
             <T selectable style={{ fontSize: 24, fontWeight: '700', lineHeight: 32 }}>{spokenCoordinates(place.lat, place.lng)}</T>
             <T variant="muted">
               {[
@@ -100,7 +109,7 @@ export default function EmergencyScreen() {
         {sharing && sharing !== 'busy' ? (
           <Notice tone={sharing.state === 'on' ? 'info' : 'danger'}>
             {sharing.state === 'on'
-              ? `Live sharing is on${sharing.names.length ? ` with ${sharing.names.join(', ')}` : ''}. They see it when they open the link you send.${sharing.more ? ` One link takes ${sharing.names.length} people; ${sharing.more} more can get your location by message.` : ''}`
+              ? `Live sharing is on${sharing.names.length ? ` with ${sharing.names.join(', ')}` : ''}. They see it when they open the link you send. The message also says where you are now.${sharing.more ? ` One link takes ${sharing.names.length} people; ${sharing.more} more can get your location by message.` : ''}`
               : sharing.state === 'no_run'
                 ? 'Live sharing works while a run is being recorded. Send your location by message instead.'
                 : sharing.state === 'no_followers'

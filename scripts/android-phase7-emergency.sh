@@ -58,6 +58,11 @@ night no
 if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then fail "sign-in stopped"; shot 00-signin-stopped; fi
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $APP android.permission.$p >/dev/null 2>&1 || true; done
 
+# ---- 0. A live-position link opens the live screen; an id that isn't shared with this person shows no position (MR7-12)
+flow "- openLink: runlime://live/3f2504e0-4f89-41d3-9a0c-0305e82c3301" >/dev/null
+check "a live link opens the live screen, without a position for strangers" see "Waiting for a position. This link may have expired.*" 40000
+shot 39-live-link
+
 # ---- 1. Shared race link, race page on race day
 flow "- openLink: runlime://e/$SLUG" >/dev/null
 check "a shared race link opens the race in the app" see "Emergency Check 5K" 40000

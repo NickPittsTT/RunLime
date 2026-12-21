@@ -34,7 +34,7 @@ describe('mobile build configuration', () => {
     }
   });
 
-  it('App Links (21-12): race links on the website\'s own https domain open the app, and nothing else on it does', () => {
+  it('App Links (21-12): race links and live-position links on the website\'s own https domain open the app, and nothing else on it does', () => {
     const load = (url: string | undefined) => {
       if (url) process.env.EXPO_PUBLIC_WEB_URL = url;
       else delete process.env.EXPO_PUBLIC_WEB_URL;
@@ -46,7 +46,7 @@ describe('mobile build configuration', () => {
       return config!.android?.intentFilters;
     };
     const before = process.env.EXPO_PUBLIC_WEB_URL;
-    expect(load('https://runlime.example')).toEqual([{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: 'runlime.example', pathPrefix: '/e/' }], category: ['BROWSABLE', 'DEFAULT'] }]);
+    expect(load('https://runlime.example')).toEqual([{ action: 'VIEW', autoVerify: true, data: ['/e/', '/live/'].map((pathPrefix) => ({ scheme: 'https', host: 'runlime.example', pathPrefix })), category: ['BROWSABLE', 'DEFAULT'] }]);
     expect(load(undefined)).toBeUndefined(); // http://localhost: no App Links in a local build
     if (before) process.env.EXPO_PUBLIC_WEB_URL = before;
   });

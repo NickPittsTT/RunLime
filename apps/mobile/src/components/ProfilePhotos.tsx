@@ -23,7 +23,7 @@ export function ProfilePhotos({ userId, isMe }: { userId: string; isMe: boolean 
     <View testID="profile-photos" style={{ gap: 8 }}>
       <T variant="title">Race photos</T>
       {photos.length === 0 ? <T variant="muted">{isMe ? 'You have not posted any photos yet.' : 'No photos yet.'}</T> : <RacePhotoGroups photos={photos} />}
-      {isMe ? <Button label="Post a photo" variant="secondary" onPress={() => router.push('/photos/new')} /> : null}
+      {isMe ? <Button label="Share a race photo" variant="secondary" onPress={() => router.push('/photos/new')} /> : null}
     </View>
   );
 }

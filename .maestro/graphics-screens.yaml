@@ -55,6 +55,8 @@ appId: tt.runlime.app.dev
 - extendedWaitUntil:
     visible: Start run
     timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: ${MODE}-08h-home
 - tapOn: Open menu
 - extendedWaitUntil:
     visible: View profile

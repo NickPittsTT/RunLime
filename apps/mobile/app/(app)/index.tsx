@@ -13,7 +13,7 @@ import { RaceCard } from '@/components/RaceCard';
 import { RaceMap } from '@/components/RaceMap';
 import { SideMenu, type MenuGroup, type MenuItem } from '@/components/SideMenu';
 import { TopBar } from '@/components/TopBar';
-import { Button, Chip, LinkRow, Notice, Segmented, T, TextButton, TextField } from '@/components/ui';
+import { Button, Chip, LinkRow, Notice, Segmented, ShortcutChip, T, TextButton, TextField } from '@/components/ui';
 import { calendarWindow, formatUpdated, useCalendar } from '@/lib/calendar';
 import { useOpenSurvey } from '@/lib/feedback';
 import { getNearMe } from '@/lib/location';
@@ -255,6 +255,14 @@ export default function HomeScreen() {
         <MonthPager firstYear={firstYear} initial={{ year: ty, month: tm }} raceDays={dayMarks} today={today} selected={day} onSelect={setDay} />
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
           <RaceDayCard />
+          {/* Option B (proposal, messages 2026-12-18-01 §3 and 2026-12-20-01 §2): shortcuts to the most-used screens. */}
+          <View testID="home-shortcuts" accessibilityRole="toolbar" accessibilityLabel="Shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            <ShortcutChip label="Share a photo" onPress={() => router.push('/photos/new')} />
+            <ShortcutChip label="Race photos" onPress={() => router.push('/photos')} />
+            <ShortcutChip label="Shoes" onPress={() => router.push('/shoes')} />
+            <ShortcutChip label="Leaderboards" onPress={() => router.push('/leaderboards')} />
+            <ShortcutChip label="Profile" onPress={() => router.push('/profile')} />
+          </View>
           <TextField label="Search races" value={text} onChangeText={setText} placeholder="Race name or venue" returnKeyType="search" autoCorrect={false} />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, alignItems: 'center' }}>
             <Chip label={fc ? `Filters (${fc})` : 'Filters'} selected={fc > 0} onPress={() => setFiltersOpen(true)} accessibilityHint="Opens race filters" />

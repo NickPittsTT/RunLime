@@ -100,6 +100,72 @@ export const coachRules = {
   /** CX-34: no goal, programme or completed module (e.g. "Marathon base") ever counts as marathon readiness; only the
    *  event engine's ability check decides a race plan's level. */
   eventReadinessFromProgrammes: false,
+
+  /**
+   * Train for an event (message 2026-12-21-11 §5). RunLime's own rules, not a copy of any branded plan. Phases Base →
+   * Build → Peak → Taper → Race week; never refuses (a short run-up gets a short build and says so).
+   */
+  event: {
+    distances: {
+      '5k': { km: 5, label: '5 km', taperDays: 7, recoveryDays: 4, longShare: 0.3 },
+      '10k': { km: 10, label: '10 km', taperDays: 10, recoveryDays: 5, longShare: 0.33 },
+      '15k': { km: 15, label: '15 km', taperDays: 10, recoveryDays: 7, longShare: 0.35 },
+      half: { km: 21.1, label: 'Half marathon', taperDays: 14, recoveryDays: 10, longShare: 0.38 },
+      marathon: { km: 42.2, label: 'Marathon', taperDays: 21, recoveryDays: 14, longShare: 0.42 },
+    },
+    abilities: ['beginner', 'novice', 'intermediate', 'advanced', 'expert'],
+    abilityText: {
+      beginner: 'New to running (walk-run)', novice: 'I can run 20 to 30 minutes', intermediate: 'I run most weeks',
+      advanced: 'I train regularly and have raced', expert: 'I race often and train hard',
+    },
+    /** Weekly minutes in week 1 without a recent figure, and the most a week at the peak (by distance). */
+    startMinutes: { beginner: 75, novice: 100, intermediate: 140, advanced: 200, expert: 260 },
+    peakMinutes: {
+      '5k': { beginner: 120, novice: 150, intermediate: 190, advanced: 240, expert: 300 },
+      '10k': { beginner: 140, novice: 170, intermediate: 220, advanced: 280, expert: 340 },
+      '15k': { beginner: 160, novice: 190, intermediate: 240, advanced: 300, expert: 370 },
+      half: { beginner: 180, novice: 210, intermediate: 270, advanced: 330, expert: 400 },
+      marathon: { beginner: 220, novice: 260, intermediate: 320, advanced: 390, expert: 460 },
+    },
+    /** Longest session at the peak (minutes). */
+    peakLong: {
+      '5k': { beginner: 45, novice: 50, intermediate: 60, advanced: 70, expert: 75 },
+      '10k': { beginner: 60, novice: 70, intermediate: 80, advanced: 90, expert: 95 },
+      '15k': { beginner: 80, novice: 90, intermediate: 100, advanced: 110, expert: 115 },
+      half: { beginner: 110, novice: 120, intermediate: 130, advanced: 140, expert: 150 },
+      marathon: { beginner: 180, novice: 180, intermediate: 180, advanced: 180, expert: 180 },
+    },
+    /** Growth a week at most (the same 8 % as the race plans in plans.ts), every 4th week lighter (×0.8). */
+    growth: 0.08,
+    lighterEvery: 4,
+    lighterShare: 0.8,
+    /** Share of the weeks before the taper: base, build, peak (the rest). */
+    baseShare: 0.4,
+    buildShare: 0.4,
+    /** Weekly minutes in the taper (share of the peak), by the number of taper weeks; the last is race week. */
+    taperShares: { 1: [0.6], 2: [0.75, 0.5], 3: [0.75, 0.6, 0.4] } as Record<number, number[]>,
+    /** Recovery after the race: easy walks, this share of the peak a week. */
+    recoveryShare: 0.3,
+    /** Goal times give a race pace only between these (seconds a km). */
+    goalPaceSPerKm: { min: 150, max: 720 },
+    hardShare: 0.2,
+    minSessionMinutes: 15,
+    strengthMinutes: 20,
+    /** Walk-run for beginners; novices too for the half and the marathon. */
+    walkRun: { beginner: ['5k', '10k', '15k', 'half', 'marathon'], novice: ['half', 'marathon'] },
+    /** Harder runs: none in base; 1 a week from build; 2 for advanced and expert from week 9 (never two hard days in a row). */
+    hardFromPhase: 'build',
+    hardMax: 1,
+    hardMaxStrong: 2,
+    strongAbilities: ['advanced', 'expert'],
+    strongSecondFromWeek: 9,
+    /** Back-to-back long outings (CX-33): only advanced and expert marathon plans, in the peak. */
+    backToBack: { distances: ['marathon'], abilities: ['advanced', 'expert'] },
+    /** Fewer days than this before the taper: "short build" note (still a plan). */
+    shortBuildDays: 21,
+    /** Tune-up race: no harder run that week, rest the day before, easy (or rest) the day after. */
+    tuneUpDistances: ['5k', '10k', '15k', 'half'],
+  },
   /** Programmes of 90 to 180 days in 30-day blocks (message 2026-12-21-11 §2). */
   programme: {
     lengthsDays: [90, 120, 150, 180],
@@ -249,6 +315,15 @@ export const coachRules = {
     targetUnreachable: 'Activity alone can’t safely reach {pace} kg a week for you: that would take about {needed} minutes a week. Coach plans up to {minutes} minutes, which on its own could account for about {low} to {high} kg a week. Food matters too: Coach does not give diet advice; a doctor or dietitian can help.',
     rangeDisclaimer: 'This range is an estimate from activity alone. Food, sleep, water, hormones, medicines and health change weight too, so the scale may differ. It is not a prediction or a promise.',
     viewTitle: 'Your last 30 days',
+    eventShortBuild: 'Your race is close, so this is a short build: fewer weeks to grow, a full taper, and the aim is to finish feeling good.',
+    eventRedated: 'Your race moved to {date}. Your plan has been re-dated around the new date.',
+    eventPaused: 'Your race was cancelled, so your plan is paused. You can choose another race or keep training with Coach.',
+    eventPostponed: 'Your race was postponed with no new date yet. Your plan is paused until it has one.',
+    eventRaceWeek: 'Race week: short, easy outings and plenty of rest. Lay out your kit the night before.',
+    eventRecovery: 'Recovery week: easy walks or very easy runs only, as you feel. Well done.',
+    eventWhatsNext: 'What’s next?',
+    eventLeads: 'Your race plan leads for now. Weight targets stay as information until after the race.',
+    eventGoalPace: 'Goal time {time}: race pace about {pace} a km. Race-pace sessions use it; easy runs stay easy.',
     replanned: 'This week’s plan uses your latest weight.',
     caloriesLabel: 'estimate',
     linked: 'Coach does not add a second plan. Use your race plan or First 5K.',

@@ -343,6 +343,15 @@ kcal = MET × kg × hours, with the MET of a brisk 5 km/h walk from the ACSM wal
 | targetUnreachable | Activity alone can’t safely reach {pace} kg a week for you: that would take about {needed} minutes a week. Coach plans up to {minutes} minutes, which on its own could account for about {low} to {high} kg a week. Food matters too: Coach does not give diet advice; a doctor or dietitian can help. | __________ |
 | rangeDisclaimer | This range is an estimate from activity alone. Food, sleep, water, hormones, medicines and health change weight too, so the scale may differ. It is not a prediction or a promise. | __________ |
 | viewTitle | Your last 30 days | __________ |
+| eventShortBuild | Your race is close, so this is a short build: fewer weeks to grow, a full taper, and the aim is to finish feeling good. | __________ |
+| eventRedated | Your race moved to {date}. Your plan has been re-dated around the new date. | __________ |
+| eventPaused | Your race was cancelled, so your plan is paused. You can choose another race or keep training with Coach. | __________ |
+| eventPostponed | Your race was postponed with no new date yet. Your plan is paused until it has one. | __________ |
+| eventRaceWeek | Race week: short, easy outings and plenty of rest. Lay out your kit the night before. | __________ |
+| eventRecovery | Recovery week: easy walks or very easy runs only, as you feel. Well done. | __________ |
+| eventWhatsNext | What’s next? | __________ |
+| eventLeads | Your race plan leads for now. Weight targets stay as information until after the race. | __________ |
+| eventGoalPace | Goal time {time}: race pace about {pace} a km. Race-pace sessions use it; easy runs stay easy. | __________ |
 | replanned | This week’s plan uses your latest weight. | __________ |
 | linked | Coach does not add a second plan. Use your race plan or First 5K. | __________ |
 | blockReview | Block review: well done on 30 days. Look back at what you did, then the next block begins. | __________ |

@@ -15,6 +15,8 @@ import {
 } from '@/lib/coachStore';
 
 // Message 2026-12-21-11 §7 (after 6 months) and §9 (long-term extras); CX-32, CX-34, CX-35.
+// Six screens in one file: CI's slower machine needed more than the default 5 s for one of them (run 50907214510).
+jest.setTimeout(20_000);
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (k: string) => mockStore.get(k) ?? null,

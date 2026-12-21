@@ -35,6 +35,8 @@ main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), 
 
 - Owner's test phone: Redmi Note 14 Pro+ 5G, Android 16, Xiaomi HyperOS 3.0 (aggressive background limits; Health Connect built in).
 
+- After the pilot, Phase 7 features are the paid features (list set in Phase 8); a complimentary-accounts list (testers, owner and two owner accounts) is never paywalled (inbox 21-05).
+
 ## Rules that never change
 - Credentials: never create, change or delete credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first (only exception: the documented EXPO_PUBLIC_* build sync). Never ask the owner to paste a secret into chat.
 - Free tiers only; no spending without the owner's approval.

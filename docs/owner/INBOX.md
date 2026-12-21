@@ -41,5 +41,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 33 | [2026-12-21-02](history/2026-12-21-02.md) | Website: "Choose File" on the results panel isn't clear (upload works); make it a clear "Choose CSV file" button; filter change optional; deploy staging; no APK | Open |
 | 34 | [2026-12-21-03](history/2026-12-21-03.md) | Plan: Phase 6 walk tests pass, owner signs off; Main Reviewer reviews Phase 7 in parallel; owner approves; merge to main and ONE APK (build 10) | Open |
 | 35 | [2026-12-21-04](history/2026-12-21-04.md) | Phase 7 review Part 1: fix MR7-01 live sharing (gap ends sharing; viewer sees nothing); MR7-02/03 owner decisions | Open |
+| 36 | [2026-12-21-05](history/2026-12-21-05.md) | Owner: MR7-01 fix, MR7-02 accept, MR7-03 organisers see exact counts from one; Phase 7 = paid after pilot (Phase 8 list; live sharing and basic steps stay free); complimentary accounts list (testers, owner + 2) built in Phase 8 | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

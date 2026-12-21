@@ -52,5 +52,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 44 | [2026-12-21-13](history/2026-12-21-13.md) | FOR CLAUDE CODE: full-width dark profile banner (dark title bar, borderless logo from approved art, grey tagline inside); MR7-05/06 approved; harder swap stays off | Open |
 | 45 | [2026-12-21-14](history/2026-12-21-14.md) | FOR CLAUDE CODE: integrate Codex Coach content e11923b (passed); CX-32..35 dispositions; MR7-07 hydration line; iOS-ready build, Android pilot | Open |
 | 46 | [2026-12-21-15](history/2026-12-21-15.md) | FOR CLAUDE CODE: fix independent review IR-01..IR-07 + MR-IR-08 (sign-out keeps pending runs, upload queue never blocked, auto-pause, paused route, postponed calendar, full stats, pace splits, device label); report fix commits for retest | Open |
+| 47 | [2026-12-21-16](history/2026-12-21-16.md) | FOR CLAUDE CODE: light status bar on dark Profile; weather-linked rain/thunderstorm swaps (Open-Meteo, 60% or storm, current rough location else home area, morning notification on); Codex writes indoor run content (brief 2) | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

@@ -499,3 +499,35 @@ describe('C1b: auto-pause on from Start (owner Phase 6 test, messages 2026-12-19
     expect(Math.abs(saved.movingS - end.movingS)).toBeLessThanOrEqual(2);
   });
 });
+
+describe('IR-03: a reached auto-pause stays out of moving time after resuming', () => {
+  // Reviewer fixture (independent review, owner message 2026-12-21-15): equatorial fixes every 2 s, accuracy 3 m,
+  // 4 m/s to t = 10, standing still to t = 22, then 4 m/s again; points through each observation time.
+  const pts = (T: number) => {
+    const a = [];
+    for (let t = 0; t <= T; t += 2) a.push({ t: t * 1000, lat: 0, lng: (4 * Math.min(t, 10) + 4 * Math.max(0, t - 22)) / 111195, acc: 3 });
+    return a;
+  };
+  const at = (T: number, live: boolean) => summarise(pts(T), { startedAt: 0, now: T * 1000, autoPause: true, live });
+
+  it('20 s at t = 20 and 22 (auto-paused), about 22 s at t = 24, never going back; live and saved match', () => {
+    expect(at(20, true).movingS).toBe(20);
+    expect(at(22, true).movingS).toBe(20);
+    expect(at(24, true).movingS).toBe(22);
+    expect(at(24, true).autoPaused).toBe(false);
+    let prev = 0;
+    for (let T = 2; T <= 40; T += 2) {
+      const live = at(T, true);
+      expect(live.movingS).toBeGreaterThanOrEqual(prev);
+      prev = live.movingS;
+      expect(at(T, false).movingS).toBe(live.movingS);
+    }
+    expect(at(40, true).movingS).toBe(38); // 0–20 and 22–40
+  });
+
+  it('a stop shorter than the auto-pause time is still counted as moving', () => {
+    const p = [];
+    for (let t = 0; t <= 30; t += 2) p.push({ t: t * 1000, lat: 0, lng: (4 * Math.min(t, 10) + 4 * Math.max(0, t - 16)) / 111195, acc: 3 });
+    expect(summarise(p, { startedAt: 0, now: 30_000, autoPause: true, live: true }).movingS).toBe(30);
+  });
+});

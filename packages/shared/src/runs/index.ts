@@ -175,11 +175,31 @@ export function summarise(
       continue;
     }
     const d = distanceM(a.lat, a.lng, b.lat, b.lng);
-    const v = d / ((b.t - a.t) / 1000);
+    // IR-03 (independent review, owner message 2026-12-21-15): standing still adds no route points, so a stop and the
+    // first metres after it arrive as one long segment whose average speed can look like moving. The good fixes that
+    // stayed near `a` show how long the runner really stood still: an auto-pause reached in that time stays out of
+    // moving time, and only the part after the last such fix is judged by speed (live and saved alike).
+    let from = a.t;
+    if (segOn && hasMoved && b.t - a.t > AUTO_PAUSE.afterMs) {
+      let stillUntil = a.t;
+      for (const p of fixes) {
+        if (p.t <= a.t || p.t >= b.t) continue;
+        if (!keepPoint(a, p) || inPause(p.t)) continue;
+        if (distanceM(a.lat, a.lng, p.lat, p.lng) < MIN_STEP_M) stillUntil = p.t;
+        else break;
+      }
+      const slowFrom = pausedFrom !== null ? null : (slowSince ?? a.t);
+      if (pausedFrom !== null && stillUntil > a.t) from = stillUntil;
+      else if (slowFrom !== null && stillUntil - slowFrom >= AUTO_PAUSE.afterMs) {
+        pausedFrom = slowFrom + AUTO_PAUSE.afterMs;
+        from = stillUntil;
+      }
+    }
+    const v = d / ((b.t - from) / 1000);
     if (segOn) {
       if (pausedFrom !== null) {
         if (v > AUTO_PAUSE.resumeAboveMps) {
-          autoPausedRaw.push([pausedFrom, a.t]);
+          autoPausedRaw.push([pausedFrom, from]);
           pausedFrom = null;
           slowSince = null;
         } else continue;

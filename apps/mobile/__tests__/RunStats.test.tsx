@@ -28,4 +28,13 @@ describe('run stats grid', () => {
     fireEvent.press(screen.getByRole('button', { name: 'About the calorie estimate' }));
     expect(screen.getByTestId('calories-info')).toHaveTextContent(/standard body weight/);
   });
+  it('short walk (Phase 6 carry-over): pace shows from 0.05 km, also for walks saved without a pace; under 50 m it shows –:–', () => {
+    const short = { distance_m: 60, moving_seconds: 48, elapsed_seconds: 50, splits: [], calories_est: 3, calories_basis: 'general' as const };
+    render(<RunStats run={{ ...short, avg_pace_sec_per_km: 800 }} />);
+    expect(screen.getByText('13:20 /km')).toBeTruthy();
+    render(<RunStats run={{ ...short, avg_pace_sec_per_km: null }} />);
+    expect(screen.getByText('13:20 /km')).toBeTruthy();
+    render(<RunStats run={{ ...short, distance_m: 40, moving_seconds: 32, avg_pace_sec_per_km: null }} />);
+    expect(screen.getByText('–:– /km')).toBeTruthy();
+  });
 });

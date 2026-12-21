@@ -37,6 +37,7 @@ export function ResultsPanel({
   const [parsed, setParsed] = useState<{ rows: ResultRow[]; skipped: number[]; columns: string } | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
+  const [fileName, setFileName] = useState<string | null>(null);
   async function onFile(f: File | undefined) {
     setParsed(null);
     setFileError(null);
@@ -94,7 +95,27 @@ export function ResultsPanel({
         <input type="hidden" name="back" value={back} />
         <input type="hidden" name="rows" value={parsed ? JSON.stringify(parsed.rows) : ''} />
         <Field label={current ? 'Replace with a new CSV file' : 'CSV file'} htmlFor="results-csv" hint="Columns such as Place, Bib, Name, Category, Distance, Time. Name is required.">
-          <input id="results-csv" type="file" accept=".csv,text/csv" onChange={(e) => void onFile(e.target.files?.[0])} />
+          {/* Owner 2026-12-21-02 / 21-08 (C-28): a clear "Choose CSV file" button instead of the browser's plain
+              "Choose File" text, with the chosen file's name. The accept list also covers the names Android file apps use. */}
+          <input
+            id="results-csv"
+            type="file"
+            className="peer sr-only"
+            accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              setFileName(f?.name ?? null);
+              void onFile(f);
+            }}
+          />
+          <label
+            htmlFor="results-csv"
+            data-testid="choose-csv"
+            className="inline-flex min-h-12 cursor-pointer items-center rounded-lg border border-line bg-white px-5 font-semibold text-ink hover:bg-surface peer-focus-visible:ring-2 peer-focus-visible:ring-leaf"
+          >
+            Choose CSV file
+          </label>
+          <p className="mt-1 text-sm" data-testid="chosen-csv" aria-live="polite">{fileName ? `Chosen: ${fileName}` : 'No file chosen yet'}</p>
           {/* Owner message 2026-12-20-01 §4: show organisers the format (made-up names, safe to try on a test race). */}
           <a href="/samples/official-results-sample.csv" download className="block mt-1 text-sm underline">
             Download a sample CSV

@@ -1,4 +1,4 @@
-import { formatDuration, formatPace } from '@runlime/shared/runs';
+import { formatDuration, formatPace, shownPace } from '@runlime/shared/runs';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
@@ -57,7 +57,7 @@ export default function RunHistory() {
       {runs?.map((r) => (
         <LinkRow
           key={r.id}
-          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(r.avg_pace_sec_per_km)} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : ' · waiting to upload'}`}
+          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(shownPace(r.distance_m, r.moving_seconds, r.avg_pace_sec_per_km))} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : ' · waiting to upload'}`}
           onPress={() => router.push({ pathname: '/runs/[id]', params: { id: r.id } })}
         />
       ))}

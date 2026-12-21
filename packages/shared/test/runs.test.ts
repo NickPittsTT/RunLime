@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -94,6 +94,26 @@ describe('run summary', () => {
 });
 
 // Owner phone test 11 Dec 2026 (Redmi): B5.3 timer stuck at 6 s with auto-pause off; B5.6 swipe-away.
+describe('short walks: pace from 0.05 km (Phase 6 carry-over)', () => {
+  it('a 60 m walk at 1.25 m/s shows pace (about 13:20 /km); under 50 m it shows –:–', () => {
+    expect(PACE_FROM_M).toBe(50);
+    const walk = straightRun(60, 1.25);
+    const s = summarise(walk, { startedAt: 0, now: walk[walk.length - 1]!.t });
+    expect(s.distanceM).toBeGreaterThanOrEqual(50);
+    expect(s.avgPaceSPerKm).not.toBeNull();
+    expect(Math.abs(s.avgPaceSPerKm! - 800)).toBeLessThan(40);
+    expect(formatPace(s.avgPaceSPerKm)).toMatch(/^1[23]:\d\d$/);
+    const tiny = straightRun(40, 1.25);
+    const t = summarise(tiny, { startedAt: 0, now: tiny[tiny.length - 1]!.t });
+    expect(t.distanceM).toBeLessThan(50);
+    expect(t.avgPaceSPerKm).toBeNull();
+    expect(formatPace(t.avgPaceSPerKm)).toBe('–:–');
+    expect(shownPace(60, 48, null)).toBe(800); // walk saved before the rule
+    expect(shownPace(40, 32, null)).toBeNull();
+    expect(shownPace(60, 48, 790)).toBe(790);
+  });
+});
+
 describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () => {
   const still = (from: TrackPoint, seconds: number, jitterM = 0): TrackPoint[] =>
     Array.from({ length: seconds / 2 }, (_, i) => ({ ...from, t: from.t + (i + 1) * 2000, lat: from.lat + ((i % 2) * jitterM) / 111_195 }));

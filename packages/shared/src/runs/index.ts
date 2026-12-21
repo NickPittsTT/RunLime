@@ -25,6 +25,9 @@ export const MIN_STEP_M = 5;
  * no distance (no straight line across it) and no time.
  */
 export const GAP_MS = 30_000;
+/** Average pace shows from this distance (owner, Phase 6 carry-over: short walks from 0.05 km). Below it a few metres of
+ * GPS drift would swing the figure wildly, so the app shows –:– until then. */
+export const PACE_FROM_M = 50;
 
 /**
  * Bad-point rule: drop a fix if its reported accuracy is worse than 30 m, if its time is not after the last kept fix,
@@ -262,13 +265,19 @@ export function summarise(
     distanceM: Math.round(distance),
     movingS: Math.round(moving),
     elapsedS: Math.max(0, Math.round((opts.now - opts.startedAt - pausedMs - gapMs) / 1000)),
-    avgPaceSPerKm: distance >= 100 ? Math.round(moving / (distance / 1000)) : null,
+    avgPaceSPerKm: distance >= PACE_FROM_M ? Math.round(moving / (distance / 1000)) : null,
     splits,
     route,
     autoPaused,
     lastFixAt: last?.t ?? null,
     gaps,
   };
+}
+
+/** Pace for a saved run: the stored value, or worked out from 50 m for walks saved before the 0.05 km rule. */
+export function shownPace(distanceM: number, movingS: number, stored: number | null): number | null {
+  if (stored !== null) return stored;
+  return distanceM >= PACE_FROM_M && movingS > 0 ? Math.round(movingS / (distanceM / 1000)) : null;
 }
 
 export function formatPace(sPerKm: number | null): string {

@@ -16,7 +16,7 @@ test('adult signs up with an email code, downloads their data and deletes their 
   const content = JSON.parse(await (await file.createReadStream())!.toArray().then((c) => Buffer.concat(c).toString('utf8')));
   expect(content.profile.display_name).toBe('Kezia Runner');
   expect(content.profile.date_of_birth).toBe('1992-04-20');
-  expect(content.consents.map((c: { kind: string }) => c.kind).sort()).toEqual(['privacy', 'terms']);
+  expect(content.consents.map((c: { kind: string }) => c.kind).sort()).toEqual(['activity_terms', 'privacy', 'terms']);
 
   await page.getByRole('link', { name: 'Delete my account' }).click();
   await page.getByLabel('Type DELETE to confirm').fill('DELETE');

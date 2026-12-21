@@ -22,11 +22,19 @@ test('official results (6.21): CSV upload needs permission, previews, and appear
   const csv = await page.request.get('/samples/official-results-sample.csv');
   expect(csv.ok()).toBe(true);
   expect((await csv.text()).split('\n')[0]).toBe('Place,Bib,Name,Category,Time');
-  await panel.getByLabel('CSV file').setInputFiles({
+  // Owner 2026-12-21-02 / 21-08 (C-28): a clear button (48 px tall) and the chosen file's name.
+  const choose = panel.getByTestId('choose-csv');
+  await expect(choose).toHaveText('Choose CSV file');
+  expect((await choose.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(panel.getByTestId('chosen-csv')).toHaveText('No file chosen yet');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose.click()]);
+  expect(chooser.isMultiple()).toBe(false);
+  await chooser.setFiles({
     name: 'results.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from('Pos,Bib,Runner,Age Group,Chip Time\n1,101,"Lewis, Kai",M30,18:00\n2,102,Ana Ramdeen,F30,25:00\n'),
   });
+  await expect(panel.getByTestId('chosen-csv')).toHaveText('Chosen: results.csv');
   await expect(panel.getByTestId('results-preview')).toContainText('2 results read');
   await panel.getByLabel(/I have the organiser's permission/).check();
   await panel.getByRole('button', { name: 'Upload results' }).click();
@@ -76,7 +84,14 @@ test('official results (6.21, 13-06): a verified organiser publishes its own rac
   await expect(page.getByRole('link', { name: 'New event' })).toBeVisible();
   await page.goto(`/organiser/events/${ev!.id}`);
   const panel = page.getByTestId('results-panel');
-  await panel.getByLabel('CSV file').setInputFiles({
+  // Owner 2026-12-21-02 / 21-08 (C-28): a clear button (48 px tall) and the chosen file's name.
+  const choose = panel.getByTestId('choose-csv');
+  await expect(choose).toHaveText('Choose CSV file');
+  expect((await choose.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await expect(panel.getByTestId('chosen-csv')).toHaveText('No file chosen yet');
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), choose.click()]);
+  expect(chooser.isMultiple()).toBe(false);
+  await chooser.setFiles({
     name: 'results.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from('Pos,Bib,Runner,Chip Time\n1,7,Kai Lewis,40:00\n2,8,Ana Ramdeen,45:00\n'),

@@ -1,4 +1,4 @@
-import { avgSpeedKmh, caloriesInfo, estimateCalories, formatDuration, formatPace } from '@runlime/shared/runs';
+import { avgSpeedKmh, caloriesInfo, estimateCalories, formatDuration, formatPace, shownPace } from '@runlime/shared/runs';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { T } from '@/components/ui';
@@ -27,12 +27,14 @@ export function RunStats({ run, testID = 'run-stats' }: { run: RunStatsInput; te
     run.calories_est !== null
       ? { kcal: run.calories_est, basis: run.calories_basis ?? 'general' }
       : estimateCalories(run.distance_m, run.moving_seconds, null);
+  // Walks under 100 m saved before the 0.05 km rule have no pace stored: work it out here from 50 m.
+  const pace = shownPace(run.distance_m, run.moving_seconds, run.avg_pace_sec_per_km);
   const speed = avgSpeedKmh(run.distance_m, run.moving_seconds);
   const tiles: { label: string; value: string; info?: boolean }[] = [
     { label: 'Distance', value: `${(run.distance_m / 1000).toFixed(2)} km` },
     { label: 'Moving time', value: formatDuration(run.moving_seconds) },
     { label: 'Total time', value: formatDuration(run.elapsed_seconds) },
-    { label: 'Avg pace', value: `${formatPace(run.avg_pace_sec_per_km)} /km` },
+    { label: 'Avg pace', value: `${formatPace(pace)} /km` },
     { label: 'Avg speed', value: speed === null ? '–' : `${speed.toFixed(1)} km/h` },
     { label: 'Calories', value: String(cal.kcal), info: true },
   ];

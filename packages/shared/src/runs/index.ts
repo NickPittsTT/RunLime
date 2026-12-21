@@ -188,7 +188,7 @@ export function summarise(
         if (distanceM(a.lat, a.lng, p.lat, p.lng) < MIN_STEP_M) stillUntil = p.t;
         else break;
       }
-      const slowFrom = pausedFrom !== null ? null : (slowSince ?? a.t);
+      const slowFrom: number | null = pausedFrom !== null ? null : (slowSince ?? a.t);
       if (pausedFrom !== null && stillUntil > a.t) from = stillUntil;
       else if (slowFrom !== null && stillUntil - slowFrom >= AUTO_PAUSE.afterMs) {
         pausedFrom = slowFrom + AUTO_PAUSE.afterMs;

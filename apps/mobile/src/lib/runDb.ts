@@ -28,6 +28,8 @@ export interface LocalRun {
   route_polyline: string;
   /** Time of each route point in whole seconds from the start (same order as the route), for GPX <time> (review T3). */
   route_times_s?: number[] | null;
+  /** IR-04: where a new line starts in the route (after a pause or a recording gap); null = one line (older runs). */
+  route_breaks?: number[] | null;
   point_count: number;
   /** null: let the server link it by time (older runs); NOT_LINKED: the runner switched "Link this run" off. */
   event_id: string | null;
@@ -62,6 +64,7 @@ export function runDb(): SQLite.SQLiteDatabase {
   if (!cols.has('activity_type')) db.execSync("ALTER TABLE runs ADD COLUMN activity_type TEXT NOT NULL DEFAULT 'run'");
   if (!cols.has('owner')) db.execSync('ALTER TABLE runs ADD COLUMN owner TEXT');
   if (!cols.has('attention')) db.execSync('ALTER TABLE runs ADD COLUMN attention TEXT');
+  if (!cols.has('route_breaks')) db.execSync('ALTER TABLE runs ADD COLUMN route_breaks TEXT');
   db.execSync('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
   return db;
 }
@@ -103,20 +106,21 @@ export function clearActive() {
   runDb().execSync('DELETE FROM active_points; DELETE FROM run_state;');
 }
 
-type Row = Omit<LocalRun, 'splits' | 'synced' | 'route_times_s' | 'activity_type'> & { splits: string; synced: number; route_times_s: string | null; activity_type?: string | null; owner?: string | null };
+type Row = Omit<LocalRun, 'splits' | 'synced' | 'route_times_s' | 'route_breaks' | 'activity_type'> & { splits: string; synced: number; route_times_s: string | null; route_breaks?: string | null; activity_type?: string | null; owner?: string | null };
 const toRun = ({ owner: _o, ...r }: Row): LocalRun => ({
   ...r,
   attention: r.attention ?? null,
   activity_type: r.activity_type === 'walk' ? 'walk' : 'run',
   splits: JSON.parse(r.splits) as number[],
   route_times_s: r.route_times_s ? (JSON.parse(r.route_times_s) as number[]) : null,
+  route_breaks: r.route_breaks ? (JSON.parse(r.route_breaks) as number[]) : null,
   synced: r.synced === 1,
 });
 
 export function saveRun(r: Omit<LocalRun, 'synced' | 'attention'>) {
   runDb().runSync(
-    'INSERT OR REPLACE INTO runs (id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, activity_type, owner, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-    r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.point_count, r.event_id, r.activity_type ?? 'run', runOwner(),
+    'INSERT OR REPLACE INTO runs (id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, route_breaks, point_count, event_id, activity_type, owner, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+    r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.route_breaks?.length ? JSON.stringify(r.route_breaks) : null, r.point_count, r.event_id, r.activity_type ?? 'run', runOwner(),
   );
 }
 /** The signed-in account's runs on this phone (none when signed out). */

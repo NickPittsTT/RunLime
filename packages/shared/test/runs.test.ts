@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -529,5 +529,44 @@ describe('IR-03: a reached auto-pause stays out of moving time after resuming', 
     const p = [];
     for (let t = 0; t <= 30; t += 2) p.push({ t: t * 1000, lat: 0, lng: (4 * Math.min(t, 10) + 4 * Math.max(0, t - 16)) / 111195, acc: 3 });
     expect(summarise(p, { startedAt: 0, now: 30_000, autoPause: true, live: true }).movingS).toBe(30);
+  });
+});
+
+describe('IR-04: paused stretches are left out of the map and GPX, one line per segment', () => {
+  // Reviewer fixture (owner message 2026-12-21-15): 8 equatorial fixes at 0..14 s, 3 m/s, accuracy 3 m, manual pause
+  // 3.5 s to 10.5 s, auto-pause off.
+  const fixes = Array.from({ length: 8 }, (_, i) => ({ t: i * 2000, lat: 0, lng: (3 * i * 2) / 111195, acc: 3 }));
+  const s = summarise(fixes, { startedAt: 0, now: 14_000, pauses: [[3500, 10_500]], autoPause: false });
+
+  it('points recorded during the pause are not in the route; the line breaks at the pause', () => {
+    expect(s.route.map((p) => p.t / 1000)).toEqual([0, 2, 12, 14]);
+    expect(s.routeBreaks).toEqual([2]);
+    expect(splitRoute(s.route, s.routeBreaks).map((seg) => seg.map((p) => p.t / 1000))).toEqual([[0, 2], [12, 14]]);
+    expect(s.distanceM).toBe(12); // 0–2 s and 12–14 s only
+    expect(s.movingS).toBe(7);
+  });
+
+  it('GPX has one trkseg per segment with no paused points', () => {
+    const gpx = toGpx({ name: 'Run', startedAt: '2026-12-21T06:00:00Z', points: withTimes(s.route, '2026-12-21T06:00:00Z', routeTimes(s.route, 0)), breaks: s.routeBreaks });
+    expect(gpx.match(/<trkseg>/g)).toHaveLength(2);
+    expect(gpx.match(/<trkpt /g)).toHaveLength(4);
+    expect(gpx).toContain('<time>2026-12-21T06:00:12.000Z</time>');
+    expect(gpx).not.toContain('<time>2026-12-21T06:00:06.000Z</time>');
+  });
+
+  it('a recording gap also starts a new segment', () => {
+    const g = [...straightRun(100, 3), ...straightRun(100, 3, { startT: 100_000 }).map((p) => ({ ...p, lat: p.lat + 0.01 }))];
+    const r = summarise(g, { startedAt: 0, now: 140_000, autoPause: false });
+    expect(r.gaps.length).toBe(1);
+    expect(r.routeBreaks.length).toBe(1);
+    expect(splitRoute(r.route, r.routeBreaks)).toHaveLength(2);
+  });
+
+  it('older runs (no breaks, or bad ones) still display as one line; GPX unchanged', () => {
+    const pts = [{ lat: 1, lng: 1 }, { lat: 1.001, lng: 1 }, { lat: 1.002, lng: 1 }];
+    expect(splitRoute(pts, null)).toEqual([pts]);
+    expect(splitRoute(pts, [0, 3, 99, -1, 1.5])).toEqual([pts]);
+    expect(splitRoute(pts, [1, 1])).toEqual([[pts[0]], [pts[1], pts[2]]]);
+    expect(toGpx({ name: 'x', startedAt: 'y', points: pts }).match(/<trkseg>/g)).toHaveLength(1);
   });
 });

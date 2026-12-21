@@ -102,3 +102,14 @@ describe('IR-01: sign-out keeps pending runs for that account only', () => {
     expect(rows.map((r) => r.id)).toEqual(['b1']);
   });
 });
+
+describe('IR-04: route breaks are kept with the run on the phone', () => {
+  test('saved and read back; older runs without them read as one line (null)', () => {
+    setRunOwner('A');
+    saveRun({ ...run('a1', '2026-12-01T06:00:00Z'), point_count: 4, route_breaks: [2] });
+    saveRun(run('a2', '2026-12-02T06:00:00Z'));
+    const byId = Object.fromEntries(localRuns().map((r) => [r.id, r]));
+    expect(byId.a1?.route_breaks).toEqual([2]);
+    expect(byId.a2?.route_breaks).toBeNull();
+  });
+});

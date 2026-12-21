@@ -392,6 +392,7 @@ function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps:
     calories_basis: cal.basis,
     route_polyline: encodePolyline(s.route),
     route_times_s: routeTimes(s.route, a.startedAt),
+    route_breaks: s.routeBreaks.length ? s.routeBreaks : null,
     point_count: s.route.length,
     event_id: a.link === undefined ? null : a.link === null ? NOT_LINKED : a.link.eventId,
     activity_type: activity,

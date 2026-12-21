@@ -61,6 +61,11 @@ export interface RunSummary {
   lastFixAt: number | null;
   /** recording gaps (more than GAP_MS without a fix, outside manual pauses), as [from, to] */
   gaps: [number, number][];
+  /**
+   * IR-04: indexes into `route` where a new line starts (after a manual pause or a recording gap), ascending, never 0.
+   * Points recorded during a manual pause are left out of the route, so the map and GPX never draw them.
+   */
+  routeBreaks: number[];
 }
 
 /**
@@ -111,11 +116,17 @@ export function summarise(
   const spansGap = (a: number, b: number) => gaps.some(([g0, g1]) => g0 >= a && g1 <= b);
 
   // Route: good fixes at least MIN_STEP_M apart; a gap always starts a new stretch (the first fix after it is kept).
+  // IR-04: fixes taken during a manual pause are not part of the route; a manual pause or a gap between two kept
+  // points starts a new line (routeBreaks), so the map and GPX never join across them.
   const route: TrackPoint[] = [];
+  const routeBreaks: number[] = [];
   for (const p of fixes) {
+    if (inPause(p.t)) continue;
     const prev = route[route.length - 1] ?? null;
     if (!keepPoint(prev, p)) continue;
-    if (prev && distanceM(prev.lat, prev.lng, p.lat, p.lng) < MIN_STEP_M && !spansGap(prev.t, p.t)) continue;
+    const broken = prev !== null && (spansGap(prev.t, p.t) || overlapsPause(prev.t, p.t));
+    if (prev && distanceM(prev.lat, prev.lng, p.lat, p.lng) < MIN_STEP_M && !broken) continue;
+    if (broken) routeBreaks.push(route.length);
     route.push(p);
   }
 
@@ -291,6 +302,7 @@ export function summarise(
     autoPaused,
     lastFixAt: last?.t ?? null,
     gaps,
+    routeBreaks,
   };
 }
 
@@ -429,11 +441,27 @@ export function withTimes(points: { lat: number; lng: number }[], startedAt: str
   return points.map((p, i) => ({ ...p, t: start + times[i]! * 1000 }));
 }
 
-export function toGpx(run: { name: string; startedAt: string; points: { lat: number; lng: number; t?: number }[] }): string {
+/**
+ * IR-04: the route as separate lines, split at `breaks` (indexes where a new line starts). Invalid or missing breaks
+ * (older runs) give one line. Lines of a single point are kept (GPX) but draw nothing on a map.
+ */
+export function splitRoute<T>(points: T[], breaks?: number[] | null): T[][] {
+  const cuts = [...new Set((breaks ?? []).filter((b) => Number.isInteger(b) && b > 0 && b < points.length))].sort((a, b) => a - b);
+  const out: T[][] = [];
+  let from = 0;
+  for (const c of cuts) {
+    out.push(points.slice(from, c));
+    from = c;
+  }
+  out.push(points.slice(from));
+  return out.filter((seg) => seg.length > 0);
+}
+
+export function toGpx(run: { name: string; startedAt: string; points: { lat: number; lng: number; t?: number }[]; breaks?: number[] | null }): string {
   const esc = (s: string) => s.replace(/[<>&"']/g, (c) => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;' })[c]!);
-  const pts = run.points
-    .map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}">${p.t ? `<time>${new Date(p.t).toISOString()}</time>` : ''}</trkpt>`)
-    .join('\n');
+  const pts = splitRoute(run.points, run.breaks)
+    .map((seg) => seg.map((p) => `      <trkpt lat="${p.lat.toFixed(6)}" lon="${p.lng.toFixed(6)}">${p.t ? `<time>${new Date(p.t).toISOString()}</time>` : ''}</trkpt>`).join('\n'))
+    .join('\n    </trkseg>\n    <trkseg>\n');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <gpx version="1.1" creator="RunLime" xmlns="http://www.topografix.com/GPX/1/1">
   <metadata><name>${esc(run.name)}</name><time>${run.startedAt}</time></metadata>

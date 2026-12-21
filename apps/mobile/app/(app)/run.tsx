@@ -38,7 +38,7 @@ import {
 } from '@/lib/tracker';
 import { coachOnStop } from '@/lib/voiceCoach';
 import type { LocalRun } from '@/lib/runDb';
-import { displayRoute } from '@/lib/routeDisplay';
+import { displayLines } from '@/lib/routeDisplay';
 import { useTheme } from '@/lib/theme';
 import { countUsage } from '@/lib/usage';
 
@@ -89,7 +89,10 @@ export default function RunScreen() {
   // been off).
   const [confirmStop, setConfirmStop] = useState(false);
   // Live map: redrawn at most every MAP_REDRAW_MS with a simplified line, so long runs keep the screen responsive.
-  const [mapRoute, setMapRoute] = useState<[number, number][]>(() => displayRoute(liveSummary()?.route ?? []));
+  const [mapRoute, setMapRoute] = useState<{ route: [number, number][]; breaks: number[] }>(() => {
+    const s = liveSummary();
+    return displayLines(s?.route ?? [], s?.routeBreaks);
+  });
   const mapAt = useRef(0);
   const steps = useRef<number | null>(null);
   const stepSub = useRef<{ remove: () => void } | null>(null);
@@ -113,7 +116,7 @@ export default function RunScreen() {
       const now = Date.now();
       if (s && (mapAt.current === 0 || now - mapAt.current >= MAP_REDRAW_MS)) {
         mapAt.current = now;
-        setMapRoute(displayRoute(s.route));
+        setMapRoute(displayLines(s.route, s.routeBreaks));
       }
       // Watchdog: a "live" run with no fix for 30 s (STALE_AFTER_MS, C2) has stopped recording (or the phone lost GPS).
       setStalled(runLooksStalled());
@@ -238,7 +241,7 @@ export default function RunScreen() {
           <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed, your phone's battery saver stopped it, or the phone lost GPS. Distance and time are up to that point. Continue recording to carry on with this run (the gap counts as a pause).`}</T>
         </View>
         {recover.route.length > 1 ? (
-          <RaceMap label="Your route" height={220} route={recover.route.map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
+          <RaceMap label="Your route" height={220} route={recover.route.map((p) => [p.lng, p.lat] as [number, number])} breaks={recover.routeBreaks} showLabels={false} />
         ) : null}
         <Button label="Save" onPress={onSaveUnfinished} />
         <Button
@@ -300,7 +303,7 @@ export default function RunScreen() {
           </View>
         ) : null}
         {finished.point_count > 1 ? (
-          <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
+          <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} breaks={finished.route_breaks} showLabels={false} />
         ) : null}
         <Button label={finished.activity_type === 'walk' ? 'Save walk' : 'Save run'} onPress={onSave} />
         <Button
@@ -339,7 +342,7 @@ export default function RunScreen() {
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
-        <RaceMap label="Your route so far" height={260} route={route} showLabels={false} refitEvery={100} />
+        <RaceMap label="Your route so far" height={260} route={route.route} breaks={route.breaks} showLabels={false} refitEvery={100} />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
           <Switch

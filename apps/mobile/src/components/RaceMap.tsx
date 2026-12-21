@@ -1,3 +1,4 @@
+import { splitRoute } from '@runlime/shared/runs';
 import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef, type InitialViewState } from '@maplibre/maplibre-react-native';
 import { useEffect, useRef } from 'react';
 import { MAP_ATTRIBUTION_LINKS, MAP_STYLE_URL, TT_CENTER } from '@runlime/shared/events';
@@ -31,9 +32,12 @@ export function RaceMap({
   showLabels = true,
   followPin,
   refitEvery,
+  breaks,
 }: {
   pins?: MapPin[];
   route?: [number, number][] | null;
+  /** IR-04: indexes into `route` where a new line starts (after a pause or a recording gap); none = one line. */
+  breaks?: number[] | null;
   onPinPress?: (id: string) => void;
   height?: number;
   label: string;
@@ -78,7 +82,7 @@ export function RaceMap({
       >
         <Camera ref={camera} initialViewState={viewFor(points)} />
         {route && route.length > 1 ? (
-          <GeoJSONSource id="route" data={{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: route } }}>
+          <GeoJSONSource id="route" data={{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: splitRoute(route, breaks).filter((l) => l.length > 1) } }}>
             <Layer id="route-line" type="line" paint={{ 'line-color': '#3F7D0F', 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
           </GeoJSONSource>
         ) : null}

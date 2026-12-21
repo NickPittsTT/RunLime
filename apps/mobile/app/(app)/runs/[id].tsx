@@ -62,7 +62,7 @@ export default function RunDetail() {
   const exportGpx = async () => {
     try {
       const file = new File(Paths.cache, `runlime-run-${run.started_at.slice(0, 10)}-${run.id.slice(0, 8)}.gpx`);
-      file.write(toGpx({ name, startedAt: run.started_at, points: withTimes(points, run.started_at, run.route_times_s) }));
+      file.write(toGpx({ name, startedAt: run.started_at, points: withTimes(points, run.started_at, run.route_times_s), breaks: run.route_breaks }));
       await Sharing.shareAsync(file.uri, { mimeType: 'application/gpx+xml', dialogTitle: 'Export run as GPX', UTI: 'com.topografix.gpx' });
     } catch {
       setMessage('The GPX file could not be shared. Please try again.');
@@ -86,7 +86,7 @@ export default function RunDetail() {
       {speedStatusLabel(run.speedStatus) ? <T variant="muted" testID="run-speed-status">{speedStatusLabel(run.speedStatus)}</T> : null}
       <RunStats run={run} />
       {run.steps !== null ? <T variant="muted">{`${run.steps} steps`}</T> : null}
-      {points.length > 1 ? <RaceMap label="Run route" height={260} route={points.map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} /> : null}
+      {points.length > 1 ? <RaceMap label="Run route" height={260} route={points.map((p) => [p.lng, p.lat] as [number, number])} breaks={run.route_breaks} showLabels={false} /> : null}
       <T variant="caption">Only you can see this route.</T>
       {run.synced ? <RunShoePicker key={`${run.id}-${run.shoeId ?? ''}`} runId={run.id} shoeId={run.shoeId} /> : null}
       {run.raceName && run.synced && (run.speedStatus === 'counted' || run.speedStatus === 'approved') ? (

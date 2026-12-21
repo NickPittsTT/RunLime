@@ -1,3 +1,5 @@
+import { splitRoute } from '@runlime/shared/runs';
+
 /**
  * Route for the live map (message 2026-12-12-03): long runs must not slow the Running screen down. Keeps a point only
  * when it is at least `minStepM` from the last kept one, then thins evenly to at most `maxPoints`; the last point is
@@ -18,6 +20,22 @@ export function displayRoute(points: { lat: number; lng: number }[], minStepM = 
     if (out[out.length - 1] !== kept[kept.length - 1]) out.push(kept[kept.length - 1]!);
   }
   return out.map((p) => [p.lng, p.lat]);
+}
+
+/**
+ * IR-04: the live map's route with its line breaks (after a pause or a gap). Each line is thinned on its own so a break
+ * is never thinned away; the result is one flat route plus the indexes where each new line starts.
+ */
+export function displayLines(points: { lat: number; lng: number }[], breaks: number[] | null | undefined, minStepM = 8, maxPoints = 400): { route: [number, number][]; breaks: number[] } {
+  const lines = splitRoute(points, breaks);
+  const per = Math.max(2, Math.floor(maxPoints / Math.max(1, lines.length)));
+  const route: [number, number][] = [];
+  const out: number[] = [];
+  for (const line of lines) {
+    if (route.length) out.push(route.length);
+    route.push(...displayRoute(line, minStepM, per));
+  }
+  return { route, breaks: out };
 }
 
 function approxMetres(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {

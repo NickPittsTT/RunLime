@@ -31,3 +31,27 @@ Nit: the nearest address comes from OpenStreetMap; show the "© OpenStreetMap co
 - CI on the newest commit, and the Android emulator runs (emergency button, lock screen, replay, status bar).
 - S09 load check with the full number of users, and confirmation that its test data was deleted.
 - Real-phone checks on the Redmi (build 10 checklist). iOS: not tested.
+
+---
+
+# Part 4b (Main Reviewer, 21 Dec 2026, evening): `dcefa92..3f3f92d`
+
+Verdict: **not a pass yet.** MR7-11, 12, 13 and 15 and Q1 are accepted in code. Two problems seen in the emulator screenshots.
+
+## Accepted
+- On `3f3f92d`, run by me: mobile jest 640/640, shared vitest 469/469, mobile tsc clean. CI green on `c896e83`; CI on `3f3f92d` was still running.
+- MR7-11 / MR7-12: position and https link in one message; web page shows no position. Phone check still needed. 0.9
+- MR7-15: one queue per account, each upload carries its own account's token, a run is saved for whoever pressed Start. 0.9 (read, and tests pass). The independent retest stays open.
+- Q1: dot, follow, recentre, zoom. Read only; no emulator picture yet. 0.8
+- S09 load check (run 50910402191): 200 runners, 345 requests in 108 s, median 114 ms, slowest 927 ms, 200 rows for 200 runners. The 24 errors are the double-tap error C-82 fixes (C-82 is not on staging yet). All test accounts, races and check-ins deleted; 4 audit log lines stay.
+
+## Findings (emulator run 50908326032, commit `cad83f3`)
+
+| ID | Severity | Finding | Wanted |
+|---|---|---|---|
+| MR7-16 | High. Owner decides if it goes in build 10 (it is the lock-screen part of Q2) | The Emergency and run notifications exist (ids 811 and 481756) and show in the unlocked panel, but **neither shows on the locked screen on stock Android 14 or 16**. Both use the location channel, created with `IMPORTANCE_LOW` (`LocationTaskService.kt` `prepareChannel`). Likely cause: Android lists these as "Silent" and keeps silent notifications off the lock screen (0.85, not proven). So the lock-screen Emergency sheet cannot be reached there. It does not explain the owner's report that the panel is empty too; that part of Q2 stays open. | A new channel id with default importance and no sound or vibration (an existing channel's importance cannot be raised by the app). Prove it with a lock-screen screenshot on 14 and 16. |
+| MR7-17 | Fix before build 10 (safety) | On Android 16 Google's "Location Accuracy" dialog covered the emergency numbers. `useWhereAmI` calls `watchPositionAsync` without `mayShowUserSettingsDialog: false` (the default is true). | Never show that dialog from the Emergency screen; show the numbers and the best position available. Add a test. |
+| MR7-18 | Test script | "run started" failed on 14 and 16 although the screenshots show a run recording; `run-live` and `run-summary` ids are not found by the emulator tool. Most later failures follow from this. **Not proven by this run:** notification removed at Stop, route replay, map views, run summary, focus programmes, spoken-cue audio. | Fix the script (visible text, or views that keep their id), then rerun. The run now in progress will probably fail the same way. |
+
+## Still open before the final pass
+MR7-17, the decision on MR7-16, a clean emulator run, CI on the final commit, signing key steps (D-14 A). iOS: not tested.

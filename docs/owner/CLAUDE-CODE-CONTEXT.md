@@ -41,6 +41,8 @@ main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), 
 
 - Owner stance (21 Dec): every feature is ON for the pilot, including future paid ones and ones needing professional review; professionals test them. Protect RunLime with clear caveats (not medical advice, own risk) in the app, at sign-up and in the legal drafts, rather than holding features back. Personal Coach v1 spec: inbox 21-06.
 
+- Website scope (21 Dec): organisers and admins plus public race pages and calendar only; every page pushes people to the app. One big APK (build 10) for all of Phase 7 (inbox 21-12).
+
 ## Rules that never change
 - Credentials: never create, change or delete credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first (only exception: the documented EXPO_PUBLIC_* build sync). Never ask the owner to paste a secret into chat.
 - Free tiers only; no spending without the owner's approval.

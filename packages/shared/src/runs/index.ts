@@ -560,7 +560,12 @@ export function personalBests(
  * plus the clock time at each km (the last split is the finish when the distance isn't a whole number of km).
  */
 export type PaceInput = { distanceKm?: number | null; timeS?: number | null; paceS?: number | null };
-export type PaceResult = { distanceKm: number; timeS: number; paceS: number; splits: { km: number; atS: number }[] };
+/**
+ * `splits`: whole-km rows (at most PACE_MAX_ROWS) then the finish when it is not already the last row. `finish` marks
+ * the finish row (IR-07: always shown). `shownKm`: set when whole-km rows were cut at PACE_MAX_ROWS.
+ */
+export type PaceResult = { distanceKm: number; timeS: number; paceS: number; splits: { km: number; atS: number; finish?: boolean }[]; shownKm: number | null };
+export const PACE_MAX_ROWS = 200;
 export const PACE_PRESETS_KM = [5, 10, 15, 21.0975, 42.195] as const;
 export function paceCalc(input: PaceInput): PaceResult | null {
   const ok = (v: number | null | undefined): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
@@ -570,10 +575,14 @@ export function paceCalc(input: PaceInput): PaceResult | null {
   else if (ok(timeS) && ok(paceS)) distanceKm = timeS / paceS;
   else return null;
   if (!ok(distanceKm) || !ok(timeS) || !ok(paceS) || distanceKm > 1000 || timeS > 7 * 86_400) return null;
-  const splits: { km: number; atS: number }[] = [];
-  for (let k = 1; k <= Math.floor(distanceKm + 1e-9) && splits.length < 200; k++) splits.push({ km: k, atS: Math.round(k * paceS) });
-  if (distanceKm - Math.floor(distanceKm + 1e-9) > 0.001) splits.push({ km: Math.round(distanceKm * 1000) / 1000, atS: Math.round(timeS) });
-  return { distanceKm, timeS: Math.round(timeS), paceS: Math.round(paceS), splits };
+  // IR-07 (independent review, owner message 2026-12-21-15): the finish is always shown. Beyond PACE_MAX_ROWS whole
+  // km: the first PACE_MAX_ROWS rows, then the finish, and the screen says "Showing the first 200 km".
+  const whole = Math.floor(distanceKm + 1e-9);
+  const splits: PaceResult['splits'] = [];
+  for (let k = 1; k <= Math.min(whole, PACE_MAX_ROWS); k++) splits.push({ km: k, atS: Math.round(k * paceS) });
+  const cut = whole > PACE_MAX_ROWS;
+  if (cut || distanceKm - whole > 0.001) splits.push({ km: Math.round(distanceKm * 1000) / 1000, atS: Math.round(timeS), finish: true });
+  return { distanceKm, timeS: Math.round(timeS), paceS: Math.round(paceS), splits, shownKm: cut ? PACE_MAX_ROWS : null };
 }
 
 /** "25:00", "1:45:30" or "4:30" → seconds; null when it can't be read. */

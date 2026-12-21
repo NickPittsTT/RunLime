@@ -389,7 +389,7 @@ describe('paceCalc (6.19)', () => {
     const r = paceCalc({ distanceKm: 21.0975, paceS: 360 })!;
     expect(r.timeS).toBe(7595);
     expect(r.splits).toHaveLength(22);
-    expect(r.splits.at(-1)).toEqual({ km: 21.098, atS: 7595 });
+    expect(r.splits.at(-1)).toEqual({ km: 21.098, atS: 7595, finish: true });
   });
   it('works out distance from time and pace; needs two values', () => {
     expect(paceCalc({ timeS: 3600, paceS: 300 })!.distanceKm).toBe(12);
@@ -568,5 +568,43 @@ describe('IR-04: paused stretches are left out of the map and GPX, one line per 
     expect(splitRoute(pts, [0, 3, 99, -1, 1.5])).toEqual([pts]);
     expect(splitRoute(pts, [1, 1])).toEqual([[pts[0]], [pts[1], pts[2]]]);
     expect(toGpx({ name: 'x', startedAt: 'y', points: pts }).match(/<trkseg>/g)).toHaveLength(1);
+  });
+});
+
+describe('IR-07: the pace calculator always shows the finish', () => {
+  const at = (km: number) => paceCalc({ distanceKm: km, paceS: 360 })!;
+  const finish = (km: number) => at(km).splits.filter((s) => s.finish);
+
+  it('199 and 200 km: every km, the last row is the finish time, no note', () => {
+    for (const km of [199, 200]) {
+      const r = at(km);
+      expect(r.splits).toHaveLength(km);
+      expect(r.splits.at(-1)).toEqual({ km, atS: km * 360 });
+      expect(r.shownKm).toBeNull();
+    }
+  });
+  it('201 and 250 km: the first 200 km, then the finish, and "Showing the first 200 km"', () => {
+    for (const km of [201, 250]) {
+      const r = at(km);
+      expect(r.splits).toHaveLength(201);
+      expect(r.splits[199]).toEqual({ km: 200, atS: 72_000 });
+      expect(finish(km)).toEqual([{ km, atS: km * 360, finish: true }]);
+      expect(r.shownKm).toBe(200);
+    }
+  });
+  it('250.5 km: the first 200 km and the finish at 250.5', () => {
+    const r = at(250.5);
+    expect(r.splits).toHaveLength(201);
+    expect(r.splits.at(-1)).toEqual({ km: 250.5, atS: Math.round(250.5 * 360), finish: true });
+    expect(r.shownKm).toBe(200);
+  });
+  it('5K and half marathon unchanged', () => {
+    const five = paceCalc({ distanceKm: 5, timeS: 25 * 60 })!;
+    expect(five.splits.map((s) => s.atS)).toEqual([300, 600, 900, 1200, 1500]);
+    expect(five.splits.some((s) => s.finish)).toBe(false);
+    const half = paceCalc({ distanceKm: 21.0975, paceS: 360 })!;
+    expect(half.splits).toHaveLength(22);
+    expect(half.splits.at(-1)).toEqual({ km: 21.098, atS: 7595, finish: true });
+    expect(half.shownKm).toBeNull();
   });
 });

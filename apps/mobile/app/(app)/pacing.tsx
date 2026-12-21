@@ -56,10 +56,11 @@ export default function PacingScreen() {
           <T variant="title">Km splits</T>
           {r.splits.map((s) => (
             <View key={s.km} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-              <T>{Number.isInteger(s.km) ? `Km ${s.km}` : `Finish (${s.km} km)`}</T>
+              <T>{s.finish ? `Finish (${s.km} km)` : `Km ${s.km}`}</T>
               <T style={{ fontWeight: '700' }}>{formatDuration(s.atS)}</T>
             </View>
           ))}
+          {r.shownKm ? <T variant="caption" testID="pace-rows-note">{`Showing the first ${r.shownKm} km`}</T> : null}
         </View>
       ) : (
         <Notice tone="info">Enter two of the three: distance, finish time and pace.</Notice>

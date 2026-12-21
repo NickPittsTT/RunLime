@@ -279,6 +279,28 @@ export const coachRules = {
     countdown: false,
     vibrateMs: [0, 300, 150, 300],
   },
+  /**
+   * Weather-linked rainy-day swaps (owner message 2026-12-21-16 §2). Open-Meteo hourly forecast (already approved for
+   * the heat guide; no account, no key). Rough location only: the last known position rounded to about `roundKm`
+   * before it is sent, only when location is already allowed (never asked for this), otherwise the home area. Nothing
+   * about the person is stored on the server. The forecast is cached on the phone for `cacheMinutes`.
+   */
+  weather: {
+    rainPercent: 60,
+    /** WMO weather codes for thunderstorms (Open-Meteo `weather_code`). */
+    thunderCodes: [95, 96, 99],
+    /** `lightning_potential` (J/kg) above this counts as thunderstorm risk where the model provides it. */
+    lightningPotential: 0,
+    roundKm: 5,
+    cacheMinutes: 60,
+    /** Hours of the day checked for thunderstorm risk, and for rain when no usual training time is set. */
+    dayHours: [5, 19] as [number, number],
+    /** "When do you usually train?" (optional Coach question) → the forecast hour checked. */
+    trainHours: { early: 6, midday: 12, afternoon: 16, evening: 18 },
+    /** Morning notification (on by default, off switch in Coach settings): at most one a day, never on rest days. */
+    notifyHour: 6,
+    notifyMinute: 0,
+  },
   swaps: {
     /** "Walk instead today": a brisk walk of the same length. Counts as done, never towards a qualifying week. */
     easierCountsAsQualifying: false,

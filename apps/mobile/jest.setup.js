@@ -24,3 +24,11 @@ jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn() }));
 
 // Resolve Expo’s lazy fetch getter while the Jest native module registry is still available.
 void globalThis.fetch;
+
+// 21-16 §2: the Coach weather lookup is its own module (rough location → Open-Meteo). Screens get no forecast unless a
+// test sets one (CoachWeather.test.tsx); coachWeather's own tests use jest.requireActual.
+jest.mock('@/lib/coachWeather', () => ({
+  loadForecast: jest.fn(async () => null),
+  scheduleWeatherNotices: jest.fn(async () => undefined),
+  weatherNoticeId: (d) => `coach-weather-${d}`,
+}));

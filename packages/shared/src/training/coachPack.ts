@@ -237,6 +237,16 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     m.levels[0]!.safety ?? '',
     BLANK,
   ]) } });
+  const wr = r.weather;
+  b.push({ p: 'When the weather message shows (coach_rules.weather; owner message 2026-12-21-16 §2). The forecast is Open-Meteo, asked with a rough position only; nothing about the person is sent or stored on RunLime\'s server.' });
+  b.push({ table: { head: ['Rule', 'Value', 'Change to'], rows: [
+    ['Rain message', `rain chance ${wr.rainPercent}% or more at the usual training time (with no usual time: the first such hour between ${wr.dayHours[0]}:00 and ${wr.dayHours[1]}:00)`, BLANK],
+    ['Thunderstorm message (wins over rain)', `weather codes ${wr.thunderCodes.join(', ')} at any hour between ${wr.dayHours[0]}:00 and ${wr.dayHours[1]}:00, or lightning potential above ${wr.lightningPotential} where the forecast gives it`, BLANK],
+    ['Usual training times', Object.entries(wr.trainHours).map(([k, v]) => `${k} ${v}:00`).join(', '), BLANK],
+    ['Position sent', `current position rounded to about ${wr.roundKm} km, only if location is already allowed; otherwise the centre of the home area. Never asks for location for this`, BLANK],
+    ['Forecast kept on the phone', `${wr.cacheMinutes} minutes (offline: up to 12 hours, then the manual rainy-day button only)`, BLANK],
+    ['Morning notification', `${String(wr.notifyHour).padStart(2, '0')}:${String(wr.notifyMinute).padStart(2, '0')} on training days only, at most one a day, on by default with an off switch; no training details on the lock screen`, BLANK],
+  ] } });
   b.push({ p: 'Weather wording (content kind weather-copy; [time] is the forecast hour):' });
   b.push({ table: { head: ['Occasion', 'Primary', 'Alternative', 'Change to'], rows: coachLibrary().weatherCopy.map((w) => [w.id, w.primary, w.alternative, BLANK]) } });
 

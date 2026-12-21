@@ -1,11 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
-  ageBands, coachRules, dateOf, day, needsDoctorTick, rainSwaps, sessionWorkout, setupNotes, strengthFor, swapOptions, thirtyDays, weightTarget,
-  type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
+  ageBands, coachRules, dateOf, day, indoorSwaps, needsDoctorTick, rainSwaps, weatherAlert, weatherBanner, sessionWorkout, setupNotes, strengthFor, swapOptions, thirtyDays, weightTarget,
+  type CoachGoal, type CoachSetup, type Feel, type Hourly, type SwapSession, type LevelAnswer, type Note, type Pace,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
 import { SeasonCard } from '@/components/SeasonCard';
@@ -15,6 +15,7 @@ import {
   actualDays, advance, answerOffer, beginPlan, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
   recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
+import { loadForecast, scheduleWeatherNotices } from '@/lib/coachWeather';
 import { chooseWorkout } from '@/lib/guided';
 import { takePlan } from '@/lib/planPreset';
 import { localRuns } from '@/lib/runDb';
@@ -208,11 +209,57 @@ function Setup({ initial, units, restart, onDone }: {
   );
 }
 
+const TRAIN_TIMES: [NonNullable<CoachData['weather']['trainTime']>, string][] = [['early', 'Early morning'], ['midday', 'Midday'], ['afternoon', 'Afternoon'], ['evening', 'Evening']];
+/** Is there a planned Coach session on this TT day? (rest days: no rain message, no notification) */
+function trainingOn(data: CoachData, date: number) {
+  const p = thisWeek(data, date);
+  return !!p && p.sessions.some((x) => p.from + x.day === date);
+}
+/** Rainy days (21-16 §2, 21-17 disposition 1): optional answers, changeable any time; on this phone only. */
+function RainyDays({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
+  const wx = data.weather;
+  const set = (next: Partial<CoachData['weather']>) => update({ ...data, weather: { ...wx, ...next } });
+  return (
+    <View testID="coach-rainy-days" style={{ gap: 8 }}>
+      <T variant="title">Rainy days</T>
+      <T variant="muted">When rain or lightning is forecast for a training day, Coach offers an indoor option. You choose; nothing changes on its own.</T>
+      <Choices testID="coach-treadmill" label="Do you have a treadmill or gym access?" value={wx.treadmill === undefined ? undefined : wx.treadmill ? 'yes' : 'no'}
+        onChange={(v) => set({ treadmill: v === 'yes' })} options={[['yes', 'Yes'], ['no', 'No']]} />
+      <Choices testID="coach-train-time" label="When do you usually train? (optional)" value={wx.trainTime} onChange={(v) => set({ trainTime: v })} options={TRAIN_TIMES} />
+      <Choices testID="coach-rain-alerts" label="Morning rain alert on training days" value={wx.alerts ? 'on' : 'off'}
+        onChange={(v) => set({ alerts: v === 'on' })} options={[['on', 'On'], ['off', 'Off']]} />
+      <T variant="caption">To check the forecast, RunLime sends the weather service a rough location (about 5 km): your phone&apos;s last known position if you already allow location, otherwise your home area. Nothing is stored.</T>
+    </View>
+  );
+}
+
 function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d: CoachData) => void; onEdit: () => void; onDelete: () => void }) {
   const router = useRouter();
+  const { profile } = useSession();
   const today = todayTT();
   const plan = thisWeek(data, today)!;
   const setup = data.setup!;
+  // 21-16 §2: the forecast for today and tomorrow (rough location only); offline → none, the manual button stays.
+  const [hourly, setHourly] = useState<Hourly | null>(null);
+  const homeRegion = profile?.home_region_id ?? null;
+  const trainHour = data.weather.trainTime ? coachRules.weather.trainHours[data.weather.trainTime] : null;
+  const alertsOn = data.weather.alerts;
+  const todayTraining = trainingOn(data, today);
+  const tomorrowTraining = trainingOn(data, today + 1);
+  useEffect(() => {
+    let active = true;
+    void loadForecast(homeRegion).then((h) => {
+      if (!active) return;
+      setHourly(h);
+      void scheduleWeatherNotices({ enabled: alertsOn, trainHour, hourly: h, days: [
+        { date: dateOf(today), trainingDay: todayTraining }, { date: dateOf(today + 1), trainingDay: tomorrowTraining },
+      ] });
+    });
+    return () => { active = false; };
+  }, [homeRegion, alertsOn, trainHour, today, todayTraining, tomorrowTraining]);
+  const alert = hourly ? weatherAlert(hourly, dateOf(today), trainHour) : null;
+  const swapCtx = { coachDays: today - day.parse(data.start ?? dateOf(today)), treadmill: data.weather.treadmill === true, thunder: alert?.kind === 'thunder', level: Math.min(3, Math.max(1, plan.block)) as 1 | 2 | 3 };
+  const swapFor = (x: { kind: SwapSession['kind']; minutes: number; hard?: string }) => indoorSwaps({ kind: x.kind, minutes: x.minutes, hard: !!x.hard }, swapCtx);
   const week = weekOf(data, today);
   const [asking, setAsking] = useState<string | null>(null);
   const [weekFeel, setWeekFeel] = useState<Feel | undefined>(data.weekFeel[String(week)]);
@@ -329,9 +376,23 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
                 {answer ? <T variant="caption">Done · {w.feelOptions[answer]}</T> : done ? <T variant="caption">Done · coached session saved</T> : null}
                 {s && !done && s.kind !== 'strength' ? <Button testID={`coach-start-${i}`} label={w.startSession} onPress={() => startSession(s, iso, date)} /> : null}
                 {s && !done && s.kind === 'strength' ? <Button testID={`coach-circuit-${i}`} label={`Start ${strength.module.name.toLowerCase()} circuit`} onPress={() => openTimer(strength.module.id, strength.level, iso)} /> : null}
-                {s && !done && date === today && !swapped ? rainSwaps({ session: s.kind === 'strength' ? 'strength' : s.kind === 'walk' ? 'walk' : 'run' }, iso, { coachDays: today - day.parse(data.start ?? iso) }).slice(0, 1).map((m) => (
-                  <Button key={m.id} testID="coach-rain-swap" variant="secondary" label={`Raining? Do this indoors: ${m.name}`} onPress={() => openTimer(m.id, 1, iso, true)} />
-                )) : null}
+                {s && !done && date === today && !swapped && alert ? (() => {
+                  // 21-16 §2: forecast rain (60 %+ at the training time) or any thunderstorm risk: offer, never swap.
+                  const b = weatherBanner(alert);
+                  return (
+                    <View testID={alert.kind === 'thunder' ? 'coach-weather-thunder' : 'coach-weather-rain'} style={{ gap: 6 }}>
+                      <Notice tone={b.firm ? 'danger' : 'info'} testID="coach-weather-banner">{b.text}</Notice>
+                      {b.safety ? <T variant="caption" testID="coach-weather-safety">{b.safety}</T> : null}
+                      {swapFor(s).slice(0, 2).map((o, k) => (
+                        <Button key={o.module.id} testID={`coach-weather-swap-${k}`} variant="secondary" label={`Indoors: ${o.module.name} (${o.minutes} min)`} onPress={() => openTimer(o.module.id, o.level, iso, true)} />
+                      ))}
+                    </View>
+                  );
+                })() : null}
+                {s && !done && date === today && !swapped && !alert && rainSwaps({ session: s.kind === 'strength' ? 'strength' : s.kind === 'walk' ? 'walk' : 'run' }, iso, { coachDays: today - day.parse(data.start ?? iso) }).length
+                  ? swapFor(s).slice(0, 1).map((o) => (
+                    <Button key={o.module.id} testID="coach-rain-swap" variant="secondary" label={`Raining? Do this indoors: ${o.module.name}`} onPress={() => openTimer(o.module.id, o.level, iso, true)} />
+                  )) : null}
                 {swaps.map(to => (
                   <Button key={to} testID={`coach-swap-${to}`} variant="secondary" label={to === 'walk' ? w.swapWalk : w.swapWalkRun} onPress={() => update(swapToday(data, iso, to))} />
                 ))}
@@ -368,6 +429,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
           ) : null}
         </>
       )}
+      <RainyDays data={data} update={update} />
       <LinkRow label="Workout library" onPress={() => router.push('/library')} />
       <LinkRow label="Plans (ready-made starting points)" onPress={() => router.push('/plans')} />
       {setup.goal !== 'train_for_event' ? <LinkRow label="Train for an event" onPress={() => router.push('/event-plan')} /> : null}

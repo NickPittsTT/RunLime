@@ -550,6 +550,17 @@ Indoor run content by Codex (brief 2, reviewed and passed, owner message 2026-12
 | Mixed indoor run · 30 min (indoor-run-mixed-30) | 30 min, full sentences | 30 min, full sentences | 30 min, full sentences | stairs | Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable. | __________ |
 | Mixed indoor run · 45 min (indoor-run-mixed-45) | 45 min, full sentences | 45 min, full sentences | 45 min, full sentences | stairs | Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable. | __________ |
 
+When the weather message shows (coach_rules.weather; owner message 2026-12-21-16 §2). The forecast is Open-Meteo, asked with a rough position only; nothing about the person is sent or stored on RunLime's server.
+
+| Rule | Value | Change to |
+|---|---|---|
+| Rain message | rain chance 60% or more at the usual training time (with no usual time: the first such hour between 5:00 and 19:00) | __________ |
+| Thunderstorm message (wins over rain) | weather codes 95, 96, 99 at any hour between 5:00 and 19:00, or lightning potential above 0 where the forecast gives it | __________ |
+| Usual training times | early 6:00, midday 12:00, afternoon 16:00, evening 18:00 | __________ |
+| Position sent | current position rounded to about 5 km, only if location is already allowed; otherwise the centre of the home area. Never asks for location for this | __________ |
+| Forecast kept on the phone | 60 minutes (offline: up to 12 hours, then the manual rainy-day button only) | __________ |
+| Morning notification | 06:00 on training days only, at most one a day, on by default with an off switch; no training details on the lock screen | __________ |
+
 Weather wording (content kind weather-copy; [time] is the forecast hour):
 
 | Occasion | Primary | Alternative | Change to |

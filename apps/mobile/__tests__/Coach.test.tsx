@@ -217,6 +217,15 @@ describe('Coach privacy (2026-12-21-06 §4)', () => {
       expect(text).not.toMatch(/lib\/(supabase|usage|edgeFunctions|http|push|notifications|liveAlerts)|sentry|expo-notifications|console\./i);
     }
   });
+  it('the weather lookup (21-16 §2) is its own file: it never reads the Coach store and sends only a rough position', () => {
+    const text = read('src/lib/coachWeather.ts');
+    expect(text).not.toMatch(/coachStore|loadCoach|SecureStore|lib\/(usage|edgeFunctions|http|push|liveAlerts)|sentry|console\./i);
+    expect(text).toMatch(/fetch\(weatherUrl\(place\)/);
+    expect(text).toMatch(/getForegroundPermissionsAsync/);
+    expect(text).not.toMatch(/requestForegroundPermissionsAsync|requestBackgroundPermissionsAsync/);
+    // The only supabase use: the public list of home areas (no personal data sent).
+    expect(text.match(/supabase\.from\('([a-z_]+)'\)/g)).toEqual(["supabase.from('regions')"]);
+  });
   it('Coach data is kept in SecureStore, which the build excludes from device backup', () => {
     expect(read('src/lib/coachStore.ts')).toMatch(/createChunkedStorage\(SecureStore\)/);
     const config = read('app.config.ts');

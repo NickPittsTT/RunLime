@@ -40,6 +40,16 @@ export const coachData = z.object({
   swaps: z.record(z.iso.date(), z.enum(['walk', 'walk_run'])).default({}),
   /** Rain-day swaps (21-11 §3): session date → the indoor library module done instead. Easier: never a qualifying week. */
   indoor: z.record(z.iso.date(), z.string().max(60)).default({}),
+  /**
+   * Rainy days (owner messages 2026-12-21-16 §2, 21-17): treadmill or gym access (optional; treadmill sessions only with
+   * yes), the usual training time (the forecast hour checked; none = the whole day) and the morning notification (on by
+   * default). On this phone only.
+   */
+  weather: z.object({
+    treadmill: z.boolean().optional(),
+    trainTime: z.enum(['early', 'midday', 'afternoon', 'evening']).optional(),
+    alerts: z.boolean().default(true),
+  }).default({ alerts: true }),
   /** Planned sessions of past weeks by date (minutes, kcal estimate), for the 30-day view (21-11 §4). */
   planLog: z.record(z.iso.date(), z.object({ minutes: z.number().min(0), kcal: z.number().min(0) })).default({}),
   notes: z.array(z.string()).default([]),

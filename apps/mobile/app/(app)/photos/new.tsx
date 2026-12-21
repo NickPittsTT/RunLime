@@ -48,7 +48,7 @@ export default function NewPhotoScreen() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: 'Post a photo' }} />
+      <Stack.Screen options={{ title: 'Share a race photo' }} />
       <T variant="muted">{params.name ? `To the ${params.name} gallery and your profile.` : 'To your profile.'} People who can see your profile will see it.</T>
       {error ? <Notice tone="danger">{error}</Notice> : null}
       {picked ? (
@@ -85,7 +85,7 @@ export default function NewPhotoScreen() {
         <T variant="muted">Loading…</T>
       )}
       {note ? <T variant="caption">{note}</T> : null}
-      <Button label="Post" busy={busy} disabled={!picked || !ticked || !version} onPress={() => void post()} />
+      <Button label="Share" busy={busy} disabled={!picked || !ticked || !version} onPress={() => void post()} />
     </Screen>
   );
 }

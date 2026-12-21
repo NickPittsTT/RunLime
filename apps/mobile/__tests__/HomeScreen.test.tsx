@@ -104,6 +104,14 @@ describe('home: race calendar', () => {
     expect(mockPush).toHaveBeenCalledWith('/inbox');
   });
 
+  it('option B: shortcuts on Home open the most-used screens', async () => {
+    render(<HomeScreen />);
+    await screen.findByText('Savannah 5K');
+    for (const [name, path] of [['Share a race photo', '/photos/new'], ['Race photos', '/photos'], ['Shoes', '/shoes'], ['Leaderboards', '/leaderboards'], ['Profile', '/profile']] as const) {
+      fireEvent.press(screen.getByRole('button', { name }));
+      expect(mockPush).toHaveBeenCalledWith(path);
+    }
+  });
   it('side menu: profile header; items open their screens', async () => {
     // Each tap comes well after the menu opened (the 0.3 s tap guard is tested in SideMenu.test.tsx).
     let t = Date.now();
@@ -115,10 +123,10 @@ describe('home: race calendar', () => {
     expect(screen.getByText('Speedy')).toBeTruthy();
     expect(await screen.findByText('1 race · 12.3 km')).toBeTruthy(); // real totals, not a placeholder (review T7)
     // 6.14: groups start closed; opening one shows its items
-    expect(screen.queryByRole('button', { name: 'Leaderboards' })).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Leaderboards' })).toHaveLength(1); // only the option B Home shortcut
     fireEvent.press(screen.getByRole('button', { name: 'Community' }));
     expect(screen.getByRole('button', { name: 'Community' }).props.accessibilityState).toMatchObject({ expanded: true });
-    fireEvent.press(screen.getByRole('button', { name: 'Leaderboards' }));
+    fireEvent.press(screen.getAllByRole('button', { name: 'Leaderboards' }).at(-1)!);
     expect(mockPush).toHaveBeenCalledWith('/leaderboards');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     fireEvent.press(screen.getByRole('button', { name: 'Run history' }));

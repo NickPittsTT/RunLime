@@ -262,6 +262,21 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, borderBottomWidth: StyleSheet.hairlineWidth, gap: 12 },
 });
 
+/** A pill-shaped link to another screen (option B shortcuts): a button, not a toggle. */
+export function ShortcutChip({ label, onPress }: { label: string; onPress: () => void }) {
+  const { c, radius, minTouchTarget } = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ minHeight: minTouchTarget, paddingHorizontal: 16, borderRadius: radius.pill, borderWidth: 1, borderColor: c.leaf, backgroundColor: c.surface, justifyContent: 'center' }}
+    >
+      <Text style={{ color: c.ink, fontWeight: '700' }}>{label}</Text>
+    </Pressable>
+  );
+}
+
 export function Chip({ label, selected, onPress, accessibilityHint }: { label: string; selected: boolean; onPress: () => void; accessibilityHint?: string }) {
   const { c, radius } = useTheme();
   return (

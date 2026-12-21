@@ -8,9 +8,24 @@ const expected = Number(process.argv[2] ?? 1);
 const tol = Number(process.argv[3] ?? 0.1);
 const maxWaitS = Number(process.argv[4] ?? 40);
 const adb = (...args) => execFileSync('adb', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+// uiautomator gives up ("could not get idle state") while the run timer ticks every second and can leave an old
+// file behind (Expo build 9 check, 21 Dec), so delete it first and fall back to Maestro's hierarchy.
 const read = () => {
-  adb('shell', 'uiautomator', 'dump', '/sdcard/run.xml');
-  const m = adb('shell', 'cat', '/sdcard/run.xml').match(/text="(\d+\.\d{2}) km"/);
+  let xml = '';
+  try {
+    adb('shell', 'rm', '-f', '/sdcard/run.xml');
+    if (/dumped to/i.test(adb('shell', 'uiautomator', 'dump', '/sdcard/run.xml'))) xml = adb('shell', 'cat', '/sdcard/run.xml');
+  } catch {
+    /* fall through */
+  }
+  let m = xml.match(/text="(\d+\.\d{2}) km"/);
+  if (!m) {
+    try {
+      m = execFileSync('maestro', ['hierarchy'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).match(/"text"\s*:\s*"(\d+\.\d{2}) km"/);
+    } catch {
+      m = null;
+    }
+  }
   return m ? Number(m[1]) : null;
 };
 const start = Date.now();

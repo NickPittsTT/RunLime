@@ -3,6 +3,9 @@ Prepared by ChatGPT for Nicholas, 2026-12-21. DRAFT: awaiting Main Reviewer revi
 # Codex handoff — Personal Coach content library, schema v1
 Nicholas has relayed Claude Code's instruction to start content work. This is a separate content-only assignment, not a continuation of Phase 7 logic development or authority to integrate. The Main Reviewer's controlling content brief is docs/owner/CODEX-COACH-CONTENT-BRIEF-2026-12-21.md on owner-inbox; Claude Code published the schema and fixtures on claude/phase-7-integration. Checked GitHub on 21 December: integration tip 643ead23dc8dcb5c0365cbdb4747e61794d404e1 is one commit ahead of schema publication 5601fb587a1678c59a974df5db88cb2303f59c3f, with no divergence; codex/coach-content was not found at check time.
 
+## Mandatory prerequisite — before writing anything
+Read the owner-inbox file docs/owner/CODEX-COACH-CONTENT-BRIEF-2026-12-21.md in full and follow it exactly. Its enumerated modules, exercises, cue requirements, long-term modules, themed programmes and wording rules are the authoritative content scope; the summary table below is not a substitute for them. Original wording only, no code, push only to codex/coach-content, finish with the required README hand-back.
+
 ## Start here (read-only)
 1. Read the [Main Reviewer brief](https://github.com/NickPittsTT/RunLime/blob/owner-inbox/docs/owner/CODEX-COACH-CONTENT-BRIEF-2026-12-21.md), project rules and relevant owner message 2026-12-21-11.
 2. Create codex/coach-content from claude/phase-7-integration at 5601fb5 or a later verified descendant (643ead2 was the observed tip). Record precise base SHA and schema version. If the branch already exists, inspect ancestry and do not overwrite or reset.

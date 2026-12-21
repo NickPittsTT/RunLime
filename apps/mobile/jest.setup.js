@@ -32,5 +32,7 @@ jest.mock('@/lib/coachWeather', () => ({
   scheduleWeatherNotices: jest.fn(async () => []),
   setBackgroundRain: jest.fn(async () => undefined),
   forgetRain: jest.fn(async () => undefined),
+  roughPlace: jest.fn(async () => ({ lat: 10.65, lng: -61.5 })),
+  NUDGE_ID: 'coach-nudge',
   weatherNoticeId: (d) => `coach-weather-${d}`,
 }));

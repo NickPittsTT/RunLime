@@ -202,6 +202,31 @@ export function startState(input: CoachSetup, r: CoachRules = coachRules): Coach
   return base;
 }
 
+/** Which set-up answer today's level stands for ("Level up", "Repeat with a twist"; 21-11 §7). */
+export function levelToday(st: Pick<CoachState, 'stage' | 'length'>, r: CoachRules = coachRules): Setup['level'] {
+  const last = r.stages.length - 1;
+  if (st.stage >= last) return 'run_30';
+  if (st.stage >= r.stages.findIndex((x) => x.run >= 600)) return 'run_10';
+  if (st.stage > 0) return 'run_1';
+  return st.length >= 30 ? 'walk_30' : 'cant_walk_30';
+}
+/**
+ * A new programme that carries on from the last one (21-11 §7): the stage and session length the person has reached,
+ * inside the new goal's own limits, and never more than `journey.carryIncrease` above the last weekly minutes. Strength
+ * and hard runs still build up one change at a time from the start.
+ */
+export function carryState(input: CoachSetup, prev: { setup: CoachSetup; state: Pick<CoachState, 'stage' | 'length' | 'long'> }, r: CoachRules = coachRules): CoachState {
+  const s = coachSetup.parse(input);
+  const base = startState(s, r);
+  if (base.status !== 'active') return base;
+  const top = r.goals[s.goal].stages ? finalStage(s, base, r) : r.stages.length - 1;
+  const stage = Math.min(top, Math.max(base.stage, prev.state.stage));
+  const cap = Math.min(ceiling(s, base, r), Math.max(weeklyMinutes(s, base, r), Math.floor(weeklyMinutes(prev.setup, prev.state, r) * (1 + r.journey.carryIncrease))));
+  let length = Math.min(s.sessionMinutes, Math.max(base.length, prev.state.length));
+  while (length > base.length && weeklyMinutes(s, { length, long: longFor(s, length, r) }, r) > cap) length--;
+  return { ...base, stage, length, long: longFor(s, length, r) };
+}
+
 /** MET of walking or running at a speed (the tracker's ACSM equations, 1 MET = 3.5 ml/kg/min). */
 export function metAt(kmh: number, activity: 'run' | 'walk') {
   return acsmVo2(kmh / 0.06, 0, activity) / 3.5;
@@ -358,7 +383,9 @@ export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coac
     for (let i = n - 2; i >= 0; i--) running[i] = !(days[i + 1] === days[i]! + 1 && running[i + 1]);
   }
   const p = r.programme;
-  const mix = p.mixes[st.mix ?? 0] ?? 'standard';
+  // Maintenance: variety, a different mix each week in turn (21-11 §7); lighter weeks stay plain.
+  const turn = r.journey.maintenanceMixes;
+  const mix = s.goal === 'maintenance' ? (lighter ? 'standard' : turn[(st.week - 1) % p.lighterEvery % turn.length]!) : p.mixes[st.mix ?? 0] ?? 'standard';
   const shorter = (m: number) => lighter ? Math.max(Math.min(m, p.minSessionMinutes), Math.round(m * p.lighterShare)) : m;
   // Plateau mix "longer": one session 10 % longer (never past the person's chosen length).
   const longerAt = mix === 'longer' ? (longIndex >= 0 ? longIndex : n - 1) : -1;

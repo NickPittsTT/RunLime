@@ -51,6 +51,9 @@ async function areaName(regionId: string | null | undefined): Promise<string | n
   }
 }
 
+/** The rough place used for the forecast (about 5 km), for sorting races by distance ON the phone. Never sent by callers. */
+export const roughPlace = async (homeRegionId: string | null | undefined) => forecastPlace(await currentPosition(), await areaName(homeRegionId));
+
 /** The hourly forecast for the person's rough place (cached), or null when unavailable. */
 export async function loadForecast(homeRegionId: string | null | undefined, now = Date.now()): Promise<Hourly | null> {
   const place = forecastPlace(await currentPosition(), await areaName(homeRegionId));
@@ -77,6 +80,8 @@ export async function loadForecast(homeRegionId: string | null | undefined, now 
   }
 }
 
+/** "Keep it going" quiet-weeks notice (coachAlerts.ts). */
+export const NUDGE_ID = 'coach-nudge';
 export const weatherNoticeId = (date: string) => `coach-weather-${date}`;
 /** 06:00 in Trinidad and Tobago (UTC−4, no daylight saving) on a date. */
 export const noticeTime = (date: string) =>
@@ -136,13 +141,13 @@ export async function setBackgroundRain(o: { homeRegionId: string | null; dates:
   }
 }
 
-/** Sign-out, "Delete my Coach data" and the off switch: no rain notice stays behind on this phone. */
-export async function forgetRain() {
+/** Sign-out and "Delete my Coach data" (all Coach notices), and the rain off switch (`rainOnly`): none stays behind. */
+export async function forgetRain(rainOnly = false) {
   await setBackgroundRain(null);
   try {
     const n = notifications();
     for (const r of await n.getAllScheduledNotificationsAsync()) {
-      if (r.identifier.startsWith('coach-weather-')) await n.cancelScheduledNotificationAsync(r.identifier);
+      if (r.identifier.startsWith('coach-weather-') || (!rainOnly && r.identifier === NUDGE_ID)) await n.cancelScheduledNotificationAsync(r.identifier);
     }
   } catch {
     // Notifications module missing (tests, web).

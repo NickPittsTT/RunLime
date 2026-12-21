@@ -76,7 +76,7 @@ export interface History {
   /** The latest outing is the first one after the person paused Coach and pressed Resume (never inferred from gaps). */
   firstAfterResume?: boolean;
 }
-type Measure = Milestone['rule']['measure'];
+export type Measure = Milestone['rule']['measure'];
 const unique = (o: Outing[]) => [...new Map(o.map((x) => [x.id, x])).values()];
 /** Distinct Trinidad and Tobago dates with a completed outing: five outings on one date are one day. No streaks. */
 export function activeDays(outings: Outing[]) {
@@ -110,11 +110,12 @@ const PRIORITY: Measure[] = ['programme-complete', 'season-complete', 'block-com
  */
 export function milestonesAt(before: History, after: History, handled: ReadonlySet<string>, optedIn: boolean,
   list: Milestone[] = coachLibrary().milestones): { offer?: Milestone; passed: string[] } {
-  const a = progress(before);
-  const b = progress(after);
-  const crossed = list.filter((m) => !handled.has(m.id) && (m.rule.measure === 'first-outing-after-resume'
-    ? b[m.rule.measure] >= 1 && !before.firstAfterResume
-    : a[m.rule.measure] < m.rule.amount && b[m.rule.measure] >= m.rule.amount));
+  return milestonesCrossed(progress(before), progress(after), handled, optedIn, list);
+}
+/** The same from two sets of totals (the phone keeps only the last totals, not a copy of the history). */
+export function milestonesCrossed(a: Partial<Record<Measure, number>>, b: Record<Measure, number>, handled: ReadonlySet<string>, optedIn: boolean,
+  list: Milestone[] = coachLibrary().milestones): { offer?: Milestone; passed: string[] } {
+  const crossed = list.filter((m) => !handled.has(m.id) && (a[m.rule.measure] ?? 0) < m.rule.amount && b[m.rule.measure] >= m.rule.amount);
   const rank = (m: Milestone) => { const i = PRIORITY.indexOf(m.rule.measure); return i < 0 ? PRIORITY.length : i; };
   const sorted = [...crossed].sort((x, y) => rank(x) - rank(y));
   return { offer: optedIn ? sorted[0] : undefined, passed: crossed.map((m) => m.id) };

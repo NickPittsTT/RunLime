@@ -3,6 +3,7 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { refreshRainOnOpen } from '@/lib/coachRain';
+import { refreshNudge } from '@/lib/useCoach';
 import { coachOff } from '@/lib/coachStore';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
@@ -58,8 +59,11 @@ function useRainNotices() {
   useEffect(() => {
     if (!uid || off) return;
     void refreshRainOnOpen(uid, home);
+    void refreshNudge(uid);
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') void refreshRainOnOpen(uid, home);
+      if (s !== 'active') return;
+      void refreshRainOnOpen(uid, home);
+      void refreshNudge(uid);
     });
     return () => sub.remove();
   }, [uid, home, off]);
@@ -97,6 +101,9 @@ export default function AppLayout() {
       <Stack.Screen name="pilot-notice" options={{ title: 'Before you start', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="coach" options={{ title: 'Coach' }} />
       <Stack.Screen name="library" options={{ title: 'Workout library' }} />
+      <Stack.Screen name="journey" options={{ title: 'Milestones and reviews' }} />
+      <Stack.Screen name="coach-review" options={{ title: 'Look back' }} />
+      <Stack.Screen name="whats-next" options={{ title: 'What’s next?' }} />
       <Stack.Screen name="session-timer" options={{ title: 'Session' }} />
       <Stack.Screen name="activity-notice" options={{ title: 'Before you continue', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="race/[id]" options={{ title: 'Race details' }} />

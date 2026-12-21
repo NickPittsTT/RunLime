@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Vibration, View } from 'react-native';
-import { coachRules, moduleById, skipTo, timerAt, timerCuesBetween, timerPlan, type Feel } from '@runlime/shared/training';
+import { coachRules, kindOfModule, moduleById, skipTo, timerAt, timerCuesBetween, timerPlan, type Feel } from '@runlime/shared/training';
 import { Button, Chip, Notice, Screen, T } from '@/components/ui';
 import { finishTimerSession } from '@/lib/coachStore';
 import { useTheme } from '@/lib/theme';
@@ -98,7 +98,8 @@ export default function SessionTimer() {
   ]);
   const done = (f: Feel) => {
     setAnswer(f);
-    if (p.coach && session?.user.id) void finishTimerSession(session.user.id, String(p.coach), f, p.indoor ? m.id : undefined);
+    const log = { module: m.id, kind: kindOfModule(m.type), minutes: Math.max(1, Math.round(plan.totalS / 60)) };
+    if (session?.user.id) void finishTimerSession(session.user.id, p.coach ? String(p.coach) : null, f, p.coach && p.indoor ? m.id : undefined, log);
   };
 
   return (
@@ -116,7 +117,7 @@ export default function SessionTimer() {
       {finished ? (
         <View testID="timer-finished" style={{ gap: 8 }}>
           <Notice tone="success">Session complete.</Notice>
-          {p.coach && !answer ? (
+          {!answer ? (
             <>
               <T style={{ fontWeight: '700' }}>{w.feelQuestion}</T>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -125,7 +126,7 @@ export default function SessionTimer() {
             </>
           ) : null}
           {answer === 'pain' ? <Notice tone="danger">{w.pain}</Notice> : null}
-          {!p.coach || answer ? <Button label="Done" onPress={() => router.back()} /> : null}
+          {answer ? <Button label="Done" onPress={() => router.back()} /> : null}
         </View>
       ) : (
         <View testID="timer-now" style={{ gap: 6, alignItems: 'center', paddingVertical: 8 }}>

@@ -11,10 +11,10 @@ import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
 import { coachAlert } from '@/lib/coachAlerts';
 import {
-  applyRaceChange, beginEvent, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
+  applyRaceChange, beginEvent, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
-import { takePlan } from '@/lib/planPreset';
+import { takePlan, takeRace } from '@/lib/planPreset';
 import { fetchRace } from '@/lib/raceDetail';
 import { useTheme } from '@/lib/theme';
 import { useRainForecast } from '@/lib/useRainForecast';
@@ -33,7 +33,7 @@ const PHASE: Record<EventWeek['phase'], string> = { base: 'Base', build: 'Build'
 const DISTANCES = Object.entries(e.distances).map(([k, v]) => [k, v.label]) as [EventDistance, string][];
 const ABILITIES = e.abilities.map((a) => [a, e.abilityText[a]]) as [EventAbility, string][];
 
-function Setup({ preset, onDone }: { preset?: Extract<CataloguePlan, { kind: 'event' }>; onDone: (input: Parameters<typeof beginEvent>[1], race?: { id: string; name: string }) => void }) {
+function Setup({ preset, pick, onDone }: { preset?: Extract<CataloguePlan, { kind: 'event' }>; pick?: { id: string; distance: EventDistance }; onDone: (input: Parameters<typeof beginEvent>[1], race?: { id: string; name: string }) => void }) {
   const { events } = useCalendar();
   const today = dateOf(todayTT());
   // A plan picked on the Plans screen (21-11 §6) fills in the answers; the person can change any of them.
@@ -49,6 +49,10 @@ function Setup({ preset, onDone }: { preset?: Extract<CataloguePlan, { kind: 'ev
     const options = [...new Set(x.distances.map((d) => eventDistanceFor(d.distance_km)).filter((d): d is EventDistance => !!d))];
     return x.status === 'published' && date > today && options.length ? [{ id: x.id, name: x.name, date, options }] : [];
   }).slice(0, 30), [events, today]);
+  // A race picked on "What's next?" (21-11 §7) is selected once the calendar has it.
+  const [picked, setPicked] = useState(false);
+  const wanted = pick && !picked ? upcoming.find((x) => x.id === pick.id) : undefined;
+  if (wanted) { setPicked(true); setRace(wanted); setDistance(pick!.distance); }
   const choices = race ? DISTANCES.filter(([k]) => race.options.includes(k)) : DISTANCES;
   const submit = () => {
     const raceDate = race?.date ?? own.trim();
@@ -124,7 +128,7 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
   const rain = (x: EventSession) => {
     const session = eventSwapSession(x);
     return session ? (
-      <WeatherSwap date={x.date} session={session} hourly={hourly} data={data} coachDays={todayTT() - day.parse(plan.input.today)} level={x.level}
+      <WeatherSwap date={x.date} session={session} hourly={hourly} data={data} coachDays={coachDays(data)} level={x.level}
         onPick={(module, level) => router.push({ pathname: '/session-timer', params: { module, level: String(level), coach: x.date, seed: String(todayTT()), indoor: '1' } })} />
     ) : null;
   };
@@ -133,7 +137,8 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
     <View testID="event-whats-next" style={{ gap: 12 }}>
       <T variant="headline">{w.eventWhatsNext}</T>
       <T>{raceLabel}: your plan and recovery are done. Well done.</T>
-      <Button label="Plan another race" onPress={() => update(endEvent(data))} />
+      <Button label="See my options" testID="event-options" onPress={() => router.push('/whats-next')} />
+      <Button label="Plan another race" variant="secondary" onPress={() => update(endEvent(data))} />
       <Button label="Back to my Coach goal" variant="secondary" onPress={() => { update(endEvent(data)); router.back(); }} />
     </View>
   );
@@ -171,12 +176,15 @@ export default function EventPlanScreen() {
   const router = useRouter();
   const [data, setData] = useState<CoachData | null>(null);
   const [preset, setPreset] = useState<Extract<CataloguePlan, { kind: 'event' }>>();
+  const [pick, setPick] = useState<ReturnType<typeof takeRace>>();
   const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
     const picked = takePlan('event');
     if (picked) setPreset(picked);
+    const chosen = takeRace();
+    if (chosen) setPick(chosen);
     void loadCoach(user).then(async (stored) => {
       let next = stored;
       // The calendar race moved or was cancelled: re-date or pause, and tell the person (21-11 §5).
@@ -194,7 +202,7 @@ export default function EventPlanScreen() {
   let body;
   if (!data) body = <T variant="muted">Loading…</T>;
   else if (data.caveat?.version !== w.caveatVersion) body = <><Notice tone="info">Open Coach first and read how it works.</Notice><Button label="Open Coach" onPress={() => router.replace('/coach')} /></>;
-  else if (!data.event) body = <><Setup key={preset?.id ?? 'own'} preset={preset} onDone={(input, race) => update(beginEvent(data, input, race))} /><LinkRow label="Browse ready-made plans" onPress={() => router.push('/plans')} /></>;
+  else if (!data.event) body = <><Setup key={preset?.id ?? pick?.id ?? 'own'} preset={preset} pick={pick} onDone={(input, race) => update(beginEvent(data, input, race))} /><LinkRow label="Browse ready-made plans" onPress={() => router.push('/plans')} /></>;
   else body = <PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} />;
   return <Screen testID="event-plan-screen"><Feature id="coach" title="Train for an event">{body}</Feature></Screen>;
 }

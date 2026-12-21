@@ -616,6 +616,43 @@ Weather wording (content kind weather-copy; [time] is the forecast hour):
 | seasonJoined | You joined {name}. Enjoy it: {days} days to go. | __________ |
 | seasonLeave | Leave this season | __________ |
 | seasonPersonal | Seasons are personal: just for you, never on boards. | __________ |
+| reviewDue | Your 6 months with Coach are ready to look back on. | __________ |
+| reviewPhone | Counted from the outings and sessions saved on this phone. | __________ |
+| reviewWeight | Your weight entries (only you see this) | __________ |
+| whatsNext | What’s next? | __________ |
+| keepGoing | Keep it going | __________ |
+| keepGoingDetail | A steady routine with variety, a light check-in once a month, and a friendly nudge if your activity drops for 3 weeks. | __________ |
+| levelUp | Level up | __________ |
+| levelUpDetail | Next: {name}, starting from what you do today. | __________ |
+| forEvent | Train for an event | __________ |
+| forEventReady | Your recent runs say you are ready for {a} {distance}. Next races near you: | __________ |
+| forEventNone | Pick a race or a date and Coach builds the plan to race day. | __________ |
+| newGoal | New goal | __________ |
+| newGoalDetail | Start fresh: choose a goal and answer the questions again. | __________ |
+| twist | Repeat with a twist | __________ |
+| twistDetail | The same goal, starting from today’s level. | __________ |
+| carryNote | Starting from today’s level. The health questions are asked again. | __________ |
+| themed | Six-week focus programmes | __________ |
+| themedReplaces | This ends your current Coach programme. What you have done stays in your history. | __________ |
+| maintenanceMonthly | Keep it going has one light check-in a month. The next one appears with your block review. | __________ |
+| nudge | Your activity has been lower for 3 weeks. That happens. One short outing this week is a good way back. | __________ |
+| nudgeNoticeTitle | RunLime | __________ |
+| nudgeNotice | It has been a quiet few weeks. A short, easy outing is a good way back. | __________ |
+| yearTitle | Your year with RunLime | __________ |
+| milestonesTitle | Personal milestones | __________ |
+| milestonesIntro | Quiet notes for moments of your own, such as your first 10 km in total or your first strength session. Off unless you turn them on. Only on this phone, separate from race badges, never on boards. | __________ |
+| milestonesOn | Turn on milestone notes | __________ |
+| milestonesOff | Turn off milestone notes | __________ |
+| milestoneOffer | A milestone of your own | __________ |
+| speechListen | Listen | __________ |
+| speechStop | Stop | __________ |
+| speechSkip | Skip | __________ |
+| challengeTitle | This month’s challenge | __________ |
+| challengePersonal | Personal and optional. Never on boards or badges. Your progress stays on this phone. | __________ |
+| challengeFriends | Let friends see I joined | __________ |
+| challengeFriendsDetail | Friends are people you follow who follow you back. They see only that you joined this month’s challenge, never your progress. RunLime’s server stores only your account and the month. | __________ |
+| challengeDone | Done. Well done. | __________ |
+| crossTraining | Counts towards your weekly minutes and calories, never boards or badges. | __________ |
 | eventResumed | Your race is back on. Your plan carries on from this week. | __________ |
 | eventNotifyTitle | Your race plan changed | __________ |
 | eventPostponed | Your race was postponed with no new date yet. Your plan is paused until it has one. | __________ |

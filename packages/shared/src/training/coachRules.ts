@@ -97,6 +97,49 @@ export const coachRules = {
   /** Content library (message 2026-12-21-14, CX-33): long-term modules unlock after about 6 months on Coach, or from
    *  day one for these abilities. Personal milestones and spoken reflections are opt-in (CX-32). */
   library: { longTermUnlockDays: 182, dayOneAbilities: ['advanced', 'expert'], milestonesDefaultOn: false },
+  /**
+   * After 6 months and long-term extras (message 2026-12-21-11 §7 and §9). Everything here is personal: nothing counts
+   * for boards or badges, and nothing leaves the phone except the monthly-challenge "friends" choice (its month only).
+   */
+  journey: {
+    /** The "Your 6 months" review is offered from this many days after the first Coach day. */
+    reviewDays: 182,
+    /** Before / after: average active minutes a week over the first and the last this many weeks. */
+    compareWeeks: 4,
+    /** "Level up": the next goal after each one (the level comes from what the person does today). */
+    levelUp: {
+      walk_more: 'start_running', start_running: 'run_further', run_further: 'train_for_event', lose_weight: 'run_further',
+      get_stronger: 'run_further', train_for_event: 'run_further', maintenance: 'run_further',
+    },
+    /** A person still walking steps up to "Start running" first, whatever the ladder says. */
+    levelUpWalker: 'start_running',
+    /** "You're ready for a …": longest single RUN (km) in the last `readyWeeks` weeks. Measured outings only, never a
+     *  finished programme (CX-34). The marathon is never offered as "ready". */
+    readyKm: { '5k': 3.5, '10k': 7, '15k': 11, half: 16 },
+    readyWeeks: 8,
+    racesShown: 3,
+    /** Continuing at today's level: weekly minutes never start more than this above the last plan's (share). */
+    carryIncrease: 0.1,
+    /** Maintenance: each week's mix of sessions, in turn (variety); lighter weeks stay plain. */
+    maintenanceMixes: ['standard', 'power-intervals', 'longer'],
+    /** Maintenance nudge: `dropWeeks` full weeks running below `dropShare` of the usual week before them, or falling
+     *  week after week that many times. `usualWeeks` weeks set the usual; below `usualMinimum` minutes there is none. */
+    dropWeeks: 3,
+    dropShare: 0.7,
+    usualWeeks: 4,
+    usualMinimum: 30,
+    /** The yearly review shows from 1 December to 15 January. */
+    yearlyFrom: '12-01',
+    yearlyTo: '01-15',
+    /** Monthly challenges: the two-year cycle starts here. */
+    challengeCycleStart: 2027,
+    /** Cross-training logged as time and feel: minutes allowed, and MET for the calorie estimate (Compendium of Physical
+     *  Activities, the gentle figure for each activity). */
+    logMinutes: { min: 5, max: 300 },
+    crossTrainingMet: { 'easy-cycle': 4, 'cycle-flow': 4, 'pool-lengths': 5.8, 'pool-walk': 4.5, 'stair-loop': 4, 'dance-step': 5, 'dance-loop': 5 } as Record<string, number>,
+    otherMet: 3.5,
+    mobilityMet: 2.5,
+  },
   /** CX-34: no goal, programme or completed module (e.g. "Marathon base") ever counts as marathon readiness; only the
    *  event engine's ability check decides a race plan's level. */
   eventReadinessFromProgrammes: false,
@@ -368,6 +411,43 @@ export const coachRules = {
     seasonJoined: 'You joined {name}. Enjoy it: {days} days to go.',
     seasonLeave: 'Leave this season',
     seasonPersonal: 'Seasons are personal: just for you, never on boards.',
+    reviewDue: 'Your 6 months with Coach are ready to look back on.',
+    reviewPhone: 'Counted from the outings and sessions saved on this phone.',
+    reviewWeight: 'Your weight entries (only you see this)',
+    whatsNext: 'What’s next?',
+    keepGoing: 'Keep it going',
+    keepGoingDetail: 'A steady routine with variety, a light check-in once a month, and a friendly nudge if your activity drops for 3 weeks.',
+    levelUp: 'Level up',
+    levelUpDetail: 'Next: {name}, starting from what you do today.',
+    forEvent: 'Train for an event',
+    forEventReady: 'Your recent runs say you are ready for {a} {distance}. Next races near you:',
+    forEventNone: 'Pick a race or a date and Coach builds the plan to race day.',
+    newGoal: 'New goal',
+    newGoalDetail: 'Start fresh: choose a goal and answer the questions again.',
+    twist: 'Repeat with a twist',
+    twistDetail: 'The same goal, starting from today’s level.',
+    carryNote: 'Starting from today’s level. The health questions are asked again.',
+    themed: 'Six-week focus programmes',
+    themedReplaces: 'This ends your current Coach programme. What you have done stays in your history.',
+    maintenanceMonthly: 'Keep it going has one light check-in a month. The next one appears with your block review.',
+    nudge: 'Your activity has been lower for 3 weeks. That happens. One short outing this week is a good way back.',
+    nudgeNoticeTitle: 'RunLime',
+    nudgeNotice: 'It has been a quiet few weeks. A short, easy outing is a good way back.',
+    yearTitle: 'Your year with RunLime',
+    milestonesTitle: 'Personal milestones',
+    milestonesIntro: 'Quiet notes for moments of your own, such as your first 10 km in total or your first strength session. Off unless you turn them on. Only on this phone, separate from race badges, never on boards.',
+    milestonesOn: 'Turn on milestone notes',
+    milestonesOff: 'Turn off milestone notes',
+    milestoneOffer: 'A milestone of your own',
+    speechListen: 'Listen',
+    speechStop: 'Stop',
+    speechSkip: 'Skip',
+    challengeTitle: 'This month’s challenge',
+    challengePersonal: 'Personal and optional. Never on boards or badges. Your progress stays on this phone.',
+    challengeFriends: 'Let friends see I joined',
+    challengeFriendsDetail: 'Friends are people you follow who follow you back. They see only that you joined this month’s challenge, never your progress. RunLime’s server stores only your account and the month.',
+    challengeDone: 'Done. Well done.',
+    crossTraining: 'Counts towards your weekly minutes and calories, never boards or badges.',
     eventResumed: 'Your race is back on. Your plan carries on from this week.',
     eventNotifyTitle: 'Your race plan changed',
     eventPostponed: 'Your race was postponed with no new date yet. Your plan is paused until it has one.',

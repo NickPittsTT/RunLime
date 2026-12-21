@@ -5,22 +5,24 @@ import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
   ageBands, coachRules, dateOf, day, needsDoctorTick, sessionWorkout, setupNotes, strengthFor, swapOptions, thirtyDays, weightTarget,
-  type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
+  blockStarts, parseSeasonOverrides, type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
+import { FocusWeek, JourneyLinks, MilestoneOffer } from '@/components/Journey';
 import { SeasonCard } from '@/components/SeasonCard';
 import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  actualDays, advance, answerOffer, beginPlan, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
+  actualDays, advance, allOutings, answerOffer, beginPlan, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
   recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
 import { forgetRain } from '@/lib/coachWeather';
 import { chooseWorkout } from '@/lib/guided';
-import { takePlan } from '@/lib/planPreset';
-import { localRuns } from '@/lib/runDb';
+import { checkJourney, nudgeDue } from '@/lib/coachJourney';
+import { takeNext, takePlan, type NextStart } from '@/lib/planPreset';
+import { phoneRuns } from '@/lib/useCoach';
 import { raceTakesPriority } from '@/lib/planStore';
 import { usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
@@ -82,10 +84,6 @@ function Choices<V extends string | number>({ label, options, value, onChange, t
 }
 const num = (s: string) => { const n = Number(s.replace(',', '.')); return s.trim() && Number.isFinite(n) && n > 0 ? n : undefined; };
 
-/** Outings saved on this phone (never the server: Coach stays offline). */
-function phoneOutings() {
-  try { return localRuns(); } catch { return []; }
-}
 const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const shortDate = (iso: string) => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[Number(iso.slice(5, 7)) - 1]}`;
 /** 21-11 §4: planned against actual for the last 30 days, with the activity-only range and its disclaimer. */
@@ -245,7 +243,15 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
   // 21-11 §4: weekly target from the latest weight, and the last 30 days (outings saved on this phone only).
   const kgNow = latestKg(data);
   const target = showKcal && kgNow ? weightTarget(setup, kgNow) : undefined;
-  const view = showKcal ? thirtyDays(today, plannedDays(data, today), actualDays(data, phoneOutings(), today), kgNow ?? coachRules.calories.defaultKg, dateOf, (d) => day.parse(d)) : undefined;
+  // Every goal: what was done this week, with circuits and cross-training (21-11 §7).
+  const runs = phoneRuns();
+  const done = actualDays(data, runs, today);
+  const doneMinutes = Math.round(done.filter((x) => { const d = day.parse(x.date); return d >= plan.from && d < plan.from + 7; }).reduce((t, x) => t + x.minutes, 0));
+  // Keep it going: one light check-in a month (with the block review), and the 3-week nudge.
+  const monthly = setup.goal === 'maintenance';
+  const checkIn = !monthly || week === 1 || blockStarts(week);
+  const nudge = monthly && nudgeDue(data, allOutings(data, runs, today), today);
+  const view = showKcal ? thirtyDays(today, plannedDays(data, today), done, kgNow ?? coachRules.calories.defaultKg, dateOf, (d) => day.parse(d)) : undefined;
   const byDay = new Map(plan.sessions.map(s => [s.day, s]));
   // 21-11 §5: while a race plan runs, its sessions lead; the goal plan's week and weight target stay as information.
   const ev = eventStage(data, today);
@@ -283,7 +289,8 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
         <View testID="coach-complete" style={{ gap: 8 }}>
           <T variant="headline">{coachRules.goals[setup.goal].name}</T>
           <Notice tone="success">{w.programmeEnd}</Notice>
-          <Button label="Start a new programme" onPress={onEdit} />
+          <Button testID="coach-look-back" label="Look back" onPress={() => router.push({ pathname: '/coach-review', params: { kind: 'six-month' } })} />
+          <Button testID="coach-whats-next" label={w.whatsNext} onPress={() => router.push('/whats-next')} />
         </View>
       ) : plan.status === 'linked' ? (
         <>
@@ -298,6 +305,8 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
           <T variant="headline">Week {week} of {plan.weeks} · {coachRules.goals[setup.goal].name}</T>
           <T testID="coach-block" variant="muted">Block {plan.block} of {plan.blocks}{plan.lighter ? ' · lighter week' : ''}</T>
           <T>{plan.weeklyMinutes} minutes this week · {plan.stage ? plan.stageLabel : 'Brisk walking'}{plan.strengthMinutes ? ` · strength ${plan.strengthMinutes} min` : ''}</T>
+          <T testID="coach-done-week" variant="muted">{doneMinutes} minutes done so far this week</T>
+          {nudge ? <Notice tone="info" testID="coach-nudge">{w.nudge}</Notice> : null}
           {showKcal ? <T variant="muted">About {plan.kcal} kcal this week ({w.caloriesLabel}{plan.kcalBasis === 'general' ? ', standard weight' : ''})</T> : null}
           {showKcal && target ? <T testID="coach-target">{target.text}</T> : null}
           {showKcal && Object.keys(data.weights).length ? <T variant="caption">{w.replanned}</T> : null}
@@ -337,7 +346,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
                 {s && !done && s.kind === 'strength' ? <Button testID={`coach-circuit-${i}`} label={`Start ${strength.module.name.toLowerCase()} circuit`} onPress={() => openTimer(strength.module.id, strength.level, iso)} /> : null}
                 {s && !done && date === today && !swapped ? (
                   <WeatherSwap date={iso} session={{ kind: s.kind, minutes: s.minutes, hard: !!s.hard }} hourly={hourly} data={data}
-                    coachDays={today - day.parse(data.start ?? iso)} level={Math.min(3, Math.max(1, plan.block)) as 1 | 2 | 3}
+                    coachDays={coachDays(data, today)} level={Math.min(3, Math.max(1, plan.block)) as 1 | 2 | 3}
                     onPick={(module, level) => openTimer(module, level, iso, true)} />
                 ) : null}
                 {swaps.map(to => (
@@ -357,7 +366,8 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
             );
           })}
           {view ? <ThirtyDayView view={view} /> : null}
-          <T variant="title">Weekly check-in</T>
+          {checkIn ? <>
+          <T variant="title">{monthly ? 'Light check-in' : 'Weekly check-in'}</T>
           <Choices label={w.weekQuestion} value={weekFeel} onChange={setWeekFeel} options={feels} />
           <TextField label={`${w.weightPrompt} (${data.units.weight})`} keyboardType="decimal-pad" value={weight} onChangeText={v => { setWeight(v); setSaved(false); }} />
           <Button label="Save check-in" variant="secondary" onPress={() => {
@@ -368,6 +378,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
             setSaved(true);
           }} />
           {saved ? <T variant="caption">Saved on this phone.</T> : null}
+          </> : <T testID="coach-monthly" variant="caption">{w.maintenanceMonthly}</T>}
           {trend.length ? (
             <View testID="coach-trend" style={{ gap: 2 }}>
               <T style={{ fontWeight: '700' }}>Your weekly weight (only you see this)</T>
@@ -377,6 +388,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
         </>
       )}
       <RainyDays user={user} data={data} update={update} />
+      <JourneyLinks data={data} />
       <LinkRow label="Workout library" onPress={() => router.push('/library')} />
       <LinkRow label="Plans (ready-made starting points)" onPress={() => router.push('/plans')} />
       {setup.goal !== 'train_for_event' ? <LinkRow label="Train for an event" onPress={() => router.push('/event-plan')} /> : null}
@@ -393,29 +405,35 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
 }
 
 export default function CoachScreen() {
+  const router = useRouter();
   const { session } = useSession();
   const user = session?.user.id ?? '';
   const settings = usePublicSettings(true);
   const [data, setData] = useState<CoachData | null>(null);
   const [race, setRace] = useState(false);
   const [editing, setEditing] = useState(false);
+  const overrides = settings?.['coach.season_overrides'];
   // A goal picked on the Plans screen (21-11 §6) opens the set-up with the goal and length filled in.
   const [preset, setPreset] = useState<ReturnType<typeof takePlan<'goal'>>>();
+  // "What's next?" (21-11 §7): a new programme, with the health questions asked again.
+  const [next, setNext] = useState<NextStart>();
 
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
     const picked = takePlan('goal');
     if (picked) setPreset(picked);
+    const start = takeNext();
+    if (start) setNext(start);
     void Promise.all([loadCoach(user), raceTakesPriority(user, dateOf(todayTT())).catch(() => false)]).then(([stored, r]) => {
       if (!active) return;
-      const next = advance(stored);
+      const next = checkJourney(advance(stored), phoneRuns(), undefined, parseSeasonOverrides(overrides));
       setData(next);
       setRace(r);
       if (next !== stored) void saveCoach(user, next);
     });
     return () => { active = false; };
-  }, [user]));
+  }, [user, overrides]));
   const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
 
   let body;
@@ -429,18 +447,32 @@ export default function CoachScreen() {
     body = <FirstOpen onAccept={() => update({ ...data, caveat: { version: w.caveatVersion, at: new Date().toISOString() } })} />;
   }
   else if (race) body = <><Caveat /><Notice tone="info">{w.racePriority}</Notice></>;
-  else if (!data.setup || editing || preset || data.state?.status === 'restart') {
+  else if (data.themed && !editing && !preset && !next) {
+    stage = 'focus';
+    body = <><Caveat /><MilestoneOffer data={data} update={update} /><FocusWeek data={data} update={update} /><JourneyLinks data={data} /><LinkRow label="Workout library" onPress={() => router.push('/library')} /></>;
+  }
+  else if (data.setup && !data.start && !editing && !preset && !next) {
+    // A focus programme has ended: no plan is running.
+    stage = 'next';
+    body = <><Caveat /><MilestoneOffer data={data} update={update} /><Notice tone="success">{w.programmeEnd}</Notice><Button testID="coach-whats-next" label={w.whatsNext} onPress={() => router.push('/whats-next')} /><JourneyLinks data={data} /></>;
+  }
+  else if (!data.setup || editing || preset || next || data.state?.status === 'restart') {
     stage = 'setup';
-    const initial = preset ? { ...data.setup, goal: preset.goal, programmeDays: preset.programmeDays, days: data.setup?.days ?? preset.days } : data.setup;
-    const keep = preset && data.setup ? <LinkRow label="Keep my current plan" onPress={() => setPreset(undefined)} /> : null;
-    body = <>{keep}<Setup key={preset?.id ?? 'answers'} initial={initial} units={data.units} restart={data.state?.status === 'restart'} onDone={(setup, units) => {
+    // The latest weight, not the one from months ago, fills in the form.
+    const kg = latestKg(data);
+    const known = data.setup && { ...data.setup, ...(kg ? { weightKg: kg } : {}) };
+    const initial = next ? { ...known, goal: next.goal, readiness: {}, level: next.level }
+      : preset ? { ...known, goal: preset.goal, programmeDays: preset.programmeDays, days: data.setup?.days ?? preset.days } : known;
+    const keep = (preset || next) && data.setup && data.start ? <LinkRow label="Keep my current plan" onPress={() => { setPreset(undefined); setNext(undefined); }} /> : null;
+    body = <>{keep}{next?.carry ? <Notice tone="info">{w.carryNote}</Notice> : null}<Setup key={preset?.id ?? (next ? `next-${next.goal ?? 'new'}` : 'answers')} initial={initial} units={data.units} restart={data.state?.status === 'restart'} onDone={(setup, units) => {
       setEditing(false);
       setPreset(undefined);
-      update(beginPlan({ ...data, units }, setup));
+      setNext(undefined);
+      update(checkJourney(beginPlan({ ...data, units }, setup, undefined, !!next?.carry && setup.level === next.level), phoneRuns()));
     }} /></>;
   } else {
     stage = data.state?.status === 'paused' ? 'paused' : 'plan';
-    body = <><SeasonCard data={data} update={update} overrides={settings?.['coach.season_overrides']} /><Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
+    body = <><MilestoneOffer data={data} update={update} /><SeasonCard data={data} update={update} overrides={settings?.['coach.season_overrides']} /><Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
       void clearCoach(user);
       void forgetRain();
       setData(emptyCoach());

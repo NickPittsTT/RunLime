@@ -96,7 +96,7 @@ describe('circuit timer', () => {
     expect(mockSpeak).toHaveBeenLastCalledWith(plan.cues.at(-1)!.text);
     expect(screen.getByTestId('timer-finished')).toBeTruthy();
     fireEvent.press(screen.getByText(coachRules.wording.feelOptions.pain));
-    expect(mockFinish).toHaveBeenCalledWith('alice', '2027-07-05', 'pain', undefined);
+    expect(mockFinish).toHaveBeenCalledWith('alice', '2027-07-05', 'pain', undefined, { module: 'whole-body', kind: 'strength', minutes: Math.round(plan.totalS / 60) });
     expect(screen.getByText(coachRules.wording.pain)).toBeTruthy();
   });
 
@@ -106,7 +106,7 @@ describe('circuit timer', () => {
     fireEvent.press(screen.getByTestId('timer-start'));
     seconds(timerPlan(moduleById('indoor-circuit')!, 1).totalS + 1);
     fireEvent.press(screen.getByText(coachRules.wording.feelOptions.easy));
-    expect(mockFinish).toHaveBeenCalledWith('alice', '2027-07-05', 'easy', 'indoor-circuit');
+    expect(mockFinish).toHaveBeenCalledWith('alice', '2027-07-05', 'easy', 'indoor-circuit', expect.objectContaining({ module: 'indoor-circuit', kind: 'other' }));
   });
 
   it('after the phone slept, only the latest cue is spoken (no burst), all are in the transcript', () => {

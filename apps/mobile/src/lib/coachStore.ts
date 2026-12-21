@@ -1,8 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import {
-  answerRunOffer, coachRules, eventChange, eventInput, eventPlan, redate, type EventPlan, type RaceStatus, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
-  type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Session, type WeekLog,
+  answerRunOffer, blockOf, blocksIn, carryState, coachRules, kindOfModule, moduleById, sessionKcal, eventChange, eventInput, eventPlan, redate, type EventPlan, type RaceStatus, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
+  type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Outing, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { createChunkedStorage } from './chunkedSecureStore';
 
@@ -51,10 +51,38 @@ export const coachData = z.object({
     alerts: z.boolean().default(true),
   }).default({ alerts: true }),
   /** Planned sessions of past weeks by date (minutes, kcal estimate), for the 30-day view (21-11 §4). */
-  planLog: z.record(z.iso.date(), z.object({ minutes: z.number().min(0), kcal: z.number().min(0) })).default({}),
+  planLog: z.record(z.iso.date(), z.object({ minutes: z.number().min(0), kcal: z.number().min(0), kind: z.enum(['walk', 'run', 'strength']).optional() })).default({}),
   notes: z.array(z.string()).default([]),
   /** Seasons joined (21-11 §8): "season:year" → the date joined. Personal; never on boards, never sent. */
   seasons: z.record(z.string().max(40), z.iso.date()).default({}),
+  // ---- after 6 months and long-term extras (21-11 §7, §9). All of it stays on this phone.
+  /** The first day on Coach (TT): never reset by a new programme; the long-term library and the 6-month review use it. */
+  firstDay: z.iso.date().optional(),
+  /** The strongest answer given for a race plan: advanced and expert runners get the long-term library from day one. */
+  ability: z.enum(coachRules.event.abilities).optional(),
+  /** Sessions with no saved outing: circuits, cross-training logged as time and feel, and the ticks of past programmes.
+   *  `plan` = done for that day's planned session. */
+  extras: z.array(z.object({
+    id: z.string().max(80), date: z.iso.date(), kind: z.enum(['walk', 'run', 'strength', 'mobility', 'other']), minutes: z.number().min(0).max(1000),
+    module: z.string().max(60).optional(), feel: feel.optional(), kcal: z.number().min(0).optional(), plan: z.boolean().optional(),
+  })).default([]),
+  /** Programmes that ended (finished or replaced), oldest first. */
+  history: z.array(z.object({ name: z.string().max(80), from: z.iso.date(), to: z.iso.date(), complete: z.boolean(), blocks: z.int().min(0) })).default([]),
+  /** Weekly weights by date, kept across programmes for the person's own trend. */
+  weightLog: z.record(z.iso.date(), z.number().min(30).max(300)).default({}),
+  /** When Resume was last pressed after a pause ("first outing after resume"). */
+  resumedAt: z.iso.datetime({ offset: true }).optional(),
+  /** Personal milestones (CX-32): off unless turned on. `totals` = the last totals seen, `reached` = id → TT date (empty:
+   *  before Coach first looked), `offer` = the one note waiting. Never queued, never given later. */
+  milestones: z.object({
+    on: z.boolean(), totals: z.record(z.string(), z.number()).optional(), reached: z.record(z.string().max(60), z.string().max(10)).default({}), offer: z.string().max(60).optional(),
+  }).default({ on: coachRules.library.milestonesDefaultOn, reached: {} }),
+  /** Monthly challenges joined: YYYY-MM → join date, and the date it was done. */
+  challenges: z.record(z.string().regex(/^\d{4}-\d{2}$/), z.object({ joined: z.iso.date(), done: z.iso.date().optional() })).default({}),
+  /** Look-back cards already opened ("six-month", "year-2027"). */
+  reviewed: z.record(z.string().max(20), z.iso.date()).default({}),
+  /** The six-week focus programme running now: the person moves on or repeats a week themselves. */
+  themed: z.object({ id: z.string().max(60), from: z.iso.date(), week: z.int().min(1), done: z.array(z.string().max(10)).default([]) }).optional(),
   /** Train for an event (21-11 §5): the plan's input; sessions done share `sessions` above. */
   event: z.object({
     input: eventInput,
@@ -80,7 +108,9 @@ export function loadCoach(user: string): Promise<CoachData> {
     const raw = await store.getItem(key(user));
     if (!raw) return emptyCoach();
     try {
-      return coachData.parse(JSON.parse(raw));
+      const d = coachData.parse(JSON.parse(raw));
+      const first = d.firstDay ?? [d.start, d.event?.input.today].filter((x) => x !== undefined).sort()[0];
+      return first ? { ...d, firstDay: first } : d;
     } catch {
       return emptyCoach();
     }
@@ -102,9 +132,33 @@ export function weekOf(data: CoachData, d: number) {
   return data.start ? Math.floor((d - day.parse(data.start)) / 7) + 1 : 1;
 }
 
-/** Start (or restart) a plan from the answers. */
-export function beginPlan(data: CoachData, setup: CoachSetup, today = todayTT()): CoachData {
-  return { ...data, setup: coachSetup.parse(setup), start: dateOf(monday(today)), state: startState(setup), sessions: {}, weekFeel: {}, notes: [], linked: {}, swaps: {} };
+/** Start (or restart) a plan from the answers. What was done so far moves to the history first. `carry`: start from the
+ *  level reached in the last programme (21-11 §7), unless Coach asked for a fresh start after a long break. */
+export function beginPlan(data: CoachData, setup: CoachSetup, today = todayTT(), carry = false): CoachData {
+  const old = archive(data, today);
+  const from = carry && data.setup && data.state && data.state.status !== 'restart' ? carryState(setup, { setup: data.setup, state: data.state }) : startState(setup);
+  return {
+    ...old, setup: coachSetup.parse(setup), start: dateOf(monday(today)), state: from, sessions: {}, weekFeel: {}, notes: [], linked: {}, swaps: {}, indoor: {},
+    weights: {}, themed: undefined, firstDay: data.firstDay ?? dateOf(today),
+  };
+}
+/** Days since the first Coach day (0 before it). */
+export const coachDays = (data: CoachData, today = todayTT()) => (data.firstDay ? Math.max(0, today - day.parse(data.firstDay)) : 0);
+
+/** Keep the ticks and the programme of the plan that is ending: a new plan starts with an empty week. */
+export function archive(data: CoachData, today = todayTT()): CoachData {
+  const known = new Set(data.extras.map((x) => x.id));
+  const extras = [...data.extras, ...ticks(data, today).filter((x) => !known.has(x.id))];
+  const st = data.state;
+  const h = data.history;
+  const programme = data.setup && data.start && st && (st.status === 'complete' || st.week > 1) && !h.some((x) => x.from === data.start)
+    ? [{ name: coachRules.goals[data.setup.goal].name, from: data.start, to: dateOf(today), complete: st.status === 'complete', blocks: blocksDone(data) }] : [];
+  return { ...data, extras, history: [...h, ...programme] };
+}
+/** 30-day blocks finished in the plan that is running (all of them once it is complete). */
+export function blocksDone(data: CoachData): number {
+  if (!data.state || !data.setup || data.state.status === 'linked') return 0;
+  return data.state.status === 'complete' ? blocksIn(coachSetup.parse(data.setup).programmeDays) : blockOf(data.state.week) - 1;
 }
 
 /** Close every plan week that has ended since the last open (no back-filling of missed sessions). */
@@ -135,7 +189,7 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
       easierSwaps: Object.entries(data.swaps).filter(([d, to]) => to === 'walk' && inRange(d) && doneDays.includes(d)).length
         + Object.keys(data.indoor).filter((d) => inRange(d) && doneDays.includes(d) && !strengthDays.has(d) && data.swaps[d] !== 'walk').length,
     };
-    for (const x of planWeek(withLatestWeight(data, st.week), st).sessions) planLog[dateOf(from + x.day)] = { minutes: x.minutes, kcal: x.kcal };
+    for (const x of planWeek(withLatestWeight(data, st.week), st).sessions) planLog[dateOf(from + x.day)] = { minutes: x.minutes, kcal: x.kcal, kind: planKind(x) };
     const step = nextState(data.setup, st, log, weights(st.week));
     notes.splice(0, notes.length, ...step.notes);
     st = step.state;
@@ -162,14 +216,50 @@ export function thisWeek(data: CoachData, today = todayTT()): (CoachWeek & { fro
 }
 
 /** Planned activity by day for the 30-day view: past weeks from the log, this week from the plan. */
-export function plannedDays(data: CoachData, today = todayTT()): DayActivity[] {
-  const out: Record<string, DayActivity> = Object.fromEntries(Object.entries(data.planLog).map(([date, v]) => [date, { date, ...v }]));
+export interface PlannedDay extends DayActivity { kind?: 'walk' | 'run' | 'strength' }
+const planKind = (x: Session) => (x.kind === 'strength' || x.kind === 'walk' ? x.kind : 'run');
+export function plannedDays(data: CoachData, today = todayTT()): PlannedDay[] {
+  const out: Record<string, PlannedDay> = Object.fromEntries(Object.entries(data.planLog).map(([date, v]) => [date, { date, ...v }]));
   const plan = thisWeek(data, today);
-  for (const x of plan?.sessions ?? []) { const date = dateOf(plan!.from + x.day); out[date] = { date, minutes: x.minutes, kcal: x.kcal }; }
+  for (const x of plan?.sessions ?? []) { const date = dateOf(plan!.from + x.day); out[date] = { date, minutes: x.minutes, kcal: x.kcal, kind: planKind(x) }; }
   return Object.values(out);
 }
 /** An outing saved on this phone (walk or run), as the 30-day view needs it. */
-export interface PhoneOuting { id: string; started_at: string; moving_seconds: number; calories_est: number | null; activity_type?: 'run' | 'walk' }
+export interface PhoneOuting { id: string; started_at: string; moving_seconds: number; calories_est: number | null; activity_type?: 'run' | 'walk'; distance_m?: number }
+
+type Extra = CoachData['extras'][number];
+/**
+ * Sessions marked "I did this" in the plan that is running, as activity: the planned session's kind and minutes (a race
+ * plan's session on its days), or the indoor session done instead. Days with a coached outing saved, or with the
+ * finished circuit already in `extras`, are left out: they are counted there.
+ */
+export function ticks(data: CoachData, today = todayTT()): Extra[] {
+  const counted = new Set(data.extras.filter((x) => x.plan).map((x) => x.date));
+  const planned = new Map(plannedDays(data, today).map((d) => [d.date, d]));
+  const race = new Map((currentEvent(data)?.weeks ?? []).flatMap((x) => x.sessions).filter((x) => x.minutes > 0).map((x) => [x.date, x]));
+  const kg = latestKg(data) ?? coachRules.calories.defaultKg;
+  return Object.entries(data.sessions).flatMap(([date, answer]): Extra[] => {
+    if (date in data.linked || counted.has(date)) return [];
+    const e = race.get(date);
+    const p = planned.get(date);
+    if (!e && !p) return [];
+    const minutes = (e ?? p)!.minutes;
+    const planKindOf = e ? (e.kind === 'strength' ? 'strength' : e.kind === 'recovery' ? 'walk' : 'run') : data.swaps[date] === 'walk' ? 'walk' : p!.kind ?? 'walk';
+    const kind = data.indoor[date] ? kindOfModule(moduleById(data.indoor[date]!)?.type ?? '') : planKindOf;
+    const moving = kind === 'walk' || kind === 'run' ? kind : null;
+    const kcal = !e && p ? p.kcal : moving ? Math.round(kcalPerMinute(moving === 'walk' ? coachRules.calories.walkKmh : coachRules.calories.runKmh, moving, kg) * minutes) : sessionKcal(kind, undefined, minutes, kg);
+    return [{ id: `tick:${date}`, date, kind, minutes, feel: answer, kcal, plan: true }];
+  });
+}
+/** Everything the person did, for reviews, milestones and challenges: outings saved on this phone, circuits and
+ *  cross-training, and ticks on days without a saved outing. Personal only. */
+export function allOutings(data: CoachData, runs: PhoneOuting[], today = todayTT()): Outing[] {
+  const saved: Outing[] = runs.map((o) => ({ id: o.id, startedAt: o.started_at, minutes: o.moving_seconds / 60, km: (o.distance_m ?? 0) / 1000, kind: o.activity_type ?? 'run' }));
+  const savedDays = new Set(saved.map((o) => dateOf(day.parse(o.startedAt))));
+  // A tick on a day with a saved outing is that outing, not a second one; a circuit or cross-training always counts.
+  const rest = [...data.extras, ...ticks(data, today)].filter((x) => !(x.id.startsWith('tick:') && savedDays.has(x.date)));
+  return [...saved, ...rest.map((x) => ({ id: x.id, startedAt: `${x.date}T12:00:00-04:00`, minutes: x.minutes, km: 0, kind: x.kind }))];
+}
 /**
  * Actual activity by day: every walk or run saved on this phone (its calorie estimate, or MET × kg × hours), plus
  * sessions marked "I did this" or done on the timer that have no saved outing (their planned minutes and kcal).
@@ -181,13 +271,12 @@ export function actualDays(data: CoachData, outings: PhoneOuting[], today = toda
     const fallback = kcalPerMinute(o.activity_type === 'walk' ? coachRules.calories.walkKmh : coachRules.calories.runKmh, o.activity_type === 'walk' ? 'walk' : 'run', kg) * minutes;
     return { date: dateOf(day.parse(o.started_at)), minutes, kcal: o.calories_est ?? fallback };
   });
-  // A day with a saved outing already counts it: a tick on the same day is not added again.
+  // A day with a saved outing already counts it: a tick on the same day is not added again. Circuits and cross-training
+  // (time and feel) always count towards weekly minutes and calories (21-11 §7).
   const outingDays = new Set(out.map((o) => o.date));
-  const planned = new Map(plannedDays(data, today).map((d) => [d.date, d]));
-  for (const date of Object.keys(data.sessions)) {
-    if (outingDays.has(date)) continue;
-    const p = planned.get(date);
-    if (p) out.push({ date, minutes: p.minutes, kcal: p.kcal });
+  for (const x of [...data.extras, ...ticks(data, today)]) {
+    if (x.id.startsWith('tick:') && outingDays.has(x.date)) continue;
+    out.push({ date: x.date, minutes: x.minutes, kcal: x.kcal ?? sessionKcal(x.kind, x.module, x.minutes, kg) });
   }
   return out;
 }
@@ -210,7 +299,7 @@ export function recordOuting(data: CoachData, date: string, runId: string, answe
 }
 /** After Save on a coached outing: link it to its session on this phone (no network). */
 export function linkCoachOuting(user: string, date: string, runId: string, answer?: Feel) {
-  return loadCoach(user).then(d => d.setup || d.event ? saveCoach(user, recordOuting(d, date, runId, answer)) : undefined);
+  return loadCoach(user).then(d => d.setup || d.event || d.themed ? saveCoach(user, recordOuting(d, date, runId, answer)) : undefined);
 }
 /** Was yesterday a running outing (planned or swapped)? Blocks "Run/walk instead today" (no two hard days in a row). */
 export function ranOn(data: CoachData, plan: CoachWeek & { from: number }, d: number): boolean {
@@ -227,13 +316,31 @@ export function answerOffer(data: CoachData, yes: boolean): CoachData {
   return data.state ? { ...data, state: { ...answerRunOffer(data.state, yes), previous: data.state.previous } } : data;
 }
 
-/** A library timer session (strength circuit, or an indoor session on a rainy day) finished for a Coach day. */
-export function recordTimerSession(data: CoachData, date: string, answer: Feel, indoorModule?: string): CoachData {
-  const next = indoorModule ? { ...data, indoor: { ...data.indoor, [date]: indoorModule } } : data;
-  return recordFeel(next, date, answer);
+export const newLogId = (now = Date.now()) => `log:${now}`;
+/** What was done, for sessions without a saved outing. */
+export interface SessionLog { module?: string; kind: Extra['kind']; minutes: number }
+/** Add a session done without the run tracker (a circuit, cross-training as time and feel). Pain pauses Coach. */
+export function logSession(data: CoachData, id: string, date: string, log: SessionLog, answer: Feel, plan = false): CoachData {
+  const { min, max } = coachRules.journey.logMinutes;
+  const entry: Extra = { id, date, kind: log.kind, minutes: Math.round(Math.min(max, Math.max(plan ? 1 : min, log.minutes))), feel: answer, ...(log.module ? { module: log.module } : {}), ...(plan ? { plan } : {}) };
+  const next = { ...data, extras: [...data.extras.filter((x) => x.id !== id), entry] };
+  if (answer === 'pain' && next.state?.status === 'active') next.state = { ...next.state, status: 'paused' };
+  return next;
 }
-export function finishTimerSession(user: string, date: string, answer: Feel, indoorModule?: string) {
-  return loadCoach(user).then(d => d.setup || d.event ? saveCoach(user, recordTimerSession(d, date, answer, indoorModule)) : undefined);
+export const removeSession = (data: CoachData, id: string): CoachData => ({ ...data, extras: data.extras.filter((x) => x.id !== id) });
+
+/** A library timer session (strength circuit, or an indoor session on a rainy day) finished for a Coach day. */
+export function recordTimerSession(data: CoachData, date: string, answer: Feel, indoorModule?: string, log?: SessionLog): CoachData {
+  const next = indoorModule ? { ...data, indoor: { ...data.indoor, [date]: indoorModule } } : data;
+  return recordFeel(log ? logSession(next, `plan:${date}`, date, log, answer, true) : next, date, answer);
+}
+/** `date` null: a session started from the library, not from the plan. It counts as activity, not as a plan day. */
+export function finishTimerSession(user: string, date: string | null, answer: Feel, indoorModule?: string, log?: SessionLog, now = new Date()) {
+  return loadCoach(user).then(d => {
+    if (d.caveat === undefined && !d.setup && !d.event) return undefined;
+    if (date === null) return log ? saveCoach(user, logSession(d, newLogId(now.getTime()), dateOf(todayTT(now)), log, answer)) : undefined;
+    return saveCoach(user, recordTimerSession(d, date, answer, indoorModule, log));
+  });
 }
 
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */
@@ -245,14 +352,17 @@ export function recordFeel(data: CoachData, date: string, answer: Feel): CoachDa
 /** Resume after a pain pause: one week back, starting this week. */
 export function resumeCoach(data: CoachData, today = todayTT()): CoachData {
   if (!data.state) return data;
-  return { ...data, state: { ...resume(data.state), week: weekOf(data, today) }, notes: [] };
+  return { ...data, state: { ...resume(data.state), week: weekOf(data, today) }, notes: [], resumedAt: new Date().toISOString() };
 }
 export function recordWeek(data: CoachData, week: number, answer: Feel | undefined, weightKg: number | undefined): CoachData {
   const weekFeel = { ...data.weekFeel };
   const weights = { ...data.weights };
   if (answer) weekFeel[String(week)] = answer; else delete weekFeel[String(week)];
   if (weightKg !== undefined) weights[String(week)] = weightKg; else delete weights[String(week)];
-  const next = { ...data, weekFeel, weights };
+  const weightLog = { ...data.weightLog };
+  const date = data.start ? dateOf(day.parse(data.start) + (week - 1) * 7) : undefined;
+  if (date) { if (weightKg !== undefined) weightLog[date] = weightKg; else delete weightLog[date]; }
+  const next = { ...data, weekFeel, weights, weightLog };
   if (answer === 'pain' && next.state) next.state = { ...next.state, status: 'paused' };
   return next;
 }
@@ -274,10 +384,13 @@ export const coachOff = (s: Record<string, unknown> | null) => s?.['coach.enable
 // ---------------------------------------------------------------- train for an event (21-11 §5)
 export type EventSetup = Parameters<typeof eventPlan>[0];
 export function beginEvent(data: CoachData, input: EventSetup, race?: { id: string; name: string }): CoachData {
-  return { ...data, event: { input: eventInput.parse(input), ...(race ? { raceId: race.id, raceName: race.name.slice(0, 160) } : {}) } };
+  const order = coachRules.event.abilities;
+  const ability = order[Math.max(order.indexOf(input.ability), data.ability ? order.indexOf(data.ability) : 0)]!;
+  return { ...data, ability, firstDay: data.firstDay ?? input.today, event: { input: eventInput.parse(input), ...(race ? { raceId: race.id, raceName: race.name.slice(0, 160) } : {}) } };
 }
 export function endEvent(data: CoachData): CoachData {
-  const { event: _, ...rest } = data;
+  // The race plan's ticks stay in the history of what was done.
+  const { event: _, ...rest } = { ...data, extras: [...data.extras, ...ticks(data).filter((x) => currentEvent(data)!.weeks.some((k) => k.sessions.some((y) => y.date === x.date)) && !data.extras.some((y) => y.id === x.id))] };
   return rest;
 }
 export function currentEvent(data: CoachData): EventPlan | undefined {

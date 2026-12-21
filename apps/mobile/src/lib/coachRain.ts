@@ -43,7 +43,7 @@ export async function refreshRain(user: string, homeRegionId: string | null, giv
   const data = given ?? advance(await loadCoach(user));
   if (!data.setup && !data.event) return null; // no plan: no request to the weather service
   if (!data.weather.alerts) {
-    await forgetRain();
+    await forgetRain(true);
     return given ? loadForecast(homeRegionId) : null; // the screen still shows the indoor option
   }
   const today = todayTT();

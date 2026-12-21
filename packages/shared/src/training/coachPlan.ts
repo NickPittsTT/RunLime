@@ -24,6 +24,8 @@ export const coachSetup = z.strictObject({
   weightKg: z.number().min(coachRules.setup.weightKg.min).max(coachRules.setup.weightKg.max).optional(),
   heightCm: z.number().min(coachRules.setup.heightCm.min).max(coachRules.setup.heightCm.max).optional(),
   goalWeightKg: z.number().min(coachRules.setup.weightKg.min).max(coachRules.setup.weightKg.max).optional(),
+  /** Lose weight (21-11 §4): the chosen pace, kg a week; never above 1. */
+  paceKg: z.union([z.literal(0.25), z.literal(0.5), z.literal(0.75)]).optional(),
   readiness: z.record(z.string(), z.boolean()),
   acceptedRisk: z.boolean().default(false),
 });
@@ -34,7 +36,7 @@ export function upgradeSetup(raw: unknown): unknown {
 }
 type Setup = z.output<typeof coachSetup>;
 export type HardType = CoachRules['programme']['hardTypes'][number];
-export type Note = Exclude<keyof CoachRules['wording'], 'feelOptions' | 'cues'>;
+export type Note = Exclude<keyof CoachRules['wording'], 'feelOptions' | 'cues' | 'paceOptions'>;
 
 export interface CoachState {
   week: number;
@@ -200,8 +202,13 @@ export function startState(input: CoachSetup, r: CoachRules = coachRules): Coach
   return base;
 }
 
-function kcalPerMinute(kmh: number, activity: 'run' | 'walk', kg: number) {
-  return acsmVo2(kmh / 0.06, 0, activity) * kg / 1000 * 5;
+/** MET of walking or running at a speed (the tracker's ACSM equations, 1 MET = 3.5 ml/kg/min). */
+export function metAt(kmh: number, activity: 'run' | 'walk') {
+  return acsmVo2(kmh / 0.06, 0, activity) / 3.5;
+}
+/** kcal = MET × kg × hours (message 2026-12-21-11 §4), per minute. */
+export function kcalPerMinute(kmh: number, activity: 'run' | 'walk', kg: number) {
+  return metAt(kmh, activity) * kg / 60;
 }
 function describe(kind: Session['kind'], total: number, run: number, walk: number, repeats: number, extra: number, warm: number) {
   const m = (sec: number) => sec % 60 ? `${Math.floor(sec / 60)}½ min` : `${sec / 60} min`;

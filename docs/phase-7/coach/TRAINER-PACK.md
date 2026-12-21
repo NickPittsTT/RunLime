@@ -59,7 +59,7 @@ How to use this pack: write your changes in the "Change to" column or the margin
 | Run further: the longer session is longer by | 50 % (never past the chosen session length) | __________ |
 | Weight loss: weeks held at 150 minutes before building towards 300 | 2 | __________ |
 | Weight loss: walkers (levels 1 and 2) are offered easy running (never moved to it) | Yes: after 2 qualifying weeks with 20+ min walks; "no" is asked again after 4 weeks | __________ |
-| Healthy pace guide shown | 0.5 to 1 kg a week | __________ |
+| Healthy pace guide shown | 0.25 to 0.75 kg a week | __________ |
 | Fast-loss note when weight falls faster than | 1 kg a week for 2 weeks in a row | __________ |
 | Low-weight note (never shown or named as a number) | body mass index under 18.5 | __________ |
 | Calorie estimate speeds (walk / run) | 5 km/h / 8 km/h, ACSM equations as in the run tracker | __________ |
@@ -150,14 +150,14 @@ Completes every session and rates each week manageable. Starts at level 1 (Gentl
 
 | Week | Minutes | kcal (estimate) | Sessions | What happens next |
 |---|---|---|---|---|
-| 1 | 45 | 279 | Mon: Brisk walk, 15 min; Wed: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
-| 2 | 48 | 297 | Mon: Brisk walk, 16 min; Wed: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
-| 3 | 51 | 318 | Mon: Brisk walk, 17 min; Wed: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week a little longer |
-| 4 | 42 | 261 | Mon: Brisk walk, 14 min; Wed: Brisk walk, 14 min; Sat: Brisk walk, 14 min | lighterDone |
-| 5 | 54 | 336 | Mon: Brisk walk, 18 min; Wed: Brisk walk, 18 min; Sat: Brisk walk, 18 min | strengthAdded |
-| 6 | 54 | 459 | Mon: Brisk walk, 18 min; Wed: Brisk walk, 18 min; Sat: Brisk walk, 18 min; Sun: Strength circuit, 20 min | Next week a little longer |
-| 7 | 57 | 477 | Mon: Brisk walk, 19 min; Wed: Brisk walk, 19 min; Sat: Brisk walk, 19 min; Sun: Strength circuit, 20 min | Next week a little longer |
-| 8 | 48 | 395 | Mon: Brisk walk, 16 min; Wed: Brisk walk, 16 min; Sat: Brisk walk, 16 min; Sun: Strength circuit, 16 min | lighterDone |
+| 1 | 45 | 267 | Mon: Brisk walk, 15 min; Wed: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
+| 2 | 48 | 285 | Mon: Brisk walk, 16 min; Wed: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
+| 3 | 51 | 303 | Mon: Brisk walk, 17 min; Wed: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week a little longer |
+| 4 | 42 | 249 | Mon: Brisk walk, 14 min; Wed: Brisk walk, 14 min; Sat: Brisk walk, 14 min | lighterDone |
+| 5 | 54 | 321 | Mon: Brisk walk, 18 min; Wed: Brisk walk, 18 min; Sat: Brisk walk, 18 min | strengthAdded |
+| 6 | 54 | 444 | Mon: Brisk walk, 18 min; Wed: Brisk walk, 18 min; Sat: Brisk walk, 18 min; Sun: Strength circuit, 20 min | Next week a little longer |
+| 7 | 57 | 459 | Mon: Brisk walk, 19 min; Wed: Brisk walk, 19 min; Sat: Brisk walk, 19 min; Sun: Strength circuit, 20 min | Next week a little longer |
+| 8 | 48 | 383 | Mon: Brisk walk, 16 min; Wed: Brisk walk, 16 min; Sat: Brisk walk, 16 min; Sun: Strength circuit, 16 min | lighterDone |
 
 ### (b) 28-year-old who can run 10 minutes, First 5K / start-running goal, 3 days, 30 minutes
 
@@ -210,14 +210,14 @@ Rates week 3 "hard"; every other week manageable. Starts at level 1 (Gentle walk
 
 | Week | Minutes | kcal (estimate) | Sessions | What happens next |
 |---|---|---|---|---|
-| 1 | 60 | 328 | Mon: Brisk walk, 15 min; Tue: Brisk walk, 15 min; Thu: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
-| 2 | 64 | 348 | Mon: Brisk walk, 16 min; Tue: Brisk walk, 16 min; Thu: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
-| 3 | 68 | 372 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week repeats this week |
-| 4 | 56 | 304 | Mon: Brisk walk, 14 min; Tue: Brisk walk, 14 min; Thu: Brisk walk, 14 min; Sat: Brisk walk, 14 min | lighterDone |
-| 5 | 68 | 372 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | strengthAdded |
-| 6 | 68 | 479 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min; Sun: Strength circuit, 20 min | Next week a little longer |
-| 7 | 72 | 499 | Mon: Brisk walk, 18 min; Tue: Brisk walk, 18 min; Thu: Brisk walk, 18 min; Sat: Brisk walk, 18 min; Sun: Strength circuit, 20 min | Next week a little longer |
-| 8 | 60 | 414 | Mon: Brisk walk, 15 min; Tue: Brisk walk, 15 min; Thu: Brisk walk, 15 min; Sat: Brisk walk, 15 min; Sun: Strength circuit, 16 min | lighterDone |
+| 1 | 60 | 312 | Mon: Brisk walk, 15 min; Tue: Brisk walk, 15 min; Thu: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
+| 2 | 64 | 332 | Mon: Brisk walk, 16 min; Tue: Brisk walk, 16 min; Thu: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
+| 3 | 68 | 352 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week repeats this week |
+| 4 | 56 | 292 | Mon: Brisk walk, 14 min; Tue: Brisk walk, 14 min; Thu: Brisk walk, 14 min; Sat: Brisk walk, 14 min | lighterDone |
+| 5 | 68 | 352 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | strengthAdded |
+| 6 | 68 | 459 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min; Sun: Strength circuit, 20 min | Next week a little longer |
+| 7 | 72 | 479 | Mon: Brisk walk, 18 min; Tue: Brisk walk, 18 min; Thu: Brisk walk, 18 min; Sat: Brisk walk, 18 min; Sun: Strength circuit, 20 min | Next week a little longer |
+| 8 | 60 | 398 | Mon: Brisk walk, 15 min; Tue: Brisk walk, 15 min; Thu: Brisk walk, 15 min; Sat: Brisk walk, 15 min; Sun: Strength circuit, 16 min | lighterDone |
 
 ### (f) 45-year-old who can run 1 minute, start-running goal, 3 days, 30 minutes, misses 10 days in week 4
 
@@ -295,6 +295,17 @@ After 2 qualifying weeks with brisk walks of 20 minutes or more, Coach asks "Rea
 | 7 | 76 min · brisk walking | 76 min · brisk walking |
 | 8 | 64 min · Run 1 min, walk 2 min | 64 min · brisk walking |
 
+### Weight loss: weekly targets from the chosen pace (21-11 §4)
+
+kcal = MET × kg × hours, with the MET of a brisk 5 km/h walk from the ACSM walking equation. The person chooses 0.25, 0.5, 0.75 kg a week (never more than 1); 7700 kcal stands for 1 kg. Coach plans at most 300 minutes a week and never more than the person's own days × session length, and says plainly when activity alone cannot reach the pace. It never gives diet advice. Re-planned every week from the latest weight. The 30-day view compares planned and actual activity and shows the weight change activity alone could account for, as a range (low end without the resting energy that is spent anyway), with: "This range is an estimate from activity alone. Food, sleep, water, hormones, medicines and health change weight too, so the scale may differ. It is not a prediction or a promise."
+
+| Worked example | kcal for the pace | Minutes needed | Coach plans | Reachable by activity? | Activity alone, kg a week |
+|---|---|---|---|---|---|
+| 90 kg, 4 × 45 min, 0.5 kg a week | 3850 | 760 | 180 min, about 913 kcal | no (Coach says so) | 0.08 to 0.12 |
+| 90 kg, 5 × 60 min, 0.25 kg a week | 1925 | 380 | 300 min, about 1521 kcal | no (Coach says so) | 0.14 to 0.2 |
+| 120 kg, 6 × 60 min, 0.25 kg a week | 1925 | 285 | 285 min, about 1927 kcal | yes | 0.18 to 0.25 |
+| 120 kg, 5 × 45 min, 0.75 kg a week | 5775 | 855 | 225 min, about 1521 kcal | no (Coach says so) | 0.14 to 0.2 |
+
 ## 5. Everything the person reads
 
 | Where | Text | Change to |
@@ -325,7 +336,14 @@ After 2 qualifying weeks with brisk walks of 20 minutes or more, Coach asks "Rea
 | lowWeight | Consider checking with a doctor before losing more weight. Coach keeps this week the same. | __________ |
 | lowGoal | That goal weight may be lower than is healthy for your height. Consider checking with a doctor. | __________ |
 | needMoreTime | To build towards 150 minutes a week, add days or longer sessions in your Coach answers. | __________ |
-| paceGuide | A healthy pace is about 0.5 to 1 kg a week. Activity also helps your heart, mood and sleep, whatever the scale says. | __________ |
+| paceGuide | A healthy pace is about 0.25 to 0.75 kg a week, never more than 1 kg. Activity also helps your heart, mood and sleep, whatever the scale says. | __________ |
+| paceQuestion | How fast would you like to go? | __________ |
+| targetLine | Your weekly activity target: {minutes} minutes, about {kcal} kcal (estimate). | __________ |
+| targetReached | At this amount, activity alone could cover your chosen pace. | __________ |
+| targetUnreachable | Activity alone can’t safely reach {pace} kg a week for you: that would take about {needed} minutes a week. Coach plans up to {minutes} minutes, which on its own could account for about {low} to {high} kg a week. Food matters too: Coach does not give diet advice; a doctor or dietitian can help. | __________ |
+| rangeDisclaimer | This range is an estimate from activity alone. Food, sleep, water, hormones, medicines and health change weight too, so the scale may differ. It is not a prediction or a promise. | __________ |
+| viewTitle | Your last 30 days | __________ |
+| replanned | This week’s plan uses your latest weight. | __________ |
 | linked | Coach does not add a second plan. Use your race plan or First 5K. | __________ |
 | blockReview | Block review: well done on 30 days. Look back at what you did, then the next block begins. | __________ |
 | lighterWeek | Lighter week: about 20 % less this week so your body can recover and get stronger. | __________ |
@@ -360,6 +378,7 @@ After 2 qualifying weeks with brisk walks of 20 minutes or more, Coach asks "Rea
 | Spoken cue (halfway) | Halfway. | __________ |
 | Spoken cue (complete) | Session done. Well done. | __________ |
 | feelOptions | Easy / Manageable / Hard / Pain or unwell | __________ |
+| paceOptions | Gently: about 0.25 kg a week / Steady: about 0.5 kg a week / Faster: about 0.75 kg a week | __________ |
 | Readiness question (heart) | Has a doctor ever said you have a heart condition, or do you get chest pain? | __________ |
 | Readiness question (faint) | Do you faint or get dizzy? | __________ |
 | Readiness question (limit) | Has a doctor told you to limit your physical activity? | __________ |
@@ -384,6 +403,7 @@ After 2 qualifying weeks with brisk walks of 20 minutes or more, Coach asks "Rea
 - Is the "pain or unwell" wording right? (Emergency numbers confirmed by the owner: ambulance 811, police 999, fire 990, which is also the backup ambulance line.)
 - Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?
 - Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?
+- Weight targets: are the paces 0.25 / 0.5 / 0.75 kg a week and the 300-minute cap right? Is the "activity alone cannot reach it" wording clear and kind?
 - Anything a beginner in Trinidad and Tobago's heat should be told in the plan (the app also has a separate Heat guide)?
 
 Trainer name: __________________   Date: __________   Signature: __________________

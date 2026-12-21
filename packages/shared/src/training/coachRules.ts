@@ -155,7 +155,17 @@ export const coachRules = {
     offerSessionMinutes: 20,
     askAgainWeeks: 4,
     /** Healthy pace guide shown to the person (kg a week). */
-    paceGuideKg: [0.5, 1],
+    paceGuideKg: [0.25, 0.75],
+    /** 21-11 §4: the pace the person chooses (kg a week); Coach never plans above `maxPaceKg`. */
+    paces: [0.25, 0.5, 0.75],
+    defaultPaceKg: 0.5,
+    maxPaceKg: 1,
+    /** Energy in 1 kg of body weight change (kcal), the usual planning figure; an estimate, not a law. */
+    kcalPerKg: 7700,
+    /** Resting energy (1 MET) is spent anyway: the low end of the activity-only range leaves it out. */
+    restingMet: 1,
+    /** The planned vs actual view covers this many days. */
+    viewDays: 30,
     /** Faster than this (kg a week) for `fastLossWeeks` weeks in a row → gentle doctor note, no increase that week. */
     fastLossKgPerWeek: 1,
     fastLossWeeks: 2,
@@ -231,7 +241,15 @@ export const coachRules = {
     lowWeight: 'Consider checking with a doctor before losing more weight. Coach keeps this week the same.',
     lowGoal: 'That goal weight may be lower than is healthy for your height. Consider checking with a doctor.',
     needMoreTime: 'To build towards 150 minutes a week, add days or longer sessions in your Coach answers.',
-    paceGuide: 'A healthy pace is about 0.5 to 1 kg a week. Activity also helps your heart, mood and sleep, whatever the scale says.',
+    paceGuide: 'A healthy pace is about 0.25 to 0.75 kg a week, never more than 1 kg. Activity also helps your heart, mood and sleep, whatever the scale says.',
+    paceQuestion: 'How fast would you like to go?',
+    paceOptions: { '0.25': 'Gently: about 0.25 kg a week', '0.5': 'Steady: about 0.5 kg a week', '0.75': 'Faster: about 0.75 kg a week' },
+    targetLine: 'Your weekly activity target: {minutes} minutes, about {kcal} kcal (estimate).',
+    targetReached: 'At this amount, activity alone could cover your chosen pace.',
+    targetUnreachable: 'Activity alone can’t safely reach {pace} kg a week for you: that would take about {needed} minutes a week. Coach plans up to {minutes} minutes, which on its own could account for about {low} to {high} kg a week. Food matters too: Coach does not give diet advice; a doctor or dietitian can help.',
+    rangeDisclaimer: 'This range is an estimate from activity alone. Food, sleep, water, hormones, medicines and health change weight too, so the scale may differ. It is not a prediction or a promise.',
+    viewTitle: 'Your last 30 days',
+    replanned: 'This week’s plan uses your latest weight.',
     caloriesLabel: 'estimate',
     linked: 'Coach does not add a second plan. Use your race plan or First 5K.',
     blockReview: 'Block review: well done on 30 days. Look back at what you did, then the next block begins.',

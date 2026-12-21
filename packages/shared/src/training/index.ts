@@ -11,6 +11,7 @@ export * from './steps';
 export * from './stepSensor';
 export * from './coachRules';
 export * from './coachPlan';
+export * from './coachTargets';
 export * from './coachSamples';
 export * from './coachPack';
 export * from './content/library';

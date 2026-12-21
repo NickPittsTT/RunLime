@@ -1,6 +1,7 @@
 import { coachRules, type CoachGoal, type CoachRules } from './coachRules';
 import { planWeek, simulate, startState, nextState, sessionWorkout, swapSession, type CoachSetup, type CoachWeek, type Note, type Session } from './coachPlan';
 import { coachSamples } from './coachSamples';
+import { weightTarget } from './coachTargets';
 
 /**
  * Trainer pack for Personal Coach v1 (owner message 2026-12-21-06 §6, map C-24). Built from `coach_rules` and the
@@ -168,13 +169,27 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   b.push({ table: { head: ['Week', 'If they answer yes', 'If they answer no'], rows: yes.map((w, i) => [String(w.plan.week),
     `${w.plan.weeklyMinutes} min · ${w.plan.stage ? w.plan.stageLabel : 'brisk walking'}`, `${no[i]!.plan.weeklyMinutes} min · ${no[i]!.plan.stage ? no[i]!.plan.stageLabel : 'brisk walking'}`]) } });
 
+  b.push({ h: 3, text: 'Weight loss: weekly targets from the chosen pace (21-11 §4)' });
+  b.push({ p: `kcal = MET × kg × hours, with the MET of a brisk ${r.calories.walkKmh} km/h walk from the ACSM walking equation. The person chooses ${r.loseWeight.paces.join(', ')} kg a week (never more than ${r.loseWeight.maxPaceKg}); ${r.loseWeight.kcalPerKg} kcal stands for 1 kg. Coach plans at most ${r.loseWeight.secondTarget} minutes a week and never more than the person's own days × session length, and says plainly when activity alone cannot reach the pace. It never gives diet advice. Re-planned every week from the latest weight. The 30-day view compares planned and actual activity and shows the weight change activity alone could account for, as a range (low end without the resting energy that is spent anyway), with: "${r.wording.rangeDisclaimer}"` });
+  const examples: [string, number, { days: number; sessionMinutes: 20 | 30 | 45 | 60; paceKg: 0.25 | 0.5 | 0.75 }][] = [
+    ['90 kg, 4 × 45 min, 0.5 kg a week', 90, { days: 4, sessionMinutes: 45, paceKg: 0.5 }],
+    ['90 kg, 5 × 60 min, 0.25 kg a week', 90, { days: 5, sessionMinutes: 60, paceKg: 0.25 }],
+    ['120 kg, 6 × 60 min, 0.25 kg a week', 120, { days: 6, sessionMinutes: 60, paceKg: 0.25 }],
+    ['120 kg, 5 × 45 min, 0.75 kg a week', 120, { days: 5, sessionMinutes: 45, paceKg: 0.75 }],
+  ];
+  b.push({ table: { head: ['Worked example', 'kcal for the pace', 'Minutes needed', 'Coach plans', 'Reachable by activity?', 'Activity alone, kg a week'], rows: examples.map(([name, kg, x]) => {
+    const t = weightTarget(x, kg, r);
+    return [name, `${t.kcalForPace}`, `${t.minutesNeeded}`, `${t.minutesTarget} min, about ${t.kcalTarget} kcal`, t.reachable ? 'yes' : 'no (Coach says so)', `${t.activityKgPerWeek[0]} to ${t.activityKgPerWeek[1]}`];
+  }) } });
+
   b.push({ pageBreak: true });
   b.push({ h: 2, text: '5. Everything the person reads' });
   const words: string[][] = [
     ['Activity notice at sign-up (every account; draft for counsel review)', `${activityNotice.body} Tick: "${activityNotice.tick}"`, BLANK],
-    ...Object.entries(r.wording).filter(([k]) => !['caveatVersion', 'feelOptions', 'caloriesLabel', 'cues'].includes(k)).map(([k, v]) => [k, String(v), BLANK]),
+    ...Object.entries(r.wording).filter(([k]) => !['caveatVersion', 'feelOptions', 'caloriesLabel', 'cues', 'paceOptions'].includes(k)).map(([k, v]) => [k, String(v), BLANK]),
     ...Object.entries(r.wording.cues).map(([k, v]) => [`Spoken cue (${k})`, v, BLANK]),
     ['feelOptions', Object.values(r.wording.feelOptions).join(' / '), BLANK],
+    ['paceOptions', Object.values(r.wording.paceOptions).join(' / '), BLANK],
     ...r.readiness.map(q => [`Readiness question (${q.id})`, q.text, BLANK]),
   ];
   b.push({ table: { head: ['Where', 'Text', 'Change to'], rows: words } });
@@ -197,6 +212,7 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     'Is the "pain or unwell" wording right? (Emergency numbers confirmed by the owner: ambulance 811, police 999, fire 990, which is also the backup ambulance line.)',
     'Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?',
     'Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?',
+    'Weight targets: are the paces 0.25 / 0.5 / 0.75 kg a week and the 300-minute cap right? Is the "activity alone cannot reach it" wording clear and kind?',
     'Anything a beginner in Trinidad and Tobago\'s heat should be told in the plan (the app also has a separate Heat guide)?',
   ] });
   b.push({ p: 'Trainer name: __________________   Date: __________   Signature: __________________' });

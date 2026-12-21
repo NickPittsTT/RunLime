@@ -51,8 +51,9 @@ replay fitted in where they share code.
 
 | Step | Status (21 Dec 2026) | Commit | Map rows | Checks | Confidence |
 |---|---|---|---|---|---|
-| 1. 21-09 guided sessions, swaps, running offer, D-9 | Built and pushed. Emulator screenshots of a guided walk-run session are in the flow; the run was still going at the time of writing | `a2266ac` | C-33, C-34, C-35 | shared 293/293, mobile 461/461, typecheck and lint clean (local); CI and emulator running | High (local tests); Medium until CI and emulator report |
-| 2. 21-11 §0 content schema | Built and pushed. **Codex can start** (box below) | `5601fb5` | C-36 | shared 307/307, typecheck clean (local); CI running | High |
+| 1. 21-09 guided sessions, swaps, running offer, D-9 | Done. **Emulator PASS** on Android 14 and 16 (run 50850846445: 68 PASS, 0 FAIL), screenshots in `docs/reports/img/phase7/coach-guided-2026-12-21/` | `a2266ac` | C-33, C-34, C-35 | shared 293/293, mobile 461/461; CI green on `5601fb5` (includes a2266ac) | High |
+| 2. 21-11 §0 content schema | Done; Codex wrote content against it (21-14) | `5601fb5` | C-36 | CI run 50851918949 success | High |
+| 3. 21-11 §1–§2 seven goals and programmes | Done (engine, Coach screen, tests); see C-37 | (this push) | C-37 | shared 323/323, mobile 465/465, typecheck and lint clean (local) | High (local); Medium until CI |
 
 **21-09 in short.** "Start this session" on today's and any not-yet-done session opens the run screen with the guided
 session (warm-up, run/walk repeats, cool-down). The cues ("Run now.", "Walk now.", "Halfway.", "Cool-down. Walk

@@ -82,12 +82,55 @@ export const coachRules = {
     { stage: 10, run: 0, walk: 0, label: 'Continuous easy run' },
   ],
 
+  /** The seven goals (message 2026-12-21-11 §1). `strength` is strength sessions a week per 30-day block (block 1, 2,
+   *  3…; the last value continues); `hardRuns` lets continuous runners add hard sessions; `grows` = weekly minutes
+   *  may rise; `stages` = walk-run stages may rise (otherwise the start stage is kept). */
   goals: {
-    walk_more: { name: 'Walk more', weeklyCeiling: 150, finalStage: 0, longSession: false },
-    start_running: { name: 'Start running', weeklyCeiling: 120, finalStage: 10, longSession: false },
-    first_5k: { name: 'First 5K or a race plan', weeklyCeiling: 0, finalStage: 10, longSession: false },
-    run_further: { name: 'Run further (10K)', weeklyCeiling: 200, finalStage: 10, longSession: true },
-    lose_weight: { name: 'Lose weight through activity', weeklyCeiling: 150, finalStage: 10, longSession: false },
+    walk_more: { name: 'Walk more', weeklyCeiling: 150, finalStage: 0, longSession: false, strength: [0, 1], hardRuns: false, grows: true, stages: true },
+    start_running: { name: 'Start running', weeklyCeiling: 120, finalStage: 10, longSession: false, strength: [0, 0, 1], hardRuns: false, grows: true, stages: true },
+    run_further: { name: 'Run further', weeklyCeiling: 200, finalStage: 10, longSession: true, strength: [0, 1], hardRuns: true, grows: true, stages: true },
+    lose_weight: { name: 'Lose weight through activity', weeklyCeiling: 150, finalStage: 10, longSession: false, strength: [0, 1, 2], hardRuns: false, grows: true, stages: true },
+    get_stronger: { name: 'Get stronger and fitter', weeklyCeiling: 150, finalStage: 10, longSession: false, strength: [1, 2], hardRuns: false, grows: true, stages: false },
+    train_for_event: { name: 'Train for an event', weeklyCeiling: 0, finalStage: 10, longSession: true, strength: [0, 1], hardRuns: true, grows: true, stages: true },
+    maintenance: { name: 'Maintenance', weeklyCeiling: 300, finalStage: 10, longSession: false, strength: [1], hardRuns: true, grows: false, stages: false },
+  },
+  /** Programmes of 90 to 180 days in 30-day blocks (message 2026-12-21-11 §2). */
+  programme: {
+    lengthsDays: [90, 120, 150, 180],
+    defaultDays: 90,
+    blockDays: 30,
+    /** Every 4th week is about 20 % lighter: shorter sessions, no hard run, no change to the plan. */
+    lighterEvery: 4,
+    lighterShare: 0.8,
+    /** The shortest a session becomes in a lighter week (minutes). */
+    minSessionMinutes: 10,
+    /** Strength session length (minutes) and MET for the calorie estimate (Compendium 02054, light-moderate circuit). */
+    strengthMinutes: 20,
+    strengthMet: 3.5,
+    /** Hard runs: only for continuous runners (the last stage), after this many qualifying weeks there; at most one a
+     *  week (Run further: two from week `runFurtherSecondFromWeek`). Never the day after a running day (no two hard days). */
+    hardFromQualifyingWeeks: 2,
+    hardMaxPerWeek: 1,
+    runFurtherHardMax: 2,
+    runFurtherSecondFromWeek: 9,
+    /** Hard-run types, rotated week by week. Seconds. */
+    hardTypes: ['intervals', 'tempo', 'hills', 'fartlek'],
+    hardSessions: {
+      intervals: { label: 'Intervals', fast: 60, easy: 120, effort: 'hard-to-talk' },
+      tempo: { label: 'Tempo run', fast: 600, easy: 0, effort: 'a-few-words' },
+      hills: { label: 'Hill repeats', fast: 45, easy: 90, effort: 'hard-to-talk' },
+      fartlek: { label: 'Fartlek', fast: 30, easy: 90, effort: 'hard-to-talk' },
+    },
+    /** At least this many full rest days every week (no session and no strength). */
+    restDaysMin: 1,
+    /** Weight loss: weight flat (within `flatKg`) over `plateauWeeks` weeks → change the mix of sessions, with a note.
+     *  Mixes in order, then round again: power-walk intervals instead of one brisk walk, one more strength session,
+     *  one longer session. */
+    plateauWeeks: 3,
+    flatKg: 0.3,
+    mixes: ['standard', 'power-intervals', 'extra-strength', 'longer'],
+    /** Power-walk intervals: fast walk / easy walk, seconds. */
+    powerWalk: { fast: 120, easy: 120 },
   },
   /** Run further: one longer session a week, this share longer than the others (never past the chosen length). */
   longSessionExtra: 0.5,
@@ -185,6 +228,16 @@ export const coachRules = {
     paceGuide: 'A healthy pace is about 0.5 to 1 kg a week. Activity also helps your heart, mood and sleep, whatever the scale says.',
     caloriesLabel: 'estimate',
     linked: 'Coach does not add a second plan. Use your race plan or First 5K.',
+    blockReview: 'Block review: well done on 30 days. Look back at what you did, then the next block begins.',
+    lighterWeek: 'Lighter week: about 20 % less this week so your body can recover and get stronger.',
+    lighterDone: 'Lighter week done. Next week picks up where you left off.',
+    strengthAdded: 'New this week: a short strength session. One change at a time.',
+    hardAdded: 'New this week: one harder run. Keep every other run easy.',
+    plateau: 'Your weight has held steady for a few weeks. That happens. Coach changes the mix of sessions this week. Keep going: activity helps your heart, mood and sleep.',
+    programmeEnd: 'You have finished your programme. Well done. See what is next.',
+    strengthSession: 'Strength circuit',
+    powerCue: 'Fast walk now.',
+    hardRest: 'The day after a hard run is always easy or rest.',
     racePriority: 'Your race plan takes priority. Coach does not add a second plan.',
     rest: 'Rest day',
     walkDay: 'Easy brisk walk (the day after a run is an easy day)',
@@ -194,6 +247,8 @@ export const coachRules = {
       walk: 'Walk now.',
       recover: 'Walk now.',
       'cool-down': 'Cool-down. Walk easy.',
+      fast: 'Pick it up now.',
+      easy: 'Ease off. Run easy.',
       halfway: 'Halfway.',
       complete: 'Session done. Well done.',
     },

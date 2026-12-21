@@ -83,6 +83,7 @@ function Setup({ initial, units, restart, onDone }: {
   const [goal, setGoal] = useState<CoachGoal | undefined>(initial?.goal);
   const [days, setDays] = useState(initial?.days ?? 3);
   const [minutes, setMinutes] = useState<CoachSetup['sessionMinutes']>(initial?.sessionMinutes ?? 30);
+  const [length, setLength] = useState<NonNullable<CoachSetup['programmeDays']>>(initial?.programmeDays ?? coachRules.programme.defaultDays);
   const [level, setLevel] = useState<LevelAnswer | undefined>(restart ? undefined : initial?.level);
   const [age, setAge] = useState<CoachSetup['ageBand']>(initial?.ageBand);
   const [weightUnit, setWeightUnit] = useState(units.weight);
@@ -109,7 +110,7 @@ function Setup({ initial, units, restart, onDone }: {
     if (!range(kg, coachRules.setup.weightKg) || !range(goalKg, coachRules.setup.weightKg)) return 'Check the weight.';
     if (!range(cm, coachRules.setup.heightCm)) return 'Check the height.';
     return {
-      goal, days, sessionMinutes: minutes, level, readiness: answers, acceptedRisk,
+      goal, days, sessionMinutes: minutes, programmeDays: length, level, readiness: answers, acceptedRisk,
       ...(age ? { ageBand: age } : {}), ...(kg ? { weightKg: kg } : {}), ...(cm ? { heightCm: cm } : {}), ...(goalKg ? { goalWeightKg: goalKg } : {}),
     };
   };
@@ -141,6 +142,8 @@ function Setup({ initial, units, restart, onDone }: {
       <Stepper label="Days a week (required)" value={days} min={coachRules.setup.daysMin} max={coachRules.setup.daysMax} onChange={setDays} unit={['day', 'days']} />
       <Choices label="Minutes per session (required)" value={minutes} onChange={setMinutes}
         options={coachRules.setup.sessionMinutes.map(m => [m, `${m} min`])} />
+      <Choices testID="coach-length" label="Programme length" value={length} onChange={setLength}
+        options={coachRules.programme.lengthsDays.map(d => [d, `${d} days`])} />
       <Choices label="What can you do now? (required)" value={level} onChange={setLevel}
         options={(Object.keys(LEVEL_TEXT) as LevelAnswer[]).map(l => [l, LEVEL_TEXT[l]])} />
       <Choices label="Age (optional)" value={age} onChange={setAge} options={ageBands.map(a => [a, a])} />
@@ -222,17 +225,24 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
             { text: 'Resume', onPress: () => update(resumeCoach(data, today)) },
           ])} />
         </>
+      ) : plan.status === 'complete' ? (
+        <View testID="coach-complete" style={{ gap: 8 }}>
+          <T variant="headline">{coachRules.goals[setup.goal].name}</T>
+          <Notice tone="success">{w.programmeEnd}</Notice>
+          <Button label="Start a new programme" onPress={onEdit} />
+        </View>
       ) : plan.status === 'linked' ? (
         <>
-          <T variant="headline">{coachRules.goals.first_5k.name}</T>
+          <T variant="headline">{coachRules.goals.train_for_event.name}</T>
           <T>{w.linked}</T>
           <LinkRow label="First 5K and training" onPress={() => router.push('/training')} />
           <LinkRow label="My races (race plans)" onPress={() => router.push('/my-races')} />
         </>
       ) : (
         <>
-          <T variant="headline">Week {week} · {coachRules.goals[setup.goal].name}</T>
-          <T>{plan.weeklyMinutes} minutes this week · {plan.stage ? plan.stageLabel : 'Brisk walking'}</T>
+          <T variant="headline">Week {week} of {plan.weeks} · {coachRules.goals[setup.goal].name}</T>
+          <T testID="coach-block" variant="muted">Block {plan.block} of {plan.blocks}{plan.lighter ? ' · lighter week' : ''}</T>
+          <T>{plan.weeklyMinutes} minutes this week · {plan.stage ? plan.stageLabel : 'Brisk walking'}{plan.strengthMinutes ? ` · strength ${plan.strengthMinutes} min` : ''}</T>
           {showKcal ? <T variant="muted">About {plan.kcal} kcal this week ({w.caloriesLabel}{plan.kcalBasis === 'general' ? ', standard weight' : ''})</T> : null}
           {offer ? (
             <View testID="coach-run-offer" style={{ gap: 8 }}>
@@ -254,12 +264,12 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
             const swaps = planned && date === today && !done && !swapped ? swapOptions(planned, data.state!, ranOn(data, plan, date - 1)) : [];
             return (
               <View key={i} testID={`coach-day-${i}`} style={{ gap: 6, paddingVertical: 6 }}>
-                <T style={{ fontWeight: '800' }}>{dayLabel(date)}{s?.long ? ' · longer session' : ''}</T>
+                <T style={{ fontWeight: '800' }}>{dayLabel(date)}{s?.long ? ' · longer session' : ''}{s?.hard ? ' · harder run' : ''}</T>
                 {s ? <T>{s.easyDay ? `${w.walkDay}: ${s.minutes} min` : s.text}</T> : answer ? null : <T variant="muted">{w.rest}</T>}
                 {swapped ? <T variant="caption">{w.swapped}</T> : null}
                 {s && showKcal ? <T variant="caption">About {s.kcal} kcal ({w.caloriesLabel})</T> : null}
                 {answer ? <T variant="caption">Done · {w.feelOptions[answer]}</T> : done ? <T variant="caption">Done · coached session saved</T> : null}
-                {s && !done ? <Button testID={`coach-start-${i}`} label={w.startSession} onPress={() => startSession(s, iso, date)} /> : null}
+                {s && !done && s.kind !== 'strength' ? <Button testID={`coach-start-${i}`} label={w.startSession} onPress={() => startSession(s, iso, date)} /> : null}
                 {swaps.map(to => (
                   <Button key={to} testID={`coach-swap-${to}`} variant="secondary" label={to === 'walk' ? w.swapWalk : w.swapWalkRun} onPress={() => update(swapToday(data, iso, to))} />
                 ))}

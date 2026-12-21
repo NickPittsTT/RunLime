@@ -1,4 +1,14 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+// These are the Coach v1 progression tests (week-to-week mechanics). They run with the 21-11 §2 programme layer
+// switched off (no lighter weeks, strength sessions or hard runs; 180-day programmes so no end date inside a test).
+// The programme layer has its own tests in coachProgramme.test.ts, on the real rules.
+vi.mock('../../src/training/coachRules', async (load) => {
+  const real = await load<typeof import('../../src/training/coachRules')>();
+  const r = real.coachRules;
+  const goals = Object.fromEntries(Object.entries(r.goals).map(([k, g]) => [k, { ...g, strength: [0], hardRuns: false, grows: true, stages: k === 'walk_more' ? true : g.stages }]));
+  return { ...real, coachRules: { ...r, goals, programme: { ...r.programme, lighterEvery: 0, defaultDays: 180 } } };
+});
 import {
   coachRules, needsDoctorTick, nextState, planWeek, resume, setupNotes, simulate, startState, weeklyMinutes,
   coachSamples, type CoachSetup, type WeekLog,
@@ -55,7 +65,7 @@ describe('progression limits for every combination', () => {
     for (const sessionMinutes of coachRules.setup.sessionMinutes) all.push(person({ goal, level, days, sessionMinutes }));
   it('weekly minutes never grow more than 10 %, never pass the person’s days × minutes, and never shrink', () => {
     for (const s of all) {
-      const m = minutes(s, 30);
+      const m = minutes(s, 26); // a 180-day programme is 26 weeks
       for (let i = 1; i < m.length; i++) {
         expect(m[i]!).toBeLessThanOrEqual(Math.floor(m[i - 1]! * 1.1));
         expect(m[i]!).toBeGreaterThanOrEqual(m[i - 1]!);
@@ -137,7 +147,7 @@ describe('weekly rules', () => {
     expect(needsDoctorTick(person({ readiness: { pregnant: true }, acceptedRisk: true }))).toBe(false);
   });
   it('First 5K and race plans are linked, never a second plan', () => {
-    const linked = planWeek(person({ goal: 'first_5k' }), startState(person({ goal: 'first_5k' })));
+    const linked = planWeek(person({ goal: 'train_for_event' }), startState(person({ goal: 'train_for_event' })));
     expect([linked.status, linked.sessions, linked.notes]).toEqual(['linked', [], ['linked']]);
   });
 });

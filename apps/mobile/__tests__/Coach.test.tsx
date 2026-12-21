@@ -141,7 +141,7 @@ describe('Coach screen', () => {
     // The plan opens at the top: a new screen, not the set-up form's scroll position (emulator run 50824541482).
     expect(screen.getByTestId('coach')).not.toBe(setupScreen);
     expect(screen.getByText(coachRules.wording.everyScreen)).toBeTruthy();
-    expect(screen.getByText(/Week 1 · Lose weight through activity/)).toBeTruthy();
+    expect(screen.getByText(/Week 1 of 13 · Lose weight through activity/)).toBeTruthy();
     expect(screen.getByText(/kcal this week \(estimate\)/)).toBeTruthy();
     expect(screen.getByText(coachRules.wording.paceGuide)).toBeTruthy();
     const saved = await loadCoach('alice');
@@ -170,7 +170,7 @@ describe('Coach screen', () => {
     expect(screen.queryByTestId('coach-plan')).toBeNull();
   });
   it('First 5K links to the existing plans', async () => {
-    await saveCoach('alice', beginPlan(accepted(), setup({ goal: 'first_5k' })));
+    await saveCoach('alice', beginPlan(accepted(), setup({ goal: 'train_for_event' })));
     render(<CoachScreen />);
     expect(await screen.findByText(coachRules.wording.linked)).toBeTruthy();
     fireEvent.press(screen.getByText('First 5K and training'));

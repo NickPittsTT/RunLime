@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import {
-  answerRunOffer, coachRules, coachSetup, day, dateOf, nextState, planWeek, resume, startState, swapSession,
+  answerRunOffer, coachRules, coachSetup, upgradeSetup, day, dateOf, nextState, planWeek, resume, startState, swapSession,
   type CoachSetup, type CoachState, type CoachWeek, type Feel, type Note, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { createChunkedStorage } from './chunkedSecureStore';
@@ -18,13 +18,14 @@ const feel = z.enum(['easy', 'manageable', 'hard', 'pain']);
 const state = z.object({
   week: z.int().min(1), level: z.int().min(1).max(6), adjusted: z.boolean(), length: z.int().min(1), long: z.int().min(1),
   stage: z.int().min(0), qualifying: z.int().min(0), atTarget: z.int().min(0),
-  lastChange: z.enum(['minutes', 'stage']).nullable(), status: z.enum(['active', 'paused', 'restart', 'linked']),
+  lastChange: z.enum(['minutes', 'stage', 'strength', 'hard', 'mix']).nullable(), status: z.enum(['active', 'paused', 'restart', 'linked', 'complete']),
   runChoice: z.enum(['yes', 'no']).optional(), askedWeek: z.int().min(0).optional(),
+  strength: z.int().min(0).optional(), hard: z.int().min(0).optional(), mix: z.int().min(0).optional(), plateauWeek: z.int().min(0).optional(),
 });
 export const coachData = z.object({
   rules: z.string(),
   caveat: z.object({ version: z.string(), at: z.iso.datetime({ offset: true }) }).optional(),
-  setup: coachSetup.optional(),
+  setup: z.preprocess(upgradeSetup, coachSetup).optional(),
   units: z.object({ weight: z.enum(['kg', 'lb']), height: z.enum(['cm', 'ftin']) }).default({ weight: 'kg', height: 'cm' }),
   /** Monday (TT) of plan week 1. */
   start: z.iso.date().optional(),
@@ -77,7 +78,7 @@ export function weekOf(data: CoachData, d: number) {
 
 /** Start (or restart) a plan from the answers. */
 export function beginPlan(data: CoachData, setup: CoachSetup, today = todayTT()): CoachData {
-  return { ...data, setup, start: dateOf(monday(today)), state: startState(setup), sessions: {}, weekFeel: {}, notes: [], linked: {}, swaps: {} };
+  return { ...data, setup: coachSetup.parse(setup), start: dateOf(monday(today)), state: startState(setup), sessions: {}, weekFeel: {}, notes: [], linked: {}, swaps: {} };
 }
 
 /** Close every plan week that has ended since the last open (no back-filling of missed sessions). */
@@ -94,10 +95,13 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
   while (st.status === 'active' && st.week < current) {
     const from = start + (st.week - 1) * 7;
     const inRange = (d: string) => { const n = day.parse(d); return n >= from && n < from + 7; };
+    // Strength sessions are marked too, but only the walking and running sessions count towards the week (21-11 §2).
+    const strengthDays = new Set(planWeek(data.setup, st).sessions.filter(x => x.kind === 'strength').map(x => dateOf(from + x.day)));
+    const counted = (d: string) => inRange(d) && !strengthDays.has(d);
     const inWeek = Object.entries(data.sessions).filter(([d]) => inRange(d));
     const last = Math.max(start - 1, ...done.filter(n => n < from + 7));
     const log: WeekLog = {
-      done: doneDays.filter(inRange).length,
+      done: doneDays.filter(counted).length,
       feels: [...inWeek.map(([, f]) => f), ...(data.weekFeel[String(st.week)] ? [data.weekFeel[String(st.week)]!] : [])],
       daysOff: from + 7 - last - 1,
       weightKg: data.weights[String(st.week)],

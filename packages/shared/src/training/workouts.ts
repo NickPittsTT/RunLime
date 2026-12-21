@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { FILTER } from '../runs';
 
-const kind = z.enum(['warm-up', 'run', 'walk', 'recover', 'cool-down']);
+const kind = z.enum(['warm-up', 'run', 'walk', 'recover', 'cool-down', 'fast', 'easy']);
 const step = z.union([
   z.strictObject({ type: kind, durationS: z.number().positive() }),
   z.strictObject({ type: kind, distanceM: z.number().positive() }),
@@ -33,6 +33,8 @@ const starts = {
   walk: 'Switch to a walk.',
   recover: 'Ease back for a breather.',
   'cool-down': 'Walk gently to finish.',
+  fast: 'Pick up the pace.',
+  easy: 'Ease into an easy run.',
 };
 
 /** Use cumulative active time and distance. Pass the returned workout into the next tick. */

@@ -334,6 +334,8 @@ export default function RunScreen() {
             </View>
           ))}
         </View>
+        {/* What to do now and next sits right under the numbers, visible without scrolling (emulator check, map C-37). */}
+        {activeRun()?.guided && <GuidedProgress />}
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
@@ -363,7 +365,6 @@ export default function RunScreen() {
             <Button label="Stop" variant="danger" onPress={() => setConfirmStop(true)} />
           </>
         )}
-        {activeRun()?.guided && <GuidedProgress />}
         <Music />
       </Screen>
     );
@@ -473,7 +474,7 @@ export default function RunScreen() {
   );
 }
 
-const STEP_LABEL = { 'warm-up': 'Warm-up walk', run: 'Run', walk: 'Walk', recover: 'Easy recovery', 'cool-down': 'Cool-down walk' } as const;
+const STEP_LABEL = { 'warm-up': 'Warm-up walk', run: 'Run', walk: 'Walk', recover: 'Easy recovery', 'cool-down': 'Cool-down walk', fast: 'Hard effort', easy: 'Easy run' } as const;
 const stepLength = (s: { durationS: number } | { distanceM: number }) =>
   'durationS' in s ? (s.durationS % 60 ? `${Math.floor(s.durationS / 60)}:${String(s.durationS % 60).padStart(2, '0')} min` : `${s.durationS / 60} min`) : `${s.distanceM} m`;
 /** The guided workout in plain words: what to do now, what comes next (message 2026-12-21-09). */

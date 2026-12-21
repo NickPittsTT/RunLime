@@ -67,7 +67,7 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   for (const [n, days] of Object.entries(r.week.dayPatterns)) row(`Session days for ${n} days a week`, days.map(d => DAY[d]).join(', '));
   row('On running goals, the day after a running day is an easy brisk walk', r.week.noRunDaysInARow ? 'Yes' : 'No');
   row('Warm-up and cool-down walk in each run or walk-run session', `${r.week.warmUpMinutes} min each`);
-  for (const g of Object.keys(r.goals) as CoachGoal[]) if (g !== 'first_5k') row(`${goalName(g)}: weekly ceiling`, g === 'lose_weight' ? `${r.loseWeight.firstTarget} min, then ${r.loseWeight.secondTarget} min` : `${r.goals[g].weeklyCeiling} min`);
+  for (const g of Object.keys(r.goals) as CoachGoal[]) if (g !== 'train_for_event') row(`${goalName(g)}: weekly ceiling`, g === 'lose_weight' ? `${r.loseWeight.firstTarget} min, then ${r.loseWeight.secondTarget} min` : `${r.goals[g].weeklyCeiling} min`);
   row('Run further: the longer session is longer by', `${Math.round(r.longSessionExtra * 100)} % (never past the chosen session length)`);
   row('Weight loss: weeks held at 150 minutes before building towards 300', r.loseWeight.holdWeeks);
   row('Weight loss: walkers (levels 1 and 2) are offered easy running (never moved to it)', r.loseWeight.walkersOfferWalkRun ? `Yes: after ${r.loseWeight.offerAfterWeeks} qualifying weeks with ${r.loseWeight.offerSessionMinutes}+ min walks; "no" is asked again after ${r.loseWeight.askAgainWeeks} weeks` : 'No, brisk walking');

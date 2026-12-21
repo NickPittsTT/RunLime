@@ -86,7 +86,7 @@ adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2
 
 # ---- 3. While recording, phone locked with a PIN
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
-if see_id run-live 60000; then pass "run started"; else fail "run started"; shot 43b-not-started; fi
+if see "Recording continues with the screen locked.*" 60000; then pass "run started"; else fail "run started"; shot 43b-not-started; fi
 walk 0 14 # for the replay after the run
 shot 44-run-live
 # Owner queue Q1: the dot, follow-me, a drag that stops following, Recentre and the zoom buttons.
@@ -110,7 +110,16 @@ adb shell locksettings set-pin $PIN
 adb shell input keyevent KEYCODE_SLEEP; sleep 4; adb shell input keyevent KEYCODE_WAKEUP; sleep 4
 check "phone is locked with a PIN" locked
 shot 45-lock-screen
-if tap_text 'Emergency' || tap_text 'Tap for 811.*'; then sleep 2; else fail "no Emergency notification on the lock screen"; fi
+# MR7-16: both on the lock screen with the phone's own default settings, and silent.
+grep -a -q 'RunLime is recording your run' u.xml && pass "the run notification is on the lock screen" || fail "the run notification is on the lock screen"
+grep -a -q 'Tap for 811' u.xml && pass "the Emergency notification is on the lock screen" || fail "the Emergency notification is on the lock screen"
+ch=$(adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | grep -a "NotificationChannel{mId='runlime-" | sort -u); echo "$ch"
+for id in runlime-recording runlime-emergency; do
+  echo "$ch" | grep -a "mId='$id'" | grep -a 'mImportance=3' | grep -a 'mSound=null' | grep -a -q 'mVibrationEnabled=false' && pass "$id: visible, no sound, no vibration" || fail "$id: visible, no sound, no vibration"
+done
+sleep 12; shot 45b-lock-screen-later
+diff <(grep -a -oE 'text="[^"]*(km|/km)[^"]*"' u.xml | head -1) /dev/null >/dev/null && say "INFO  $M: no stats text on the lock screen" || say "INFO  $M: stats on the lock screen: $(grep -a -oE 'text="[^"]*km[^"]*"' u.xml | head -1)"
+if tap_text 'Tap for 811.*' || tap_text 'Emergency'; then sleep 2; else fail "no Emergency notification on the lock screen"; fi
 shot 46-emergency-over-lock
 check "the emergency sheet opens over the lock screen without unlocking" top_is EmergencyActivity
 check "the phone is still locked behind it" locked
@@ -136,7 +145,7 @@ adb shell cmd statusbar collapse; adb shell am start -n "$APP/.MainActivity" >/d
 flow "- openLink: runlime://run" >/dev/null
 tap "Stop" >/dev/null; tap "Stop run" >/dev/null
 kill $feed 2>/dev/null
-check "Emergency button on the run summary" see_id run-summary 20000
+check "Emergency button on the run summary" see "Run finished" 20000
 check "Emergency button stays in view there" see_id emergency-button 5000
 shot 52-summary
 left=$(adb shell dumpsys notification 2>/dev/null | grep -a "NotificationRecord(" | grep -a "$APP" | grep -a -c "id=811 ")
@@ -155,14 +164,14 @@ flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direc
 
 # ---- 3b. Scenario S02 (message 2026-12-21-15): force stop while recording, then reopen
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
-if see_id run-live 30000; then
+if see "Recording continues with the screen locked.*" 60000; then
   walk 0 10
   adb shell am force-stop $APP; sleep 3
   # Android may restart the location service by itself; what matters is that the run is offered again.
   adb shell pidof $APP >/dev/null && say "INFO  $M: Android restarted the app after the force stop"
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 6
   flow "- openLink: runlime://run" >/dev/null
-  check "after a force stop the unfinished run is offered" see_id run-unfinished 40000
+  check "after a force stop the unfinished run is offered" see "You have an unfinished run" 40000
   shot 59-after-force-stop
   flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
 else fail "second run did not start"; shot 59-second-run-stopped; fi

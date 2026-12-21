@@ -225,12 +225,24 @@ describe('the lock-screen sheet (Android)', () => {
   const kotlin = fs.readFileSync(path.resolve(__dirname, '../modules/runlime-health/android/src/main/java/tt/runlime/health/EmergencyActivity.kt'), 'utf8');
   const manifest = fs.readFileSync(path.resolve(__dirname, '../modules/runlime-health/android/src/main/AndroidManifest.xml'), 'utf8');
   const patch = fs.readFileSync(path.resolve(__dirname, '../../../patches/expo-location@57.0.21.patch'), 'utf8');
+  const service = fs.readFileSync(path.join(path.dirname(require.resolve('expo-location/package.json')), 'android/src/main/java/expo/modules/location/services/LocationTaskService.kt'), 'utf8');
   it('has its own notification channel: shown on the lock screen (not "silent"), without sound or vibration', () => {
     const channel = /fun runLimeEmergencyChannel[\s\S]*?createNotificationChannel/.exec(patch)![0];
     expect(channel).toContain('IMPORTANCE_DEFAULT');
     expect(channel).toContain('setSound(null, null)');
     expect(channel).toContain('enableVibration(false)');
     expect(patch).toContain('Notification.Builder(this, RUNLIME_EMERGENCY_CHANNEL)');
+  });
+  it('MR7-16: the run notification has a new channel too: on the lock screen, silent at the start and at every update', () => {
+    const channel = /private fun prepareChannel[\s\S]*?createNotificationChannel/.exec(service)![0];
+    expect(channel).toContain('IMPORTANCE_DEFAULT');
+    expect(channel).not.toContain('IMPORTANCE_LOW');
+    expect(channel).toContain('setSound(null, null)');
+    expect(channel).toContain('enableVibration(false)');
+    expect(service).toContain('mChannelId = RUNLIME_RUN_CHANNEL');
+    const built = /fun buildServiceNotification[\s\S]*?\.build\(\)\n/.exec(service)![0]; // the start and the updates both use it
+    expect(built).toContain('setOnlyAlertOnce(true)');
+    expect(service).toContain('manager.notify(mServiceId, buildServiceNotification(serviceOptions))');
   });
   it('has the same numbers as the app and only ever opens the dialler', () => {
     const e = coachRules.emergency;

@@ -17,10 +17,28 @@ index b286ea277f3658b62ab9fd9ed1df67359cea46fc..49b1651f440fea921b74ea0fe84eea00
        mTaskManager.unregisterTask(taskName, LocationTaskConsumer::class.java)
        return@AsyncFunction
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..14a467186630ed9bf8c856fb4aa1523f4c980d34 100644
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..95940ad7ab8dbb19e1d3737eaab4ff2d608e2af9 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -48,6 +48,7 @@ class LocationTaskService : Service() {
+@@ -17,6 +17,7 @@ import android.os.IBinder
+ 
+ class LocationTaskService : Service() {
+   private var mChannelId: String? = null
++  private var runLimeOldChannel: String? = null // RunLime patch (MR7-16)
+   private var mKillService = false
+   private lateinit var mParentContext: Context
+   private val mServiceId = sServiceId++
+@@ -35,7 +36,8 @@ class LocationTaskService : Service() {
+   override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
+     val extras = intent.extras
+     if (extras != null) {
+-      mChannelId = extras.getString("appId") + ":" + extras.getString("taskName")
++      mChannelId = RUNLIME_RUN_CHANNEL // RunLime patch (MR7-16): a new id, because Android never raises an existing channel
++      runLimeOldChannel = extras.getString("appId") + ":" + extras.getString("taskName")
+       mKillService = extras.getBoolean("killService", false)
+     }
+     return START_REDELIVER_INTENT
+@@ -48,6 +50,7 @@ class LocationTaskService : Service() {
    }
  
    fun stop() {
@@ -28,11 +46,13 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..14a467186630ed9bf8c856fb4aa1523f
      stopForeground(true)
      stopSelf()
    }
-@@ -62,6 +63,83 @@ class LocationTaskService : Service() {
+@@ -62,6 +65,86 @@ class LocationTaskService : Service() {
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
      startForeground(mServiceId, notification)
 +    runLimeEmergencyNotice(true)
++    // The silent channel earlier versions used: not needed any more. Android refuses while something still uses it.
++    if (Build.VERSION.SDK_INT >= 26) try { (getSystemService(NOTIFICATION_SERVICE) as? NotificationManager)?.deleteNotificationChannel(runLimeOldChannel) } catch (e: Exception) { }
 +  }
 +
 +  override fun onDestroy() {
@@ -66,6 +86,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..14a467186630ed9bf8c856fb4aa1523f
 +        builder.setContentTitle("Emergency")
 +          .setContentText("Tap for 811, 999, 990 and where you are")
 +          .setContentIntent(runLimeEmergencyIntent())
++          .setGroup(RUNLIME_EMERGENCY_CHANNEL) // its own group: Android must not fold it under the run's notification
 +          .setOngoing(true)
 +          .setOnlyAlertOnce(true)
 +          .setVisibility(Notification.VISIBILITY_PUBLIC)
@@ -112,21 +133,43 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..14a467186630ed9bf8c856fb4aa1523f
    }
  
    //region private
-@@ -106,6 +184,9 @@ class LocationTaskService : Service() {
+@@ -106,6 +189,10 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
 +      .setOnlyAlertOnce(true)
 +      .setVisibility(Notification.VISIBILITY_PUBLIC)
++      .setGroup(RUNLIME_RUN_CHANNEL)
 +      .addAction(Notification.Action.Builder(null as android.graphics.drawable.Icon?, "Emergency", runLimeEmergencyIntent()).build()) // RunLime patch (emergency)
        .setSmallIcon(iconsResId)
        .build()
    }
-@@ -143,6 +224,8 @@ class LocationTaskService : Service() {
+@@ -114,11 +201,16 @@ class LocationTaskService : Service() {
+   private fun prepareChannel(id: String?) {
+     val notificationManager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager
+       ?: return
+-    val appName = applicationInfo.loadLabel(packageManager).toString()
+     var channel = notificationManager.getNotificationChannel(id)
+     if (channel == null) {
+-      channel = NotificationChannel(id, appName, NotificationManager.IMPORTANCE_LOW)
+-      channel.description = "Background location notification channel"
++      // RunLime patch (MR7-16): Android hides "silent" (low importance) notifications on the lock screen by default.
++      // Default importance shows there; no sound and no vibration, so the start and every stats update stay silent.
++      channel = NotificationChannel(id, "Run recording", NotificationManager.IMPORTANCE_DEFAULT)
++      channel.description = "Time, distance and pace while a run records"
++      channel.setSound(null, null)
++      channel.enableVibration(false)
++      channel.setShowBadge(false)
++      channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+       notificationManager.createNotificationChannel(channel)
+     }
+   }
+@@ -143,6 +235,9 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
 +    private const val RUNLIME_EMERGENCY_ID = 811 // RunLime patch (emergency)
++    private const val RUNLIME_RUN_CHANNEL = "runlime-recording"
 +    private const val RUNLIME_EMERGENCY_CHANNEL = "runlime-emergency"
      private var sServiceId = 481756
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =

@@ -19,7 +19,7 @@ partly checked; **Low** = not checked.
 | MR7-15, found while fixing | A run finished after the sign-in expired could have gone to the next account. Now it is saved for whoever pressed Start | `StopRun.test.ts`, `RunDbAccounts.test.ts`, `SessionRuns.test.tsx` | High |
 | **Q1** map | Done (C-88): dot with accuracy ring, follow-me, Recentre, pinch and zoom buttons, on the run map and the live-sharing map | `LiveMap.test.tsx` (5) | High in tests; Medium until seen on an emulator and your phone |
 | **D-14 = A** | Approved. Guided step by step in chat; nothing changed yet | | |
-| **Q2** run notification missing on the Redmi | **Not in build 10**, as you said. To fix after your Phase 7 tests and before other testers join. Checklist item 12 added | | |
+| **Q2** run notification missing on the Redmi | **Lock screen: in build 10** (MR7-16, approved). **Empty notification panel: not in build 10**, after your Phase 7 tests and before other testers join. Checklist item 12 added | `Emergency.test.tsx` | Medium until the emulator screenshots |
 
 The live-sharing map shows no accuracy ring, because the runner's accuracy isn't stored on the server. Waiting runs now also upload as soon as you sign in; before, you had to open a run screen.
 
@@ -28,7 +28,7 @@ The live-sharing map shows no accuracy ring, because the runner's accuracy isn't
 1. **Google's "turn on Location Accuracy" box covered 811, 999 and 990** on phones with that setting off (C-90).
 2. **The Emergency notification was not on the lock screen.** Android hides "silent" notifications there by default. It now has its own channel that shows but makes no sound (C-91).
 
-**This is a likely cause of Q2 too:** the run notification uses a silent channel, so stock Android hides it on the lock screen. It doesn't explain why it is missing from the notification panel. HyperOS not checked. Left as it is, as you asked.
+**Part 4b:** MR7-17 is C-90. MR7-16 is done for both notifications: Emergency in C-91, and the run notification in C-93 after your approval for build 10. MR7-18 (check script) is C-94. The empty notification panel on the Redmi is a separate problem and stays for after your tests.
 
 The other failures in that run came from the check script (C-92). What did pass on Android 14: race link opens the app, medical tent on the race page, hold to open, 811 opens the dialler, no call placed.
 

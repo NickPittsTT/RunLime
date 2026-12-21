@@ -39,5 +39,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 31 | [2026-12-20-05](history/2026-12-20-05.md) | Phase 6: menu option B (Home shortcuts), "Share a race photo" wording, build APK 9 of 15 after CI and emulator pass | Done (build 9, b5fe22be) |
 | 32 | [2026-12-21-01](history/2026-12-21-01.md) | Phase 7 chat answers: D-2 (a), D-3 hidden, D-4 in Phase 7 APK, D-5 review now, D-6 (a) text, D-7 keep both readings; merge main (menu B) | Open |
 | 33 | [2026-12-21-02](history/2026-12-21-02.md) | Website: "Choose File" on the results panel isn't clear (upload works); make it a clear "Choose CSV file" button; filter change optional; deploy staging; no APK | Open |
+| 34 | [2026-12-21-03](history/2026-12-21-03.md) | Plan: Phase 6 walk tests pass, owner signs off; Main Reviewer reviews Phase 7 in parallel; owner approves; merge to main and ONE APK (build 10) | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

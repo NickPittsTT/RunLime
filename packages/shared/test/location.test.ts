@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distanceM, googleSatelliteUrl, nominatimSearchUrl, parseNominatim, pinFarFromAddress, precisionOf } from '../src/location';
+import { distanceM, googleSatelliteUrl, locationMessage, nominatimReverseUrl, nominatimSearchUrl, parseNominatim, parseNominatimReverse, pinFarFromAddress, precisionOf, spokenCoordinates } from '../src/location';
 
 describe('distance (same formula as the database)', () => {
   it('0.002° of latitude ≈ 222 m', () => {
@@ -41,5 +41,22 @@ describe('Google Maps satellite link (keyless Maps URL)', () => {
     expect(u.origin + u.pathname).toBe('https://www.google.com/maps/@');
     expect(Object.fromEntries(u.searchParams)).toEqual({ api: '1', map_action: 'map', center: '10.670123,-61.510099', zoom: '19', basemap: 'satellite' });
     expect(u.toString()).not.toMatch(/key=/);
+  });
+});
+
+describe('where am I (21-12, Emergency screen)', () => {
+  it('asks for the place at a point and sends nothing but the position', () => {
+    const u = new URL(nominatimReverseUrl(10.671234, -61.514567));
+    expect(u.pathname).toBe('/reverse');
+    expect(Object.fromEntries(u.searchParams)).toEqual({ lat: '10.67123', lon: '-61.51457', format: 'jsonv2', zoom: '18', addressdetails: '0', 'accept-language': 'en' });
+  });
+  it('keeps the useful part of the address', () => {
+    expect(parseNominatimReverse({ display_name: 'Whitehall, Maraval Road, St Clair, Port of Spain, 190130, Trinidad and Tobago' })).toBe('Whitehall, Maraval Road, St Clair, Port of Spain');
+    for (const bad of [null, {}, { error: 'Unable to geocode' }, { display_name: 'Trinidad and Tobago' }]) expect(parseNominatimReverse(bad)).toBeNull();
+  });
+  it('coordinates can be read out, and the message carries them with a map link', () => {
+    expect(spokenCoordinates(10.65, -61.5)).toBe('10.65000 North, 61.50000 West');
+    expect(locationMessage({ lat: 10.65, lng: -61.5, address: null })).toBe('Emergency: this is where I am. 10.65000 North, 61.50000 West. https://www.google.com/maps/search/?api=1&query=10.65000%2C-61.50000');
+    expect(locationMessage({ lat: 10.65, lng: -61.5, address: 'Main Road, Chaguanas' })).toContain('Near Main Road, Chaguanas.');
   });
 });

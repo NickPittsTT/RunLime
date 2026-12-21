@@ -22,3 +22,4 @@ it('ignores paywall attempts for all protected functions', () => {
       .toEqual({ allowed: true, label: null });
   }
 });
+it('emergency features are on the never-paywalled list (owner, 2026-12-21-12)', () => expect(protectedFeatures).toContain('emergency'));

@@ -3,6 +3,8 @@
  */
 import { z } from 'zod';
 
+export * from './appLinks';
+
 /** Self-declared, optional, profile only. It never changes speed checks (CLAUDE.md guardrail). */
 export const RUNNER_LEVELS = [
   { value: 'casual', label: 'Casual', help: 'I run for fun and fitness.' },

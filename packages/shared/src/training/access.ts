@@ -1,5 +1,5 @@
 export const protectedFeatures = ['leaderboards', 'badges', 'tracker', 'safety', 'live_location',
-  'download', 'lock_screen', 'basic_alerts', 'privacy', 'delete_account', 'basic_voice', 'daily_steps', 'step_goal', 'step_history'] as const;
+  'download', 'lock_screen', 'basic_alerts', 'privacy', 'delete_account', 'basic_voice', 'emergency', 'daily_steps', 'step_goal', 'step_history'] as const;
 export const candidates = ['plans', 'workouts', 'first5k', 'race_pace', 'stats', 'health', 'cards', 'themes',
   'showcase', 'smart_alerts', 'club_dashboard', 'announcements', 'organiser_analytics', 'featured',
   'workplace', 'music', 'history_full', 'analysis', 'reminders_unlimited', 'gpx_export', 'sponsor_free', 'coach'] as const;

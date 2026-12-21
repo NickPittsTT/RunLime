@@ -71,3 +71,30 @@ export function googleSatelliteUrl(lat: number, lng: number, zoom = 19): string 
   return `https://www.google.com/maps/@?api=1&map_action=map&center=${encodeURIComponent(c)}&zoom=${zoom}&basemap=satellite`;
 }
 export const GOOGLE_SATELLITE_LINK_LABEL = 'Open in Google Maps (satellite)';
+
+// ---------------------------------------------------------------------------
+// "Where am I" on the Emergency screen (21-12). One Nominatim request when the person opens the screen while online.
+// ---------------------------------------------------------------------------
+export function nominatimReverseUrl(lat: number, lng: number, base = 'https://nominatim.openstreetmap.org'): string {
+  const q = new URLSearchParams({ lat: lat.toFixed(5), lon: lng.toFixed(5), format: 'jsonv2', zoom: '18', addressdetails: '0', 'accept-language': 'en' });
+  return `${base}/reverse?${q.toString()}`;
+}
+
+/** Address or landmark near a point, without the country and postcode at the end; null when there is none. */
+export function parseNominatimReverse(json: unknown): string | null {
+  const name = (json as { display_name?: unknown } | null)?.display_name;
+  if (typeof name !== 'string') return null;
+  const parts = name.split(',').map((p) => p.trim()).filter((p) => p && !/^\d{5,6}$/.test(p) && p !== 'Trinidad and Tobago');
+  return parts.length ? parts.slice(0, 5).join(', ').slice(0, 160) : null;
+}
+
+/** Coordinates to read out to a dispatcher: "10.65000 North, 61.50000 West". */
+export function spokenCoordinates(lat: number, lng: number): string {
+  return `${Math.abs(lat).toFixed(5)} ${lat < 0 ? 'South' : 'North'}, ${Math.abs(lng).toFixed(5)} ${lng < 0 ? 'West' : 'East'}`;
+}
+
+/** The text someone sends themselves from the Emergency screen. */
+export function locationMessage(p: { lat: number; lng: number; address: string | null }): string {
+  const c = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
+  return `Emergency: this is where I am. ${p.address ? `Near ${p.address}. ` : ''}${spokenCoordinates(p.lat, p.lng)}. https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c)}`;
+}

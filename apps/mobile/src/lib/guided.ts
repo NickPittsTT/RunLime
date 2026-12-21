@@ -1,7 +1,10 @@
 import type { PlanLink } from './planStore';
+import type { ActivityType } from '@runlime/shared/runs';
 import { first5K, shorterOuting, intervals, tempo, type Workout } from '@runlime/shared/training';
 
-export type Guided = { title: string; workout: Workout; plan?:PlanLink };
+/** `coach`: a Personal Coach session started from the plan (message 2026-12-21-09): the saved outing links to that
+ *  session date and the summary asks "How did that feel?". `activity` preselects Run or Walk. */
+export type Guided = { title: string; workout: Workout; plan?:PlanLink; coach?: { date: string }; activity?: ActivityType };
 // One selection for the next visit to Start. Running progress lives in run_state.
 let selection: Guided | undefined;
 export function chooseWorkout(value?: Guided) { selection = value; }

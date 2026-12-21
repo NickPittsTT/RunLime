@@ -29,13 +29,17 @@ jest.mock('@/lib/tracker', () => ({
   runLooksStalled: () => mockStalled,
   continueRun: () => mockContinue(),
   liveSummary: () => mockLive,
-  activeRun: () => (mockLive || mockUnfinished ? { autoPause: true } : null),
+  activeRun: () => (mockLive || mockUnfinished ? { autoPause: true, ...(mockGuided ? { guided: mockGuided } : {}) } : null),
   pauseRun: jest.fn(),
   resumeRun: jest.fn(),
   setAutoPause: jest.fn(),
   bestTrackedPaceS: () => 330,
   withActivity: (r: object, a: string) => ({ ...r, activity_type: a, calories_est: a === 'walk' ? 300 : 410 }),
 }));
+let mockGuided: unknown = null;
+jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
+const mockLinkCoach = jest.fn(async () => undefined);
+jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])) }));
 const mockCoachStop = jest.fn();
 jest.mock('@/lib/voiceCoach', () => ({ coachOnStop: (...a: unknown[]) => mockCoachStop(...a) }));
 const mockReqSteps = jest.fn();
@@ -88,6 +92,7 @@ beforeEach(() => {
   mockLaunch = 'none';
   mockRace = null;
   mockUnfinished = null;
+  mockGuided = null;
   mockStalled = false;
   mockAsked = false;
   mockAllowed = true;
@@ -267,6 +272,58 @@ describe('run tracker (Phase 5)', () => {
     fireEvent.press(await screen.findByRole('button', { name: 'Save run' }));
     expect(mockKeep).toHaveBeenCalledWith(finished);
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
+    // 21-09: a plain run never asks the Coach question and links nothing.
+    expect(screen.queryByTestId('coach-summary-feel')).toBeNull();
+    expect(mockLinkCoach).not.toHaveBeenCalled();
+  });
+
+  it('21-09: a Coach session asks "How did that feel?" on the summary and links the saved outing to its session', async () => {
+    mockLive = { distanceM: 2000, movingS: 1200, elapsedS: 1200, avgPaceSPerKm: 600, splits: [], route: [], autoPaused: false, paused: false };
+    mockGuided = { title: 'Coach', workout: { steps: [] }, coach: { date: '2027-01-04' } };
+    mockStop.mockReturnValue(finished);
+    mockKeep.mockReturnValue({ coachDate: '2027-01-04' });
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
+    act(() => {
+      mockLive = null;
+    });
+    expect(await screen.findByTestId('coach-summary-feel')).toBeTruthy();
+    expect(screen.getByText('How did that feel?')).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Manageable' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Save run' }));
+    expect(mockLinkCoach).toHaveBeenCalledWith('alice', '2027-01-04', 'r1', 'manageable');
+  });
+
+  it('21-09: the feel answer is optional; "Pain or unwell" shows the stop message', async () => {
+    mockLive = { distanceM: 2000, movingS: 1200, elapsedS: 1200, avgPaceSPerKm: 600, splits: [], route: [], autoPaused: false, paused: false };
+    mockGuided = { title: 'Coach', workout: { steps: [] }, coach: { date: '2027-01-04' } };
+    mockStop.mockReturnValue(finished);
+    mockKeep.mockReturnValue({ coachDate: '2027-01-04' });
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
+    act(() => {
+      mockLive = null;
+    });
+    fireEvent.press(await screen.findByRole('checkbox', { name: 'Pain or unwell' }));
+    expect(screen.getByText(/call 811 \(or 990\)/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('checkbox', { name: 'Pain or unwell' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Save run' }));
+    expect(mockLinkCoach).toHaveBeenCalledWith('alice', '2027-01-04', 'r1', undefined);
+  });
+
+  it('21-09: a guided session shows what to do now and next in plain words', async () => {
+    mockLive = { distanceM: 200, movingS: 120, elapsedS: 120, avgPaceSPerKm: 600, splits: [], route: [], autoPaused: false, paused: false };
+    mockGuided = { title: 'Coach · Mon 4 Jan', coach: { date: '2027-01-04' }, workout: {
+      steps: [{ type: 'warm-up', durationS: 300 }, { type: 'run', durationS: 90 }, { type: 'cool-down', durationS: 300 }],
+      state: { index: 0, start: { seconds: 0, metres: 0 }, last: { seconds: 120, metres: 200 }, halfway: false, countdown: false } } };
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    expect(await screen.findByText('Now: Warm-up walk · 5 min (step 1 of 3)')).toBeTruthy();
+    expect(screen.getByText('Next: Run · 1:30 min')).toBeTruthy();
   });
 
   it('Stop → Keep running: the run carries on and nothing is stopped', async () => {

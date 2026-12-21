@@ -135,6 +135,7 @@ export function Button({
   disabled,
   busy,
   accessibilityHint,
+  testID,
 }: {
   label: string;
   onPress: () => void;
@@ -142,12 +143,14 @@ export function Button({
   disabled?: boolean;
   busy?: boolean;
   accessibilityHint?: string;
+  testID?: string;
 }) {
   const { c, radius, minTouchTarget, fontSize } = useTheme();
   const bg = variant === 'primary' ? c.leaf : variant === 'danger' ? c.danger : c.background;
   const fg = variant === 'secondary' ? c.ink : variant === 'danger' ? c.onDanger : c.onLeaf;
   return (
     <Pressable
+      testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}

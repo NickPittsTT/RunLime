@@ -1,5 +1,5 @@
 import { coachRules, type CoachGoal, type CoachRules } from './coachRules';
-import { planWeek, simulate, startState, nextState, type CoachSetup, type CoachWeek, type Note, type Session } from './coachPlan';
+import { planWeek, simulate, startState, nextState, sessionWorkout, swapSession, type CoachSetup, type CoachWeek, type Note, type Session } from './coachPlan';
 import { coachSamples } from './coachSamples';
 
 /**
@@ -70,7 +70,7 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   for (const g of Object.keys(r.goals) as CoachGoal[]) if (g !== 'first_5k') row(`${goalName(g)}: weekly ceiling`, g === 'lose_weight' ? `${r.loseWeight.firstTarget} min, then ${r.loseWeight.secondTarget} min` : `${r.goals[g].weeklyCeiling} min`);
   row('Run further: the longer session is longer by', `${Math.round(r.longSessionExtra * 100)} % (never past the chosen session length)`);
   row('Weight loss: weeks held at 150 minutes before building towards 300', r.loseWeight.holdWeeks);
-  row('Weight loss: walkers (levels 1 and 2) move on to intervals', r.loseWeight.walkersMoveToWalkRun ? 'Yes' : 'No, brisk walking');
+  row('Weight loss: walkers (levels 1 and 2) are offered easy running (never moved to it)', r.loseWeight.walkersOfferWalkRun ? `Yes: after ${r.loseWeight.offerAfterWeeks} qualifying weeks with ${r.loseWeight.offerSessionMinutes}+ min walks; "no" is asked again after ${r.loseWeight.askAgainWeeks} weeks` : 'No, brisk walking');
   row('Healthy pace guide shown', `${r.loseWeight.paceGuideKg[0]} to ${r.loseWeight.paceGuideKg[1]} kg a week`);
   row('Fast-loss note when weight falls faster than', `${r.loseWeight.fastLossKgPerWeek} kg a week for ${r.loseWeight.fastLossWeeks} weeks in a row`);
   row('Low-weight note (never shown or named as a number)', `body mass index under ${r.loseWeight.lowBodyMassIndex}`);
@@ -123,10 +123,57 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   b.push({ p: `If any person answers "Pain or unwell": ${noteText(pain.notes)}, shows "${r.wording.pain}" and stays paused until they choose Resume; the plan then restarts one week back. Plan while paused: ${weekText(planWeek(coachSamples[1]!.setup, pain.state, r))}` });
 
   b.push({ pageBreak: true });
+  b.push({ h: 2, text: '4b. Coached sessions, swaps and the weight-loss running offer' });
+  b.push({ p: 'Any session in the current week can be started from the plan with "Start this session". The run screen opens with the session loaded as a guided workout; the phone speaks each cue and vibrates, also with the screen locked and even when the person has spoken updates turned off. The saved outing is linked to that session automatically (no "I did this" needed) and "How did that feel?" is asked on the summary. The timings below come from the same code the app uses.' });
+  const mm = (sec: number) => `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  const cueTable = (x: Session) => {
+    const w = sessionWorkout(x, r);
+    const total = w.steps.reduce((t, st) => t + ('durationS' in st ? st.durationS : 0), 0);
+    const rows: string[][] = [];
+    let at = 0;
+    for (const st of w.steps) {
+      const len = 'durationS' in st ? st.durationS : 0;
+      rows.push([mm(at), `${st.type} (${mm(len)})`, w.cues?.[st.type] ?? '']);
+      at += len;
+    }
+    rows.push([mm(Math.ceil(total / 2)), 'halfway (whole session)', w.cues?.halfway ?? '']);
+    rows.push([mm(total), 'end', w.cues?.complete ?? '']);
+    return rows.sort((a, b) => a[0]!.localeCompare(b[0]!, 'en', { numeric: true }));
+  };
+  const example = (label: string, setup: CoachSetup, stage: number) => {
+    const st = { ...startState(setup, r), stage };
+    const x = planWeek(setup, st, r).sessions.find(v => v.kind !== 'walk') ?? planWeek(setup, st, r).sessions[0]!;
+    b.push({ h: 3, text: `${label}: ${x.text}` });
+    b.push({ table: { head: ['Time', 'Step', 'Spoken cue'], rows: cueTable(x) } });
+  };
+  const runner: CoachSetup = { goal: 'start_running', days: 3, sessionMinutes: 30, level: 'run_1', readiness: {}, acceptedRisk: false };
+  example('Walk-run, stage 1, week 1 length', runner, 1);
+  example('Walk-run, stage 9, week 1 length', runner, 9);
+  const walker = coachSamples[2]!.setup;
+  const walkSession = planWeek(walker, startState(walker, r), r).sessions[0]!;
+  b.push({ h: 3, text: `Brisk walk: ${walkSession.text}` });
+  b.push({ table: { head: ['Time', 'Step', 'Spoken cue'], rows: cueTable(walkSession) } });
+  b.push({ h: 3, text: 'Swaps for today' });
+  const runDay = planWeek(runner, { ...startState(runner, r), stage: 3 }, r).sessions[0]!;
+  b.push({ ul: [
+    `"${r.wording.swapWalk}" on any run or walk-run session: a brisk walk of the same length (for example "${runDay.text}" becomes "${swapSession(runner, runDay, { stage: 3 }, 'walk', r).text}"). It counts as done, but a week with an easier swap never counts as a qualifying week, so the next week stays the same ("${r.wording.swapHold}").`,
+    `"${r.wording.swapWalkRun}" only on a walking session, only at the person's current interval stage (never beyond it), and never the day after a running outing, so there are never two hard days in a row. It counts as a normal session.`,
+    'Swaps are offered for today\'s session only. Missed sessions are never moved to another day.',
+  ] });
+  b.push({ h: 3, text: 'Weight loss: walkers are offered easy running' });
+  const offerPerson = coachSamples[4]!;
+  const yes = simulate(offerPerson.setup, 8, {}, r, { runOffer: true });
+  const no = simulate(offerPerson.setup, 8, {}, r, { runOffer: false });
+  b.push({ p: `After ${r.loseWeight.offerAfterWeeks} qualifying weeks with brisk walks of ${r.loseWeight.offerSessionMinutes} minutes or more, Coach asks "${r.wording.runOffer}" (${r.wording.runOfferDetail}) "${r.wording.runOfferYes}" moves the plan to interval stage 1 that week; "${r.wording.runOfferNo}" keeps walking and asks again after ${r.loseWeight.askAgainWeeks} weeks. Sample person (${offerPerson.id}) from section 4, completing every session and rating each week manageable:` });
+  b.push({ table: { head: ['Week', 'If they answer yes', 'If they answer no'], rows: yes.map((w, i) => [String(w.plan.week),
+    `${w.plan.weeklyMinutes} min · ${w.plan.stage ? w.plan.stageLabel : 'brisk walking'}`, `${no[i]!.plan.weeklyMinutes} min · ${no[i]!.plan.stage ? no[i]!.plan.stageLabel : 'brisk walking'}`]) } });
+
+  b.push({ pageBreak: true });
   b.push({ h: 2, text: '5. Everything the person reads' });
   const words: string[][] = [
     ['Activity notice at sign-up (every account; draft for counsel review)', `${activityNotice.body} Tick: "${activityNotice.tick}"`, BLANK],
-    ...Object.entries(r.wording).filter(([k]) => !['caveatVersion', 'feelOptions', 'caloriesLabel'].includes(k)).map(([k, v]) => [k, String(v), BLANK]),
+    ...Object.entries(r.wording).filter(([k]) => !['caveatVersion', 'feelOptions', 'caloriesLabel', 'cues'].includes(k)).map(([k, v]) => [k, String(v), BLANK]),
+    ...Object.entries(r.wording.cues).map(([k, v]) => [`Spoken cue (${k})`, v, BLANK]),
     ['feelOptions', Object.values(r.wording.feelOptions).join(' / '), BLANK],
     ...r.readiness.map(q => [`Readiness question (${q.id})`, q.text, BLANK]),
   ];
@@ -141,11 +188,13 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     'Is "never raise minutes and intervals in the same week (alternate)" right?',
     'Are the interval stages and their order right? Should any stage be split or skipped?',
     'Walkers on a running goal: move to intervals after 2 qualifying weeks with 20-minute sessions. Right?',
-    'Weight loss: should walkers (levels 1 and 2) stay on brisk walking, or move to intervals later?',
+    'Weight loss: walkers are offered easy running after 2 qualifying weeks of 20-minute walks, asked again after 4 weeks if they say no. Right?',
+    'Coached sessions: are the spoken cues right ("Run now", "Walk now", "Halfway", "Cool-down"), and should there also be a "30 seconds to go" cue?',
+    'Swaps: is "an easier swap never counts towards moving up" right? Is "never run/walk the day after a running outing" right?',
     'Weekly ceilings: walk more 150, start running 120, run further 200, weight loss 150 then 300. Right?',
     'Breaks: step back one week after 7 days without an outing, ask the level again after 14. Right?',
     'Is the readiness check wording clear and complete? Anything to add (for example recent surgery or diabetes)?',
-    'Is the "pain or unwell" wording right? Please confirm the emergency numbers (ambulance 811, police 999, fire 990).',
+    'Is the "pain or unwell" wording right? (Emergency numbers confirmed by the owner: ambulance 811, police 999, fire 990, which is also the backup ambulance line.)',
     'Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?',
     'Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?',
     'Anything a beginner in Trinidad and Tobago\'s heat should be told in the plan (the app also has a separate Heat guide)?',

@@ -1,8 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import {
-  coachRules, coachSetup, day, dateOf, nextState, planWeek, resume, startState,
-  type CoachSetup, type CoachState, type CoachWeek, type Feel, type Note, type WeekLog,
+  answerRunOffer, coachRules, coachSetup, day, dateOf, nextState, planWeek, resume, startState, swapSession,
+  type CoachSetup, type CoachState, type CoachWeek, type Feel, type Note, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { createChunkedStorage } from './chunkedSecureStore';
 
@@ -19,6 +19,7 @@ const state = z.object({
   week: z.int().min(1), level: z.int().min(1).max(6), adjusted: z.boolean(), length: z.int().min(1), long: z.int().min(1),
   stage: z.int().min(0), qualifying: z.int().min(0), atTarget: z.int().min(0),
   lastChange: z.enum(['minutes', 'stage']).nullable(), status: z.enum(['active', 'paused', 'restart', 'linked']),
+  runChoice: z.enum(['yes', 'no']).optional(), askedWeek: z.int().min(0).optional(),
 });
 export const coachData = z.object({
   rules: z.string(),
@@ -32,6 +33,10 @@ export const coachData = z.object({
   sessions: z.record(z.iso.date(), feel).default({}),
   weekFeel: z.record(z.string(), feel).default({}),
   weights: z.record(z.string(), z.number().min(30).max(300)).default({}),
+  /** Coached sessions started from the plan: session date → the saved outing's id on this phone (message 21-09). */
+  linked: z.record(z.iso.date(), z.string()).default({}),
+  /** Swaps for today: session date → what was done instead. */
+  swaps: z.record(z.iso.date(), z.enum(['walk', 'walk_run'])).default({}),
   notes: z.array(z.string()).default([]),
 });
 export type CoachData = z.infer<typeof coachData>;
@@ -72,7 +77,7 @@ export function weekOf(data: CoachData, d: number) {
 
 /** Start (or restart) a plan from the answers. */
 export function beginPlan(data: CoachData, setup: CoachSetup, today = todayTT()): CoachData {
-  return { ...data, setup, start: dateOf(monday(today)), state: startState(setup), sessions: {}, weekFeel: {}, notes: [] };
+  return { ...data, setup, start: dateOf(monday(today)), state: startState(setup), sessions: {}, weekFeel: {}, notes: [], linked: {}, swaps: {} };
 }
 
 /** Close every plan week that has ended since the last open (no back-filling of missed sessions). */
@@ -83,16 +88,20 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
   const start = day.parse(data.start);
   const current = weekOf(data, today);
   const weights = (upTo: number) => Array.from({ length: upTo }, (_, i) => data.weights[String(i + 1)]);
-  const done = Object.keys(data.sessions).map(d => day.parse(d));
+  // A session is done when it was marked "I did this" or a coached outing was saved for it.
+  const doneDays = [...new Set([...Object.keys(data.sessions), ...Object.keys(data.linked)])];
+  const done = doneDays.map(d => day.parse(d));
   while (st.status === 'active' && st.week < current) {
     const from = start + (st.week - 1) * 7;
-    const inWeek = Object.entries(data.sessions).filter(([d]) => { const n = day.parse(d); return n >= from && n < from + 7; });
+    const inRange = (d: string) => { const n = day.parse(d); return n >= from && n < from + 7; };
+    const inWeek = Object.entries(data.sessions).filter(([d]) => inRange(d));
     const last = Math.max(start - 1, ...done.filter(n => n < from + 7));
     const log: WeekLog = {
-      done: inWeek.length,
+      done: doneDays.filter(inRange).length,
       feels: [...inWeek.map(([, f]) => f), ...(data.weekFeel[String(st.week)] ? [data.weekFeel[String(st.week)]!] : [])],
       daysOff: from + 7 - last - 1,
       weightKg: data.weights[String(st.week)],
+      easierSwaps: Object.entries(data.swaps).filter(([d, to]) => to === 'walk' && inRange(d) && doneDays.includes(d)).length,
     };
     const step = nextState(data.setup, st, log, weights(st.week));
     notes.splice(0, notes.length, ...step.notes);
@@ -107,6 +116,41 @@ export function thisWeek(data: CoachData, today = todayTT()): (CoachWeek & { fro
   if (!data.setup || !data.state || !data.start) return;
   const plan = planWeek(data.setup, data.state);
   return { ...plan, from: day.parse(data.start) + (weekOf(data, today) - 1) * 7 };
+}
+
+/** A session as it stands today: swapped for an easier or a harder one, or as planned. */
+export function sessionFor(data: CoachData, x: Session, date: string): Session {
+  const to = data.swaps[date];
+  return to && data.setup && data.state ? swapSession(data.setup, x, data.state, to) : x;
+}
+/** "Walk instead today" / "Run/walk instead today", or undo (null). */
+export function swapToday(data: CoachData, date: string, to: 'walk' | 'walk_run' | null): CoachData {
+  const swaps = { ...data.swaps };
+  if (to) swaps[date] = to; else delete swaps[date];
+  return { ...data, swaps };
+}
+/** A coached outing was saved: link it to its session (done) and keep the optional "How did that feel?" answer. */
+export function recordOuting(data: CoachData, date: string, runId: string, answer?: Feel): CoachData {
+  const next = { ...data, linked: { ...data.linked, [date]: runId } };
+  return answer ? recordFeel(next, date, answer) : next;
+}
+/** After Save on a coached outing: link it to its session on this phone (no network). */
+export function linkCoachOuting(user: string, date: string, runId: string, answer?: Feel) {
+  return loadCoach(user).then(d => d.setup ? saveCoach(user, recordOuting(d, date, runId, answer)) : undefined);
+}
+/** Was yesterday a running outing (planned or swapped)? Blocks "Run/walk instead today" (no two hard days in a row). */
+export function ranOn(data: CoachData, plan: CoachWeek & { from: number }, d: number): boolean {
+  const iso = dateOf(d);
+  if (!(iso in data.sessions) && !(iso in data.linked)) return false;
+  if (data.swaps[iso]) return data.swaps[iso] === 'walk_run';
+  // Before this plan week: not known here, so assume it was a running outing (never two hard days in a row).
+  if (d < plan.from) return true;
+  const x = plan.sessions.find(v => v.day === d - plan.from);
+  return !!x && x.kind !== 'walk';
+}
+/** "Ready to add some easy running?" Yes → walk-run stage 1 this week; No → ask again later. */
+export function answerOffer(data: CoachData, yes: boolean): CoachData {
+  return data.state ? { ...data, state: { ...answerRunOffer(data.state, yes), previous: data.state.previous } } : data;
 }
 
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */

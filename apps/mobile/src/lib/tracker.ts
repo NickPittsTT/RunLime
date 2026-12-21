@@ -1,5 +1,5 @@
 import { linkRun } from './planStore';
-import { nextCue } from '@runlime/shared/training';
+import { coachRules, nextCue } from '@runlime/shared/training';
 import type { Guided } from './guided';
 import { sendPosition, stopSharing } from './livePosition';
 import { GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
@@ -9,7 +9,7 @@ import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { readPublicSetting } from './settings';
 import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, localRuns, saveRun, setState, type LocalRun } from './runDb';
-import { coachOnFixes, quietCoach, resetCoach } from './voiceCoach';
+import { coachOnFixes, quietCoach, resetCoach, sessionCue } from './voiceCoach';
 
 /**
  * Run tracking (Phase 5, Phase 0 design): expo-location updates delivered to a TaskManager task through an Android
@@ -64,8 +64,13 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
     try {
       const result = nextCue(current.guided.workout, live.movingS, live.distanceM);
       setState('active', { ...current, guided: { ...current.guided, workout: result.workout } });
-      if (current.coach && current.coach.mode !== 'off') {
-        const tick = { ...live, avgPaceSPerKm:live.avgPaceSPerKm };
+      const tick = { ...live, avgPaceSPerKm:live.avgPaceSPerKm };
+      if (current.guided.coach) {
+        // Personal Coach session: every cue is spoken and vibrates; spoken updates (if on) carry on around it.
+        const cue = result.cues[0]?.text;
+        if (cue) sessionCue(cue, coachRules.guided.vibrateMs);
+        if (current.coach && current.coach.mode !== 'off') await coachOnFixes(a.id, current.coach, tick, Date.now());
+      } else if (current.coach && current.coach.mode !== 'off') {
         await coachOnFixes(a.id, current.coach, tick, Date.now(), { index:result.workout.state.index, text:result.cues[0]?.text });
       }
     } catch { /* A rejected sample cannot interrupt recording. */ }
@@ -477,7 +482,8 @@ export async function endRecordingForSignOut(): Promise<void> {
   }
   await stopLocationUpdatesSafely();
 }
-export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
+/** Returns the Personal Coach session date when this outing was a coached session (the caller links it on the phone). */
+export function keepFinishedRun(run: Omit<LocalRun, 'synced'>): { coachDate?: string } {
   const active=activeRun();
   saveRun(run);
   clearActive();
@@ -485,6 +491,7 @@ export function keepFinishedRun(run: Omit<LocalRun, 'synced'>) {
     // Save only the reference locally. The plan validates the actual run again on each replay.
     void linkRun(active.guided.plan,run.id).catch(() => undefined);
   }
+  return active?.id === run.id && active.guided?.coach ? { coachDate: active.guided.coach.date } : {};
 }
 export function discardActiveRun() {
   void stopSharing().catch(() => undefined);

@@ -1,5 +1,6 @@
 import { COACH_QUIET_START_S, catchUpState, coachFinish, coachStep, type CoachConfig, type CoachState, type CoachTick } from '@runlime/shared/runs';
 import * as Speech from 'expo-speech';
+import { Vibration } from 'react-native';
 
 /**
  * Voice coach on the phone (slice 6.28). Called from the run's location task on every batch of fixes, so it keeps
@@ -64,6 +65,20 @@ export async function coachOnFixes(id: string, cfg: CoachConfig | undefined, t: 
   pending = null;
   say(text);
   return text;
+}
+
+/**
+ * A Personal Coach session cue ("Run now", "Walk now", "Halfway", "Cool-down"; message 2026-12-21-09 §1): always
+ * spoken and felt, even with spoken updates turned off, because the session depends on it. Queued after anything
+ * already being said. Called from the location task, so it works with the screen locked.
+ */
+export function sessionCue(text: string, pattern: readonly number[]) {
+  try {
+    Vibration.vibrate([...pattern]);
+  } catch {
+    // vibration is optional
+  }
+  say(text);
 }
 
 /** Said once after Stop (summary, plus a finish line with motivation on). Stops anything still being said first. */

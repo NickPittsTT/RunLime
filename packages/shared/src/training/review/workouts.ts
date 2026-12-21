@@ -6,6 +6,9 @@ export function nextCue(...args: Parameters<typeof advance>) {
   const current = cues.filter(c => c.index === workout.state.index);
   const speech = cues.find(c => c.event === 'complete') ??
     current.find(c => c.event === 'start') ?? current.find(c => c.event === 'last30') ?? current[0];
+  // A Coach session's single "Halfway" never gets lost behind a step change in the same tick: say both.
+  const half = args[0].halfway === 'session' ? cues.find(c => c.event === 'halfway') : undefined;
+  if (speech && half && speech !== half && speech.event !== 'complete') return { workout, cues: [{ ...speech, text: `${speech.text} ${half.text}` }] };
   return { workout, cues: speech ? [speech] : [] };
 }
 

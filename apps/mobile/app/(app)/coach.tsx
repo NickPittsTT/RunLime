@@ -4,16 +4,17 @@ import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
-  ageBands, coachRules, dateOf, needsDoctorTick, setupNotes,
+  ageBands, coachRules, dateOf, needsDoctorTick, sessionWorkout, setupNotes, swapOptions,
   type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
 import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  advance, beginPlan, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, loadCoach, recordFeel, recordWeek, resumeCoach,
-  saveCoach, thisWeek, todayTT, weekOf, weightText, type CoachData,
+  advance, answerOffer, beginPlan, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, loadCoach, ranOn, recordFeel,
+  recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
+import { chooseWorkout } from '@/lib/guided';
 import { raceTakesPriority } from '@/lib/planStore';
 import { usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
@@ -180,7 +181,16 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
   const [saved, setSaved] = useState(false);
   const [exportError, setExportError] = useState(false);
   const notes = [...new Set<Note>([...(data.notes as Note[]), ...plan.notes, ...setupNotes(setup)])]
-    .filter(n => !['linked', 'paused', 'restart', 'pain'].includes(n));
+    .filter(n => !['linked', 'paused', 'restart', 'pain', 'runOffer'].includes(n));
+  const offer = plan.notes.includes('runOffer');
+  // "Start this session": the run screen opens with the session as a guided workout (message 2026-12-21-09 §1).
+  const startSession = (x: NonNullable<ReturnType<typeof byDay.get>>, iso: string, date: number) => {
+    chooseWorkout({
+      title: `Coach · ${dayLabel(date)} · ${x.text}`, workout: sessionWorkout(x), coach: { date: iso },
+      activity: x.kind === 'walk' ? 'walk' : 'run',
+    });
+    router.push('/run');
+  };
   const showKcal = setup.goal === 'lose_weight';
   const byDay = new Map(plan.sessions.map(s => [s.day, s]));
   const trend = Object.entries(data.weights).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-8);
@@ -224,19 +234,37 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
           <T variant="headline">Week {week} · {coachRules.goals[setup.goal].name}</T>
           <T>{plan.weeklyMinutes} minutes this week · {plan.stage ? plan.stageLabel : 'Brisk walking'}</T>
           {showKcal ? <T variant="muted">About {plan.kcal} kcal this week ({w.caloriesLabel}{plan.kcalBasis === 'general' ? ', standard weight' : ''})</T> : null}
+          {offer ? (
+            <View testID="coach-run-offer" style={{ gap: 8 }}>
+              <T variant="title">{w.runOffer}</T>
+              <T>{w.runOfferDetail}</T>
+              <Button label={w.runOfferYes} onPress={() => update(answerOffer(data, true))} />
+              <Button label={w.runOfferNo} variant="secondary" onPress={() => update(answerOffer(data, false))} />
+            </View>
+          ) : null}
           {notes.map(n => <Notice key={n} tone="info">{w[n]}</Notice>)}
           {Array.from({ length: 7 }, (_, i) => {
             const date = plan.from + i;
             const iso = dateOf(date);
-            const s = byDay.get(i);
+            const planned = byDay.get(i);
+            const s = planned && sessionFor(data, planned, iso);
             const answer = data.sessions[iso];
+            const done = !!answer || iso in data.linked;
+            const swapped = data.swaps[iso];
+            const swaps = planned && date === today && !done && !swapped ? swapOptions(planned, data.state!, ranOn(data, plan, date - 1)) : [];
             return (
               <View key={i} testID={`coach-day-${i}`} style={{ gap: 6, paddingVertical: 6 }}>
                 <T style={{ fontWeight: '800' }}>{dayLabel(date)}{s?.long ? ' · longer session' : ''}</T>
                 {s ? <T>{s.easyDay ? `${w.walkDay}: ${s.minutes} min` : s.text}</T> : answer ? null : <T variant="muted">{w.rest}</T>}
+                {swapped ? <T variant="caption">{w.swapped}</T> : null}
                 {s && showKcal ? <T variant="caption">About {s.kcal} kcal ({w.caloriesLabel})</T> : null}
-                {answer ? <T variant="caption">Done · {w.feelOptions[answer]}</T> : null}
-                {s && !answer && date <= today && asking !== iso ? <Button label="I did this" variant="secondary" onPress={() => setAsking(iso)} /> : null}
+                {answer ? <T variant="caption">Done · {w.feelOptions[answer]}</T> : done ? <T variant="caption">Done · coached session saved</T> : null}
+                {s && !done ? <Button testID={`coach-start-${i}`} label={w.startSession} onPress={() => startSession(s, iso, date)} /> : null}
+                {swaps.map(to => (
+                  <Button key={to} testID={`coach-swap-${to}`} variant="secondary" label={to === 'walk' ? w.swapWalk : w.swapWalkRun} onPress={() => update(swapToday(data, iso, to))} />
+                ))}
+                {swapped && !done ? <Button testID="coach-swap-undo" variant="secondary" label="Undo swap" onPress={() => update(swapToday(data, iso, null))} /> : null}
+                {s && !done && date <= today && asking !== iso ? <Button label="I did this" variant="secondary" onPress={() => setAsking(iso)} /> : null}
                 {asking === iso ? (
                   <View style={{ gap: 6 }}>
                     <T testID="coach-feel-question" style={{ fontWeight: '700' }}>{w.feelQuestion}</T>

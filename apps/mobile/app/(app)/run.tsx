@@ -8,7 +8,10 @@ import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
-import { Button, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
+import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
+import { coachRules, type Feel } from '@runlime/shared/training';
+import { linkCoachOuting } from '@/lib/coachStore';
+import { useSession } from '@/state/session';
 import { useEntitlement } from '@/lib/entitlements';
 import { MOTIVATION_APPROVED_SETTING, effectiveVoiceMode, getActivity, getAutoPause, getVoicePrefs, getWeightKg, markStepsPermissionAsked, setActivity, setAutoPausePref, setVoicePrefs, setWeightKg, stepsPermissionAsked, voiceModesOffered, type VoicePrefs } from '@/lib/runPrefs';
 import { readPublicSetting } from '@/lib/settings';
@@ -46,6 +49,7 @@ export const MAP_REDRAW_MS = 5_000;
 export default function RunScreen() {
   const router = useRouter();
   const [guided, setGuided] = useState(takeWorkout);
+  const guidedActivity = useRef(guided?.activity);
   const { c, fontSize } = useTheme();
   const allowed = useEntitlement('tracker');
   const [live, setLive] = useState<Live | null>(() => liveSummary());
@@ -65,6 +69,14 @@ export default function RunScreen() {
   const [weight, setWeight] = useState('');
   const [message, setMessage] = useState<string>();
   const [finished, setFinished] = useState<Omit<LocalRun, 'synced'> | null>(null);
+  // Personal Coach: the session this outing was started from, and the optional "How did that feel?" answer.
+  const { session } = useSession();
+  const [coachDate, setCoachDate] = useState<string | null>(null);
+  const [feel, setFeel] = useState<Feel | undefined>();
+  const linkCoach = (kept: { coachDate?: string } | undefined, runId: string) => {
+    const user = session?.user.id;
+    if (kept?.coachDate && user) void linkCoachOuting(user, kept.coachDate, runId, feel).catch(() => undefined);
+  };
   const [busy, setBusy] = useState(false);
   // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)
   const [launch, setLaunch] = useState<LaunchState | null>(null);
@@ -88,7 +100,8 @@ export default function RunScreen() {
     void getAutoPause().then(setAutoPauseState);
     void getVoicePrefs().then(setVoice);
     void readPublicSetting(MOTIVATION_APPROVED_SETTING, false).then((v) => setMotivationOk(v === true), () => setMotivationOk(false));
-    void getActivity().then(setActivityState);
+    // A Coach session preselects Run or Walk (message 2026-12-21-09); otherwise the last choice.
+    void getActivity().then((a) => setActivityState(guidedActivity.current ?? a));
     void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
 
@@ -180,6 +193,7 @@ export default function RunScreen() {
     stepSub.current?.remove();
     const kg = weight.trim() === '' ? null : Number(weight);
     const coach = activeRun()?.coach;
+    setCoachDate(activeRun()?.guided?.coach?.date ?? null);
     const run = stopRun({ steps: steps.current, weightKg: kg !== null && kg >= 30 && kg <= 250 ? kg : null });
     if (run) coachOnStop(coach, { distanceM: run.distance_m, movingS: run.moving_seconds, avgPaceSPerKm: run.avg_pace_sec_per_km });
     setFinished(run);
@@ -190,7 +204,7 @@ export default function RunScreen() {
   // race-day connection never leaves the runner waiting on this screen — emulator check on the Expo APK, 1 Nov).
   const onSave = () => {
     if (!finished) return;
-    keepFinishedRun(finished);
+    linkCoach(keepFinishedRun(finished), finished.id);
     void syncRuns();
     router.replace({ pathname: '/runs/[id]', params: { id: finished.id, saved: '1' } });
   };
@@ -210,7 +224,7 @@ export default function RunScreen() {
       void (async () => {
         const run = finishUnfinishedRun(await getWeightKg());
         if (!run) return;
-        keepFinishedRun(run);
+        linkCoach(keepFinishedRun(run), run.id);
         void syncRuns();
         router.replace({ pathname: '/runs/[id]', params: { id: run.id, saved: '1' } });
       })();
@@ -273,6 +287,18 @@ export default function RunScreen() {
           <RunStats run={finished} />
           {finished.steps !== null ? <T variant="muted">{`${finished.steps} steps`}</T> : null}
         </View>
+        {coachDate ? (
+          <View testID="coach-summary-feel" style={{ gap: 6 }}>
+            <T style={{ fontWeight: '700' }}>{coachRules.wording.feelQuestion}</T>
+            <T variant="caption">Saved to your Coach plan on this phone.</T>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+              {(Object.entries(coachRules.wording.feelOptions) as [Feel, string][]).map(([f, text]) => (
+                <Chip key={f} label={text} selected={feel === f} onPress={() => setFeel(feel === f ? undefined : f)} />
+              ))}
+            </View>
+            {feel === 'pain' ? <Notice tone="danger">{coachRules.wording.pain}</Notice> : null}
+          </View>
+        ) : null}
         {finished.point_count > 1 ? (
           <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} showLabels={false} />
         ) : null}
@@ -447,10 +473,25 @@ export default function RunScreen() {
   );
 }
 
+const STEP_LABEL = { 'warm-up': 'Warm-up walk', run: 'Run', walk: 'Walk', recover: 'Easy recovery', 'cool-down': 'Cool-down walk' } as const;
+const stepLength = (s: { durationS: number } | { distanceM: number }) =>
+  'durationS' in s ? (s.durationS % 60 ? `${Math.floor(s.durationS / 60)}:${String(s.durationS % 60).padStart(2, '0')} min` : `${s.durationS / 60} min`) : `${s.distanceM} m`;
+/** The guided workout in plain words: what to do now, what comes next (message 2026-12-21-09). */
 function GuidedProgress() {
   const g = activeRun()?.guided;
   if (!g) return null;
   const i = g.workout.state?.index ?? 0;
   const step = g.workout.steps[i];
-  return <T variant="title">{g.title} · {step ? step.type + ' · ' + ('durationS' in step ? step.durationS + ' s' : step.distanceM + ' m') : 'Workout complete'}</T>;
+  const next = g.workout.steps[i + 1];
+  return (
+    <View testID="guided-progress" style={{ gap: 2 }}>
+      <T variant="title">{g.title}</T>
+      {step ? (
+        <>
+          <T style={{ fontWeight: '800' }}>{`Now: ${STEP_LABEL[step.type]} · ${stepLength(step)} (step ${i + 1} of ${g.workout.steps.length})`}</T>
+          {next ? <T variant="muted">{`Next: ${STEP_LABEL[next.type]} · ${stepLength(next)}`}</T> : null}
+        </>
+      ) : <T style={{ fontWeight: '800' }}>Workout complete</T>}
+    </View>
+  );
 }

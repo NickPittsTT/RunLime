@@ -56,13 +56,13 @@ How to use this pack: write your changes in the "Change to" column or the margin
 | Lose weight through activity: weekly ceiling | 150 min, then 300 min | __________ |
 | Run further: the longer session is longer by | 50 % (never past the chosen session length) | __________ |
 | Weight loss: weeks held at 150 minutes before building towards 300 | 2 | __________ |
-| Weight loss: walkers (levels 1 and 2) move on to intervals | No, brisk walking | __________ |
+| Weight loss: walkers (levels 1 and 2) are offered easy running (never moved to it) | Yes: after 2 qualifying weeks with 20+ min walks; "no" is asked again after 4 weeks | __________ |
 | Healthy pace guide shown | 0.5 to 1 kg a week | __________ |
 | Fast-loss note when weight falls faster than | 1 kg a week for 2 weeks in a row | __________ |
 | Low-weight note (never shown or named as a number) | body mass index under 18.5 | __________ |
 | Calorie estimate speeds (walk / run) | 5 km/h / 8 km/h, ACSM equations as in the run tracker | __________ |
 | Calorie estimate weight when none is given | 70 kg | __________ |
-| Emergency numbers (Trinidad and Tobago) | Ambulance 811, police 999, fire 990 (to be confirmed before release) | __________ |
+| Emergency numbers (Trinidad and Tobago) | Ambulance 811, police 999, fire 990 | __________ |
 
 ### Interval stages
 
@@ -232,7 +232,66 @@ Does no sessions in week 4 (10 days since the last outing when week 5 starts). S
 | 7 | 72 | Mon: Walk 5 min, then 3 × (run 2 min, walk 2 min), then run 2 min, walk the rest (24 min); Wed: Walk 5 min, then 3 × (run 2 min, walk 2 min), then run 2 min, walk the rest (24 min); Sat: Walk 5 min, then 3 × (run 2 min, walk 2 min), then run 2 min, walk the rest (24 min) | Next week: intervals move up |
 | 8 | 72 | Mon: Walk 5 min, then 2 × (run 3 min, walk 2 min), then run 3 min, walk the rest (24 min); Wed: Walk 5 min, then 2 × (run 3 min, walk 2 min), then run 3 min, walk the rest (24 min); Sat: Walk 5 min, then 2 × (run 3 min, walk 2 min), then run 3 min, walk the rest (24 min) | Next week a little longer |
 
-If any person answers "Pain or unwell": Coach pauses, shows "Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (ambulance)." and stays paused until they choose Resume; the plan then restarts one week back. Plan while paused: Coach is paused. Resume only when you feel well, ideally after a check with a doctor.
+If any person answers "Pain or unwell": Coach pauses, shows "Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (or 990)." and stays paused until they choose Resume; the plan then restarts one week back. Plan while paused: Coach is paused. Resume only when you feel well, ideally after a check with a doctor.
+
+## 4b. Coached sessions, swaps and the weight-loss running offer
+
+Any session in the current week can be started from the plan with "Start this session". The run screen opens with the session loaded as a guided workout; the phone speaks each cue and vibrates, also with the screen locked and even when the person has spoken updates turned off. The saved outing is linked to that session automatically (no "I did this" needed) and "How did that feel?" is asked on the summary. The timings below come from the same code the app uses.
+
+### Walk-run, stage 1, week 1 length: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min)
+
+| Time | Step | Spoken cue |
+|---|---|---|
+| 0:00 | warm-up (5:00) | Warm-up. Walk easy. |
+| 5:00 | run (1:00) | Run now. |
+| 6:00 | walk (2:00) | Walk now. |
+| 8:00 | run (1:00) | Run now. |
+| 9:00 | walk (2:00) | Walk now. |
+| 10:00 | halfway (whole session) | Halfway. |
+| 11:00 | run (1:00) | Run now. |
+| 12:00 | walk (2:00) | Walk now. |
+| 14:00 | run (1:00) | Run now. |
+| 15:00 | cool-down (5:00) | Cool-down. Walk easy. |
+| 20:00 | end | Session done. Well done. |
+
+### Walk-run, stage 9, week 1 length: Walk 5 min, run 10 min without stopping, walk the rest (20 min)
+
+| Time | Step | Spoken cue |
+|---|---|---|
+| 0:00 | warm-up (5:00) | Warm-up. Walk easy. |
+| 5:00 | run (10:00) | Run now. |
+| 10:00 | halfway (whole session) | Halfway. |
+| 15:00 | cool-down (5:00) | Cool-down. Walk easy. |
+| 20:00 | end | Session done. Well done. |
+
+### Brisk walk: Brisk walk, 15 min
+
+| Time | Step | Spoken cue |
+|---|---|---|
+| 0:00 | walk (15:00) | Brisk walk. A pace where you can talk but not sing. |
+| 7:30 | halfway (whole session) | Halfway. |
+| 15:00 | end | Session done. Well done. |
+
+### Swaps for today
+
+- "Walk instead today" on any run or walk-run session: a brisk walk of the same length (for example "Walk 5 min, then 2 × (run 2 min, walk 2 min), then run 2 min, walk the rest (20 min)" becomes "Brisk walk, 20 min"). It counts as done, but a week with an easier swap never counts as a qualifying week, so the next week stays the same ("You swapped a session for an easier one this week, so next week stays the same. That is fine: listen to your body.").
+- "Run/walk instead today" only on a walking session, only at the person's current interval stage (never beyond it), and never the day after a running outing, so there are never two hard days in a row. It counts as a normal session.
+- Swaps are offered for today's session only. Missed sessions are never moved to another day.
+
+### Weight loss: walkers are offered easy running
+
+After 2 qualifying weeks with brisk walks of 20 minutes or more, Coach asks "Ready to add some easy running?" (You have walked steadily for a few weeks. Coach can add short, easy runs between walks (run 1 min, walk 2 min). It is your choice.) "Yes, add easy running" moves the plan to interval stage 1 that week; "Not now, keep walking" keeps walking and asks again after 4 weeks. Sample person (e) from section 4, completing every session and rating each week manageable:
+
+| Week | If they answer yes | If they answer no |
+|---|---|---|
+| 1 | 60 min · brisk walking | 60 min · brisk walking |
+| 2 | 64 min · brisk walking | 64 min · brisk walking |
+| 3 | 68 min · brisk walking | 68 min · brisk walking |
+| 4 | 72 min · brisk walking | 72 min · brisk walking |
+| 5 | 76 min · brisk walking | 76 min · brisk walking |
+| 6 | 80 min · Run 1 min, walk 2 min | 80 min · brisk walking |
+| 7 | 88 min · Run 1 min, walk 2 min | 88 min · brisk walking |
+| 8 | 88 min · Run 1 min, walk 1½ min | 96 min · brisk walking |
 
 ## 5. Everything the person reads
 
@@ -250,7 +309,7 @@ If any person answers "Pain or unwell": Coach pauses, shows "Stop and seek medic
 | doctorTick | I have checked or I accept the risk | __________ |
 | privacy | Your Coach answers, weight and check-ins stay on this phone. They are never sent to RunLime, other people or crash reports. They do not move to a new phone. Delete them at any time. | __________ |
 | feelQuestion | How did that feel? | __________ |
-| pain | Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (ambulance). | __________ |
+| pain | Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (or 990). | __________ |
 | paused | Coach is paused. Resume only when you feel well, ideally after a check with a doctor. | __________ |
 | weekQuestion | How did this week feel? | __________ |
 | weightPrompt | Optional: your weight this week. Only you see it. | __________ |
@@ -269,6 +328,23 @@ If any person answers "Pain or unwell": Coach pauses, shows "Stop and seek medic
 | racePriority | Your race plan takes priority. Coach does not add a second plan. | __________ |
 | rest | Rest day | __________ |
 | walkDay | Easy brisk walk (the day after a run is an easy day) | __________ |
+| brisk | Brisk walk. A pace where you can talk but not sing. | __________ |
+| startSession | Start this session | __________ |
+| swapWalk | Walk instead today | __________ |
+| swapWalkRun | Run/walk instead today | __________ |
+| swapped | Swapped for today | __________ |
+| swapHold | You swapped a session for an easier one this week, so next week stays the same. That is fine: listen to your body. | __________ |
+| runOffer | Ready to add some easy running? | __________ |
+| runOfferDetail | You have walked steadily for a few weeks. Coach can add short, easy runs between walks (run 1 min, walk 2 min). It is your choice. | __________ |
+| runOfferYes | Yes, add easy running | __________ |
+| runOfferNo | Not now, keep walking | __________ |
+| Spoken cue (warm-up) | Warm-up. Walk easy. | __________ |
+| Spoken cue (run) | Run now. | __________ |
+| Spoken cue (walk) | Walk now. | __________ |
+| Spoken cue (recover) | Walk now. | __________ |
+| Spoken cue (cool-down) | Cool-down. Walk easy. | __________ |
+| Spoken cue (halfway) | Halfway. | __________ |
+| Spoken cue (complete) | Session done. Well done. | __________ |
 | feelOptions | Easy / Manageable / Hard / Pain or unwell | __________ |
 | Readiness question (heart) | Has a doctor ever said you have a heart condition, or do you get chest pain? | __________ |
 | Readiness question (faint) | Do you faint or get dizzy? | __________ |
@@ -285,11 +361,13 @@ If any person answers "Pain or unwell": Coach pauses, shows "Stop and seek medic
 - Is "never raise minutes and intervals in the same week (alternate)" right?
 - Are the interval stages and their order right? Should any stage be split or skipped?
 - Walkers on a running goal: move to intervals after 2 qualifying weeks with 20-minute sessions. Right?
-- Weight loss: should walkers (levels 1 and 2) stay on brisk walking, or move to intervals later?
+- Weight loss: walkers are offered easy running after 2 qualifying weeks of 20-minute walks, asked again after 4 weeks if they say no. Right?
+- Coached sessions: are the spoken cues right ("Run now", "Walk now", "Halfway", "Cool-down"), and should there also be a "30 seconds to go" cue?
+- Swaps: is "an easier swap never counts towards moving up" right? Is "never run/walk the day after a running outing" right?
 - Weekly ceilings: walk more 150, start running 120, run further 200, weight loss 150 then 300. Right?
 - Breaks: step back one week after 7 days without an outing, ask the level again after 14. Right?
 - Is the readiness check wording clear and complete? Anything to add (for example recent surgery or diabetes)?
-- Is the "pain or unwell" wording right? Please confirm the emergency numbers (ambulance 811, police 999, fire 990).
+- Is the "pain or unwell" wording right? (Emergency numbers confirmed by the owner: ambulance 811, police 999, fire 990, which is also the backup ambulance line.)
 - Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?
 - Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?
 - Anything a beginner in Trinidad and Tobago's heat should be told in the plan (the app also has a separate Heat guide)?

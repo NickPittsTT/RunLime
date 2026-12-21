@@ -28,7 +28,7 @@ Replaces the earlier "Personal Coach · proposed only" draft. Personal Coach is 
 
 **Check with a doctor.** Check with a doctor before you start or increase activity, especially if you have a health condition, are pregnant, take medication for blood pressure or your heart, or have not been active for a long time. Coach asks a few readiness questions. If you answer yes to any of them, Coach asks you to check with a doctor first; you can continue only by confirming that you have checked or that you accept the risk.
 
-**Stop if something feels wrong.** Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. In an emergency in Trinidad and Tobago call 811 for an ambulance. When you tell Coach that an outing caused pain or made you unwell, Coach pauses your plan.
+**Stop if something feels wrong.** Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. In an emergency in Trinidad and Tobago call 811 for an ambulance (or 990 for the fire service; 999 for the police). When you tell Coach that an outing caused pain or made you unwell, Coach pauses your plan.
 
 **Your choice and your risk.** Taking part in any activity is your own choice and at your own risk. You decide whether, when and how hard to exercise, and you are responsible for your route, the weather, traffic and your surroundings. Suggestions, calorie figures and weight guidance are estimates and can be wrong. RunLime does not promise any fitness, weight or health result.
 

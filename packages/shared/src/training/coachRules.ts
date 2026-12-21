@@ -98,8 +98,13 @@ export const coachRules = {
     secondTarget: 300,
     /** Weeks held at the first target before the ceiling rises to the second. */
     holdWeeks: 2,
-    /** Walkers (levels 1 and 2) stay on brisk walking for this goal. */
-    walkersMoveToWalkRun: false,
+    /** Walkers (levels 1 and 2) are OFFERED walk-run, never moved to it (message 2026-12-21-09 §3): after
+     *  `offerAfterWeeks` qualifying weeks at `offerSessionMinutes`+ minute brisk walks, "Ready to add some easy
+     *  running?" Yes → walk-run stage 1. No → keep walking, asked again after `askAgainWeeks` weeks. */
+    walkersOfferWalkRun: true,
+    offerAfterWeeks: 2,
+    offerSessionMinutes: 20,
+    askAgainWeeks: 4,
     /** Healthy pace guide shown to the person (kg a week). */
     paceGuideKg: [0.5, 1],
     /** Faster than this (kg a week) for `fastLossWeeks` weeks in a row → gentle doctor note, no increase that week. */
@@ -117,7 +122,23 @@ export const coachRules = {
     defaultKg: 70,
   },
 
-  emergency: { ambulance: '811', police: '999', fire: '990', confirmed: false },
+  /** Owner D-9 (message 2026-12-21-12): confirmed against the TTPS and ODPM lists. 990 is also the backup ambulance line. */
+  emergency: { ambulance: '811', police: '999', fire: '990', confirmed: true },
+
+  /** Coached sessions started from the plan (message 2026-12-21-09 §1 and §2). */
+  guided: {
+    /** One halfway cue for the whole session, no "30 seconds to go" countdown, a vibration with every cue. */
+    halfway: 'session',
+    countdown: false,
+    vibrateMs: [0, 300, 150, 300],
+  },
+  swaps: {
+    /** "Walk instead today": a brisk walk of the same length. Counts as done, never towards a qualifying week. */
+    easierCountsAsQualifying: false,
+    /** "Run/walk instead today": only at the person's current stage (never beyond it), and never the day after a
+     *  running outing (keeps "no two hard days in a row"). Counts as done and as a normal session. */
+    harderOnlyAtCurrentStage: true,
+  },
 
   readiness: [
     { id: 'heart', text: 'Has a doctor ever said you have a heart condition, or do you get chest pain?' },
@@ -146,7 +167,7 @@ export const coachRules = {
     feelQuestion: 'How did that feel?',
     feelOptions: { easy: 'Easy', manageable: 'Manageable', hard: 'Hard', pain: 'Pain or unwell' },
     pain:
-      'Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (ambulance).',
+      'Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (or 990).',
     paused: 'Coach is paused. Resume only when you feel well, ideally after a check with a doctor.',
     weekQuestion: 'How did this week feel?',
     weightPrompt: 'Optional: your weight this week. Only you see it.',
@@ -167,6 +188,25 @@ export const coachRules = {
     racePriority: 'Your race plan takes priority. Coach does not add a second plan.',
     rest: 'Rest day',
     walkDay: 'Easy brisk walk (the day after a run is an easy day)',
+    cues: {
+      'warm-up': 'Warm-up. Walk easy.',
+      run: 'Run now.',
+      walk: 'Walk now.',
+      recover: 'Walk now.',
+      'cool-down': 'Cool-down. Walk easy.',
+      halfway: 'Halfway.',
+      complete: 'Session done. Well done.',
+    },
+    brisk: 'Brisk walk. A pace where you can talk but not sing.',
+    startSession: 'Start this session',
+    swapWalk: 'Walk instead today',
+    swapWalkRun: 'Run/walk instead today',
+    swapped: 'Swapped for today',
+    swapHold: 'You swapped a session for an easier one this week, so next week stays the same. That is fine: listen to your body.',
+    runOffer: 'Ready to add some easy running?',
+    runOfferDetail: 'You have walked steadily for a few weeks. Coach can add short, easy runs between walks (run 1 min, walk 2 min). It is your choice.',
+    runOfferYes: 'Yes, add easy running',
+    runOfferNo: 'Not now, keep walking',
   },
 } as const;
 

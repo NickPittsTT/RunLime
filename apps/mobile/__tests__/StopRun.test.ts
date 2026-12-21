@@ -190,3 +190,12 @@ it('CX-02 links the original guided slot only when its matching run is saved',as
   expect(mockLinkRun).toHaveBeenCalledWith(plan,'r1');
   await new Promise(resolve=>setImmediate(resolve));
 });
+
+it('21-09: a Coach session outing returns its session date on save (walks too); other runs return none', () => {
+  mockStopUpdates.mockResolvedValue(undefined);
+  mockState = { ...run(), guided: { title: 'Coach', workout: { steps: [] }, coach: { date: '2027-01-04' } } };
+  const result = stopRun({ steps: null, weightKg: null })!;
+  expect(keepFinishedRun({ ...result, activity_type: 'walk' })).toEqual({ coachDate: '2027-01-04' });
+  mockState = run();
+  expect(keepFinishedRun(stopRun({ steps: null, weightKg: null })!)).toEqual({});
+});

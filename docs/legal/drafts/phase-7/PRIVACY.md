@@ -50,6 +50,8 @@ Replaces the earlier "Personal Coach · proposed only" draft. Personal Coach is 
 
 **Why.** To work out and adjust your plan. Weight and height are used on the phone to choose a gentler start, to estimate calories and to show a note if your weight falls quickly or below a healthy range. A body mass index is never shown or stored.
 
+**Coached sessions (owner message 2026-12-21-09).** When you start a Coach session, the run screen speaks and vibrates the session's cues on your phone. The outing you save is linked to that day of your plan on your phone only, together with your answer to "How did that feel?" and any swap you chose ("Walk instead today", "Run/walk instead today"). The outing itself is saved to your account as any other outing; the link to Coach and your feel answer are not.
+
 **Your control.** "Delete my Coach data" on the Coach screen removes it at once. It is also removed when you sign out, switch account or delete your account. "Export my Coach data" makes a file you can save where you choose; that copy is then yours to keep or delete.
 
 **What RunLime's servers hold.** Only that you accepted the activity notice ("training plans, Coach and activity features are general suggestions, not medical advice") and its version and date, as part of your account's consent records. These are included in your data download and removed when you delete your account.

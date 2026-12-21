@@ -135,7 +135,8 @@ if [ "$HC" = yes ]; then
     flow "- tapOn:" "    id: coach-caveat-tick" "- tapOn: Continue"
     if see "Your Coach plan"; then say "PASS  $MODE_RUN: notice accepted, set-up shown"; else say "FAIL  $MODE_RUN: no set-up after the notice"; status=1; fi
     shot 12-coach-setup-light; night yes; shot 12-coach-setup-dark; night no
-    tap "Lose weight through activity"; tap "I can walk for 30 minutes"
+    # A walk-run plan (message 2026-12-21-09 §5: screenshots of a guided walk-run session).
+    tap "Start running"; tap "I can run for 1 minute"
     flow "- scrollUntilVisible:" "    element:" "      id: coach-weight" "    direction: DOWN" "- tapOn:" "    id: coach-weight" "- inputText: \"96\"" "- hideKeyboard"
     # One "No" per health question, by id (tapping the text "No" six times hit the first question each time).
     for q in heart faint limit pregnant joint medication; do
@@ -144,12 +145,27 @@ if [ "$HC" = yes ]; then
     scroll_tap "Make my plan"
     if see_id coach-plan 20000; then say "PASS  $MODE_RUN: plan shown"; else say "FAIL  $MODE_RUN: no plan after set-up"; status=1; fi
     shot 13-coach-plan-light; night yes; shot 13-coach-plan-dark; night no
-    scroll_tap "I did this"
-    if flow "- scrollUntilVisible:" "    element:" "      id: coach-feel-question" "    direction: DOWN" "    timeout: 20000"; then say "PASS  $MODE_RUN: after an outing Coach asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt"; status=1; fi
+    # 21-09 §1: start Monday's session from the plan → run screen with the guided workout → Start → live cues.
+    flow "- scrollUntilVisible:" "    element:" "      id: coach-start-0" "    direction: DOWN" "    timeout: 20000" "- tapOn:" "    id: coach-start-0"
+    if see "Coach · .*" 20000; then say "PASS  $MODE_RUN: Start this session opens the run screen with the session loaded"; else say "FAIL  $MODE_RUN: session not loaded on the run screen"; status=1; fi
+    shot 16-coach-session-ready
+    # Location is granted here so the guided run starts; the location-prompt check below revokes it again first.
+    for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $APP android.permission.$p >/dev/null 2>&1 || true; done
+    adb emu geo fix -61.5190 10.6549 >/dev/null 2>&1 || true
+    tap "Start"
+    flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
+    if see_id guided-progress 30000; then say "PASS  $MODE_RUN: guided session running (Now / Next shown)"; else say "FAIL  $MODE_RUN: no guided progress"; status=1; fi
+    sleep 8; shot 17-coach-session-live-light; night yes; shot 17-coach-session-live-dark; night no
+    tap "Stop"; tap "Stop run"
+    if see_id coach-summary-feel 20000; then say "PASS  $MODE_RUN: after the coached outing the summary asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt on the summary"; status=1; fi
     shot 14-coach-feel
-    scroll_tap "Pain or unwell"
-    flow "- scrollUntilVisible:" "    element:" "      text: \"Stop and seek medical advice.*\"" "    direction: UP"
-    if see "Stop and seek medical advice.*811.*"; then say "PASS  $MODE_RUN: pain pauses Coach with the 811 message"; else say "FAIL  $MODE_RUN: no pause message"; status=1; fi
+    flow "- tapOn:" "    text: \"Pain or unwell\""
+    if see "Stop and seek medical advice.*811 .or 990..*"; then say "PASS  $MODE_RUN: pain answer shows the stop message with 811 (or 990)"; else say "FAIL  $MODE_RUN: no stop message on the summary"; status=1; fi
+    shot 18-coach-summary-pain
+    flow "- scrollUntilVisible:" "    element:" "      text: \"Save (run|walk)\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Save (run|walk)\""
+    sleep 4
+    flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000"
+    if see "Coach is paused.*"; then say "PASS  $MODE_RUN: the saved coached outing is linked and pain pauses Coach"; else say "FAIL  $MODE_RUN: Coach not paused after the linked outing"; status=1; fi
     shot 15-coach-paused-light; night yes; shot 15-coach-paused-dark; night no
   else
     say "FAIL  $MODE_RUN: Coach did not open"; shot 11-coach-stopped; status=1

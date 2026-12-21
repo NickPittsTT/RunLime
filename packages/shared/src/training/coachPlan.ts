@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { acsmVo2 } from '../runs';
 import { coachRules, type CoachGoal, type CoachRules, type Feel } from './coachRules';
+import type { Step, Workout } from './workouts';
 
 /**
  * Personal Coach v1 planner (owner message 2026-12-21-06, map C-20). Pure functions over `coach_rules`: the same code
@@ -23,7 +24,7 @@ export const coachSetup = z.strictObject({
   acceptedRisk: z.boolean().default(false),
 });
 export type CoachSetup = z.infer<typeof coachSetup>;
-export type Note = Exclude<keyof CoachRules['wording'], 'feelOptions'>;
+export type Note = Exclude<keyof CoachRules['wording'], 'feelOptions' | 'cues'>;
 
 export interface CoachState {
   week: number;
@@ -39,6 +40,9 @@ export interface CoachState {
   atTarget: number;
   lastChange: 'minutes' | 'stage' | null;
   status: 'active' | 'paused' | 'restart' | 'linked';
+  /** Lose weight, walkers: the answer to "Ready to add some easy running?" and the plan week it was given. */
+  runChoice?: 'yes' | 'no';
+  askedWeek?: number;
   previous?: Omit<CoachState, 'previous'>;
 }
 export interface Session {
@@ -76,6 +80,8 @@ export interface WeekLog {
   daysOff: number;
   /** Optional weekly weight (kg), phone only. */
   weightKg?: number;
+  /** Sessions done as "Walk instead today" (easier swap): the week counts as done but never as qualifying. */
+  easierSwaps?: number;
 }
 
 const rank: Record<Feel, number> = { easy: 0, manageable: 1, hard: 2, pain: 3 };
@@ -91,10 +97,27 @@ export function setupNotes(s: CoachSetup, r: CoachRules = coachRules): Note[] {
   return low !== undefined && low < r.loseWeight.lowBodyMassIndex ? ['lowGoal'] : [];
 }
 
-function finalStage(s: CoachSetup, st: Pick<CoachState, 'level'>, r: CoachRules) {
+function finalStage(s: CoachSetup, st: Pick<CoachState, 'level' | 'runChoice'>, r: CoachRules) {
   if (s.goal === 'walk_more') return 0;
-  if (s.goal === 'lose_weight' && r.levels[st.level - 1]!.kind === 'walk' && !r.loseWeight.walkersMoveToWalkRun) return 0;
+  // Weight loss: walkers keep walking unless they said yes to the running offer.
+  if (s.goal === 'lose_weight' && r.levels[st.level - 1]!.kind === 'walk' && st.runChoice !== 'yes') return 0;
   return r.goals[s.goal].finalStage;
+}
+
+/** Lose weight, walkers: is "Ready to add some easy running?" due this week? (offered, never forced) */
+export function runOfferDue(input: CoachSetup, st: CoachState, r: CoachRules = coachRules) {
+  const s = coachSetup.parse(input);
+  const o = r.loseWeight;
+  if (!o.walkersOfferWalkRun || s.goal !== 'lose_weight' || st.status !== 'active' || st.stage !== 0) return false;
+  if (r.levels[st.level - 1]!.kind !== 'walk' || st.runChoice === 'yes') return false;
+  if (st.qualifying < o.offerAfterWeeks || st.length < o.offerSessionMinutes) return false;
+  return st.runChoice !== 'no' || st.week - (st.askedWeek ?? 0) >= o.askAgainWeeks;
+}
+/** The answer: yes → walk-run stage 1 from this week (one change: minutes stay); no → keep walking, ask again later. */
+export function answerRunOffer(st: CoachState, yes: boolean): CoachState {
+  return yes
+    ? { ...st, runChoice: 'yes', askedWeek: st.week, stage: 1, qualifying: 0, lastChange: 'stage' }
+    : { ...st, runChoice: 'no', askedWeek: st.week };
 }
 function ceiling(s: CoachSetup, st: Pick<CoachState, 'atTarget'>, r: CoachRules) {
   const goal = s.goal === 'lose_weight'
@@ -143,6 +166,73 @@ function describe(kind: Session['kind'], total: number, run: number, walk: numbe
   return `Walk ${warm} min, then ${repeats} × (run ${m(run)}, walk ${m(walk)})${extra ? `, then run ${m(extra)}` : ''}, walk the rest (${total} min)`;
 }
 
+/** One session of `total` minutes at a walk-run stage (also used by the swaps). */
+function buildSession(day: number, total: number, kind: Session['kind'], stageIndex: number, kg: number, r: CoachRules,
+  flags: { long: boolean; easyDay: boolean }): Session {
+  const stage = r.stages[stageIndex]!;
+  const warm = r.week.warmUpMinutes;
+  const middle = Math.max(0, total - 2 * warm) * 60;
+  let run = 0;
+  let walk = 0;
+  let repeats = 0;
+  let extra = 0;
+  if (kind === 'walk_run') {
+    run = stage.walk ? stage.run : Math.min(stage.run, middle);
+    walk = stage.walk;
+    repeats = walk ? Math.max(1, Math.floor(middle / (run + walk))) : 1;
+    const left = walk ? middle - repeats * (run + walk) : 0;
+    extra = left >= 60 ? Math.min(run, Math.floor(left / 60) * 60) : 0;
+  } else if (kind === 'run') {
+    run = middle;
+    repeats = 1;
+  }
+  const runMinutes = Math.min(total, (run * repeats + extra) / 60);
+  const kcal = Math.round(runMinutes * kcalPerMinute(r.calories.runKmh, 'run', kg) + (total - runMinutes) * kcalPerMinute(r.calories.walkKmh, 'walk', kg));
+  return {
+    day, minutes: total, kind, long: flags.long, easyDay: flags.easyDay,
+    runSeconds: run, walkSeconds: walk, repeats, extraRunSeconds: extra, kcal, text: describe(kind, total, run, walk, repeats, extra, warm),
+  };
+}
+
+/**
+ * A session as a guided workout for the tracker (message 2026-12-21-09 §1): warm-up walk, the run and walk intervals,
+ * then a cool-down walk for the rest of the time; a brisk walk is one walking step. Spoken cues come from
+ * `coach_rules` ("Run now", "Walk now", "Halfway", "Cool-down"). The steps always add up to the session's minutes.
+ */
+export function sessionWorkout(x: Session, r: CoachRules = coachRules): Workout {
+  const total = x.minutes * 60;
+  const style = { cues: { ...r.wording.cues, walk: x.kind === 'walk' ? r.wording.brisk : r.wording.cues.walk }, halfway: r.guided.halfway, countdown: r.guided.countdown };
+  if (x.kind === 'walk') return { steps: [{ type: 'walk', durationS: total }], ...style };
+  const warm = Math.min(r.week.warmUpMinutes * 60, Math.floor(total / 3));
+  const steps: Step[] = [{ type: 'warm-up', durationS: warm }];
+  let used = warm;
+  for (let i = 0; i < x.repeats; i++) {
+    const run = Math.min(x.runSeconds, total - used);
+    if (run > 0) { steps.push({ type: 'run', durationS: run }); used += run; }
+    const walk = Math.min(x.walkSeconds, total - used);
+    if (walk > 0) { steps.push({ type: 'walk', durationS: walk }); used += walk; }
+  }
+  const extra = Math.min(x.extraRunSeconds, total - used);
+  if (extra > 0) { steps.push({ type: 'run', durationS: extra }); used += extra; }
+  if (total - used > 0) steps.push({ type: 'cool-down', durationS: total - used });
+  return { steps, ...style };
+}
+
+/**
+ * Swaps for today (message 2026-12-21-09 §2). "Walk instead today" on any running session; "Run/walk instead today"
+ * only on a walking session when the person's stage already has running and yesterday was not a running outing.
+ */
+export function swapOptions(x: Session, st: Pick<CoachState, 'stage' | 'status'>, ranYesterday: boolean, r: CoachRules = coachRules): ('walk' | 'walk_run')[] {
+  if (st.status !== 'active') return [];
+  if (x.kind !== 'walk') return ['walk'];
+  return st.stage > 0 && !ranYesterday && r.swaps.harderOnlyAtCurrentStage ? ['walk_run'] : [];
+}
+export function swapSession(input: CoachSetup, x: Session, st: Pick<CoachState, 'stage'>, to: 'walk' | 'walk_run', r: CoachRules = coachRules): Session {
+  const s = coachSetup.parse(input);
+  const kind: Session['kind'] = to === 'walk' ? 'walk' : st.stage === r.stages.length - 1 ? 'run' : 'walk_run';
+  return buildSession(x.day, x.minutes, kind, to === 'walk' ? 0 : st.stage, s.weightKg ?? r.calories.defaultKg, r, { long: x.long, easyDay: false });
+}
+
 export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coachRules): CoachWeek {
   const s = coachSetup.parse(input);
   const kg = s.weightKg ?? r.calories.defaultKg;
@@ -165,36 +255,11 @@ export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coac
   if (baseKind !== 'walk' && r.week.noRunDaysInARow) {
     for (let i = n - 2; i >= 0; i--) running[i] = !(days[i + 1] === days[i]! + 1 && running[i + 1]);
   }
-  const walkRate = kcalPerMinute(r.calories.walkKmh, 'walk', kg);
-  const runRate = kcalPerMinute(r.calories.runKmh, 'run', kg);
-  const warm = r.week.warmUpMinutes;
-  out.sessions = days.map((day, i) => {
-    const total = lengths[i]!;
-    const kind = running[i] ? baseKind : 'walk';
-    const middle = Math.max(0, total - 2 * warm) * 60;
-    let run = 0;
-    let walk = 0;
-    let repeats = 0;
-    let extra = 0;
-    if (kind === 'walk_run') {
-      run = stage.walk ? stage.run : Math.min(stage.run, middle);
-      walk = stage.walk;
-      repeats = walk ? Math.max(1, Math.floor(middle / (run + walk))) : 1;
-      const left = walk ? middle - repeats * (run + walk) : 0;
-      extra = left >= 60 ? Math.min(run, Math.floor(left / 60) * 60) : 0;
-    } else if (kind === 'run') {
-      run = middle;
-      repeats = 1;
-    }
-    const runMinutes = Math.min(total, (run * repeats + extra) / 60);
-    const kcal = Math.round(runMinutes * runRate + (total - runMinutes) * walkRate);
-    return {
-      day, minutes: total, kind, long: i === longIndex, easyDay: baseKind !== 'walk' && kind === 'walk',
-      runSeconds: run, walkSeconds: walk, repeats, extraRunSeconds: extra, kcal, text: describe(kind, total, run, walk, repeats, extra, warm),
-    };
-  });
+  out.sessions = days.map((day, i) => buildSession(day, lengths[i]!, running[i] ? baseKind : 'walk', st.stage, kg, r,
+    { long: i === longIndex, easyDay: baseKind !== 'walk' && !running[i] }));
   out.weeklyMinutes = out.sessions.reduce((t, x) => t + x.minutes, 0);
   out.kcal = out.sessions.reduce((t, x) => t + x.kcal, 0);
+  if (runOfferDue(s, st, r)) out.notes.push('runOffer');
   if (s.goal === 'lose_weight') {
     out.notes.push('paceGuide');
     if (ceiling(s, st, r) < r.loseWeight.firstTarget && st.length >= s.sessionMinutes) out.notes.push('needMoreTime');
@@ -230,6 +295,7 @@ export function nextState(
   const flag = s.weightKg || weights.some(w => w !== undefined) ? weightFlag(s, weights, r) : undefined;
   if (flag) return { state: next, notes: [flag] };
   if (log.done < planned || worst === 'hard') return { state: next, notes: ['repeat'] };
+  if (log.easierSwaps && !r.swaps.easierCountsAsQualifying) return { state: next, notes: ['swapHold'] };
 
   // A qualifying week: one change at a time, alternating stage and minutes where both are possible.
   next.qualifying++;
@@ -267,11 +333,13 @@ export function resume(st: CoachState): CoachState {
 }
 
 /** Run a person through the plan: logs default to every session done and "manageable", no days off. */
-export function simulate(input: CoachSetup, weeks: number, logs: Record<number, Partial<WeekLog>> = {}, r: CoachRules = coachRules) {
+export function simulate(input: CoachSetup, weeks: number, logs: Record<number, Partial<WeekLog>> = {}, r: CoachRules = coachRules,
+  choices: { runOffer?: boolean } = {}) {
   let state = startState(input, r);
   const weights: (number | undefined)[] = [];
   const out: { plan: CoachWeek; log: WeekLog; notes: Note[] }[] = [];
   for (let w = 1; w <= weeks; w++) {
+    if (choices.runOffer !== undefined && runOfferDue(input, state, r)) state = answerRunOffer(state, choices.runOffer);
     const plan = planWeek(input, state, r);
     const log: WeekLog = { done: plan.sessions.length, feels: ['manageable'], daysOff: 0, ...logs[w] };
     weights.push(log.weightKg);

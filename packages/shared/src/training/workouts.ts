@@ -11,8 +11,20 @@ const sample = z.object({ seconds: z.number().nonnegative(), metres: z.number().
 const stateSchema = z.object({
   index: z.int().nonnegative(), start: sample, last: sample,
   halfway: z.boolean(), countdown: z.boolean(),
+  /** Session-wide halfway cue already given (Coach sessions, `halfway: 'session'`). */
+  sessionHalf: z.boolean().default(false),
 });
-export type Workout = { steps: Step[]; state?: z.infer<typeof stateSchema> };
+/** Optional cue wording and style (Personal Coach sessions, message 2026-12-21-09). Defaults keep the older plans. */
+export type CueWording = Partial<Record<Step['type'] | 'halfway' | 'complete', string>>;
+export type Workout = {
+  steps: Step[];
+  state?: z.input<typeof stateSchema>;
+  cues?: CueWording;
+  /** 'step' (default): halfway through each step; 'session': once, halfway through the whole timed session. */
+  halfway?: 'step' | 'session';
+  /** "Thirty seconds or less to go" near the end of timed steps (default on). */
+  countdown?: boolean;
+};
 export type Cue = { index: number; event: 'start' | 'halfway' | 'last30' | 'complete'; text: string };
 
 const starts = {
@@ -34,21 +46,24 @@ export function nextCue(workout: Workout, elapsedSeconds: number, distanceM: num
   if (dt < 0 || dm < 0 || dm > dt * z.number().positive().parse(maxSpeedMps)) throw new RangeError('Check workout progress');
   const cues: Cue[] = [];
   let entering = !workout.state;
+  const words = workout.cues ?? {};
+  const perSession = workout.halfway === 'session';
+  const total = steps.every(x => 'durationS' in x) ? steps.reduce((t, x) => t + ('durationS' in x ? x.durationS : 0), 0) : 0;
   while (state.index < steps.length) {
     const index = state.index;
     const current = steps[index]!;
-    if (entering) cues.push({ index, event: 'start', text: starts[current.type] });
+    if (entering) cues.push({ index, event: 'start', text: words[current.type] ?? starts[current.type] });
     const timed = 'durationS' in current;
     const axis = timed ? 'seconds' : 'metres';
     const goal = timed ? current.durationS : current.distanceM;
     const progress = now[axis] - state.start[axis];
     if (progress < goal) {
-      if (!state.halfway && progress >= goal / 2) {
+      if (!perSession && !state.halfway && progress >= goal / 2) {
         state.halfway = true;
         cues.push({ index, event: 'halfway', text: 'Halfway through this step.' });
       }
       // A distance step has no known end time. Avoid a countdown at the start of short steps.
-      if (timed && goal > 30 && !state.countdown && goal - progress <= 30) {
+      if (workout.countdown !== false && timed && goal > 30 && !state.countdown && goal - progress <= 30) {
         state.countdown = true;
         cues.push({ index, event: 'last30', text: 'Thirty seconds or less to go.' });
       }
@@ -61,10 +76,15 @@ export function nextCue(workout: Workout, elapsedSeconds: number, distanceM: num
     state.index++;
     state.halfway = state.countdown = false;
     entering = true;
-    if (state.index === steps.length) cues.push({ index, event: 'complete', text: 'That’s the workout finished.' });
+    if (state.index === steps.length) cues.push({ index, event: 'complete', text: words.complete ?? 'That’s the workout finished.' });
+  }
+  // One halfway cue for the whole session, after any step change at the same moment.
+  if (perSession && total && !state.sessionHalf && state.index < steps.length && now.seconds >= total / 2) {
+    state.sessionHalf = true;
+    cues.push({ index: state.index, event: 'halfway', text: words.halfway ?? 'Halfway.' });
   }
   state.last = now;
-  return { cues, workout: { steps, state } };
+  return { cues, workout: { ...workout, steps, state } };
 }
 
 const timedStep = (type: Step['type'], durationS: number): Step => ({ type, durationS });

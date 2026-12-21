@@ -4,10 +4,112 @@
 > message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
 > section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
 > `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
-> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§6, §8, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13), IR-01 to IR-08 (21-15), 21-16/21-17 (status bar, weather swaps, indoor content). Next: 21-11 §7 + §9, then 21-12 and the map replay, then §10.
+> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§6, §8, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13), IR-01 to IR-08 (21-15), 21-16/21-17, 21-18/21-19 (MR7-08 to -10), 21-11 §7, §9 and §10, 21-12, map replay (21-07), scenario checks S02, S05, S06. Next: read Report 5 (newest), finish its open emulator checks, then wait for the Main Reviewer's review and the owner's answers.
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
+
+---
+
+## Report 5: 21-11 finished, emergency button, app-first website, map replay, trainer pack (21 Dec 2026)
+
+Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. Map rows C-61 to C-80. Nothing was merged to `main`, deployed, built as an APK or changed in credentials.
+
+### Corrections to what I told you earlier
+
+1. **Morning rain message.** I said it was scheduled when the app opened. It was only scheduled when the Coach screen opened. Fixed (C-63).
+2. **"Raining?" button on race-plan days.** I said those days had it. They didn't. Added (C-64).
+3. **Missing native files.** Three Android files (morning rain notice and lock-screen emergency sheet) were hidden by a `.gitignore` rule and were not in the branch until C-78 (`ec168d6`). My local checks passed because the files were on my machine. **Main Reviewer: please review the rain notice (C-65) and the sheet (C-74) from `ec168d6` on.**
+4. **Coach could plan 3 strength sessions a week** after a weight plateau; your rule is 2 at most. The 180-day samples for the trainer pack showed it. Fixed with a new test (C-79).
+
+### What you get
+
+**21-18 and 21-19**
+- W-1 recorded: free Open-Meteo plan for the pilot, paid plan decided in Phase 8.
+- W-2 done: rain and thunderstorm messages on race-plan days, same rules. None on race day or a tune-up race day.
+- MR7-08 (profile check in `my_run_stats`), MR7-09 (background rain check while step reading is on, otherwise the setting says so) and MR7-10 ("Keep on phone only" and the reason in plain words) are done.
+
+**After 6 months (21-11 §7) and long-term extras (§9)**
+- "Your 6 months", then "What's next?": keep going, level up, train for an event, new goal, new twist.
+- Ten focus programmes of 6 to 8 weeks, a yearly review with a share card (never weight or body data), 34 personal milestones (off until switched on) with spoken reflections, and 24 monthly challenges.
+- Friends see only that you joined a challenge, only if you both follow each other and both switched it on. "Delete my Coach data" doesn't switch that off, because it lives on the server; the screen has its own button.
+- "You're ready for a …" uses measured runs only and never offers the marathon.
+- Reviews count outings on this phone only, so a new phone starts fresh.
+
+**Emergency button (21-12)**
+- On the run screen in every state, the run summary and the race page on race day. A tap only explains; holding for 1 second opens the screen.
+- Large 811, 999 and 990 buttons open the dialler with the number filled in. RunLime never calls by itself and has no permission to place calls.
+- "Where am I": coordinates in large text, plus the nearest address when online. One tap starts live sharing with approved followers (five at most per link).
+- Race teams enter the medical tent and an emergency contact on the website. Runners see them on race day only, also without signal once loaded.
+- On a locked Android phone, a quiet "Emergency" notification beside the run opens a separate small screen. Nothing else in RunLime can be reached from it. Anyone holding the phone can see your position there; that is on purpose, so a helper can use it.
+
+**App-first website (21-12)**
+- "Open app" banner on every public page. Race links open the app if it is installed. The "Join the pilot" page switches to the Play Store with one setting.
+
+| Runner-facing on the website | Now |
+|---|---|
+| Going, check-in, photos, training plan, follow, race chat, "This is me" | "Do this in the app" |
+| Runner profile on the Account page | Removed |
+| Race calendar, race pages, results, going counts, share, register link, add to calendar, legal, support | Kept (public information) |
+| Data download and account deletion | Kept (legal rights, and for people without the app) |
+| Sign-in and profile completion | Kept (organisers and admins need them) |
+| Suggest-a-race code | Has no page; not visible |
+
+**Map replay (21-07)**
+- "Replay my route" on the run summary and run page: the line draws itself with a tilted camera following, Skip, then the whole route. Pauses and gaps are never drawn. Without a connection it plays on a plain background from the saved route. Only you can open it.
+- Map view switch Outdoors / Light / Dark on the run screen, summary and run page. Outdoors is the map as before. No satellite.
+
+**Trainer pack (21-11 §10):** `docs/phase-7/coach/TRAINER-PACK.pdf`. It is long because it holds everything; page 1 tells the trainer which sections matter most (1, 2 and 6).
+
+### Tests and results
+
+| Check | Result on `cad83f3` | Confidence |
+|---|---|---|
+| Mobile jest, tsc, eslint | 622/622 (93 suites); tsc clean; 0 errors, the 3 old warnings | High |
+| Shared vitest, tsc, `test:content` | 464/464; clean; 17/17 | High |
+| Website tsc, eslint, production build | clean; clean; builds | High |
+| Rain rule, Kotlin against TypeScript | 400/400 cases match | High |
+| Secret scan (CI, whole history) | passed | High |
+| CI: unit tests, database tests (pgTAP), website end-to-end | **running** (run 50908321403). The new database tests 066, 067 and 038 have not run yet | Low until finished |
+| Emulator: emergency button, locked phone, replay, map views, §7 and §9 screens | **running** (run 50908326032) | Low until finished |
+| Emulator: status bar on Android 11/14/16, Rainy days | **running** (run 50894598514, older commit); repeated on the current commit afterwards | Low until finished |
+
+### Known limits
+
+- Nothing here has been on a real phone yet. HyperOS on your Redmi may hide or delay the Emergency notification and the background rain check; both are in the checklist below.
+- iOS: not tested. The lock-screen sheet is Android only.
+- Phase 8: the pilot build is signed with Expo's public standard debug key, so anyone could sign an app that Android accepts as an update or as the owner of our links. Moving to our own key is a credentials change and means a reinstall, which loses data kept only on the phone (Coach, waiting runs). It is needed before the Play Store and is your decision.
+- The final domain needs a new build (the address is built in) and the Play signing fingerprint in the website's link file.
+
+### Build 10 checklist for your Redmi (scenarios S01 to S11, additions)
+
+1. S01: start online, switch to airplane mode mid-run, finish, reconnect. One run, right distance.
+2. S02: take a phone call during a run; force stop the app during another and reopen it.
+3. S03: one continuous walk of at least 1.5 km beside another tracker (C4).
+4. S04: battery saver on, screen locked, 30 minutes or more.
+5. S05: Bluetooth music during a Coach session, then a WhatsApp call. Music should dip, not stop.
+6. S07: sign out with a run waiting, sign in again.
+7. S08: a test race postponed, restored and cancelled after you said you're going.
+8. Emergency: lock the phone during a run, tap the Emergency notification, check the numbers and position. **Don't press call.**
+9. Rain message at 06:00 on a rainy training day with step reading on, app closed.
+10. S11: pace calculator at 200 and 250 km; open the app cold from a shared race link.
+
+### For you
+
+```
+D-12 "Join the pilot" page wording
+"RunLime is being tested by a small group of invited runners. RunLime is the race calendar and run tracker for Trinidad and Tobago. In the app you can say you're going to a race, check in on race day, record runs and walks, follow a training plan and share race photos.
+How to get an invite: 1. You need an Android phone and to be 18 or over. The iPhone app is not ready yet. 2. Contact us from the Support page and say 'I would like to join the pilot'. 3. If there is space, we send you the link to install the app and a short guide.
+Taking part is free. Places are limited while we test."
+Answer: approve / change to: ...
+```
+
+```
+D-13 Staging concurrency test (scenario S09). Staging only, about 200 synthetic users checking in to one synthetic race within 2 minutes, with repeats; all synthetic data deleted afterwards. It writes to the staging database and uses some of the free plan's monthly allowance. It needs this branch's migrations only if you want the new code tested; the check-in code itself is already on staging.
+Answer: yes, run it now / wait until after the staging deploy / no
+```
+
+**For the Main Reviewer:** `event_emergency_today` can be read without signing in (needed by the public race page, race day only). The legal drafts have new sections on the emergency button, race contacts and the website (`docs/legal/drafts/phase-7/`).
 
 ---
 
@@ -62,8 +164,8 @@ All three items are in build 10. Map rows C-57 to C-60. Nothing was merged to `m
 
 ### Known limits (please read)
 
-- The morning message is scheduled when the app is opened (no background fetch). If the app wasn't opened the day before, there is no message. The banner on the Coach screen always uses a fresh forecast.
-- Weather messages are on the goal plan. Event-plan days use the same manual button as before. Adding them is about half a day if you want it.
+- **Corrected in Report 5:** at the time of this report the morning message was scheduled only when the Coach screen was opened, not when the app was opened. Fixed in C-63; with step reading on (Android) it is now also checked in the background. The banner on the Coach screen always uses a fresh forecast.
+- Weather messages are on the goal plan. **Corrected in Report 5:** event-plan days had no manual "Raining?" button, although this line said they did. Added in C-64, with the messages (W-2).
 - CAPE is not used. Open-Meteo's weather codes and lightning potential cover thunderstorm risk; CAPE alone gives many false alarms in the tropics.
 
 ### For you
@@ -142,7 +244,7 @@ replay fitted in where they share code.
   touches your testing window (late January to March) and the pilot (no earlier than about 9 February). The biggest
   risks are the event-training engine (§5), the lock-screen emergency action, and how quickly the Codex content and
   its review arrive.
-- **App Links need one public value from you later:** the app's signing certificate SHA-256 fingerprint (public, not
+- **(Report 5: no longer needed for the pilot build; needed again for the Play Store.)** **App Links need one public value from you later:** the app's signing certificate SHA-256 fingerprint (public, not
   a secret). I won't read or change Expo credentials; I'll put a placeholder and say exactly where to find it.
 - I report progress in this file after each step, with C-xx rows in the map.
 

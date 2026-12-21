@@ -43,5 +43,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 35 | [2026-12-21-04](history/2026-12-21-04.md) | Phase 7 review Part 1: fix MR7-01 live sharing (gap ends sharing; viewer sees nothing); MR7-02/03 owner decisions | Open |
 | 36 | [2026-12-21-05](history/2026-12-21-05.md) | Owner: MR7-01 fix, MR7-02 accept, MR7-03 organisers see exact counts from one; Phase 7 = paid after pilot (Phase 8 list; live sharing and basic steps stay free); complimentary accounts list (testers, owner + 2) built in Phase 8 | Open |
 | 37 | [2026-12-21-06](history/2026-12-21-06.md) | Personal Coach v1: build now and ON in pilot; 5 goals; weight data on phone only; trainer-adjustable rules table; caveats in app, sign-up and legal drafts; trainer pack with 6 sample people | Open |
+| 38 | [2026-12-21-07](history/2026-12-21-07.md) | Build 9 retest 14/14 pass; recommend Phase 6 sign-off (owner to confirm); C4 inconclusive (three separate walks) carried to Phase 7 test; pace display on short walks; map replay and view-switch idea | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

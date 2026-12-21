@@ -78,6 +78,13 @@ if [ $status -eq 0 ]; then
     # Frame statistics for the app during the replay (janky frames = the screen was slow to respond).
     adb shell dumpsys gfxinfo tt.runlime.app.dev 2>/dev/null | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|99th percentile" | sed 's/^/INFO  frames: /' | tee -a result.txt || true
     shot 21-after-replay
+    # A phone at the finish keeps sending fixes. Without them the app rightly shows "Recording stopped" after 30 s
+    # (C2), which hid Stop on Expo build 9's first check (21 Dec). Keep fixes coming at the finish (0.3 m wobble)
+    # until the run is saved, as the phase6-run check does.
+    finish=$(awk -v i="$fixes" 'BEGIN { printf "%.6f", 10.6505 + i * 4 / 111195 }')
+    touch /tmp/finish-feed
+    ( k=0; while [ -f /tmp/finish-feed ]; do lat=$(awk -v a="$finish" -v k=$k 'BEGIN { printf "%.6f", a + (k % 2) * 0.3 / 111195 }'); for p in gps fused; do adb shell cmd location providers set-test-provider-location "$p" --location "$lat,-61.500000" --accuracy 5 >/dev/null 2>&1 || true; done; k=$((k + 1)); sleep 1; done ) &
+    finish_feed=$!
     node "$GITHUB_WORKSPACE/scripts/android-run-distance.mjs" "$km" 0.1 40 | tee -a result.txt || status=1
     shot 24-live-distance
   else
@@ -106,6 +113,7 @@ if [ $run_ok -eq 1 ]; then
     shot 00-save-stopped; logs; status=1
   fi
 fi
+rm -f /tmp/finish-feed; [ -n "${finish_feed:-}" ] && wait "$finish_feed" 2>/dev/null || true
 # Screenshots are in the run's artifact; base64 copies in the log only on request (they are large).
 if [ "${UI_PRINT_SCREENSHOTS:-0}" = "1" ]; then
   for f in /tmp/ui/*.png; do

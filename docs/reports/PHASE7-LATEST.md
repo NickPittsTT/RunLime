@@ -70,7 +70,7 @@ Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. M
 | Website tsc, eslint, production build | clean; clean; builds | High |
 | Rain rule, Kotlin against TypeScript | 400/400 cases match | High |
 | Secret scan (CI, whole history) | passed | High |
-| CI: unit tests, database tests (pgTAP), website end-to-end | **running** (run 50908321403). The new database tests 066, 067 and 038 have not run yet | Low until finished |
+| CI: unit tests, database tests (pgTAP), website end-to-end | green (run 50908321403): pgTAP 1,227 in 73 files, including the new 066 and 067 and the extended 038; website end-to-end 50/50 | High |
 | Emulator: emergency button, locked phone, replay, map views, §7 and §9 screens | **running** (run 50908326032) | Low until finished |
 | Emulator: status bar on Android 11/14/16, Rainy days | **running** (run 50894598514, older commit); repeated on the current commit afterwards | Low until finished |
 

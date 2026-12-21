@@ -1,0 +1,24 @@
+{
+  "kind": "next-paths",
+  "items": [
+    {
+      "id": "walk-to-run",
+      "name": "Add easy running",
+      "description": "Ready for more? Start walk-run sessions.",
+      "after": [
+        "walk_more",
+        "lose_weight"
+      ],
+      "goal": "start_running"
+    },
+    {
+      "id": "walk-further-next",
+      "name": "Walk further",
+      "description": "A six-week block of longer walks.",
+      "after": [
+        "walk_more"
+      ],
+      "programme": "walk-further"
+    }
+  ]
+}

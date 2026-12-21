@@ -1,0 +1,14 @@
+{
+  "kind": "milestones",
+  "items": [
+    {
+      "id": "first-run",
+      "name": "First run",
+      "description": "You finished your first run. Well done.",
+      "rule": {
+        "measure": "first-run",
+        "amount": 1
+      }
+    }
+  ]
+}

@@ -1,0 +1,474 @@
+{
+  "kind": "modules",
+  "compendiumEdition": "2024",
+  "items": [
+    {
+      "id": "brisk-walk",
+      "type": "walk",
+      "name": "Brisk walk",
+      "summary": "A steady brisk walk that builds the habit.",
+      "library": "core",
+      "cueScript": "walk-cues",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Walk at an easy pace",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "kind": "brisk-walk",
+              "text": "Walk briskly, arms swinging",
+              "durationS": 900
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Slow down and walk easy",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Brisk: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 4.3,
+          "compendiumCode": "17200"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Walk at an easy pace",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "kind": "brisk-walk",
+              "text": "Walk briskly, arms swinging",
+              "durationS": 1500
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Slow down and walk easy",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Brisk: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 4.3,
+          "compendiumCode": "17200"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Walk at an easy pace",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "kind": "brisk-walk",
+              "text": "Walk briskly, arms swinging",
+              "durationS": 2100
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Slow down and walk easy",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Brisk: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 4.8,
+          "compendiumCode": "17220"
+        }
+      ]
+    },
+    {
+      "id": "run-walk-intervals",
+      "type": "run",
+      "name": "Run/walk intervals",
+      "summary": "Short gentle runs with walking breaks.",
+      "library": "core",
+      "cueScript": "run-walk-cues",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Brisk walk to warm up",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "repeat": 6,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Run gently",
+                  "durationS": 60
+                },
+                {
+                  "part": "main",
+                  "kind": "walk",
+                  "text": "Walk and recover",
+                  "durationS": 120
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk easy to finish",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Easy: you can still say a few words.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 6.0,
+          "compendiumCode": "12020"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Brisk walk to warm up",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "repeat": 6,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Run gently",
+                  "durationS": 120
+                },
+                {
+                  "part": "main",
+                  "kind": "walk",
+                  "text": "Walk and recover",
+                  "durationS": 60
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk easy to finish",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Easy: you can still say a few words.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 6.5,
+          "compendiumCode": "12020"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Brisk walk to warm up",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "repeat": 4,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Run gently",
+                  "durationS": 300
+                },
+                {
+                  "part": "main",
+                  "kind": "walk",
+                  "text": "Walk and recover",
+                  "durationS": 60
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk easy to finish",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Easy: you can still say a few words.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 7.0,
+          "compendiumCode": "12020"
+        }
+      ]
+    },
+    {
+      "id": "bodyweight-circuit",
+      "type": "strength",
+      "name": "Bodyweight circuit",
+      "summary": "A short full-body circuit you can do at home.",
+      "library": "core",
+      "cueScript": "circuit-cues",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March on the spot",
+              "durationS": 120
+            },
+            {
+              "part": "main",
+              "repeat": 2,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Squats",
+                  "reps": 10,
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "rest",
+                  "text": "Rest",
+                  "durationS": 30
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "stretch",
+              "text": "Calf stretch, each side",
+              "durationS": 60,
+              "exercise": "calf-stretch"
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Steady: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 3.8,
+          "compendiumCode": "02054"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March on the spot",
+              "durationS": 120
+            },
+            {
+              "part": "main",
+              "repeat": 3,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Squats",
+                  "reps": 10,
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "rest",
+                  "text": "Rest",
+                  "durationS": 30
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "stretch",
+              "text": "Calf stretch, each side",
+              "durationS": 60,
+              "exercise": "calf-stretch"
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Steady: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 3.8,
+          "compendiumCode": "02054"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March on the spot",
+              "durationS": 120
+            },
+            {
+              "part": "main",
+              "repeat": 4,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Squats",
+                  "reps": 10,
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "rest",
+                  "text": "Rest",
+                  "durationS": 30
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "stretch",
+              "text": "Calf stretch, each side",
+              "durationS": 60,
+              "exercise": "calf-stretch"
+            }
+          ],
+          "effort": "hard-to-talk",
+          "effortText": "Hard: only a few words at a time.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 5.0,
+          "compendiumCode": "02054"
+        }
+      ]
+    },
+    {
+      "id": "indoor-walk",
+      "type": "rain-day",
+      "name": "Indoor walk",
+      "summary": "Walk indoors when it rains.",
+      "library": "core",
+      "replaces": [
+        "brisk-walk"
+      ],
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Walk at an easy pace",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "kind": "brisk-walk",
+              "text": "Walk briskly, arms swinging",
+              "durationS": 900
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Slow down and walk easy",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Brisk: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 3.5,
+          "compendiumCode": "17190"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Walk at an easy pace",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "kind": "brisk-walk",
+              "text": "Walk briskly, arms swinging",
+              "durationS": 1200
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Slow down and walk easy",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Brisk: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 3.5,
+          "compendiumCode": "17190"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Walk at an easy pace",
+              "durationS": 300
+            },
+            {
+              "part": "main",
+              "kind": "brisk-walk",
+              "text": "Walk briskly, arms swinging",
+              "durationS": 1500
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Slow down and walk easy",
+              "durationS": 300
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "Brisk: you can talk in short sentences.",
+          "stopIf": "Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Drink water and walk in shade when it is hot.",
+          "met": 3.5,
+          "compendiumCode": "17190"
+        }
+      ]
+    }
+  ]
+}

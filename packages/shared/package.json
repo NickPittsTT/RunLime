@@ -19,7 +19,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:content": "vitest run test/training/content.test.ts"
   },
   "dependencies": {
     "zod": "^4.6.6"

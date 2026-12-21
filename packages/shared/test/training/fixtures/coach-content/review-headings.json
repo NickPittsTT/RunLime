@@ -1,0 +1,19 @@
+{
+  "kind": "review-headings",
+  "items": [
+    {
+      "id": "six-month",
+      "title": "Your six months",
+      "headings": [
+        {
+          "id": "what-you-did",
+          "title": "What you did"
+        },
+        {
+          "id": "whats-next",
+          "title": "What's next?"
+        }
+      ]
+    }
+  ]
+}

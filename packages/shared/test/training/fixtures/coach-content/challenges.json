@@ -1,0 +1,16 @@
+{
+  "kind": "challenges",
+  "items": [
+    {
+      "id": "january-twelve-walks",
+      "year": 1,
+      "month": 1,
+      "name": "Twelve walks in January",
+      "description": "Take twelve walks of any length this month.",
+      "target": {
+        "measure": "walks",
+        "amount": 12
+      }
+    }
+  ]
+}

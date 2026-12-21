@@ -1,0 +1,108 @@
+{
+  "kind": "programmes",
+  "items": [
+    {
+      "id": "walk-further",
+      "name": "Walk Further",
+      "purpose": "Build up to longer walks over six weeks.",
+      "suits": "Walkers who can already walk 20 minutes.",
+      "goals": [
+        "walk_more",
+        "lose_weight"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Steady walks",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 1
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Steady walks",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 1
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Steady walks",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 2
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Lighter week",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 2
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Steady walks",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 2
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Steady walks",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 2
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

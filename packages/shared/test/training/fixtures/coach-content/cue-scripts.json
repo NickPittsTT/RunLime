@@ -1,0 +1,82 @@
+{
+  "kind": "cue-scripts",
+  "items": [
+    {
+      "id": "walk-cues",
+      "for": "walk",
+      "cues": {
+        "start": [
+          "Let's walk. Easy start.",
+          "Off we go, nice and easy."
+        ],
+        "walk": [
+          "Pick up to a brisk walk."
+        ],
+        "halfway": [
+          "Halfway there. Keep it up."
+        ],
+        "cool-down": [
+          "Ease down to a gentle walk."
+        ],
+        "finish": [
+          "All done. Well walked."
+        ]
+      }
+    },
+    {
+      "id": "run-walk-cues",
+      "for": "run-walk",
+      "cues": {
+        "start": [
+          "Warm up with a brisk walk."
+        ],
+        "run": [
+          "Run now, nice and gentle.",
+          "Time to run. Relax your shoulders."
+        ],
+        "walk": [
+          "Walk now. Breathe easy."
+        ],
+        "halfway": [
+          "Halfway. You're doing well."
+        ],
+        "last-interval": [
+          "Last run. Finish strong."
+        ],
+        "cool-down": [
+          "Cool-down. Walk easy."
+        ],
+        "finish": [
+          "Session done. Well done."
+        ]
+      }
+    },
+    {
+      "id": "circuit-cues",
+      "for": "circuit",
+      "cues": {
+        "start": [
+          "Circuit time. Let's begin."
+        ],
+        "exercise": [
+          "{exercise}. Go."
+        ],
+        "ten-seconds": [
+          "Ten seconds left."
+        ],
+        "rest": [
+          "Rest. Breathe."
+        ],
+        "next-up": [
+          "Next up: {exercise}."
+        ],
+        "last-round": [
+          "Last round. {n} to go."
+        ],
+        "finish": [
+          "Circuit done. Great work."
+        ]
+      }
+    }
+  ]
+}

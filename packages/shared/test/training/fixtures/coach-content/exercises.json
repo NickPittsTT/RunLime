@@ -1,0 +1,42 @@
+{
+  "kind": "exercises",
+  "items": [
+    {
+      "id": "squat",
+      "name": "Squat",
+      "area": "legs",
+      "how": [
+        "Stand with feet hip-width apart",
+        "Sit back as if onto a chair",
+        "Keep your chest up and knees over toes",
+        "Stand up through your heels"
+      ],
+      "mistakes": [
+        "Knees falling inwards",
+        "Heels lifting"
+      ],
+      "easier": "Sit down onto a chair and stand up.",
+      "harder": "Pause for two seconds at the bottom.",
+      "safety": "Stop if you feel knee or back pain."
+    },
+    {
+      "id": "calf-stretch",
+      "name": "Calf stretch",
+      "area": "stretch",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Face a wall, hands on it",
+        "Step one foot back, heel down",
+        "Lean gently until you feel the stretch"
+      ],
+      "mistakes": [
+        "Bouncing"
+      ],
+      "easier": "Take a smaller step back.",
+      "harder": "Bend the back knee slightly to reach lower.",
+      "safety": "Stretch gently; it should never hurt."
+    }
+  ]
+}

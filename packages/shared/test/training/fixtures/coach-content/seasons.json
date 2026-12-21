@@ -1,0 +1,35 @@
+{
+  "kind": "seasons",
+  "items": [
+    {
+      "id": "carnival-ready",
+      "name": "Carnival Ready",
+      "intro": "Get ready to enjoy Carnival with energy to spare.",
+      "focus": "Stamina and fun.",
+      "exampleWeeks": [
+        {
+          "title": "Early January",
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 1
+            },
+            {
+              "module": "bodyweight-circuit",
+              "level": 1
+            }
+          ]
+        },
+        {
+          "title": "Carnival week",
+          "sessions": [
+            {
+              "module": "brisk-walk",
+              "level": 2
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

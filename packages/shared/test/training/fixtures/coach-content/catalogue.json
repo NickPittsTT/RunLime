@@ -1,0 +1,28 @@
+{
+  "kind": "catalogue",
+  "items": [
+    {
+      "id": "event-5k-beginner",
+      "kind": "event",
+      "distance": "5k",
+      "ability": "beginner",
+      "title": "5K for beginners",
+      "description": "Walk-run your way to the finish line of a 5K."
+    },
+    {
+      "id": "event-15k-novice",
+      "kind": "event",
+      "distance": "15k",
+      "ability": "novice",
+      "title": "15K or 10-mile, novice",
+      "description": "Steady build to a 15K or 10-mile race."
+    },
+    {
+      "id": "goal-walk-more",
+      "kind": "goal",
+      "goal": "walk_more",
+      "title": "Walk more",
+      "description": "Build a daily walking habit, one step at a time."
+    }
+  ]
+}

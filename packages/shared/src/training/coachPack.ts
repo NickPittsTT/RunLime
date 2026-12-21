@@ -5,6 +5,7 @@ import { weightTarget } from './coachTargets';
 import { eventPlan, type EventInput } from './eventPlan';
 import { planCatalogue } from './planCatalogue';
 import { coachLibrary } from './content/library';
+import { BLANK, libraryBlocks, plateauBlocks, programmeRuleRows, type Block } from './coachPackLibrary';
 import { moduleMinutes } from './content/sessions';
 
 /**
@@ -12,15 +13,7 @@ import { moduleMinutes } from './content/sessions';
  * real planner, so the pack and the app never disagree. Plain English, no code. `scripts/coach-trainer-pack.ts` writes
  * docs/phase-7/coach/TRAINER-PACK.md and .pdf; a test fails if the committed pack is out of date.
  */
-type Block =
-  | { h: 1 | 2 | 3; text: string }
-  | { p: string }
-  | { ul: string[] }
-  | { table: { head: string[]; rows: string[][] } }
-  | { pageBreak: true };
-
 const DAY = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const BLANK = '__________';
 const sessionText = (s: Session) =>
   `${DAY[s.day]}: ${s.easyDay ? `easy brisk walk ${s.minutes} min` : s.text}${s.long ? ' (longer session)' : ''}`;
 const weekText = (w: CoachWeek) => w.sessions.length ? w.sessions.map(sessionText).join('; ') : w.notes.map(n => coachRules.wording[n]).join(' ');
@@ -29,6 +22,8 @@ const noteText = (notes: Note[]) => notes.map(n => ({
   hold: 'Next week the same (goal time reached)', stepBack: 'Next week steps back one week', restart: 'Coach asks the level question again',
   fastLoss: 'Fast-loss note; next week the same', lowWeight: 'Low-weight note; next week the same', pain: 'Coach pauses',
   needMoreTime: 'Next week the same; suggests more days or minutes',
+  lighterDone: 'Lighter week done; the plan picks up again', strengthAdded: 'Next week adds a strength session', hardAdded: 'Next week adds a harder run',
+  plateau: 'Weight held steady: the mix of sessions changes', programmeEnd: 'Programme finished: "What\'s next?"',
 } as Partial<Record<Note, string>>)[n] ?? n).join('; ');
 
 export function trainerPackBlocks(activityNotice: { body: string; tick: string }, r: CoachRules = coachRules): Block[] {
@@ -36,12 +31,14 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   const goalName = (g: CoachGoal) => r.goals[g].name;
   b.push({ h: 1, text: 'RunLime Personal Coach v1: trainer pack' });
   b.push({ p: `Rules version: ${r.version} (${r.status}). Generated from the app's own rules and planner: every number and sample week below is exactly what the app does.` });
+  b.push({ p: 'Short on time? Sections 1, 2 and 6 are the rules and the questions. The rest is reference: sample people (4), race plans (4c), catalogue (4d), rainy days (4e), modules (4f), exercises (4g), MET (4h), focus programmes (4i), seasons (4j), reviews and milestones (4k), spoken cues (4l) and every text (5).' });
   b.push({ p: 'How to use this pack: write your changes in the "Change to" column or the margins, answer the questions on the last page, and return one marked-up copy. Your changes go into the rules table and a new pack is generated for a final check.' });
 
   b.push({ h: 2, text: '1. What Coach does and does not do' });
   b.push({ ul: [
-    `Five goals: ${(Object.keys(r.goals) as CoachGoal[]).map(goalName).join(', ')}.`,
+    `${['Zero','One','Two','Three','Four','Five','Six','Seven','Eight'][Object.keys(r.goals).length]} goals: ${(Object.keys(r.goals) as CoachGoal[]).map(goalName).join(', ')}.`,
     'Builds a weekly plan of walks, walk-run intervals or easy runs from the person\'s answers: goal, days a week (2 to 6), minutes per session (20, 30, 45 or 60) and what they can do now.',
+    'Programmes of 90 to 180 days in 30-day blocks, with a review after each block. Growth comes in layers, one change at a time: more minutes, then a new kind of session, then a harder level, then one more session.',
     'Adjusts every week from what the person did and how it felt ("How did that feel?" after each outing, and a weekly check-in).',
     'Weight loss through activity: builds towards 150 and then 300 minutes a week of moderate activity, shows calorie estimates, and a healthy pace guide of about 0.5 to 1 kg a week.',
     'Does NOT give diets, food plans, calorie-cutting targets, body labels or medical advice. It never shows a body mass index or "ideal weight".',
@@ -76,6 +73,7 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   row('Run further: the longer session is longer by', `${Math.round(r.longSessionExtra * 100)} % (never past the chosen session length)`);
   row('Weight loss: weeks held at 150 minutes before building towards 300', r.loseWeight.holdWeeks);
   row('Weight loss: walkers (levels 1 and 2) are offered easy running (never moved to it)', r.loseWeight.walkersOfferWalkRun ? `Yes: after ${r.loseWeight.offerAfterWeeks} qualifying weeks with ${r.loseWeight.offerSessionMinutes}+ min walks; "no" is asked again after ${r.loseWeight.askAgainWeeks} weeks` : 'No, brisk walking');
+  for (const [rule, value] of programmeRuleRows(r)) row(rule, value);
   row('Healthy pace guide shown', `${r.loseWeight.paceGuideKg[0]} to ${r.loseWeight.paceGuideKg[1]} kg a week`);
   row('Fast-loss note when weight falls faster than', `${r.loseWeight.fastLossKgPerWeek} kg a week for ${r.loseWeight.fastLossWeeks} weeks in a row`);
   row('Low-weight note (never shown or named as a number)', `body mass index under ${r.loseWeight.lowBodyMassIndex}`);
@@ -105,8 +103,8 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   }
 
   b.push({ pageBreak: true });
-  b.push({ h: 2, text: '4. Six sample people: their first 8 weeks' });
-  b.push({ p: 'Generated by the app\'s own planner. "What happens next" is the planner\'s decision at the end of that week. Calorie estimates are shown to people on the weight-loss goal only.' });
+  b.push({ h: 2, text: '4. Six sample people across 180 days' });
+  b.push({ p: 'Generated by the app\'s own planner: 26 weeks, a 180-day programme. "What happens next" is the planner\'s decision at the end of that week. Calorie estimates are shown to people on the weight-loss goal only.' });
   for (const person of coachSamples) {
     b.push({ h: 3, text: `(${person.id}) ${person.who}` });
     const start = startState(person.setup, r);
@@ -118,11 +116,12 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     const kcal = person.setup.goal === 'lose_weight';
     b.push({ table: {
       head: ['Week', 'Minutes', ...(kcal ? ['kcal (estimate)'] : []), 'Sessions', 'What happens next'],
-      rows: simulate(person.setup, 8, person.logs, r).map(w => [
-        String(w.plan.week), String(w.plan.weeklyMinutes), ...(kcal ? [String(w.plan.kcal)] : []), weekText(w.plan), noteText(w.notes),
+      rows: simulate({ ...person.setup, programmeDays: 180 }, 26, person.logs, r).map(w => [
+        `${w.plan.week}${w.plan.lighter ? ' (lighter)' : ''}`, String(w.plan.weeklyMinutes), ...(kcal ? [String(w.plan.kcal)] : []), weekText(w.plan), noteText(w.notes),
       ]),
     } });
   }
+  b.push(...plateauBlocks(r));
   // A pain answer, for completeness: Coach pauses; resuming starts one week back.
   const pain = nextState(coachSamples[1]!.setup, startState(coachSamples[1]!.setup, r), { done: 1, feels: ['pain'], daysOff: 0 }, [], r);
   b.push({ p: `If any person answers "Pain or unwell": ${noteText(pain.notes)}, shows "${r.wording.pain}" and stays paused until they choose Resume; the plan then restarts one week back. Plan while paused: ${weekText(planWeek(coachSamples[1]!.setup, pain.state, r))}` });
@@ -176,6 +175,8 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   b.push({ h: 3, text: 'Weight loss: weekly targets from the chosen pace (21-11 §4)' });
   b.push({ p: `kcal = MET × kg × hours, with the MET of a brisk ${r.calories.walkKmh} km/h walk from the ACSM walking equation. The person chooses ${r.loseWeight.paces.join(', ')} kg a week (never more than ${r.loseWeight.maxPaceKg}); ${r.loseWeight.kcalPerKg} kcal stands for 1 kg. Coach plans at most ${r.loseWeight.secondTarget} minutes a week and never more than the person's own days × session length, and says plainly when activity alone cannot reach the pace. It never gives diet advice. Re-planned every week from the latest weight. The 30-day view compares planned and actual activity and shows the weight change activity alone could account for, as a range (low end without the resting energy that is spent anyway), with: "${r.wording.rangeDisclaimer}"` });
   const examples: [string, number, { days: number; sessionMinutes: 20 | 30 | 45 | 60; paceKg: 0.25 | 0.5 | 0.75 }][] = [
+    ['90 kg, 3 × 45 min, 0.5 kg a week', 90, { days: 3, sessionMinutes: 45, paceKg: 0.5 }],
+    ['120 kg, 3 × 45 min, 0.5 kg a week', 120, { days: 3, sessionMinutes: 45, paceKg: 0.5 }],
     ['90 kg, 4 × 45 min, 0.5 kg a week', 90, { days: 4, sessionMinutes: 45, paceKg: 0.5 }],
     ['90 kg, 5 × 60 min, 0.25 kg a week', 90, { days: 5, sessionMinutes: 60, paceKg: 0.25 }],
     ['120 kg, 6 × 60 min, 0.25 kg a week', 120, { days: 6, sessionMinutes: 60, paceKg: 0.25 }],
@@ -188,7 +189,7 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
 
   // ------------------------------------------------------------ train for an event (21-11 §5) and the catalogue (§6)
   b.push({ pageBreak: true });
-  b.push({ h: 2, text: '4b. Train for an event' });
+  b.push({ h: 2, text: '4c. Train for an event' });
   b.push({ p: 'A plan to a race date for 5 km, 10 km, 15 km, half marathon or marathon, at five ability levels. Coach never refuses: a very close race gets a short build with a note. Base, then Build, Peak, Taper, Race week, then recovery walks and "What\'s next?". If the race in the calendar is postponed to a new date the plan is re-dated (weeks already done still count); if it is cancelled or postponed without a date the plan pauses. Each change shows a message and a notification on the phone.' });
   const ev = r.event;
   const erows: string[][] = [];
@@ -210,9 +211,9 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   b.push({ table: { head: ['Rule', 'Value', 'Change to'], rows: erows } });
   const eventExamples: [string, EventInput][] = [
     ['Beginner, first 5 km in 10 weeks, 3 days', { today: '2027-01-04', raceDate: '2027-03-14', distance: '5k', ability: 'beginner', days: 3 }],
-    ['Novice, 10 km in 14 weeks, 4 days', { today: '2027-01-04', raceDate: '2027-04-11', distance: '10k', ability: 'novice', days: 4 }],
+    ['Novice, 10 km in 12 weeks, 4 days', { today: '2027-01-04', raceDate: '2027-03-28', distance: '10k', ability: 'novice', days: 4 }],
     ['Intermediate, half marathon in 16 weeks, 4 days, goal 2:05:00, a 10 km tune-up', { today: '2027-01-04', raceDate: '2027-04-25', distance: 'half', ability: 'intermediate', days: 4, goalTimeS: 7500, tuneUps: [{ date: '2027-03-14', distance: '10k' }] }],
-    ['Expert, marathon in 20 weeks, 6 days', { today: '2027-01-04', raceDate: '2027-05-23', distance: 'marathon', ability: 'expert', days: 6 }],
+    ['Advanced, marathon in 20 weeks, 5 days', { today: '2027-01-04', raceDate: '2027-05-23', distance: 'marathon', ability: 'advanced', days: 5 }],
   ];
   for (const [title, input] of eventExamples) {
     const plan = eventPlan(input, r);
@@ -221,13 +222,13 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     b.push({ table: { head: ['Week', 'Phase', 'Minutes', 'Sessions'], rows: plan.weeks.map((w) => [String(w.index), w.phase + (w.lighter ? ' (lighter)' : ''), String(w.minutes), w.sessions.map((x) => `${DAY[(new Date(x.date + 'T12:00:00Z').getUTCDay() + 6) % 7]}: ${x.text}`).join('; ')]) } });
   }
   b.push({ pageBreak: true });
-  b.push({ h: 2, text: '4c. Plan catalogue' });
+  b.push({ h: 2, text: '4d. Plan catalogue' });
   const cat = planCatalogue(r);
   b.push({ p: `${cat.length} ready-made starting points. Each opens the event plan or the Coach set-up with the answers filled in; the person checks them before anything starts. Descriptions are from the content library (reviewed).` });
   b.push({ table: { head: ['Plan', 'Days to start', 'Description', 'Change to'], rows: cat.map((x) => [x.title, String(x.days), x.description, BLANK]) } });
 
   b.push({ pageBreak: true });
-  b.push({ h: 2, text: '4d. Indoor options for rainy days and thunderstorms' });
+  b.push({ h: 2, text: '4e. Indoor options for rainy days and thunderstorms' });
   b.push({ p: 'Indoor run content by Codex (brief 2, reviewed and passed, owner message 2026-12-21-17). On a run day the indoor option is matched by the planned minutes (never longer) and effort (never harder): easy days get only "full sentences" levels, a harder run may also take "a few words"; walk-run days use level 1 only. Never matched by distance or calories. The person always chooses; nothing is swapped automatically and rest always wins. Indoor sessions use the circuit timer and its cues; no distance is recorded indoors and nothing counts for boards or badges. Treadmill sessions are offered only to people who said they have treadmill or gym access, and never during a thunderstorm or lightning alert. The indoor walk is always offered as the shorter, low-impact choice.' });
   const indoor = coachLibrary().modules.filter((m) => m.id.startsWith('indoor-run-'));
   b.push({ table: { head: ['Module', 'Level 1', 'Level 2', 'Level 3', 'Equipment', 'Safety', 'Change to'], rows: indoor.map((m) => [
@@ -251,6 +252,8 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   ] } });
   b.push({ p: 'Weather wording (content kind weather-copy; [time] is the forecast hour):' });
   b.push({ table: { head: ['Occasion', 'Primary', 'Alternative', 'Change to'], rows: coachLibrary().weatherCopy.map((w) => [w.id, w.primary, w.alternative, BLANK]) } });
+
+  b.push(...libraryBlocks(r));
 
   b.push({ pageBreak: true });
   b.push({ h: 2, text: '5. Everything the person reads' });
@@ -286,6 +289,13 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     'Train for an event: are the taper lengths (7, 10, 10, 14, 21 days), the peak minutes and the longest long runs right for each ability?',
     'Is one harder run a week (two for advanced and expert from week 9) right? Should novices get a second one late in a marathon plan?',
     'Plan catalogue: are the build lengths per distance and the starting days a week right?',
+    'Module library: are the three levels of each module a sensible step apart, and are any steps unsafe for a beginner?',
+    'Exercise pages: are the instructions, the easier and harder versions and the safety lines right?',
+    'Programmes: is every 4th week at 80 % right, and is changing the mix after 3 flat weeks (0.3 kg) right?',
+    'Long-term modules open after 6 months (or for advanced runners from day one). Right?',
+    '"You\'re ready for a …" needs a recent run of 3.5 km (5K), 7 km (10K), 11 km (15K) or 16 km (half). Right?',
+    'Focus programmes, seasons and monthly challenges: anything too hard, too easy or unsafe?',
+    'Milestone messages and spoken reflections: is the tone right?',
     'Anything a beginner in Trinidad and Tobago\'s heat should be told in the plan (the app also has a separate Heat guide)?',
   ] });
   b.push({ p: 'Trainer name: __________________   Date: __________   Signature: __________________' });

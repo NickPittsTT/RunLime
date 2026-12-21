@@ -37,6 +37,7 @@ appId: tt.runlime.app.dev
 - inputText: ${UI_OTP}
 - hideKeyboard
 - tapOn: Sign in
+- runFlow: activity-notice.yaml
 - extendedWaitUntil:
     visible: Start run
     timeout: 60000

@@ -20,6 +20,22 @@ A pending or active free placement can be cancelled. A fresh request after cance
 
 A separate owner decision, implementation and legal review would be required for website bank transfers. Confirm eligibility, currency, reconciliation of duplicate or unmatched transfers, cancellation and refund deadlines, retention and audit controls before accepting money. No card handling or automated bank connection.
 
-## Personal Coach · proposed only, unavailable during review
+## Health, fitness and Coach · DRAFT for counsel review (Claude Code, 21 Dec 2026, owner message 2026-12-21-06)
 
-You can choose a weekly walking or maintenance routine. Review the suggestions against your time, other activity and how you feel. A race plan takes priority. If we cannot check for a competing plan, we withhold the preview. Without confirmation of rest on Sunday, Monday stays free. An incomplete record can change the preview. You can pause, skip, shorten or move an outing. There is no need to make up missed minutes. Stop if you feel unwell and seek qualified advice if you have concerns. This is voluntary activity planning. It cannot assess medical suitability or promise a fitness or weight outcome. Your rights and our data protection duties remain unchanged.
+Replaces the earlier "Personal Coach · proposed only" draft. Personal Coach is switched on for the pilot.
+
+**Not medical advice.** RunLime is not a doctor or a medical service. Training plans, First 5K, guided workouts, step goals, Personal Coach and other activity features give general suggestions based on public fitness guidance and the answers you give. They are not medical advice, diagnosis or treatment, and they are not a substitute for advice from a doctor or other qualified professional.
+
+**Check with a doctor.** Check with a doctor before you start or increase activity, especially if you have a health condition, are pregnant, take medication for blood pressure or your heart, or have not been active for a long time. Coach asks a few readiness questions. If you answer yes to any of them, Coach asks you to check with a doctor first; you can continue only by confirming that you have checked or that you accept the risk.
+
+**Stop if something feels wrong.** Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. In an emergency in Trinidad and Tobago call 811 for an ambulance. When you tell Coach that an outing caused pain or made you unwell, Coach pauses your plan.
+
+**Your choice and your risk.** Taking part in any activity is your own choice and at your own risk. You decide whether, when and how hard to exercise, and you are responsible for your route, the weather, traffic and your surroundings. Suggestions, calorie figures and weight guidance are estimates and can be wrong. RunLime does not promise any fitness, weight or health result.
+
+**Weight loss.** The weight-loss goal suggests activity only. It does not give diets, food plans or calorie targets. A gentle note suggests checking with a doctor if your weight falls quickly or below a healthy range.
+
+**Acceptance.** When you create an account, and once for existing accounts, you tick: "I understand RunLime's training plans, Coach and activity features are general suggestions, not medical advice, and I take part at my own risk." Coach also shows its own notice the first time you open it. We record the version and date of your acceptance.
+
+**Limitation of liability.** To the extent the law allows, RunLime is not liable for injury, illness, loss or damage arising from your use of training plans, Coach or other activity features, or from any activity you choose to do. Nothing in these terms limits liability that cannot be limited by law, including liability for death or personal injury caused by negligence where the law does not allow it to be limited.
+
+Questions for counsel: (1) Is the limitation wording enforceable as drafted under Trinidad and Tobago law, and is a separate consumer-protection carve-out needed? (2) Is a tick-box at sign-up plus a first-use notice sufficient for the assumption of risk? (3) Should "accept the risk" after a readiness-question "yes" be worded differently?

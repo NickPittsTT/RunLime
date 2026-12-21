@@ -1,0 +1,16 @@
+# Phase 7 Coach v1 (owner message 2026-12-21-06 §5): an existing account ticks the activity notice once after signing
+# in. Waits for Home or the notice; if the notice shows, keeps a screenshot (activity-notice.png in the working folder),
+# ticks it and continues. Databases without the notice (before the Phase 7 migrations) go straight to Home.
+appId: tt.runlime.app.dev
+---
+- extendedWaitUntil:
+    visible: "Start run|Training plans and Coach"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "Training plans and Coach"
+    commands:
+      - takeScreenshot: activity-notice
+      - tapOn:
+          id: activity-tick
+      - tapOn: Continue

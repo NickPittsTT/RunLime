@@ -12,7 +12,7 @@ Your race plan uses the race, your choices and the runs available to the app. A 
 
 Sharing starts only if you choose approved followers and start sharing during a run. RunLime processes your account, selected accounts, a link identifier, expiry and the most recent position and time. The live service replaces the previous position on each update. It does not build a route history. Only selected, signed-in followers with the link can read the position. A recipient could still save or share what they see. Use people you trust.
 
-The link continues during pauses. Tap Stop sharing or end the run to stop updates. The server removes the live entry on receiving the stop request. If the phone is offline, the last position may remain visible briefly. By default access ends after 45 seconds without a fresh position or four hours in total, whichever comes first. Expired entries cannot be read and are scheduled for deletion every minute. A copy already seen by a recipient cannot be withdrawn. The route you choose to save privately is separate.
+The link continues during pauses. Tap Stop sharing or end the run to stop updates. The server removes the live entry on receiving the stop request. If the phone loses signal or GPS, your followers keep seeing your last position and the time it was sent, marked as not current, and sharing resumes when the phone reconnects (MR7-01, 21 Dec 2026). After two minutes without a position, RunLime shows you a notification on your phone. Access ends when you stop sharing or after four hours in total. Expired entries cannot be read and are scheduled for deletion every minute. A copy already seen by a recipient cannot be withdrawn. The route you choose to save privately is separate.
 
 The phone share sheet sends the link through the app you select. That app may retain the message under its own terms. To display the map, OpenFreeMap receives tile requests. Your IP address and the requested area and zoom may reveal the approximate location being viewed. Link messages do not include coordinates. Live sharing needs a working connection. It is not an emergency service.
 
@@ -38,10 +38,24 @@ Smart alerts use the areas and distances you saved, without checking your curren
 
 Profile styles and a selected earned badge follow your profile and badge privacy choices. Shared finisher cards can leave RunLime through the phone share sheet. A music shortcut opens your selected player without sending your run details. The player's own terms apply.
 
-Club and workplace summaries use qualifying race activity from approved members who opt in to boards. The new club and team dashboard withholds small groups and shows ranges for races, entries and distance. Separate race boards can still show more detail. The new event insights panel withholds small groups and shows larger counts in ranges. Existing public RSVP totals are separate. These features do not give employers, clubs or organisers access to your private training, live positions, routes or heart rate.
+Club and workplace summaries use qualifying race activity from approved members who opt in to boards. The new club and team dashboard withholds small groups and shows ranges for races, entries and distance. Separate race boards can still show more detail. The event insights panel shows exact counts to the event team (see Event insights for organisers below). Existing public RSVP totals are separate. These features do not give employers, clubs or organisers access to your private training, live positions, routes or heart rate.
 
-## Personal Coach · proposed only, unavailable during review
+## Personal Coach · DRAFT for counsel review (Claude Code, 21 Dec 2026, owner message 2026-12-21-06)
 
-You can preview a week using your goal, preferred days, usual weekly minutes, available time and optional feedback. For a Monday outing, you can confirm whether you rested last Sunday. That choice applies only to this week. A schedule requires a current check for competing race plans. You can separately choose to use your synced RunLime outings from last week and this week for a single preview. This requests account and outing identifiers, activity type, start and finish, moving and elapsed time and review status. If complete sync cannot be confirmed, the history preview is withheld. A change to the schedule or activity records can clear the preview. The preview does not request GPS routes, body measurements, calories, steps or imported health data.
+Replaces the earlier "Personal Coach · proposed only" draft. Personal Coach is switched on for the pilot.
 
-Your choices and preview are held in memory. Clear the preview to withdraw history access. Pausing or leaving the foreground also clears that preview. Leave and clear Coach to remove your inputs. Your original outings stay in your account until you delete them. Changes to saved outings appear on the next preview. Ordinary server processing of the requested records still applies.
+**What Coach stores.** Your goal, days and minutes, what you can do now, your age band, and, if you give them, your weight, height and goal weight; your answers to the readiness questions and whether you confirmed you checked with a doctor or accept the risk; the outings you mark as done and how each felt; your weekly check-ins, including any weight you enter; the date and version of the Coach notice you accepted; and the plan Coach works out from these.
+
+**Where, and who sees it.** Only on your phone, encrypted with the phone's secure storage and excluded from the phone's backup. It is never sent to RunLime's servers, and so never reaches RunLime staff, admins, clubs, organisers, other people, crash reports, usage counts, logs, notifications, share cards or the data download from your account. Your weight trend is shown only to you, on the Coach screen. The data does not move to a new phone.
+
+**Why.** To work out and adjust your plan. Weight and height are used on the phone to choose a gentler start, to estimate calories and to show a note if your weight falls quickly or below a healthy range. A body mass index is never shown or stored.
+
+**Your control.** "Delete my Coach data" on the Coach screen removes it at once. It is also removed when you sign out, switch account or delete your account. "Export my Coach data" makes a file you can save where you choose; that copy is then yours to keep or delete.
+
+**What RunLime's servers hold.** Only that you accepted the activity notice ("training plans, Coach and activity features are general suggestions, not medical advice") and its version and date, as part of your account's consent records. These are included in your data download and removed when you delete your account.
+
+Questions for counsel: (1) Weight, height and readiness answers are health data. As they never leave the phone, is RunLime a data controller for them under the Data Protection Act 2011, and is explicit consent still needed? (2) Is the export (a file the person saves themselves) adequately described?
+
+## Event insights for organisers (owner decision MR7-03, 21 Dec 2026)
+
+The event team (the organiser or an admin of that event) sees exact numbers of adults going, maybe and check-ins for their own event, from one person upwards. These are counts only, with no names. Counted race entries still withhold small groups and show ranges. Club and team dashboards still withhold groups under five and show ranges.

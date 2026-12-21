@@ -51,6 +51,8 @@ export interface Session {
   runSeconds: number;
   walkSeconds: number;
   repeats: number;
+  /** A final shorter run that uses the time left after the repeats (never longer than one interval). */
+  extraRunSeconds: number;
   kcal: number;
   text: string;
 }
@@ -133,12 +135,12 @@ export function startState(input: CoachSetup, r: CoachRules = coachRules): Coach
 function kcalPerMinute(kmh: number, activity: 'run' | 'walk', kg: number) {
   return acsmVo2(kmh / 0.06, 0, activity) * kg / 1000 * 5;
 }
-function describe(kind: Session['kind'], total: number, run: number, walk: number, repeats: number, warm: number) {
+function describe(kind: Session['kind'], total: number, run: number, walk: number, repeats: number, extra: number, warm: number) {
   const m = (sec: number) => sec % 60 ? `${Math.floor(sec / 60)}½ min` : `${sec / 60} min`;
   if (kind === 'walk') return `Brisk walk, ${total} min`;
   if (kind === 'run') return `Walk ${warm} min, run easily for ${total - 2 * warm} min, walk ${warm} min (${total} min)`;
   if (!walk) return `Walk ${warm} min, run ${m(run)} without stopping, walk the rest (${total} min)`;
-  return `Walk ${warm} min, then ${repeats} × (run ${m(run)}, walk ${m(walk)}), walk the rest (${total} min)`;
+  return `Walk ${warm} min, then ${repeats} × (run ${m(run)}, walk ${m(walk)})${extra ? `, then run ${m(extra)}` : ''}, walk the rest (${total} min)`;
 }
 
 export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coachRules): CoachWeek {
@@ -173,19 +175,22 @@ export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coac
     let run = 0;
     let walk = 0;
     let repeats = 0;
+    let extra = 0;
     if (kind === 'walk_run') {
       run = stage.walk ? stage.run : Math.min(stage.run, middle);
       walk = stage.walk;
       repeats = walk ? Math.max(1, Math.floor(middle / (run + walk))) : 1;
+      const left = walk ? middle - repeats * (run + walk) : 0;
+      extra = left >= 60 ? Math.min(run, Math.floor(left / 60) * 60) : 0;
     } else if (kind === 'run') {
       run = middle;
       repeats = 1;
     }
-    const runMinutes = Math.min(total, run * repeats / 60);
+    const runMinutes = Math.min(total, (run * repeats + extra) / 60);
     const kcal = Math.round(runMinutes * runRate + (total - runMinutes) * walkRate);
     return {
       day, minutes: total, kind, long: i === longIndex, easyDay: baseKind !== 'walk' && kind === 'walk',
-      runSeconds: run, walkSeconds: walk, repeats, kcal, text: describe(kind, total, run, walk, repeats, warm),
+      runSeconds: run, walkSeconds: walk, repeats, extraRunSeconds: extra, kcal, text: describe(kind, total, run, walk, repeats, extra, warm),
     };
   });
   out.weeklyMinutes = out.sessions.reduce((t, x) => t + x.minutes, 0);

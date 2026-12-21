@@ -122,6 +122,36 @@ else
     shot 07-off
   fi
 fi
+# ---- Personal Coach v1 (owner message 2026-12-21-06 §7): first-open notice, set-up, plan, "How did that feel?" and the
+# pain pause, light and dark. The activity notice after sign-in was ticked by .maestro/activity-notice.yaml.
+[ -e /tmp/ui/activity-notice.png ] && mv /tmp/ui/activity-notice.png "/tmp/ui/$MODE_RUN-10-activity-notice.png" && say "PASS  $MODE_RUN: activity notice shown once after sign-in and ticked"
+if [ "$HC" = yes ]; then
+  night no
+  scroll_tap() { flow "- scrollUntilVisible:" "    element:" "      text: \"$1\"" "    direction: DOWN" "    timeout: 20000" "- tapOn:" "    text: \"$1\"" "    index: 0"; }
+  if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Before you use Coach\"" "    timeout: 30000"; then
+    say "PASS  $MODE_RUN: Coach opens with the first-use notice"
+    shot 11-coach-notice-light; night yes; shot 11-coach-notice-dark; night no
+    flow "- tapOn:" "    id: coach-caveat-tick" "- tapOn: Continue"
+    if see "Your Coach plan"; then say "PASS  $MODE_RUN: notice accepted, set-up shown"; else say "FAIL  $MODE_RUN: no set-up after the notice"; status=1; fi
+    shot 12-coach-setup-light; night yes; shot 12-coach-setup-dark; night no
+    tap "Lose weight through activity"; tap "I can walk for 30 minutes"
+    flow "- scrollUntilVisible:" "    element:" "      id: coach-weight" "    direction: DOWN" "- tapOn:" "    id: coach-weight" "- inputText: \"96\"" "- hideKeyboard"
+    for i in 1 2 3 4 5 6; do scroll_tap "No"; done
+    scroll_tap "Make my plan"
+    if see "Week 1 .*" 20000; then say "PASS  $MODE_RUN: plan shown"; else say "FAIL  $MODE_RUN: no plan after set-up"; status=1; fi
+    flow "- scrollUntilVisible:" "    element:" "      text: \"Week 1 .*\"" "    direction: UP"
+    shot 13-coach-plan-light; night yes; shot 13-coach-plan-dark; night no
+    scroll_tap "I did this"
+    if see "How did that feel\\?"; then say "PASS  $MODE_RUN: after an outing Coach asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt"; status=1; fi
+    shot 14-coach-feel
+    scroll_tap "Pain or unwell"
+    flow "- scrollUntilVisible:" "    element:" "      text: \"Stop and seek medical advice.*\"" "    direction: UP"
+    if see "Stop and seek medical advice.*811.*"; then say "PASS  $MODE_RUN: pain pauses Coach with the 811 message"; else say "FAIL  $MODE_RUN: no pause message"; status=1; fi
+    shot 15-coach-paused-light; night yes; shot 15-coach-paused-dark; night no
+  else
+    say "FAIL  $MODE_RUN: Coach did not open"; shot 11-coach-stopped; status=1
+  fi
+fi
 echo "--- RunLimeHealth log"; adb logcat -d 2>/dev/null | grep -a -E 'RunLimeHealth|StepSampleWorker|AndroidRuntime' | tail -30 || true
 for f in /tmp/ui/$MODE_RUN-*.png; do
   [ -e "$f" ] || continue

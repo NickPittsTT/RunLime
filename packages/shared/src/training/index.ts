@@ -12,3 +12,4 @@ export * from './stepSensor';
 export * from './coachRules';
 export * from './coachPlan';
 export * from './coachSamples';
+export * from './coachPack';

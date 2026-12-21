@@ -145,7 +145,7 @@ function Setup({ initial, units, restart, onDone }: {
       <Choices label="Age (optional)" value={age} onChange={setAge} options={ageBands.map(a => [a, a])} />
       <T style={{ fontWeight: '700' }}>{weightLoss ? 'Weight and height (used to plan; stays on this phone)' : 'Weight and height (optional; stays on this phone)'}</T>
       <Segmented label="Weight unit" value={weightUnit} onChange={setWeightUnit} options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} />
-      <TextField label={`Weight (${weightUnit})`} keyboardType="decimal-pad" value={weight} onChangeText={setWeight} />
+      <TextField testID="coach-weight" label={`Weight (${weightUnit})`} keyboardType="decimal-pad" value={weight} onChangeText={setWeight} />
       {weightLoss ? <TextField label={`Goal weight (${weightUnit}, optional)`} keyboardType="decimal-pad" value={goalWeight} onChangeText={setGoalWeight} /> : null}
       <Segmented label="Height unit" value={heightUnit} onChange={setHeightUnit} options={[{ value: 'cm', label: 'cm' }, { value: 'ftin', label: 'ft and in' }]} />
       {heightUnit === 'cm'

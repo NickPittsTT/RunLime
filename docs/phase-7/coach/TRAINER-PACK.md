@@ -1,0 +1,297 @@
+# RunLime Personal Coach v1: trainer pack
+
+Rules version: coach-rules-v1-2026-12-21 (Draft for trainer review). Generated from the app's own rules and planner: every number and sample week below is exactly what the app does.
+
+How to use this pack: write your changes in the "Change to" column or the margins, answer the questions on the last page, and return one marked-up copy. Your changes go into the rules table and a new pack is generated for a final check.
+
+## 1. What Coach does and does not do
+
+- Five goals: Walk more, Start running, First 5K or a race plan, Run further (10K), Lose weight through activity.
+- Builds a weekly plan of walks, walk-run intervals or easy runs from the person's answers: goal, days a week (2 to 6), minutes per session (20, 30, 45 or 60) and what they can do now.
+- Adjusts every week from what the person did and how it felt ("How did that feel?" after each outing, and a weekly check-in).
+- Weight loss through activity: builds towards 150 and then 300 minutes a week of moderate activity, shows calorie estimates, and a healthy pace guide of about 0.5 to 1 kg a week.
+- Does NOT give diets, food plans, calorie-cutting targets, body labels or medical advice. It never shows a body mass index or "ideal weight".
+- Does NOT add a second plan when a race plan or First 5K is in use: it points to that plan.
+- Pauses itself when the person reports pain or feeling unwell, and tells them to seek medical advice.
+- Everything the person enters stays on their phone. It is never sent to RunLime, other people, or crash reports.
+
+## 2. Every rule and number
+
+| Rule | Now | Change to |
+|---|---|---|
+| Days a week the person can choose | 2 to 6 | __________ |
+| Minutes per session the person can choose | 20, 30, 45, 60 | __________ |
+| Start level for the answer "cant walk 30" | Level 1 | __________ |
+| Start level for the answer "walk 30" | Level 2 | __________ |
+| Start level for the answer "run 1" | Level 3 | __________ |
+| Start level for the answer "run 10" | Level 5 | __________ |
+| Start level for the answer "run 30" | Level 6 | __________ |
+| Level 1 (Gentle walking): week 1 session length | 15 min (never more than the person chose) | __________ |
+| Level 2 (Brisk walking): week 1 session length | 20 min (never more than the person chose) | __________ |
+| Level 3 (Walk-run start): week 1 session length | 20 min (never more than the person chose) | __________ |
+| Level 4 (Walk-run build): week 1 session length | 25 min (never more than the person chose) | __________ |
+| Level 5 (Continuous running builder): week 1 session length | 25 min (never more than the person chose) | __________ |
+| Level 6 (Regular runner): week 1 session length | 30 min (never more than the person chose) | __________ |
+| Higher starting weight: start one level lower (worked out from weight and height, never shown or named) | body mass index 30 or more | __________ |
+| Age band that starts one level lower | 60+ | __________ |
+| Adjusted people: qualifying weeks before the next interval stage | 2 | __________ |
+| Others: qualifying weeks before the next interval stage | 1 | __________ |
+| Largest weekly increase in minutes | 10 % | __________ |
+| A qualifying week (allows an increase) | Every session done and the worst answer "easy" or "manageable" | __________ |
+| A week repeats when | "Hard", or any session missed (missed sessions are never added to later weeks) | __________ |
+| Never raise minutes and intervals in the same week | Yes (alternates) | __________ |
+| Walkers on a running goal move to intervals after | 2 qualifying weeks with sessions of 20+ min | __________ |
+| Days without an outing before the plan steps back one week | 7 | __________ |
+| Days without an outing before Coach asks the level question again | 14 | __________ |
+| Session days for 2 days a week | Tue, Fri | __________ |
+| Session days for 3 days a week | Mon, Wed, Sat | __________ |
+| Session days for 4 days a week | Mon, Tue, Thu, Sat | __________ |
+| Session days for 5 days a week | Mon, Tue, Thu, Fri, Sun | __________ |
+| Session days for 6 days a week | Mon, Tue, Wed, Thu, Fri, Sat | __________ |
+| On running goals, the day after a running day is an easy brisk walk | Yes | __________ |
+| Warm-up and cool-down walk in each run or walk-run session | 5 min each | __________ |
+| Walk more: weekly ceiling | 150 min | __________ |
+| Start running: weekly ceiling | 120 min | __________ |
+| Run further (10K): weekly ceiling | 200 min | __________ |
+| Lose weight through activity: weekly ceiling | 150 min, then 300 min | __________ |
+| Run further: the longer session is longer by | 50 % (never past the chosen session length) | __________ |
+| Weight loss: weeks held at 150 minutes before building towards 300 | 2 | __________ |
+| Weight loss: walkers (levels 1 and 2) move on to intervals | No, brisk walking | __________ |
+| Healthy pace guide shown | 0.5 to 1 kg a week | __________ |
+| Fast-loss note when weight falls faster than | 1 kg a week for 2 weeks in a row | __________ |
+| Low-weight note (never shown or named as a number) | body mass index under 18.5 | __________ |
+| Calorie estimate speeds (walk / run) | 5 km/h / 8 km/h, ACSM equations as in the run tracker | __________ |
+| Calorie estimate weight when none is given | 70 kg | __________ |
+| Emergency numbers (Trinidad and Tobago) | Ambulance 811, police 999, fire 990 (to be confirmed before release) | __________ |
+
+### Interval stages
+
+| Stage | Intervals | Change to |
+|---|---|---|
+| 0 | Brisk walk | __________ |
+| 1 | Run 1 min, walk 2 min | __________ |
+| 2 | Run 1 min, walk 1½ min | __________ |
+| 3 | Run 2 min, walk 2 min | __________ |
+| 4 | Run 3 min, walk 2 min | __________ |
+| 5 | Run 5 min, walk 2 min | __________ |
+| 6 | Run 8 min, walk 2 min | __________ |
+| 7 | Run 10 min, walk 1 min | __________ |
+| 8 | Run 15 min, walk 1 min | __________ |
+| 9 | Run 20 min without stopping | __________ |
+| 10 | Continuous easy run | __________ |
+
+## 3. The six start levels: weeks 1 to 4
+
+Each level shown for a person on the "Start running" goal (levels 1 to 5) or "Run further" goal (level 6), 3 days a week, 30 minutes (60 for level 6), completing every session and rating each week manageable. Level 4 is where a person who can run 10 minutes starts if they are 60+ or at a higher starting weight; they also move up intervals more slowly.
+
+### Level 1: Gentle walking
+
+| Week | Minutes | Sessions |
+|---|---|---|
+| 1 | 45 | Mon: Brisk walk, 15 min; Wed: Brisk walk, 15 min; Sat: Brisk walk, 15 min |
+| 2 | 48 | Mon: Brisk walk, 16 min; Wed: Brisk walk, 16 min; Sat: Brisk walk, 16 min |
+| 3 | 51 | Mon: Brisk walk, 17 min; Wed: Brisk walk, 17 min; Sat: Brisk walk, 17 min |
+| 4 | 54 | Mon: Brisk walk, 18 min; Wed: Brisk walk, 18 min; Sat: Brisk walk, 18 min |
+
+### Level 2: Brisk walking
+
+| Week | Minutes | Sessions |
+|---|---|---|
+| 1 | 60 | Mon: Brisk walk, 20 min; Wed: Brisk walk, 20 min; Sat: Brisk walk, 20 min |
+| 2 | 66 | Mon: Brisk walk, 22 min; Wed: Brisk walk, 22 min; Sat: Brisk walk, 22 min |
+| 3 | 66 | Mon: Walk 5 min, then 4 × (run 1 min, walk 2 min), walk the rest (22 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 2 min), walk the rest (22 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 2 min), walk the rest (22 min) |
+| 4 | 72 | Mon: Walk 5 min, then 4 × (run 1 min, walk 2 min), then run 1 min, walk the rest (24 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 2 min), then run 1 min, walk the rest (24 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 2 min), then run 1 min, walk the rest (24 min) |
+
+### Level 3: Walk-run start
+
+| Week | Minutes | Sessions |
+|---|---|---|
+| 1 | 60 | Mon: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min); Wed: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min); Sat: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min) |
+| 2 | 60 | Mon: Walk 5 min, then 4 × (run 1 min, walk 1½ min), walk the rest (20 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 1½ min), walk the rest (20 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 1½ min), walk the rest (20 min) |
+| 3 | 66 | Mon: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min) |
+| 4 | 66 | Mon: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min); Wed: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min); Sat: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min) |
+
+### Level 4: Walk-run build
+
+| Week | Minutes | Sessions |
+|---|---|---|
+| 1 | 75 | Mon: Walk 5 min, then 3 × (run 3 min, walk 2 min), walk the rest (25 min); Wed: Walk 5 min, then 3 × (run 3 min, walk 2 min), walk the rest (25 min); Sat: Walk 5 min, then 3 × (run 3 min, walk 2 min), walk the rest (25 min) |
+| 2 | 81 | Mon: Walk 5 min, then 3 × (run 3 min, walk 2 min), then run 2 min, walk the rest (27 min); Wed: Walk 5 min, then 3 × (run 3 min, walk 2 min), then run 2 min, walk the rest (27 min); Sat: Walk 5 min, then 3 × (run 3 min, walk 2 min), then run 2 min, walk the rest (27 min) |
+| 3 | 81 | Mon: Walk 5 min, then 2 × (run 5 min, walk 2 min), then run 3 min, walk the rest (27 min); Wed: Walk 5 min, then 2 × (run 5 min, walk 2 min), then run 3 min, walk the rest (27 min); Sat: Walk 5 min, then 2 × (run 5 min, walk 2 min), then run 3 min, walk the rest (27 min) |
+| 4 | 87 | Mon: Walk 5 min, then 2 × (run 5 min, walk 2 min), then run 5 min, walk the rest (29 min); Wed: Walk 5 min, then 2 × (run 5 min, walk 2 min), then run 5 min, walk the rest (29 min); Sat: Walk 5 min, then 2 × (run 5 min, walk 2 min), then run 5 min, walk the rest (29 min) |
+
+### Level 5: Continuous running builder
+
+| Week | Minutes | Sessions |
+|---|---|---|
+| 1 | 75 | Mon: Walk 5 min, then 1 × (run 10 min, walk 1 min), then run 4 min, walk the rest (25 min); Wed: Walk 5 min, then 1 × (run 10 min, walk 1 min), then run 4 min, walk the rest (25 min); Sat: Walk 5 min, then 1 × (run 10 min, walk 1 min), then run 4 min, walk the rest (25 min) |
+| 2 | 75 | Mon: Walk 5 min, then 1 × (run 15 min, walk 1 min), walk the rest (25 min); Wed: Walk 5 min, then 1 × (run 15 min, walk 1 min), walk the rest (25 min); Sat: Walk 5 min, then 1 × (run 15 min, walk 1 min), walk the rest (25 min) |
+| 3 | 81 | Mon: Walk 5 min, then 1 × (run 15 min, walk 1 min), then run 1 min, walk the rest (27 min); Wed: Walk 5 min, then 1 × (run 15 min, walk 1 min), then run 1 min, walk the rest (27 min); Sat: Walk 5 min, then 1 × (run 15 min, walk 1 min), then run 1 min, walk the rest (27 min) |
+| 4 | 81 | Mon: Walk 5 min, run 17 min without stopping, walk the rest (27 min); Wed: Walk 5 min, run 17 min without stopping, walk the rest (27 min); Sat: Walk 5 min, run 17 min without stopping, walk the rest (27 min) |
+
+### Level 6: Regular runner
+
+| Week | Minutes | Sessions |
+|---|---|---|
+| 1 | 105 | Mon: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Wed: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Sat: Walk 5 min, run easily for 35 min, walk 5 min (45 min) (longer session) |
+| 2 | 115 | Mon: Walk 5 min, run easily for 23 min, walk 5 min (33 min); Wed: Walk 5 min, run easily for 23 min, walk 5 min (33 min); Sat: Walk 5 min, run easily for 39 min, walk 5 min (49 min) (longer session) |
+| 3 | 126 | Mon: Walk 5 min, run easily for 26 min, walk 5 min (36 min); Wed: Walk 5 min, run easily for 26 min, walk 5 min (36 min); Sat: Walk 5 min, run easily for 44 min, walk 5 min (54 min) (longer session) |
+| 4 | 136 | Mon: Walk 5 min, run easily for 29 min, walk 5 min (39 min); Wed: Walk 5 min, run easily for 29 min, walk 5 min (39 min); Sat: Walk 5 min, run easily for 48 min, walk 5 min (58 min) (longer session) |
+
+## 4. Six sample people: their first 8 weeks
+
+Generated by the app's own planner. "What happens next" is the planner's decision at the end of that week. Calorie estimates are shown to people on the weight-loss goal only.
+
+### (a) Inactive 45-year-old, 105 kg, 1.70 m, weight-loss goal, 3 days, 30 minutes
+
+Completes every session and rates each week manageable. Starts at level 1 (Gentle walking) (already the gentlest level, so the higher-weight or age adjustment does not lower it).
+
+| Week | Minutes | kcal (estimate) | Sessions | What happens next |
+|---|---|---|---|---|
+| 1 | 45 | 279 | Mon: Brisk walk, 15 min; Wed: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
+| 2 | 48 | 297 | Mon: Brisk walk, 16 min; Wed: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
+| 3 | 51 | 318 | Mon: Brisk walk, 17 min; Wed: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week a little longer |
+| 4 | 54 | 336 | Mon: Brisk walk, 18 min; Wed: Brisk walk, 18 min; Sat: Brisk walk, 18 min | Next week a little longer |
+| 5 | 57 | 354 | Mon: Brisk walk, 19 min; Wed: Brisk walk, 19 min; Sat: Brisk walk, 19 min | Next week a little longer |
+| 6 | 60 | 372 | Mon: Brisk walk, 20 min; Wed: Brisk walk, 20 min; Sat: Brisk walk, 20 min | Next week a little longer |
+| 7 | 66 | 411 | Mon: Brisk walk, 22 min; Wed: Brisk walk, 22 min; Sat: Brisk walk, 22 min | Next week a little longer |
+| 8 | 72 | 447 | Mon: Brisk walk, 24 min; Wed: Brisk walk, 24 min; Sat: Brisk walk, 24 min | Next week a little longer |
+
+### (b) 28-year-old who can run 10 minutes, First 5K / start-running goal, 3 days, 30 minutes
+
+Completes every session and rates each week manageable. (With the "First 5K" goal itself, Coach links to First 5K instead; this shows Coach's own start-running plan.) Starts at level 5 (Continuous running builder).
+
+| Week | Minutes | Sessions | What happens next |
+|---|---|---|---|
+| 1 | 75 | Mon: Walk 5 min, then 1 × (run 10 min, walk 1 min), then run 4 min, walk the rest (25 min); Wed: Walk 5 min, then 1 × (run 10 min, walk 1 min), then run 4 min, walk the rest (25 min); Sat: Walk 5 min, then 1 × (run 10 min, walk 1 min), then run 4 min, walk the rest (25 min) | Next week: intervals move up |
+| 2 | 75 | Mon: Walk 5 min, then 1 × (run 15 min, walk 1 min), walk the rest (25 min); Wed: Walk 5 min, then 1 × (run 15 min, walk 1 min), walk the rest (25 min); Sat: Walk 5 min, then 1 × (run 15 min, walk 1 min), walk the rest (25 min) | Next week a little longer |
+| 3 | 81 | Mon: Walk 5 min, then 1 × (run 15 min, walk 1 min), then run 1 min, walk the rest (27 min); Wed: Walk 5 min, then 1 × (run 15 min, walk 1 min), then run 1 min, walk the rest (27 min); Sat: Walk 5 min, then 1 × (run 15 min, walk 1 min), then run 1 min, walk the rest (27 min) | Next week: intervals move up |
+| 4 | 81 | Mon: Walk 5 min, run 17 min without stopping, walk the rest (27 min); Wed: Walk 5 min, run 17 min without stopping, walk the rest (27 min); Sat: Walk 5 min, run 17 min without stopping, walk the rest (27 min) | Next week a little longer |
+| 5 | 87 | Mon: Walk 5 min, run 19 min without stopping, walk the rest (29 min); Wed: Walk 5 min, run 19 min without stopping, walk the rest (29 min); Sat: Walk 5 min, run 19 min without stopping, walk the rest (29 min) | Next week: intervals move up |
+| 6 | 87 | Mon: Walk 5 min, run easily for 19 min, walk 5 min (29 min); Wed: Walk 5 min, run easily for 19 min, walk 5 min (29 min); Sat: Walk 5 min, run easily for 19 min, walk 5 min (29 min) | Next week a little longer |
+| 7 | 90 | Mon: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Wed: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Sat: Walk 5 min, run easily for 20 min, walk 5 min (30 min) | Next week the same (goal time reached) |
+| 8 | 90 | Mon: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Wed: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Sat: Walk 5 min, run easily for 20 min, walk 5 min (30 min) | Next week the same (goal time reached) |
+
+### (c) 62-year-old walker, walk-more goal, 4 days, 30 minutes
+
+Completes every session and rates each week manageable. Starts at level 1 (Gentle walking), one level lower than their answer (higher starting weight or age 60+).
+
+| Week | Minutes | Sessions | What happens next |
+|---|---|---|---|
+| 1 | 60 | Mon: Brisk walk, 15 min; Tue: Brisk walk, 15 min; Thu: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
+| 2 | 64 | Mon: Brisk walk, 16 min; Tue: Brisk walk, 16 min; Thu: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
+| 3 | 68 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week a little longer |
+| 4 | 72 | Mon: Brisk walk, 18 min; Tue: Brisk walk, 18 min; Thu: Brisk walk, 18 min; Sat: Brisk walk, 18 min | Next week a little longer |
+| 5 | 76 | Mon: Brisk walk, 19 min; Tue: Brisk walk, 19 min; Thu: Brisk walk, 19 min; Sat: Brisk walk, 19 min | Next week a little longer |
+| 6 | 80 | Mon: Brisk walk, 20 min; Tue: Brisk walk, 20 min; Thu: Brisk walk, 20 min; Sat: Brisk walk, 20 min | Next week a little longer |
+| 7 | 88 | Mon: Brisk walk, 22 min; Tue: Brisk walk, 22 min; Thu: Brisk walk, 22 min; Sat: Brisk walk, 22 min | Next week a little longer |
+| 8 | 96 | Mon: Brisk walk, 24 min; Tue: Brisk walk, 24 min; Thu: Brisk walk, 24 min; Sat: Brisk walk, 24 min | Next week a little longer |
+
+### (d) 35-year-old who can run 30 minutes, 10K goal, 4 days, 60 minutes
+
+Completes every session and rates each week manageable. Starts at level 6 (Regular runner).
+
+| Week | Minutes | Sessions | What happens next |
+|---|---|---|---|
+| 1 | 135 | Mon: easy brisk walk 30 min; Tue: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Thu: Walk 5 min, run easily for 20 min, walk 5 min (30 min); Sat: Walk 5 min, run easily for 35 min, walk 5 min (45 min) (longer session) | Next week a little longer |
+| 2 | 148 | Mon: easy brisk walk 33 min; Tue: Walk 5 min, run easily for 23 min, walk 5 min (33 min); Thu: Walk 5 min, run easily for 23 min, walk 5 min (33 min); Sat: Walk 5 min, run easily for 39 min, walk 5 min (49 min) (longer session) | Next week a little longer |
+| 3 | 162 | Mon: easy brisk walk 36 min; Tue: Walk 5 min, run easily for 26 min, walk 5 min (36 min); Thu: Walk 5 min, run easily for 26 min, walk 5 min (36 min); Sat: Walk 5 min, run easily for 44 min, walk 5 min (54 min) (longer session) | Next week a little longer |
+| 4 | 175 | Mon: easy brisk walk 39 min; Tue: Walk 5 min, run easily for 29 min, walk 5 min (39 min); Thu: Walk 5 min, run easily for 29 min, walk 5 min (39 min); Sat: Walk 5 min, run easily for 48 min, walk 5 min (58 min) (longer session) | Next week a little longer |
+| 5 | 186 | Mon: easy brisk walk 42 min; Tue: Walk 5 min, run easily for 32 min, walk 5 min (42 min); Thu: Walk 5 min, run easily for 32 min, walk 5 min (42 min); Sat: Walk 5 min, run easily for 50 min, walk 5 min (60 min) (longer session) | Next week a little longer |
+| 6 | 198 | Mon: easy brisk walk 46 min; Tue: Walk 5 min, run easily for 36 min, walk 5 min (46 min); Thu: Walk 5 min, run easily for 36 min, walk 5 min (46 min); Sat: Walk 5 min, run easily for 50 min, walk 5 min (60 min) (longer session) | Next week the same (goal time reached) |
+| 7 | 198 | Mon: easy brisk walk 46 min; Tue: Walk 5 min, run easily for 36 min, walk 5 min (46 min); Thu: Walk 5 min, run easily for 36 min, walk 5 min (46 min); Sat: Walk 5 min, run easily for 50 min, walk 5 min (60 min) (longer session) | Next week the same (goal time reached) |
+| 8 | 198 | Mon: easy brisk walk 46 min; Tue: Walk 5 min, run easily for 36 min, walk 5 min (46 min); Thu: Walk 5 min, run easily for 36 min, walk 5 min (46 min); Sat: Walk 5 min, run easily for 50 min, walk 5 min (60 min) (longer session) | Next week the same (goal time reached) |
+
+### (e) Weight-loss person (92 kg, 1.65 m, can walk 30 minutes), 4 days, 45 minutes, reports "hard" in week 3
+
+Rates week 3 "hard"; every other week manageable. Starts at level 1 (Gentle walking), one level lower than their answer (higher starting weight or age 60+).
+
+| Week | Minutes | kcal (estimate) | Sessions | What happens next |
+|---|---|---|---|---|
+| 1 | 60 | 328 | Mon: Brisk walk, 15 min; Tue: Brisk walk, 15 min; Thu: Brisk walk, 15 min; Sat: Brisk walk, 15 min | Next week a little longer |
+| 2 | 64 | 348 | Mon: Brisk walk, 16 min; Tue: Brisk walk, 16 min; Thu: Brisk walk, 16 min; Sat: Brisk walk, 16 min | Next week a little longer |
+| 3 | 68 | 372 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week repeats this week |
+| 4 | 68 | 372 | Mon: Brisk walk, 17 min; Tue: Brisk walk, 17 min; Thu: Brisk walk, 17 min; Sat: Brisk walk, 17 min | Next week a little longer |
+| 5 | 72 | 392 | Mon: Brisk walk, 18 min; Tue: Brisk walk, 18 min; Thu: Brisk walk, 18 min; Sat: Brisk walk, 18 min | Next week a little longer |
+| 6 | 76 | 412 | Mon: Brisk walk, 19 min; Tue: Brisk walk, 19 min; Thu: Brisk walk, 19 min; Sat: Brisk walk, 19 min | Next week a little longer |
+| 7 | 80 | 436 | Mon: Brisk walk, 20 min; Tue: Brisk walk, 20 min; Thu: Brisk walk, 20 min; Sat: Brisk walk, 20 min | Next week a little longer |
+| 8 | 88 | 480 | Mon: Brisk walk, 22 min; Tue: Brisk walk, 22 min; Thu: Brisk walk, 22 min; Sat: Brisk walk, 22 min | Next week a little longer |
+
+### (f) 45-year-old who can run 1 minute, start-running goal, 3 days, 30 minutes, misses 10 days in week 4
+
+Does no sessions in week 4 (10 days since the last outing when week 5 starts). Starts at level 3 (Walk-run start).
+
+| Week | Minutes | Sessions | What happens next |
+|---|---|---|---|
+| 1 | 60 | Mon: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min); Wed: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min); Sat: Walk 5 min, then 3 × (run 1 min, walk 2 min), then run 1 min, walk the rest (20 min) | Next week: intervals move up |
+| 2 | 60 | Mon: Walk 5 min, then 4 × (run 1 min, walk 1½ min), walk the rest (20 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 1½ min), walk the rest (20 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 1½ min), walk the rest (20 min) | Next week a little longer |
+| 3 | 66 | Mon: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min) | Next week: intervals move up |
+| 4 | 66 | Mon: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min); Wed: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min); Sat: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min) | Next week steps back one week |
+| 5 | 66 | Mon: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min); Wed: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min); Sat: Walk 5 min, then 4 × (run 1 min, walk 1½ min), then run 1 min, walk the rest (22 min) | Next week: intervals move up |
+| 6 | 66 | Mon: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min); Wed: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min); Sat: Walk 5 min, then 3 × (run 2 min, walk 2 min), walk the rest (22 min) | Next week a little longer |
+| 7 | 72 | Mon: Walk 5 min, then 3 × (run 2 min, walk 2 min), then run 2 min, walk the rest (24 min); Wed: Walk 5 min, then 3 × (run 2 min, walk 2 min), then run 2 min, walk the rest (24 min); Sat: Walk 5 min, then 3 × (run 2 min, walk 2 min), then run 2 min, walk the rest (24 min) | Next week: intervals move up |
+| 8 | 72 | Mon: Walk 5 min, then 2 × (run 3 min, walk 2 min), then run 3 min, walk the rest (24 min); Wed: Walk 5 min, then 2 × (run 3 min, walk 2 min), then run 3 min, walk the rest (24 min); Sat: Walk 5 min, then 2 × (run 3 min, walk 2 min), then run 3 min, walk the rest (24 min) | Next week a little longer |
+
+If any person answers "Pain or unwell": Coach pauses, shows "Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (ambulance)." and stays paused until they choose Resume; the plan then restarts one week back. Plan while paused: Coach is paused. Resume only when you feel well, ideally after a check with a doctor.
+
+## 5. Everything the person reads
+
+| Where | Text | Change to |
+|---|---|---|
+| Activity notice at sign-up (every account; draft for counsel review) | RunLime is not a doctor or medical service. Training plans, Coach, step goals and other activity features are general suggestions based on public fitness guidance and the answers you give. Check with a doctor before starting, especially if you have a health condition, are pregnant, or have not been active for a long time. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. Tick: "I understand RunLime's training plans, Coach and activity features are general suggestions, not medical advice, and I take part at my own risk" | __________ |
+| caveatTitle | Before you use Coach | __________ |
+| caveat | RunLime is not a doctor or medical service. This is a suggested plan based on general fitness guidance and the answers you give. It is not medical advice. Check with a doctor before starting, especially if you have a health condition, are pregnant, or have not been active for a long time. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. You take part at your own risk. | __________ |
+| caveatTick | I have read this and want to use Coach | __________ |
+| everyScreen | Suggested plan, not medical advice. Check with a doctor if unsure. | __________ |
+| readinessTitle | A few health questions | __________ |
+| readinessIntro | Answer yes or no. Your answers stay on this phone. | __________ |
+| doctorTitle | Please check with a doctor before starting this plan | __________ |
+| doctor | You answered yes to at least one health question. Talk to a doctor before you start, and tell them what you plan to do. | __________ |
+| doctorTick | I have checked or I accept the risk | __________ |
+| privacy | Your Coach answers, weight and check-ins stay on this phone. They are never sent to RunLime, other people or crash reports. They do not move to a new phone. Delete them at any time. | __________ |
+| feelQuestion | How did that feel? | __________ |
+| pain | Stop and seek medical advice. If you have chest pain, trouble breathing or feel faint, call 811 (ambulance). | __________ |
+| paused | Coach is paused. Resume only when you feel well, ideally after a check with a doctor. | __________ |
+| weekQuestion | How did this week feel? | __________ |
+| weightPrompt | Optional: your weight this week. Only you see it. | __________ |
+| increase | Well done. This week is a little longer. | __________ |
+| stageUp | Well done. Your run intervals move up this week. | __________ |
+| repeat | This week repeats last week. That is normal: steady weeks build fitness. | __________ |
+| hold | You have reached this goal’s weekly time. Keep it steady. | __________ |
+| stepBack | Welcome back. After a break, this week steps back one week. | __________ |
+| restart | Welcome back. After two weeks off, tell Coach what you can do now and it will restart your plan. | __________ |
+| fastLoss | Your weight is coming down faster than about 1 kg a week. Consider checking with a doctor. Coach keeps this week the same. | __________ |
+| lowWeight | Consider checking with a doctor before losing more weight. Coach keeps this week the same. | __________ |
+| lowGoal | That goal weight may be lower than is healthy for your height. Consider checking with a doctor. | __________ |
+| needMoreTime | To build towards 150 minutes a week, add days or longer sessions in your Coach answers. | __________ |
+| paceGuide | A healthy pace is about 0.5 to 1 kg a week. Activity also helps your heart, mood and sleep, whatever the scale says. | __________ |
+| linked | Coach does not add a second plan. Use your race plan or First 5K. | __________ |
+| racePriority | Your race plan takes priority. Coach does not add a second plan. | __________ |
+| rest | Rest day | __________ |
+| walkDay | Easy brisk walk (the day after a run is an easy day) | __________ |
+| feelOptions | Easy / Manageable / Hard / Pain or unwell | __________ |
+| Readiness question (heart) | Has a doctor ever said you have a heart condition, or do you get chest pain? | __________ |
+| Readiness question (faint) | Do you faint or get dizzy? | __________ |
+| Readiness question (limit) | Has a doctor told you to limit your physical activity? | __________ |
+| Readiness question (pregnant) | Are you pregnant? | __________ |
+| Readiness question (joint) | Do you have a joint or bone problem that activity makes worse? | __________ |
+| Readiness question (medication) | Do you take medication for blood pressure or your heart? | __________ |
+
+## 6. Questions for the trainer
+
+- Start levels: are the week 1 session lengths right (level 1 at 15 minutes, levels 2 and 3 at 20, level 4 and 5 at 25, level 6 at 30)?
+- Is starting one level lower for a higher starting weight or age 60+ right? Should it also apply to other age bands?
+- Is "at most 10 % more a week, only after a completed week that felt easy or manageable" right for walkers as well as runners?
+- Is "never raise minutes and intervals in the same week (alternate)" right?
+- Are the interval stages and their order right? Should any stage be split or skipped?
+- Walkers on a running goal: move to intervals after 2 qualifying weeks with 20-minute sessions. Right?
+- Weight loss: should walkers (levels 1 and 2) stay on brisk walking, or move to intervals later?
+- Weekly ceilings: walk more 150, start running 120, run further 200, weight loss 150 then 300. Right?
+- Breaks: step back one week after 7 days without an outing, ask the level again after 14. Right?
+- Is the readiness check wording clear and complete? Anything to add (for example recent surgery or diabetes)?
+- Is the "pain or unwell" wording right? Please confirm the emergency numbers (ambulance 811, police 999, fire 990).
+- Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?
+- Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?
+- Anything a beginner in Trinidad and Tobago's heat should be told in the plan (the app also has a separate Heat guide)?
+
+Trainer name: __________________   Date: __________   Signature: __________________

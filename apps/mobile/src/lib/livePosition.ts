@@ -2,8 +2,14 @@ import { z } from 'zod';
 import { getState, setState } from './runDb';
 import { supabase } from './supabase';
 import { readPublicSetting } from './settings';
+import { NO_SIGNAL, NO_SIGNAL_MS, SIGNAL_BACK, liveAlert } from './liveAlerts';
 
-export interface Sharing { owner: string; id: string; run: string; expires: number; interval: number; sent: number; until: number; ttl: number }
+/**
+ * until = when the share goes stale without a new accepted fix (shown as "no signal"; the link stays open).
+ * accepted = time of the last accepted fix (or the start); noSignal = the runner was told there is no signal.
+ * MR7-01: a gap never ends sharing; only the runner, the end of the run or expires does.
+ */
+export interface Sharing { owner: string; id: string; run: string; expires: number; interval: number; sent: number; until: number; ttl: number; accepted?: number; noSignal?: boolean }
 export const currentShare = () => getState<Sharing>('share');
 let opening = false;
 let generation = 0;
@@ -38,7 +44,7 @@ async function open(run: string, ids: string[], owner:string, token:number) {
     return;
   }
   const duration = Number(ttl) * 1000;
-  setState('share', { owner,run,id,expires:Date.parse(expires),interval:Number(gap)*1000,sent:0,until:Date.now()+duration,ttl:duration } satisfies Sharing);
+  setState('share', { owner,run,id,expires:Date.parse(expires),interval:Number(gap)*1000,sent:0,until:Date.now()+duration,ttl:duration,accepted:Date.now() } satisfies Sharing);
   return id;
 }
 export async function stopSharing(expected?:string) {
@@ -49,20 +55,39 @@ export async function stopSharing(expected?:string) {
   setState('share', null);
   return close(s.id);
 }
+/** True while the share has had a recent accepted fix; false means "no signal" (followers see the last position). */
+export const shareFresh = (s:Sharing, now=Date.now()) => now < s.until;
+
+/** Tells the runner once when no fix has been accepted for 2 minutes. Called on every GPS fix and by the run screen. */
+export async function checkSignal(now=Date.now()) {
+  const s = currentShare();
+  if (!s || s.noSignal || now >= s.expires || now - (s.accepted ?? now) < NO_SIGNAL_MS) return;
+  setState('share',{ ...s,noSignal:true });
+  await liveAlert(NO_SIGNAL);
+}
+
 export async function sendPosition(run: string, fix: { timestamp:number; coords:{ latitude:number; longitude:number } }) {
   const s = currentShare();
-  if (!s || s.run !== run || fix.timestamp - s.sent < s.interval) return;
-  if (Date.now() >= Math.min(s.until,s.expires)) return stopSharing();
-  // Discard delayed background batches before coordinates reach the network.
+  if (!s || s.run !== run) return;
+  if (Date.now() >= s.expires) return stopSharing();
+  await checkSignal();
+  if (fix.timestamp - s.sent < s.interval) return;
+  // Discard delayed background batches before coordinates reach the network (the server refuses them too).
   if (!Number.isFinite(fix.timestamp) || fix.timestamp<=Date.now()-s.ttl || fix.timestamp>Date.now()+5000) return;
-  setState('share',{ ...s,sent:fix.timestamp });
+  const before = currentShare() ?? s;
+  setState('share',{ ...before,sent:fix.timestamp });
   const owner = await currentOwner();
   if (currentShare()?.id !== s.id || currentShare()?.sent !== fix.timestamp) return;
   if (!owner || owner !== s.owner) return stopSharing(s.id);
-  if (Date.now() >= Math.min(s.until,s.expires,fix.timestamp+s.ttl)) return stopSharing(s.id);
   const { data,error } = await supabase.rpc('live_fix',{ p_id:s.id, p_lat:fix.coords.latitude, p_lng:fix.coords.longitude, p_at:new Date(fix.timestamp).toISOString() });
   const latest = currentShare();
   if (latest?.id !== s.id || latest.sent !== fix.timestamp) return;
-  if (!error && data === true) setState('share',{ ...latest,until:Math.min(Date.now(),fix.timestamp)+s.ttl });
+  if (!error && data === true) {
+    const now = Date.now();
+    setState('share',{ ...latest,until:Math.min(now,fix.timestamp)+s.ttl,accepted:now,noSignal:false });
+    if (latest.noSignal) await liveAlert(SIGNAL_BACK);
+  }
+  // Refused without an error: the link is gone (expired, closed or every chosen follower removed).
   else if (!error) return stopSharing(s.id);
+  // A network error is a gap: keep sharing and try again with the next fix.
 }

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Share } from 'react-native';
 import { fetchConnections, type Person } from '@/lib/social';
-import { beginSharing, currentShare, stopSharing } from '@/lib/livePosition';
+import { beginSharing, checkSignal, currentShare, shareFresh, stopSharing } from '@/lib/livePosition';
 import { Button, Chip, Notice, T } from './ui';
 
 export function LiveSharing({ run }: { run:string }) {
@@ -11,7 +11,7 @@ export function LiveSharing({ run }: { run:string }) {
   const [note,setNote] = useState('');
   const [now,setNow] = useState(Date.now);
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()),1000);
+    const timer = setInterval(() => { setNow(Date.now()); void checkSignal(); },1000);
     return () => clearInterval(timer);
   },[]);
   const s = currentShare();
@@ -29,7 +29,7 @@ export function LiveSharing({ run }: { run:string }) {
     finally { setBusy(false); }
   };
   if (s?.run === run) return <>
-    <Notice>{now < Math.min(s.expires,s.until) ? 'Live position sharing is on' : 'Sharing expired or offline'} · {ids.length || 'Selected'} contacts</Notice>
+    <Notice tone={now >= s.expires || shareFresh(s,now) ? 'info' : 'danger'}>{now >= s.expires ? 'Sharing expired' : shareFresh(s,now) ? 'Live position sharing is on' : 'Live sharing has no signal. Followers see your last position and its time; it resumes when your phone reconnects'} · {ids.length || 'Selected'} contacts</Notice>
     <T>Latest possible end {new Date(s.expires).toLocaleTimeString()}. Stop sharing to close the link now.</T>
     <Button variant="danger" label="Stop sharing" onPress={() => {
       setContacts(undefined); setIds([]);

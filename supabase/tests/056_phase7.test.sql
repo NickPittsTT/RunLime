@@ -42,7 +42,8 @@ select is(public.read_live(:'link'),null,'Revocation immediate');
 select tests.authenticate_as(:'runner');
 select public.open_live(array[:'friend'::uuid])->>'id' as expiring \gset
 select tests.clear_authentication();
-update public.live_positions set fresh_until=now() where id=:'expiring';
+-- MR7-01 (C-17): a gap no longer ends a link; expiry does. 060 covers gap → stale → resume.
+update public.live_positions set expires_at=now() where id=:'expiring';
 select tests.authenticate_as(:'friend');
 select is(public.read_live(:'expiring'),null,'No read before purge at expiry');
 select tests.authenticate_as(:'runner');

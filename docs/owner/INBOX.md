@@ -45,5 +45,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 37 | [2026-12-21-06](history/2026-12-21-06.md) | Personal Coach v1: build now and ON in pilot; 5 goals; weight data on phone only; trainer-adjustable rules table; caveats in app, sign-up and legal drafts; trainer pack with 6 sample people | Open |
 | 38 | [2026-12-21-07](history/2026-12-21-07.md) | Build 9 retest 14/14 pass; recommend Phase 6 sign-off (owner to confirm); C4 inconclusive (three separate walks) carried to Phase 7 test; pace display on short walks; map replay and view-switch idea | Open |
 | 39 | [2026-12-21-08](history/2026-12-21-08.md) | PHASE 6 SIGNED OFF (build 9); Phase 6 chat closed; carry-overs (CSV button, short-walk pace, C4 walk) move to the Phase 7 chat; order of work to the one APK | Open |
+| 40 | [2026-12-21-09](history/2026-12-21-09.md) | Coach v1: "Start this session" as a guided walk-run with voice cues and auto-link; "Walk instead today" swap; weight-loss walkers offered running after 2 good weeks; regenerate trainer pack | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

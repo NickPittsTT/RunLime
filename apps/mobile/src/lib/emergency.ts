@@ -21,7 +21,7 @@ import { supabase } from './supabase';
 const raceSchema = z.object({ event_id: z.string(), name: z.string(), medical_tent: z.string().nullable(), contact_name: z.string().nullable(), contact_phone: z.string().nullable() });
 export type RaceEmergency = z.infer<typeof raceSchema>;
 const savedSchema = z.object({ at: z.number(), race: raceSchema });
-const KEY = 'runlime.raceEmergency.v1';
+const STORED_AS = 'runlime.raceEmergency.v1';
 /** A copy stays on the phone this long, so it works without signal at the race. */
 export const RACE_COPY_MS = 14 * 3600_000;
 
@@ -32,7 +32,7 @@ async function tellLockScreen(copy: { at: number; race: RaceEmergency } | null) 
   await requireOptionalNativeModule<Native>('RunLimeHealth')?.setEmergencyRace?.(copy ? JSON.stringify({ ...copy.race, until: copy.at + RACE_COPY_MS }) : null);
 }
 async function savedRace(now: number): Promise<RaceEmergency | null> {
-  const c = savedSchema.safeParse(JSON.parse((await AsyncStorage.getItem(KEY)) ?? 'null'));
+  const c = savedSchema.safeParse(JSON.parse((await AsyncStorage.getItem(STORED_AS)) ?? 'null'));
   return c.success && now - c.data.at >= 0 && now - c.data.at < RACE_COPY_MS ? c.data.race : null;
 }
 
@@ -47,13 +47,13 @@ export async function loadRaceEmergency(eventId?: string, now = Date.now()): Pro
     const race = raceSchema.safeParse(data);
     if (race.success) {
       const copy = { at: now, race: race.data };
-      await AsyncStorage.setItem(KEY, JSON.stringify(copy));
+      await AsyncStorage.setItem(STORED_AS, JSON.stringify(copy));
       await tellLockScreen(copy);
       return race.data;
     }
     // The team removed the details (or it is another day): drop this race's copy.
     if (saved?.event_id === id) {
-      await AsyncStorage.removeItem(KEY);
+      await AsyncStorage.removeItem(STORED_AS);
       await tellLockScreen(null);
     }
     return null;

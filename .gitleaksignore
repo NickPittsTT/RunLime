@@ -1,0 +1,3 @@
+# False positive: the name under which the race-day details are kept in AsyncStorage (map C-73); not a secret. The
+# constant has been renamed since; this line only covers the one old commit.
+c5d426272e27a684d01023f32801127a80637ee4:apps/mobile/src/lib/emergency.ts:generic-api-key:24

@@ -260,6 +260,8 @@ export default function HomeScreen() {
           <View testID="home-shortcuts" accessibilityRole="toolbar" accessibilityLabel="Shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             <ShortcutChip label="Share a race photo" onPress={() => router.push('/photos/new')} />
             <ShortcutChip label="Race photos" onPress={() => router.push('/photos')} />
+            {/* Phase 7 (map C-06, owner 2026-12-21-01): training plans one tap from Home, not only inside the Run group. */}
+            <ShortcutChip label="Training" onPress={() => router.push('/training')} />
             <ShortcutChip label="Shoes" onPress={() => router.push('/shoes')} />
             <ShortcutChip label="Leaderboards" onPress={() => router.push('/leaderboards')} />
             <ShortcutChip label="Profile" onPress={() => router.push('/profile')} />

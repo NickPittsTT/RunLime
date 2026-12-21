@@ -185,7 +185,7 @@ EAS: 1 build, plus 1 spare (8 of 15 were used this month as of 14 Dec; recheck).
 | D-3 | Keep profile themes hidden and out of Phase 7 | C-03 stays as built; no migration |
 | D-4 | Real-phone step test goes in the Phase 7 test APK after the Main Reviewer's review and owner approval | No separate build |
 | D-5 | Main Reviewer reviews `claude/phase-7-integration` now (diff against `main`) | Report the C-11 emulator re-test in Report 2 |
-| C-06 | The Phase 6 chat does menu option B (shortcuts row on Home) | Merge it when it lands on `main`; then add a Training shortcut if Phase 7 needs one, and say so in the report |
+| C-06 | The Phase 6 chat does menu option B (shortcuts row on Home) | done: menu option B merged from `main`; "Training" added to the Home shortcuts row (owner 2026-12-21-01); the side-menu entry stays |
 
 ## 10. Change log: Claude Code changes to Codex code (frozen baseline `1245f18`)
 
@@ -198,13 +198,14 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-03 | `apps/mobile/src/components/ProfileStyle.tsx` (+ its tests) | Show the showcase badge only. Remove the "Run • Discover • Belong" text and the dark `forest`/`ink` panel. The theme picker stays | 20-02 §6 | Behaviour (UI) | done `5faec31` (theme picker hidden too: see note) |
 | C-04 | new test, e.g. `apps/mobile/__tests__/CoachHidden.test.ts` | Fail if any route under `app/` imports `CoachReview` or `coachSource` | 20-02 §1: hidden until reviewed | Test only | done `5faec31` |
 | C-05 | `supabase/migrations/20261214001200…20261219000200` (9 files) | Rename to timestamps after `main`'s latest, **only if** the Phase 6 fix round adds a migration first | Section 4 timestamp risk | Mechanical | not needed so far: `main` added no migration (checked at merge `ec5a2cc`) |
-| C-06 | `apps/mobile/app/(app)/index.tsx` | Place "Training and insights" according to your Phase 6 menu choice (20-01 §2) | Merge with the Phase 6 menu change | Mechanical (merge) | planned |
+| C-06 | `apps/mobile/app/(app)/index.tsx` | Place "Training and insights" according to your Phase 6 menu choice (20-01 §2) | Merge with the Phase 6 menu change | Mechanical (merge) | done: menu option B merged from `main`; "Training" added to the Home shortcuts row (owner 2026-12-21-01); the side-menu entry stays |
 | C-07 | `docs/phase-7/INTEGRATION-CHECKLIST.md` (on the integration branch) | Bring it in line with 20-03 | Section 9 | Docs | done `a26f035` |
 | C-08 | `docs/legal/drafts/phase-7/PRIVACY.md` (draft, unpublished) | Add the step-sensor source: what is read, stored only on the phone, how it is deleted | 12-18-01 §2 (legal) and 20-02 §4 | Docs (draft) | done `a26f035` |
 | C-09 | `apps/mobile/app/(app)/steps.tsx` + `__tests__/Steps.test.tsx` | The "Install Health Connect" panel offers the phone's step sensor only when the phone has one | A phone with neither would start a background job that can never read | Behaviour (UI) | done `f651a2d` |
 | C-10 | `apps/web/src/app/admin/(console)/events/[id]/page.tsx`, `apps/web/src/app/organiser/events/[id]/page.tsx` | Move Codex's `EventTools` ("Event insights") from under the title to just above the attendance panel | It pushed the C3 "Confirm the new pin" panel off a phone screen: 4 Playwright C3 tests failed (CI run 50673442800) | Mechanical (layout) | done, retest pending |
 | C-11 | `apps/mobile/app/(app)/health.tsx` (+ new `__tests__/HealthScreen.test.tsx`); same fix in `steps.tsx` (C-02) | While the Health Connect screen is open, Android reports RunLime as background; the screens no longer cancel the request then, so the answer (allow or refuse) is shown | Found on the Android 14 emulator (run 50673135997): after allowing or refusing, the screen showed nothing | Behaviour (bug fix) | done; emulator 50676032513 confirmed the request is kept ("Checking…" shown) |
 | C-12 | `apps/mobile/src/lib/healthReader.ts` (+ tests) | A Health Connect request that never answers settles from what is granted, 4 s after RunLime is back on screen | Emulator run 50676032513: after Health Connect's first-use "Get started" screen the request never answered, so the screen stayed on "Checking…" and blocked every later try | Behaviour (bug fix) | done; emulator run 50704428627 PASS |
+| C-13 | `apps/mobile/app/(app)/steps.tsx` (+ test) | Health Connect connected but no step records today: "No steps recorded today in Health Connect" instead of "Today unavailable" (text only; the sensor source keeps "Today unavailable") | Owner D-6 (a), 2026-12-21-01 | Behaviour (text) | done |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

@@ -88,6 +88,7 @@ export default function AppLayout() {
       <Stack.Screen name="runs/[id]" options={{ title: 'Run' }} />
       <Stack.Screen name="pacing" options={{ title: 'Pacing calculator' }} />
       <Stack.Screen name="event-plan" options={{ title: 'Train for an event' }} />
+      <Stack.Screen name="plans" options={{ title: 'Plans' }} />
       <Stack.Screen name="heat-guide" options={{ title: 'Heat guide' }} />
       <Stack.Screen name="shoes" options={{ title: 'Shoes' }} />
       <Stack.Screen name="training" options={{ title: 'Training' }} />

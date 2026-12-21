@@ -2,6 +2,8 @@ import { coachRules, type CoachGoal, type CoachRules } from './coachRules';
 import { planWeek, simulate, startState, nextState, sessionWorkout, swapSession, type CoachSetup, type CoachWeek, type Note, type Session } from './coachPlan';
 import { coachSamples } from './coachSamples';
 import { weightTarget } from './coachTargets';
+import { eventPlan, type EventInput } from './eventPlan';
+import { planCatalogue } from './planCatalogue';
 
 /**
  * Trainer pack for Personal Coach v1 (owner message 2026-12-21-06 §6, map C-24). Built from `coach_rules` and the
@@ -182,6 +184,46 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     return [name, `${t.kcalForPace}`, `${t.minutesNeeded}`, `${t.minutesTarget} min, about ${t.kcalTarget} kcal`, t.reachable ? 'yes' : 'no (Coach says so)', `${t.activityKgPerWeek[0]} to ${t.activityKgPerWeek[1]}`];
   }) } });
 
+  // ------------------------------------------------------------ train for an event (21-11 §5) and the catalogue (§6)
+  b.push({ pageBreak: true });
+  b.push({ h: 2, text: '4b. Train for an event' });
+  b.push({ p: 'A plan to a race date for 5 km, 10 km, 15 km, half marathon or marathon, at five ability levels. Coach never refuses: a very close race gets a short build with a note. Base, then Build, Peak, Taper, Race week, then recovery walks and "What\'s next?". If the race in the calendar is postponed to a new date the plan is re-dated (weeks already done still count); if it is cancelled or postponed without a date the plan pauses. Each change shows a message and a notification on the phone.' });
+  const ev = r.event;
+  const erows: string[][] = [];
+  const erow = (rule: string, value: string | number) => erows.push([rule, String(value), BLANK]);
+  for (const [k, d] of Object.entries(ev.distances)) erow(`${d.label}: taper / recovery / long run share of the week`, `${d.taperDays} days / ${d.recoveryDays} days / ${Math.round(d.longShare * 100)} %`);
+  for (const a of ev.abilities) erow(`Ability "${ev.abilityText[a]}": start minutes a week`, ev.startMinutes[a]);
+  for (const [k, d] of Object.entries(ev.distances)) erow(`${d.label}: peak minutes a week (beginner → expert)`, ev.abilities.map((a) => ev.peakMinutes[k as keyof typeof ev.peakMinutes][a]).join(' / '));
+  for (const [k, d] of Object.entries(ev.distances)) erow(`${d.label}: longest long run in minutes (beginner → expert)`, ev.abilities.map((a) => ev.peakLong[k as keyof typeof ev.peakLong][a]).join(' / '));
+  erow('Most the week grows', `${Math.round(ev.growth * 100)} % a week`);
+  erow('Lighter week', `every ${ev.lighterEvery}th week at ${Math.round(ev.lighterShare * 100)} %, no harder run`);
+  erow('Share of the weeks before the taper: base / build / peak', `${Math.round(ev.baseShare * 100)} % / ${Math.round(ev.buildShare * 100)} % / the rest`);
+  erow('Taper weeks as a share of the peak week (1, 2 or 3 taper weeks)', Object.entries(ev.taperShares).map(([n, x]) => `${n}: ${x.map((v) => Math.round(v * 100) + ' %').join(', ')}`).join('; '));
+  erow('Walk-run from the start', 'beginners at every distance; novices for the half and the marathon');
+  erow('Harder runs a week', `${ev.hardMax} (${ev.hardMaxStrong} for advanced and expert from week ${ev.strongSecondFromWeek}); none in base, lighter, tune-up or walk-run weeks; never two hard days in a row; never the day before the long run`);
+  erow('Back-to-back long outings', 'advanced and expert marathon plans only, in peak weeks');
+  erow('Tune-up races', `up to 3; ${ev.tuneUpDistances.join(', ')}; rest the day before and after; left out if within the taper`);
+  erow('Goal time accepted', `race pace between ${Math.floor(ev.goalPaceSPerKm.min / 60)}:${String(ev.goalPaceSPerKm.min % 60).padStart(2, '0')} and ${ev.goalPaceSPerKm.max / 60}:00 a km`);
+  erow('Short build note', `fewer than ${ev.shortBuildDays} days before the taper starts`);
+  b.push({ table: { head: ['Rule', 'Value', 'Change to'], rows: erows } });
+  const eventExamples: [string, EventInput][] = [
+    ['Beginner, first 5 km in 10 weeks, 3 days', { today: '2027-01-04', raceDate: '2027-03-14', distance: '5k', ability: 'beginner', days: 3 }],
+    ['Novice, 10 km in 14 weeks, 4 days', { today: '2027-01-04', raceDate: '2027-04-11', distance: '10k', ability: 'novice', days: 4 }],
+    ['Intermediate, half marathon in 16 weeks, 4 days, goal 2:05:00, a 10 km tune-up', { today: '2027-01-04', raceDate: '2027-04-25', distance: 'half', ability: 'intermediate', days: 4, goalTimeS: 7500, tuneUps: [{ date: '2027-03-14', distance: '10k' }] }],
+    ['Expert, marathon in 20 weeks, 6 days', { today: '2027-01-04', raceDate: '2027-05-23', distance: 'marathon', ability: 'expert', days: 6 }],
+  ];
+  for (const [title, input] of eventExamples) {
+    const plan = eventPlan(input, r);
+    b.push({ h: 3, text: `Example: ${title}` });
+    if (plan.notes.length) b.push({ p: plan.notes.join(' ') });
+    b.push({ table: { head: ['Week', 'Phase', 'Minutes', 'Sessions'], rows: plan.weeks.map((w) => [String(w.index), w.phase + (w.lighter ? ' (lighter)' : ''), String(w.minutes), w.sessions.map((x) => `${DAY[(new Date(x.date + 'T12:00:00Z').getUTCDay() + 6) % 7]}: ${x.text}`).join('; ')]) } });
+  }
+  b.push({ pageBreak: true });
+  b.push({ h: 2, text: '4c. Plan catalogue' });
+  const cat = planCatalogue(r);
+  b.push({ p: `${cat.length} ready-made starting points. Each opens the event plan or the Coach set-up with the answers filled in; the person checks them before anything starts. Descriptions are from the content library (reviewed).` });
+  b.push({ table: { head: ['Plan', 'Days to start', 'Description', 'Change to'], rows: cat.map((x) => [x.title, String(x.days), x.description, BLANK]) } });
+
   b.push({ pageBreak: true });
   b.push({ h: 2, text: '5. Everything the person reads' });
   const words: string[][] = [
@@ -213,6 +255,9 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     'Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?',
     'Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?',
     'Weight targets: are the paces 0.25 / 0.5 / 0.75 kg a week and the 300-minute cap right? Is the "activity alone cannot reach it" wording clear and kind?',
+    'Train for an event: are the taper lengths (7, 10, 10, 14, 21 days), the peak minutes and the longest long runs right for each ability?',
+    'Is one harder run a week (two for advanced and expert from week 9) right? Should novices get a second one late in a marathon plan?',
+    'Plan catalogue: are the build lengths per distance and the starting days a week right?',
     'Anything a beginner in Trinidad and Tobago\'s heat should be told in the plan (the app also has a separate Heat guide)?',
   ] });
   b.push({ p: 'Trainer name: __________________   Date: __________   Signature: __________________' });

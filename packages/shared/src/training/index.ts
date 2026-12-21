@@ -13,6 +13,7 @@ export * from './coachRules';
 export * from './coachPlan';
 export * from './coachTargets';
 export * from './eventPlan';
+export * from './planCatalogue';
 export * from './coachSamples';
 export * from './coachPack';
 export * from './content/library';

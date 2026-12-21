@@ -166,6 +166,13 @@ export const coachRules = {
     /** Tune-up race: no harder run that week, rest the day before, easy (or rest) the day after. */
     tuneUpDistances: ['5k', '10k', '15k', 'half'],
   },
+  /** Plan catalogue (message 2026-12-21-11 §6): each event description × three build lengths, each goal × each
+   *  programme length. Days a week are a starting suggestion; the person can change them. */
+  catalogue: {
+    buildWeeks: { '5k': [8, 12, 16], '10k': [10, 14, 18], '15k': [12, 16, 20], half: [12, 16, 20], marathon: [16, 20, 24] },
+    defaultDays: { beginner: 3, novice: 3, intermediate: 4, advanced: 5, expert: 5 },
+    goalDays: 4,
+  },
   /** Programmes of 90 to 180 days in 30-day blocks (message 2026-12-21-11 §2). */
   programme: {
     lengthsDays: [90, 120, 150, 180],

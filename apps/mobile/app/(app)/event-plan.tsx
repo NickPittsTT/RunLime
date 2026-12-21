@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
-  coachRules, dateOf, day, eventDistanceFor, eventWorkout, hms, liveRace, type EventAbility, type EventDistance, type EventSession, type EventWeek,
+  catalogueEventInput, coachRules, dateOf, day, eventDistanceFor, eventWorkout, hms, liveRace, type CataloguePlan, type EventAbility, type EventDistance, type EventSession, type EventWeek,
 } from '@runlime/shared/training';
 import { parseClock } from '@runlime/shared/runs';
 import { Feature } from '@/components/Feature';
@@ -13,6 +13,7 @@ import {
   applyRaceChange, beginEvent, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
+import { takePlan } from '@/lib/planPreset';
 import { fetchRace } from '@/lib/raceDetail';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -30,14 +31,15 @@ const PHASE: Record<EventWeek['phase'], string> = { base: 'Base', build: 'Build'
 const DISTANCES = Object.entries(e.distances).map(([k, v]) => [k, v.label]) as [EventDistance, string][];
 const ABILITIES = e.abilities.map((a) => [a, e.abilityText[a]]) as [EventAbility, string][];
 
-function Setup({ onDone }: { onDone: (input: Parameters<typeof beginEvent>[1], race?: { id: string; name: string }) => void }) {
+function Setup({ preset, onDone }: { preset?: Extract<CataloguePlan, { kind: 'event' }>; onDone: (input: Parameters<typeof beginEvent>[1], race?: { id: string; name: string }) => void }) {
   const { events } = useCalendar();
   const today = dateOf(todayTT());
+  // A plan picked on the Plans screen (21-11 §6) fills in the answers; the person can change any of them.
   const [race, setRace] = useState<{ id: string; name: string; date: string; options: EventDistance[] }>();
-  const [own, setOwn] = useState('');
-  const [distance, setDistance] = useState<EventDistance>();
-  const [ability, setAbility] = useState<EventAbility>();
-  const [days, setDays] = useState<number>();
+  const [own, setOwn] = useState(preset ? String(catalogueEventInput(preset, today).raceDate) : '');
+  const [distance, setDistance] = useState<EventDistance | undefined>(preset?.distance);
+  const [ability, setAbility] = useState<EventAbility | undefined>(preset?.ability);
+  const [days, setDays] = useState<number | undefined>(preset?.days);
   const [goal, setGoal] = useState('');
   const [error, setError] = useState('');
   const upcoming = useMemo(() => (events ?? []).flatMap((x) => {
@@ -61,6 +63,7 @@ function Setup({ onDone }: { onDone: (input: Parameters<typeof beginEvent>[1], r
   return (
     <View testID="event-setup" style={{ gap: 12 }}>
       <T variant="headline">Train for an event</T>
+      {preset ? <Notice tone="info">{`From the plan “${preset.title}”. Check the answers, then make your plan.`}</Notice> : null}
       <T>Pick a race from the calendar, or type a date. Any race date gets a plan; a very close one gets a short build.</T>
       <T variant="title">Race</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -153,10 +156,13 @@ export default function EventPlanScreen() {
   const user = session?.user.id ?? '';
   const router = useRouter();
   const [data, setData] = useState<CoachData | null>(null);
+  const [preset, setPreset] = useState<Extract<CataloguePlan, { kind: 'event' }>>();
   const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
+    const picked = takePlan('event');
+    if (picked) setPreset(picked);
     void loadCoach(user).then(async (stored) => {
       let next = stored;
       // The calendar race moved or was cancelled: re-date or pause, and tell the person (21-11 §5).
@@ -174,7 +180,7 @@ export default function EventPlanScreen() {
   let body;
   if (!data) body = <T variant="muted">Loading…</T>;
   else if (data.caveat?.version !== w.caveatVersion) body = <><Notice tone="info">Open Coach first and read how it works.</Notice><Button label="Open Coach" onPress={() => router.replace('/coach')} /></>;
-  else if (!data.event) body = <Setup onDone={(input, race) => update(beginEvent(data, input, race))} />;
+  else if (!data.event) body = <><Setup key={preset?.id ?? 'own'} preset={preset} onDone={(input, race) => update(beginEvent(data, input, race))} /><LinkRow label="Browse ready-made plans" onPress={() => router.push('/plans')} /></>;
   else body = <PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} />;
   return <Screen testID="event-plan-screen"><Feature id="coach" title="Train for an event">{body}</Feature></Screen>;
 }

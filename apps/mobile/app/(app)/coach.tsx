@@ -15,6 +15,7 @@ import {
   recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
+import { takePlan } from '@/lib/planPreset';
 import { localRuns } from '@/lib/runDb';
 import { raceTakesPriority } from '@/lib/planStore';
 import { usePublicSettings } from '@/lib/settings';
@@ -108,7 +109,7 @@ function ThirtyDayView({ view }: { view: ReturnType<typeof thirtyDays> }) {
 }
 
 function Setup({ initial, units, restart, onDone }: {
-  initial?: CoachSetup; units: CoachData['units']; restart: boolean;
+  initial?: Partial<CoachSetup>; units: CoachData['units']; restart: boolean;
   onDone: (setup: CoachSetup, units: CoachData['units']) => void;
 }) {
   const [goal, setGoal] = useState<CoachGoal | undefined>(initial?.goal);
@@ -367,6 +368,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
         </>
       )}
       <LinkRow label="Workout library" onPress={() => router.push('/library')} />
+      <LinkRow label="Plans (ready-made starting points)" onPress={() => router.push('/plans')} />
       {setup.goal !== 'train_for_event' ? <LinkRow label="Train for an event" onPress={() => router.push('/event-plan')} /> : null}
       <LinkRow label="Change my answers" onPress={onEdit} />
       <LinkRow label="Export my Coach data (file on this phone)" onPress={() => void exportData()} />
@@ -387,10 +389,14 @@ export default function CoachScreen() {
   const [data, setData] = useState<CoachData | null>(null);
   const [race, setRace] = useState(false);
   const [editing, setEditing] = useState(false);
+  // A goal picked on the Plans screen (21-11 §6) opens the set-up with the goal and length filled in.
+  const [preset, setPreset] = useState<ReturnType<typeof takePlan<'goal'>>>();
 
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
+    const picked = takePlan('goal');
+    if (picked) setPreset(picked);
     void Promise.all([loadCoach(user), raceTakesPriority(user, dateOf(todayTT())).catch(() => false)]).then(([stored, r]) => {
       if (!active) return;
       const next = advance(stored);
@@ -413,12 +419,15 @@ export default function CoachScreen() {
     body = <FirstOpen onAccept={() => update({ ...data, caveat: { version: w.caveatVersion, at: new Date().toISOString() } })} />;
   }
   else if (race) body = <><Caveat /><Notice tone="info">{w.racePriority}</Notice></>;
-  else if (!data.setup || editing || data.state?.status === 'restart') {
+  else if (!data.setup || editing || preset || data.state?.status === 'restart') {
     stage = 'setup';
-    body = <Setup initial={data.setup} units={data.units} restart={data.state?.status === 'restart'} onDone={(setup, units) => {
+    const initial = preset ? { ...data.setup, goal: preset.goal, programmeDays: preset.programmeDays, days: data.setup?.days ?? preset.days } : data.setup;
+    const keep = preset && data.setup ? <LinkRow label="Keep my current plan" onPress={() => setPreset(undefined)} /> : null;
+    body = <>{keep}<Setup key={preset?.id ?? 'answers'} initial={initial} units={data.units} restart={data.state?.status === 'restart'} onDone={(setup, units) => {
       setEditing(false);
+      setPreset(undefined);
       update(beginPlan({ ...data, units }, setup));
-    }} />;
+    }} /></>;
   } else {
     stage = data.state?.status === 'paused' ? 'paused' : 'plan';
     body = <Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {

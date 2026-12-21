@@ -306,6 +306,237 @@ kcal = MET × kg × hours, with the MET of a brisk 5 km/h walk from the ACSM wal
 | 120 kg, 6 × 60 min, 0.25 kg a week | 1925 | 285 | 285 min, about 1927 kcal | yes | 0.18 to 0.25 |
 | 120 kg, 5 × 45 min, 0.75 kg a week | 5775 | 855 | 225 min, about 1521 kcal | no (Coach says so) | 0.14 to 0.2 |
 
+## 4b. Train for an event
+
+A plan to a race date for 5 km, 10 km, 15 km, half marathon or marathon, at five ability levels. Coach never refuses: a very close race gets a short build with a note. Base, then Build, Peak, Taper, Race week, then recovery walks and "What's next?". If the race in the calendar is postponed to a new date the plan is re-dated (weeks already done still count); if it is cancelled or postponed without a date the plan pauses. Each change shows a message and a notification on the phone.
+
+| Rule | Value | Change to |
+|---|---|---|
+| 5 km: taper / recovery / long run share of the week | 7 days / 4 days / 30 % | __________ |
+| 10 km: taper / recovery / long run share of the week | 10 days / 5 days / 33 % | __________ |
+| 15 km: taper / recovery / long run share of the week | 10 days / 7 days / 35 % | __________ |
+| Half marathon: taper / recovery / long run share of the week | 14 days / 10 days / 38 % | __________ |
+| Marathon: taper / recovery / long run share of the week | 21 days / 14 days / 42 % | __________ |
+| Ability "New to running (walk-run)": start minutes a week | 75 | __________ |
+| Ability "I can run 20 to 30 minutes": start minutes a week | 100 | __________ |
+| Ability "I run most weeks": start minutes a week | 140 | __________ |
+| Ability "I train regularly and have raced": start minutes a week | 200 | __________ |
+| Ability "I race often and train hard": start minutes a week | 260 | __________ |
+| 5 km: peak minutes a week (beginner → expert) | 120 / 150 / 190 / 240 / 300 | __________ |
+| 10 km: peak minutes a week (beginner → expert) | 140 / 170 / 220 / 280 / 340 | __________ |
+| 15 km: peak minutes a week (beginner → expert) | 160 / 190 / 240 / 300 / 370 | __________ |
+| Half marathon: peak minutes a week (beginner → expert) | 180 / 210 / 270 / 330 / 400 | __________ |
+| Marathon: peak minutes a week (beginner → expert) | 220 / 260 / 320 / 390 / 460 | __________ |
+| 5 km: longest long run in minutes (beginner → expert) | 45 / 50 / 60 / 70 / 75 | __________ |
+| 10 km: longest long run in minutes (beginner → expert) | 60 / 70 / 80 / 90 / 95 | __________ |
+| 15 km: longest long run in minutes (beginner → expert) | 80 / 90 / 100 / 110 / 115 | __________ |
+| Half marathon: longest long run in minutes (beginner → expert) | 110 / 120 / 130 / 140 / 150 | __________ |
+| Marathon: longest long run in minutes (beginner → expert) | 180 / 180 / 180 / 180 / 180 | __________ |
+| Most the week grows | 8 % a week | __________ |
+| Lighter week | every 4th week at 80 %, no harder run | __________ |
+| Share of the weeks before the taper: base / build / peak | 40 % / 40 % / the rest | __________ |
+| Taper weeks as a share of the peak week (1, 2 or 3 taper weeks) | 1: 60 %; 2: 75 %, 50 %; 3: 75 %, 60 %, 40 % | __________ |
+| Walk-run from the start | beginners at every distance; novices for the half and the marathon | __________ |
+| Harder runs a week | 1 (2 for advanced and expert from week 9); none in base, lighter, tune-up or walk-run weeks; never two hard days in a row; never the day before the long run | __________ |
+| Back-to-back long outings | advanced and expert marathon plans only, in peak weeks | __________ |
+| Tune-up races | up to 3; 5k, 10k, 15k, half; rest the day before and after; left out if within the taper | __________ |
+| Goal time accepted | race pace between 2:30 and 12:00 a km | __________ |
+| Short build note | fewer than 21 days before the taper starts | __________ |
+
+### Example: Beginner, first 5 km in 10 weeks, 3 days
+
+| Week | Phase | Minutes | Sessions |
+|---|---|---|---|
+| 1 | base | 75 | Mon: Easy, walk-run 26 min (run 1 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 26 min (run 1 min, walk 2 min); Sat: Long, easy, walk-run 23 min (run 1 min, walk 2 min) |
+| 2 | base | 81 | Mon: Easy, walk-run 29 min (run 1 min, walk 1½ min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 29 min (run 1 min, walk 1½ min); Sat: Long, easy, walk-run 24 min (run 1 min, walk 1½ min) |
+| 3 | base | 87 | Mon: Easy, walk-run 31 min (run 2 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 31 min (run 2 min, walk 2 min); Sat: Long, easy, walk-run 26 min (run 2 min, walk 2 min) |
+| 4 | base (lighter) | 75 | Mon: Easy, walk-run 26 min (run 3 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 26 min (run 3 min, walk 2 min); Sat: Long, easy, walk-run 23 min (run 3 min, walk 2 min) |
+| 5 | build | 102 | Mon: Easy, walk-run 36 min (run 5 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 36 min (run 5 min, walk 2 min); Sat: Long, easy, walk-run 31 min (run 5 min, walk 2 min) |
+| 6 | build | 110 | Mon: Easy, walk-run 39 min (run 8 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 39 min (run 8 min, walk 2 min); Sat: Long, easy, walk-run 33 min (run 8 min, walk 2 min) |
+| 7 | build | 119 | Mon: Easy, walk-run 42 min (run 10 min, walk 1 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 42 min (run 10 min, walk 1 min); Sat: Long, easy, walk-run 36 min (run 10 min, walk 1 min) |
+| 8 | build (lighter) | 96 | Mon: Easy, walk-run 34 min (run 15 min, walk 1 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 34 min (run 15 min, walk 1 min); Sat: Long, easy, walk-run 29 min (run 15 min, walk 1 min) |
+| 9 | peak | 120 | Mon: Easy, walk-run 42 min (run 20 min without stopping); Wed: Easy, walk-run 42 min (run 20 min without stopping); Sat: Long, easy, walk-run 36 min (run 20 min without stopping) |
+| 10 | race | 72 | Mon: Easy, walk-run 24 min (continuous easy run); Wed: Easy, walk-run 24 min (continuous easy run); Sun: Race day: 5 km |
+| 11 | recovery | 30 | Tue: Easy walk, 15 min, as you feel; Thu: Easy walk, 15 min, as you feel |
+
+### Example: Novice, 10 km in 14 weeks, 4 days
+
+| Week | Phase | Minutes | Sessions |
+|---|---|---|---|
+| 1 | base | 100 | Mon: Easy, 22 min; Tue: Easy, 22 min; Wed: Strength circuit, 20 min; Thu: Easy, 22 min; Sat: Long, easy, 33 min |
+| 2 | base | 108 | Mon: Easy, 24 min; Tue: Easy, 24 min; Wed: Strength circuit, 20 min; Thu: Easy, 24 min; Sat: Long, easy, 36 min |
+| 3 | base | 117 | Mon: Easy, 26 min; Tue: Easy, 26 min; Wed: Strength circuit, 20 min; Thu: Easy, 26 min; Sat: Long, easy, 39 min |
+| 4 | base (lighter) | 101 | Mon: Easy, 23 min; Tue: Easy, 23 min; Wed: Strength circuit, 20 min; Thu: Easy, 23 min; Sat: Long, easy, 33 min |
+| 5 | base | 136 | Mon: Easy, 30 min; Tue: Easy, 30 min; Wed: Strength circuit, 20 min; Thu: Easy, 30 min; Sat: Long, easy, 45 min |
+| 6 | build | 147 | Mon: Intervals, 29 min; Tue: Easy, 35 min; Wed: Strength circuit, 20 min; Thu: Easy, 35 min; Sat: Long, easy, 49 min |
+| 7 | build | 159 | Mon: Tempo run, 32 min; Tue: Easy, 38 min; Wed: Strength circuit, 20 min; Thu: Easy, 38 min; Sat: Long, easy, 52 min |
+| 8 | build (lighter) | 136 | Mon: Easy, 30 min; Tue: Easy, 30 min; Wed: Strength circuit, 20 min; Thu: Easy, 30 min; Sat: Long, easy, 45 min |
+| 9 | build | 170 | Mon: Hill repeats, 34 min; Tue: Easy, 40 min; Wed: Strength circuit, 20 min; Thu: Easy, 40 min; Sat: Long, easy, 56 min |
+| 10 | build | 170 | Mon: Fartlek, 34 min; Tue: Easy, 40 min; Wed: Strength circuit, 20 min; Thu: Easy, 40 min; Sat: Long, easy, 56 min |
+| 11 | peak | 170 | Mon: Intervals, 34 min; Tue: Easy, 40 min; Thu: Easy, 40 min; Sat: Long, easy, 56 min |
+| 12 | peak (lighter) | 136 | Mon: Easy, 30 min; Tue: Easy, 30 min; Thu: Easy, 30 min; Sat: Long, easy, 45 min |
+| 13 | taper | 128 | Mon: Tempo run, 26 min; Tue: Easy, 30 min; Thu: Easy, 30 min; Sat: Long, easy, 42 min |
+| 14 | race | 85 | Tue: Easy, 28 min; Thu: Easy, 28 min; Sun: Race day: 10 km |
+| 15 | recovery | 34 | Tue: Easy walk, 17 min, as you feel; Thu: Easy walk, 17 min, as you feel |
+
+### Example: Intermediate, half marathon in 16 weeks, 4 days, goal 2:05:00, a 10 km tune-up
+
+Goal time 2:05:00: race pace about 5:55 a km. Race-pace sessions use it; easy runs stay easy.
+
+| Week | Phase | Minutes | Sessions |
+|---|---|---|---|
+| 1 | base | 140 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Sat: Long, easy, 53 min |
+| 2 | base | 151 | Mon: Easy, 31 min; Tue: Easy, 31 min; Wed: Strength circuit, 20 min; Thu: Easy, 31 min; Sat: Long, easy, 57 min |
+| 3 | base | 163 | Mon: Easy, 34 min; Tue: Easy, 34 min; Wed: Strength circuit, 20 min; Thu: Easy, 34 min; Sat: Long, easy, 62 min |
+| 4 | base (lighter) | 141 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Sat: Long, easy, 54 min |
+| 5 | base | 190 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Sat: Long, easy, 72 min |
+| 6 | base | 205 | Mon: Easy, 42 min; Tue: Easy, 42 min; Wed: Strength circuit, 20 min; Thu: Easy, 42 min; Sat: Long, easy, 78 min |
+| 7 | build | 221 | Mon: Intervals, 44 min; Tue: Easy, 47 min; Wed: Strength circuit, 20 min; Thu: Easy, 47 min; Sat: Long, easy, 84 min |
+| 8 | build (lighter) | 191 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Sat: Long, easy, 73 min |
+| 9 | build | 258 | Mon: Tempo run, 52 min; Tue: Easy, 54 min; Wed: Strength circuit, 20 min; Thu: Easy, 54 min; Sat: Long, easy, 98 min |
+| 10 | build | 270 | Mon: Easy, 90 min; Tue: Easy, 90 min; Wed: Strength circuit, 20 min; Thu: Easy, 90 min; Sun: Tune-up race: 10 km. Run it at a comfortably hard effort, not flat out. |
+| 11 | build | 270 | Tue: Hill repeats, 54 min; Wed: Strength circuit, 20 min; Thu: Easy, 113 min; Sat: Long, easy, 103 min |
+| 12 | build (lighter) | 216 | Mon: Easy, 45 min; Tue: Easy, 45 min; Wed: Strength circuit, 20 min; Thu: Easy, 45 min; Sat: Long, easy, 82 min |
+| 13 | peak | 270 | Mon: Race-pace run, 54 min: short blocks at 5:55 a km with easy running between; Tue: Easy, 57 min; Thu: Easy, 57 min; Sat: Long, easy, 103 min |
+| 14 | peak | 270 | Mon: Intervals, 54 min; Tue: Easy, 57 min; Thu: Easy, 57 min; Sat: Long, easy, 103 min |
+| 15 | taper | 203 | Mon: Race-pace run, 30 min: short blocks at 5:55 a km with easy running between; Tue: Easy, 48 min; Thu: Easy, 48 min; Sat: Long, easy, 77 min |
+| 16 | race | 135 | Tue: Easy, 30 min; Thu: Easy, 30 min; Sun: Race day: Half marathon |
+| 17 | recovery | 81 | Tue: Easy walk, 27 min, as you feel; Thu: Easy walk, 27 min, as you feel; Sat: Easy walk, 27 min, as you feel |
+| 18 | recovery | 54 | Mon: Easy walk, 27 min, as you feel; Wed: Easy walk, 27 min, as you feel |
+
+### Example: Expert, marathon in 20 weeks, 6 days
+
+| Week | Phase | Minutes | Sessions |
+|---|---|---|---|
+| 1 | base | 260 | Mon: Easy, 30 min; Tue: Easy, 30 min; Wed: Easy, 30 min; Thu: Easy, 30 min; Fri: Easy, 30 min; Sat: Long, easy, 109 min |
+| 2 | base | 281 | Mon: Easy, 33 min; Tue: Easy, 33 min; Wed: Easy, 33 min; Thu: Easy, 33 min; Fri: Easy, 33 min; Sat: Long, easy, 118 min |
+| 3 | base | 303 | Mon: Easy, 35 min; Tue: Easy, 35 min; Wed: Easy, 35 min; Thu: Easy, 35 min; Fri: Easy, 35 min; Sat: Long, easy, 127 min |
+| 4 | base (lighter) | 262 | Mon: Easy, 30 min; Tue: Easy, 30 min; Wed: Easy, 30 min; Thu: Easy, 30 min; Fri: Easy, 30 min; Sat: Long, easy, 110 min |
+| 5 | base | 353 | Mon: Easy, 41 min; Tue: Easy, 41 min; Wed: Easy, 41 min; Thu: Easy, 41 min; Fri: Easy, 41 min; Sat: Long, easy, 148 min |
+| 6 | base | 381 | Mon: Easy, 44 min; Tue: Easy, 44 min; Wed: Easy, 44 min; Thu: Easy, 44 min; Fri: Easy, 44 min; Sat: Long, easy, 160 min |
+| 7 | base | 411 | Mon: Easy, 48 min; Tue: Easy, 48 min; Wed: Easy, 48 min; Thu: Easy, 48 min; Fri: Easy, 48 min; Sat: Long, easy, 173 min |
+| 8 | build (lighter) | 355 | Mon: Easy, 41 min; Tue: Easy, 41 min; Wed: Easy, 41 min; Thu: Easy, 41 min; Fri: Easy, 41 min; Sat: Long, easy, 149 min |
+| 9 | build | 460 | Mon: Intervals, 60 min; Tue: Easy, 53 min; Wed: Tempo run, 60 min; Thu: Easy, 53 min; Fri: Easy, 53 min; Sat: Long, easy, 180 min |
+| 10 | build | 460 | Mon: Hill repeats, 60 min; Tue: Easy, 53 min; Wed: Fartlek, 60 min; Thu: Easy, 53 min; Fri: Easy, 53 min; Sat: Long, easy, 180 min |
+| 11 | build | 460 | Mon: Intervals, 60 min; Tue: Easy, 53 min; Wed: Tempo run, 60 min; Thu: Easy, 53 min; Fri: Easy, 53 min; Sat: Long, easy, 180 min |
+| 12 | build (lighter) | 368 | Mon: Easy, 43 min; Tue: Easy, 43 min; Wed: Easy, 43 min; Thu: Easy, 43 min; Fri: Easy, 43 min; Sat: Long, easy, 155 min |
+| 13 | build | 460 | Mon: Hill repeats, 60 min; Tue: Easy, 53 min; Wed: Fartlek, 60 min; Thu: Easy, 53 min; Fri: Easy, 53 min; Sat: Long, easy, 180 min |
+| 14 | build | 460 | Mon: Intervals, 60 min; Tue: Easy, 53 min; Wed: Tempo run, 60 min; Thu: Easy, 53 min; Fri: Easy, 53 min; Sat: Long, easy, 180 min |
+| 15 | peak | 460 | Mon: Hill repeats, 60 min; Tue: Easy, 35 min; Wed: Fartlek, 60 min; Thu: Easy, 35 min; Fri: Easy run, 90 min (back-to-back with tomorrow's long run); Sat: Long, easy, 180 min |
+| 16 | peak (lighter) | 368 | Mon: Easy, 43 min; Tue: Easy, 43 min; Wed: Easy, 43 min; Thu: Easy, 43 min; Fri: Easy, 43 min; Sat: Long, easy, 155 min |
+| 17 | peak | 460 | Mon: Intervals, 60 min; Tue: Easy, 35 min; Wed: Tempo run, 60 min; Thu: Easy, 35 min; Fri: Easy run, 90 min (back-to-back with tomorrow's long run); Sat: Long, easy, 180 min |
+| 18 | taper | 345 | Mon: Hill repeats, 30 min; Tue: Easy, 43 min; Wed: Easy, 43 min; Thu: Easy, 43 min; Fri: Easy, 43 min; Sat: Long, easy, 145 min |
+| 19 | taper | 276 | Mon: Easy, 32 min; Tue: Easy, 32 min; Wed: Easy, 32 min; Thu: Easy, 32 min; Fri: Easy, 32 min; Sat: Long, easy, 116 min |
+| 20 | race | 184 | Thu: Easy, 30 min; Fri: Easy, 30 min; Sun: Race day: Marathon |
+| 21 | recovery | 138 | Tue: Easy walk, 46 min, as you feel; Thu: Easy walk, 46 min, as you feel; Sat: Easy walk, 46 min, as you feel |
+| 22 | recovery | 184 | Mon: Easy walk, 46 min, as you feel; Wed: Easy walk, 46 min, as you feel; Fri: Easy walk, 46 min, as you feel; Sun: Easy walk, 46 min, as you feel |
+
+## 4c. Plan catalogue
+
+99 ready-made starting points. Each opens the event plan or the Coach set-up with the answers filled in; the person checks them before anything starts. Descriptions are from the content library (reviewed).
+
+| Plan | Days to start | Description | Change to |
+|---|---|---|---|
+| 5 km · beginner · 8 weeks | 3 | Build towards a first 5 km with walking breaks from the start. Pick a route with easy places to pause. | __________ |
+| 5 km · beginner · 12 weeks | 3 | Build towards a first 5 km with walking breaks from the start. Pick a route with easy places to pause. | __________ |
+| 5 km · beginner · 16 weeks | 3 | Build towards a first 5 km with walking breaks from the start. Pick a route with easy places to pause. | __________ |
+| 5 km · novice · 8 weeks | 3 | Link short jogs on familiar ground and practise a relaxed opening kilometre. | __________ |
+| 5 km · novice · 12 weeks | 3 | Link short jogs on familiar ground and practise a relaxed opening kilometre. | __________ |
+| 5 km · novice · 16 weeks | 3 | Link short jogs on familiar ground and practise a relaxed opening kilometre. | __________ |
+| 5 km · intermediate · 8 weeks | 4 | Mix easy runs with brief changes of pace and learn when to settle again. | __________ |
+| 5 km · intermediate · 12 weeks | 4 | Mix easy runs with brief changes of pace and learn when to settle again. | __________ |
+| 5 km · intermediate · 16 weeks | 4 | Mix easy runs with brief changes of pace and learn when to settle again. | __________ |
+| 5 km · advanced · 8 weeks | 5 | Rehearse even sections of a measured loop while keeping the days between gentle. | __________ |
+| 5 km · advanced · 12 weeks | 5 | Rehearse even sections of a measured loop while keeping the days between gentle. | __________ |
+| 5 km · advanced · 16 weeks | 5 | Rehearse even sections of a measured loop while keeping the days between gentle. | __________ |
+| 5 km · expert · 8 weeks | 5 | Explore the timing of a controlled lift late in a 5 km effort. Review how the opening pace affected it. | __________ |
+| 5 km · expert · 12 weeks | 5 | Explore the timing of a controlled lift late in a 5 km effort. Review how the opening pace affected it. | __________ |
+| 5 km · expert · 16 weeks | 5 | Explore the timing of a controlled lift late in a 5 km effort. Review how the opening pace affected it. | __________ |
+| 10 km · beginner · 10 weeks | 3 | Start from a comfortable shorter outing and explore a longer loop in stages with regular walks. | __________ |
+| 10 km · beginner · 14 weeks | 3 | Start from a comfortable shorter outing and explore a longer loop in stages with regular walks. | __________ |
+| 10 km · beginner · 18 weeks | 3 | Start from a comfortable shorter outing and explore a longer loop in stages with regular walks. | __________ |
+| 10 km · novice · 10 weeks | 3 | Bring a steady middle stretch into a familiar run and walk routine. Keep the return easy. | __________ |
+| 10 km · novice · 14 weeks | 3 | Bring a steady middle stretch into a familiar run and walk routine. Keep the return easy. | __________ |
+| 10 km · novice · 18 weeks | 3 | Bring a steady middle stretch into a familiar run and walk routine. Keep the return easy. | __________ |
+| 10 km · intermediate · 10 weeks | 4 | Practise a rhythm you can settle into after the first busy part of an event. | __________ |
+| 10 km · intermediate · 14 weeks | 4 | Practise a rhythm you can settle into after the first busy part of an event. | __________ |
+| 10 km · intermediate · 18 weeks | 4 | Practise a rhythm you can settle into after the first busy part of an event. | __________ |
+| 10 km · advanced · 10 weeks | 5 | Use short sections at familiar 10 km effort to judge how much to hold back early. | __________ |
+| 10 km · advanced · 14 weeks | 5 | Use short sections at familiar 10 km effort to judge how much to hold back early. | __________ |
+| 10 km · advanced · 18 weeks | 5 | Use short sections at familiar 10 km effort to judge how much to hold back early. | __________ |
+| 10 km · expert · 10 weeks | 5 | Compare effort on exposed and shaded sections of a known route. Choose a rhythm that leaves room to ease. | __________ |
+| 10 km · expert · 14 weeks | 5 | Compare effort on exposed and shaded sections of a known route. Choose a rhythm that leaves room to ease. | __________ |
+| 10 km · expert · 18 weeks | 5 | Compare effort on exposed and shaded sections of a known route. Choose a rhythm that leaves room to ease. | __________ |
+| 15 km or 10-mile · beginner · 12 weeks | 3 | If 10 km already feels manageable, explore longer time on your feet with planned walking stops. | __________ |
+| 15 km or 10-mile · beginner · 16 weeks | 3 | If 10 km already feels manageable, explore longer time on your feet with planned walking stops. | __________ |
+| 15 km or 10-mile · beginner · 20 weeks | 3 | If 10 km already feels manageable, explore longer time on your feet with planned walking stops. | __________ |
+| 15 km or 10-mile · novice · 12 weeks | 3 | Extend a comfortable route in small pieces and leave extra space for recovery afterwards. | __________ |
+| 15 km or 10-mile · novice · 16 weeks | 3 | Extend a comfortable route in small pieces and leave extra space for recovery afterwards. | __________ |
+| 15 km or 10-mile · novice · 20 weeks | 3 | Extend a comfortable route in small pieces and leave extra space for recovery afterwards. | __________ |
+| 15 km or 10-mile · intermediate · 12 weeks | 4 | Practise returning to an even rhythm after water stops on longer outings. | __________ |
+| 15 km or 10-mile · intermediate · 16 weeks | 4 | Practise returning to an even rhythm after water stops on longer outings. | __________ |
+| 15 km or 10-mile · intermediate · 20 weeks | 4 | Practise returning to an even rhythm after water stops on longer outings. | __________ |
+| 15 km or 10-mile · advanced · 12 weeks | 5 | Try controlled changes over rolling ground while keeping your long outing conversational. | __________ |
+| 15 km or 10-mile · advanced · 16 weeks | 5 | Try controlled changes over rolling ground while keeping your long outing conversational. | __________ |
+| 15 km or 10-mile · advanced · 20 weeks | 5 | Try controlled changes over rolling ground while keeping your long outing conversational. | __________ |
+| 15 km or 10-mile · expert · 12 weeks | 5 | Rehearse the course in sections and review effort near the final rise before choosing a race plan. | __________ |
+| 15 km or 10-mile · expert · 16 weeks | 5 | Rehearse the course in sections and review effort near the final rise before choosing a race plan. | __________ |
+| 15 km or 10-mile · expert · 20 weeks | 5 | Rehearse the course in sections and review effort near the final rise before choosing a race plan. | __________ |
+| Half marathon · beginner · 12 weeks | 3 | With a regular distance base, explore your first half using easy outings and planned walk breaks. | __________ |
+| Half marathon · beginner · 16 weeks | 3 | With a regular distance base, explore your first half using easy outings and planned walk breaks. | __________ |
+| Half marathon · beginner · 20 weeks | 3 | With a regular distance base, explore your first half using easy outings and planned walk breaks. | __________ |
+| Half marathon · novice · 12 weeks | 3 | Practise a patient start and check how a longer weekend route fits your week. | __________ |
+| Half marathon · novice · 16 weeks | 3 | Practise a patient start and check how a longer weekend route fits your week. | __________ |
+| Half marathon · novice · 20 weeks | 3 | Practise a patient start and check how a longer weekend route fits your week. | __________ |
+| Half marathon · intermediate · 12 weeks | 4 | Combine a longer easy day with shorter rhythm work on a separate day. | __________ |
+| Half marathon · intermediate · 16 weeks | 4 | Combine a longer easy day with shorter rhythm work on a separate day. | __________ |
+| Half marathon · intermediate · 20 weeks | 4 | Combine a longer easy day with shorter rhythm work on a separate day. | __________ |
+| Half marathon · advanced · 12 weeks | 5 | Practise settling back into half marathon effort after a gentle climb. Keep the following day free. | __________ |
+| Half marathon · advanced · 16 weeks | 5 | Practise settling back into half marathon effort after a gentle climb. Keep the following day free. | __________ |
+| Half marathon · advanced · 20 weeks | 5 | Practise settling back into half marathon effort after a gentle climb. Keep the following day free. | __________ |
+| Half marathon · expert · 12 weeks | 5 | Compare two familiar pacing choices across separate training weeks and review recovery before choosing one. | __________ |
+| Half marathon · expert · 16 weeks | 5 | Compare two familiar pacing choices across separate training weeks and review recovery before choosing one. | __________ |
+| Half marathon · expert · 20 weeks | 5 | Compare two familiar pacing choices across separate training weeks and review recovery before choosing one. | __________ |
+| Marathon · beginner · 16 weeks | 3 | For a first marathon, bring an established long distance base and discuss readiness with a trainer. Plan time for walking and rest. | __________ |
+| Marathon · beginner · 20 weeks | 3 | For a first marathon, bring an established long distance base and discuss readiness with a trainer. Plan time for walking and rest. | __________ |
+| Marathon · beginner · 24 weeks | 3 | For a first marathon, bring an established long distance base and discuss readiness with a trainer. Plan time for walking and rest. | __________ |
+| Marathon · novice · 16 weeks | 3 | Build a familiar pattern of easy distance and shorter outings with recovery around the longest day. | __________ |
+| Marathon · novice · 20 weeks | 3 | Build a familiar pattern of easy distance and shorter outings with recovery around the longest day. | __________ |
+| Marathon · novice · 24 weeks | 3 | Build a familiar pattern of easy distance and shorter outings with recovery around the longest day. | __________ |
+| Marathon · intermediate · 16 weeks | 4 | Review longer routes in stages and practise a calm opening even when starting with a crowd. | __________ |
+| Marathon · intermediate · 20 weeks | 4 | Review longer routes in stages and practise a calm opening even when starting with a crowd. | __________ |
+| Marathon · intermediate · 24 weeks | 4 | Review longer routes in stages and practise a calm opening even when starting with a crowd. | __________ |
+| Marathon · advanced · 16 weeks | 5 | Separate longer easy outings from controlled marathon rhythm work. Use quieter weeks to review how the load feels. | __________ |
+| Marathon · advanced · 20 weeks | 5 | Separate longer easy outings from controlled marathon rhythm work. Use quieter weeks to review how the load feels. | __________ |
+| Marathon · advanced · 24 weeks | 5 | Separate longer easy outings from controlled marathon rhythm work. Use quieter weeks to review how the load feels. | __________ |
+| Marathon · expert · 16 weeks | 5 | Refine course decisions around shade, climbs and support stops with a trainer. Revisit the plan when conditions change. | __________ |
+| Marathon · expert · 20 weeks | 5 | Refine course decisions around shade, climbs and support stops with a trainer. Revisit the plan when conditions change. | __________ |
+| Marathon · expert · 24 weeks | 5 | Refine course decisions around shade, climbs and support stops with a trainer. Revisit the plan when conditions change. | __________ |
+| Walk more · 90 days | 4 | Choose a short level walk that fits around daily life. Try a shaded loop near the Savannah or a quiet indoor path. | __________ |
+| Walk more · 120 days | 4 | Choose a short level walk that fits around daily life. Try a shaded loop near the Savannah or a quiet indoor path. | __________ |
+| Walk more · 150 days | 4 | Choose a short level walk that fits around daily life. Try a shaded loop near the Savannah or a quiet indoor path. | __________ |
+| Walk more · 180 days | 4 | Choose a short level walk that fits around daily life. Try a shaded loop near the Savannah or a quiet indoor path. | __________ |
+| Start running · 90 days | 4 | Pair gentle jogging with plenty of walking. Stay with the same mix for as long as you like. | __________ |
+| Start running · 120 days | 4 | Pair gentle jogging with plenty of walking. Stay with the same mix for as long as you like. | __________ |
+| Start running · 150 days | 4 | Pair gentle jogging with plenty of walking. Stay with the same mix for as long as you like. | __________ |
+| Start running · 180 days | 4 | Pair gentle jogging with plenty of walking. Stay with the same mix for as long as you like. | __________ |
+| Run further · 90 days | 4 | Explore a little more of a familiar route on an easy day, leaving room to turn back early. | __________ |
+| Run further · 120 days | 4 | Explore a little more of a familiar route on an easy day, leaving room to turn back early. | __________ |
+| Run further · 150 days | 4 | Explore a little more of a familiar route on an easy day, leaving room to turn back early. | __________ |
+| Run further · 180 days | 4 | Explore a little more of a familiar route on an easy day, leaving room to turn back early. | __________ |
+| Build an activity habit · 90 days | 4 | Choose movement you enjoy and notice how it fits your day. You decide what feels worth repeating. | __________ |
+| Build an activity habit · 120 days | 4 | Choose movement you enjoy and notice how it fits your day. You decide what feels worth repeating. | __________ |
+| Build an activity habit · 150 days | 4 | Choose movement you enjoy and notice how it fits your day. You decide what feels worth repeating. | __________ |
+| Build an activity habit · 180 days | 4 | Choose movement you enjoy and notice how it fits your day. You decide what feels worth repeating. | __________ |
+| Get stronger and fitter · 90 days | 4 | Try supported strength movements alongside easy outings. Choose the version that feels steady. | __________ |
+| Get stronger and fitter · 120 days | 4 | Try supported strength movements alongside easy outings. Choose the version that feels steady. | __________ |
+| Get stronger and fitter · 150 days | 4 | Try supported strength movements alongside easy outings. Choose the version that feels steady. | __________ |
+| Get stronger and fitter · 180 days | 4 | Try supported strength movements alongside easy outings. Choose the version that feels steady. | __________ |
+| Maintenance · 90 days | 4 | Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes. | __________ |
+| Maintenance · 120 days | 4 | Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes. | __________ |
+| Maintenance · 150 days | 4 | Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes. | __________ |
+| Maintenance · 180 days | 4 | Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes. | __________ |
+
 ## 5. Everything the person reads
 
 | Where | Text | Change to |
@@ -415,6 +646,9 @@ kcal = MET × kg × hours, with the MET of a brisk 5 km/h walk from the ACSM wal
 - Calorie estimates: are walking 5 km/h and easy running 8 km/h sensible defaults?
 - Fast-loss note at more than 1 kg a week for two weeks in a row: right threshold?
 - Weight targets: are the paces 0.25 / 0.5 / 0.75 kg a week and the 300-minute cap right? Is the "activity alone cannot reach it" wording clear and kind?
+- Train for an event: are the taper lengths (7, 10, 10, 14, 21 days), the peak minutes and the longest long runs right for each ability?
+- Is one harder run a week (two for advanced and expert from week 9) right? Should novices get a second one late in a marathon plan?
+- Plan catalogue: are the build lengths per distance and the starting days a week right?
 - Anything a beginner in Trinidad and Tobago's heat should be told in the plan (the app also has a separate Heat guide)?
 
 Trainer name: __________________   Date: __________   Signature: __________________

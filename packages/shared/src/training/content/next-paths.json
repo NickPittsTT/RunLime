@@ -1,0 +1,170 @@
+{
+  "kind": "next-paths",
+  "items": [
+    {
+      "id": "try-hill-strength",
+      "name": "Hill Strength",
+      "description": "Practise a short climb and a careful descent before returning to level running. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "run_further",
+        "train_for_event"
+      ],
+      "programme": "hill-strength"
+    },
+    {
+      "id": "try-speed",
+      "name": "Speed",
+      "description": "Explore quick, relaxed steps with generous walking breaks. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "run_further"
+      ],
+      "programme": "speed"
+    },
+    {
+      "id": "try-back-after-break",
+      "name": "Back After a Break",
+      "description": "Reconnect short jogs with an easy walking routine, leaving room to pause. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "start_running",
+        "maintenance"
+      ],
+      "programme": "back-after-break"
+    },
+    {
+      "id": "try-strong-runner",
+      "name": "Strong Runner",
+      "description": "Combine relaxed running with supported pushes and hip work. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "get_stronger",
+        "run_further"
+      ],
+      "programme": "strong-runner"
+    },
+    {
+      "id": "try-walk-further",
+      "name": "Walk Further",
+      "description": "Try a longer level route with a quiet second walk and balance practice. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "walk_more",
+        "lose_weight"
+      ],
+      "programme": "walk-further"
+    },
+    {
+      "id": "try-rainy-season",
+      "name": "Rainy Season Indoor Block",
+      "description": "Build a wet weather option using a clear indoor path, chair and wall. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "walk_more",
+        "get_stronger"
+      ],
+      "programme": "rainy-season"
+    },
+    {
+      "id": "try-holiday",
+      "name": "Holiday Maintenance",
+      "description": "Make space for short walks and supported strength around visits and travel. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "maintenance"
+      ],
+      "programme": "holiday"
+    },
+    {
+      "id": "try-five-focus",
+      "name": "Get Faster at 5K",
+      "description": "Practise repeatable changes of pace for a familiar 5 km event. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "train_for_event"
+      ],
+      "programme": "five-focus"
+    },
+    {
+      "id": "try-ten-focus",
+      "name": "10K Sharpening",
+      "description": "Rehearse controlled 10 km rhythm in short pieces, with easy running elsewhere. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "train_for_event"
+      ],
+      "programme": "ten-focus"
+    },
+    {
+      "id": "try-marathon-base",
+      "name": "Marathon Base",
+      "description": "Keep a base of easy running before a separate marathon build. This block alone does not prepare you for the event. Consider this if the suggested starting point feels familiar.",
+      "after": [
+        "train_for_event",
+        "run_further"
+      ],
+      "programme": "marathon-base"
+    },
+    {
+      "id": "choose-walk-more",
+      "name": "Walk more",
+      "description": "Take a walking block if you’d like some time away from pacing decisions.",
+      "after": [
+        "train_for_event",
+        "maintenance"
+      ],
+      "goal": "walk_more"
+    },
+    {
+      "id": "choose-start-running",
+      "name": "Start running",
+      "description": "Curious about jogging after walking? Try a short section and switch back whenever you like.",
+      "after": [
+        "walk_more"
+      ],
+      "goal": "start_running"
+    },
+    {
+      "id": "choose-run-further",
+      "name": "Run further",
+      "description": "If your current run feels comfortable, explore a longer easy route before adding speed.",
+      "after": [
+        "start_running"
+      ],
+      "goal": "run_further"
+    },
+    {
+      "id": "choose-lose-weight",
+      "name": "Build an activity habit",
+      "description": "Choose a flexible routine built around an activity you already enjoy.",
+      "after": [
+        "maintenance",
+        "walk_more"
+      ],
+      "goal": "lose_weight"
+    },
+    {
+      "id": "choose-get-stronger",
+      "name": "Get stronger and fitter",
+      "description": "Explore supported strength work on days away from demanding runs.",
+      "after": [
+        "run_further",
+        "walk_more"
+      ],
+      "goal": "get_stronger"
+    },
+    {
+      "id": "choose-maintenance",
+      "name": "Maintenance",
+      "description": "Take time after the block to rest, then keep the pieces you enjoyed.",
+      "after": [
+        "get_stronger",
+        "lose_weight",
+        "train_for_event"
+      ],
+      "goal": "maintenance"
+    },
+    {
+      "id": "choose-event",
+      "name": "Explore an event",
+      "description": "If a local event appeals, check its distance, date and route against what already feels comfortable.",
+      "after": [
+        "run_further",
+        "maintenance"
+      ],
+      "goal": "train_for_event"
+    }
+  ]
+}

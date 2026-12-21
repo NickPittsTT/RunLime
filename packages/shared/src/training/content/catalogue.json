@@ -1,0 +1,247 @@
+{
+  "kind": "catalogue",
+  "items": [
+    {
+      "id": "event-5k-beginner",
+      "kind": "event",
+      "title": "5 km · beginner",
+      "distance": "5k",
+      "ability": "beginner",
+      "description": "Build towards a first 5 km with walking breaks from the start. Pick a route with easy places to pause."
+    },
+    {
+      "id": "event-5k-novice",
+      "kind": "event",
+      "title": "5 km · novice",
+      "distance": "5k",
+      "ability": "novice",
+      "description": "Link short jogs on familiar ground and practise a relaxed opening kilometre."
+    },
+    {
+      "id": "event-5k-intermediate",
+      "kind": "event",
+      "title": "5 km · intermediate",
+      "distance": "5k",
+      "ability": "intermediate",
+      "description": "Mix easy runs with brief changes of pace and learn when to settle again."
+    },
+    {
+      "id": "event-5k-advanced",
+      "kind": "event",
+      "title": "5 km · advanced",
+      "distance": "5k",
+      "ability": "advanced",
+      "description": "Rehearse even sections of a measured loop while keeping the days between gentle."
+    },
+    {
+      "id": "event-5k-expert",
+      "kind": "event",
+      "title": "5 km · expert",
+      "distance": "5k",
+      "ability": "expert",
+      "description": "Explore the timing of a controlled lift late in a 5 km effort. Review how the opening pace affected it."
+    },
+    {
+      "id": "event-10k-beginner",
+      "kind": "event",
+      "title": "10 km · beginner",
+      "distance": "10k",
+      "ability": "beginner",
+      "description": "Start from a comfortable shorter outing and explore a longer loop in stages with regular walks."
+    },
+    {
+      "id": "event-10k-novice",
+      "kind": "event",
+      "title": "10 km · novice",
+      "distance": "10k",
+      "ability": "novice",
+      "description": "Bring a steady middle stretch into a familiar run and walk routine. Keep the return easy."
+    },
+    {
+      "id": "event-10k-intermediate",
+      "kind": "event",
+      "title": "10 km · intermediate",
+      "distance": "10k",
+      "ability": "intermediate",
+      "description": "Practise a rhythm you can settle into after the first busy part of an event."
+    },
+    {
+      "id": "event-10k-advanced",
+      "kind": "event",
+      "title": "10 km · advanced",
+      "distance": "10k",
+      "ability": "advanced",
+      "description": "Use short sections at familiar 10 km effort to judge how much to hold back early."
+    },
+    {
+      "id": "event-10k-expert",
+      "kind": "event",
+      "title": "10 km · expert",
+      "distance": "10k",
+      "ability": "expert",
+      "description": "Compare effort on exposed and shaded sections of a known route. Choose a rhythm that leaves room to ease."
+    },
+    {
+      "id": "event-15k-beginner",
+      "kind": "event",
+      "title": "15 km or 10-mile · beginner",
+      "distance": "15k",
+      "ability": "beginner",
+      "description": "If 10 km already feels manageable, explore longer time on your feet with planned walking stops."
+    },
+    {
+      "id": "event-15k-novice",
+      "kind": "event",
+      "title": "15 km or 10-mile · novice",
+      "distance": "15k",
+      "ability": "novice",
+      "description": "Extend a comfortable route in small pieces and leave extra space for recovery afterwards."
+    },
+    {
+      "id": "event-15k-intermediate",
+      "kind": "event",
+      "title": "15 km or 10-mile · intermediate",
+      "distance": "15k",
+      "ability": "intermediate",
+      "description": "Practise returning to an even rhythm after water stops on longer outings."
+    },
+    {
+      "id": "event-15k-advanced",
+      "kind": "event",
+      "title": "15 km or 10-mile · advanced",
+      "distance": "15k",
+      "ability": "advanced",
+      "description": "Try controlled changes over rolling ground while keeping your long outing conversational."
+    },
+    {
+      "id": "event-15k-expert",
+      "kind": "event",
+      "title": "15 km or 10-mile · expert",
+      "distance": "15k",
+      "ability": "expert",
+      "description": "Rehearse the course in sections and review effort near the final rise before choosing a race plan."
+    },
+    {
+      "id": "event-half-beginner",
+      "kind": "event",
+      "title": "Half marathon · beginner",
+      "distance": "half",
+      "ability": "beginner",
+      "description": "With a regular distance base, explore your first half using easy outings and planned walk breaks."
+    },
+    {
+      "id": "event-half-novice",
+      "kind": "event",
+      "title": "Half marathon · novice",
+      "distance": "half",
+      "ability": "novice",
+      "description": "Practise a patient start and check how a longer weekend route fits your week."
+    },
+    {
+      "id": "event-half-intermediate",
+      "kind": "event",
+      "title": "Half marathon · intermediate",
+      "distance": "half",
+      "ability": "intermediate",
+      "description": "Combine a longer easy day with shorter rhythm work on a separate day."
+    },
+    {
+      "id": "event-half-advanced",
+      "kind": "event",
+      "title": "Half marathon · advanced",
+      "distance": "half",
+      "ability": "advanced",
+      "description": "Practise settling back into half marathon effort after a gentle climb. Keep the following day free."
+    },
+    {
+      "id": "event-half-expert",
+      "kind": "event",
+      "title": "Half marathon · expert",
+      "distance": "half",
+      "ability": "expert",
+      "description": "Compare two familiar pacing choices across separate training weeks and review recovery before choosing one."
+    },
+    {
+      "id": "event-marathon-beginner",
+      "kind": "event",
+      "title": "Marathon · beginner",
+      "distance": "marathon",
+      "ability": "beginner",
+      "description": "For a first marathon, bring an established long distance base and discuss readiness with a trainer. Plan time for walking and rest."
+    },
+    {
+      "id": "event-marathon-novice",
+      "kind": "event",
+      "title": "Marathon · novice",
+      "distance": "marathon",
+      "ability": "novice",
+      "description": "Build a familiar pattern of easy distance and shorter outings with recovery around the longest day."
+    },
+    {
+      "id": "event-marathon-intermediate",
+      "kind": "event",
+      "title": "Marathon · intermediate",
+      "distance": "marathon",
+      "ability": "intermediate",
+      "description": "Review longer routes in stages and practise a calm opening even when starting with a crowd."
+    },
+    {
+      "id": "event-marathon-advanced",
+      "kind": "event",
+      "title": "Marathon · advanced",
+      "distance": "marathon",
+      "ability": "advanced",
+      "description": "Separate longer easy outings from controlled marathon rhythm work. Use quieter weeks to review how the load feels."
+    },
+    {
+      "id": "event-marathon-expert",
+      "kind": "event",
+      "title": "Marathon · expert",
+      "distance": "marathon",
+      "ability": "expert",
+      "description": "Refine course decisions around shade, climbs and support stops with a trainer. Revisit the plan when conditions change."
+    },
+    {
+      "id": "walk-more",
+      "kind": "goal",
+      "goal": "walk_more",
+      "title": "Walk more",
+      "description": "Choose a short level walk that fits around daily life. Try a shaded loop near the Savannah or a quiet indoor path."
+    },
+    {
+      "id": "start-running",
+      "kind": "goal",
+      "goal": "start_running",
+      "title": "Start running",
+      "description": "Pair gentle jogging with plenty of walking. Stay with the same mix for as long as you like."
+    },
+    {
+      "id": "run-further",
+      "kind": "goal",
+      "goal": "run_further",
+      "title": "Run further",
+      "description": "Explore a little more of a familiar route on an easy day, leaving room to turn back early."
+    },
+    {
+      "id": "lose-weight",
+      "kind": "goal",
+      "goal": "lose_weight",
+      "title": "Build an activity habit",
+      "description": "Choose movement you enjoy and notice how it fits your day. You decide what feels worth repeating."
+    },
+    {
+      "id": "get-stronger",
+      "kind": "goal",
+      "goal": "get_stronger",
+      "title": "Get stronger and fitter",
+      "description": "Try supported strength movements alongside easy outings. Choose the version that feels steady."
+    },
+    {
+      "id": "maintenance",
+      "kind": "goal",
+      "goal": "maintenance",
+      "title": "Maintenance",
+      "description": "Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes."
+    }
+  ]
+}

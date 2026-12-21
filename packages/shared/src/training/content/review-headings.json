@@ -1,0 +1,67 @@
+{
+  "kind": "review-headings",
+  "items": [
+    {
+      "id": "block",
+      "title": "Looking back at this block",
+      "headings": [
+        {
+          "id": "block-1",
+          "title": "What fitted your week?"
+        },
+        {
+          "id": "block-2",
+          "title": "Where did you want more rest?"
+        },
+        {
+          "id": "block-3",
+          "title": "What would you keep or change?"
+        }
+      ]
+    },
+    {
+      "id": "six-month",
+      "title": "Six months in your own time",
+      "headings": [
+        {
+          "id": "six-month-1",
+          "title": "Which activities felt welcoming?"
+        },
+        {
+          "id": "six-month-2",
+          "title": "How did your routine change with the season?"
+        },
+        {
+          "id": "six-month-3",
+          "title": "What helped you return after time away, if anything?"
+        },
+        {
+          "id": "six-month-4",
+          "title": "Would you like a new focus?"
+        }
+      ]
+    },
+    {
+      "id": "yearly",
+      "title": "Your year of movement",
+      "headings": [
+        {
+          "id": "yearly-1",
+          "title": "A moment worth remembering"
+        },
+        {
+          "id": "yearly-2",
+          "title": "Space for recovery and life outside training"
+        },
+        {
+          "id": "yearly-3",
+          "title": "What did you learn about your preferred pace?"
+        },
+        {
+          "id": "yearly-4",
+          "title": "What might suit the year ahead?"
+        }
+      ]
+    }
+  ]
+}

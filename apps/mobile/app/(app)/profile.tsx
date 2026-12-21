@@ -4,7 +4,7 @@ import { runnerLevelLabel } from '@runlime/shared/community';
 import { Avatar } from '@/components/Avatar';
 import { BadgesSection } from '@/components/BadgesSection';
 import { ProfileHeader } from '@/components/ProfileHeader';
-import { useLightStatusBar } from '@/lib/lightStatusBar';
+import { LightStatusBar } from '@/lib/lightStatusBar';
 import { useTheme } from '@/lib/theme';
 import { ProfilePhotos } from '@/components/ProfilePhotos';
 import { useAreas } from '@/lib/regions';
@@ -18,11 +18,11 @@ export default function ProfileScreen() {
   const { profile, session, signOut } = useSession();
   const { areas } = useAreas();
   const { spacing } = useTheme();
-  useLightStatusBar();
   if (!profile) return null;
   const area = areas?.find((a) => a.id === profile.home_region_id)?.name ?? '…';
   return (
     <Screen>
+      <LightStatusBar />
       <ProfileHeader bleed={spacing.lg} />
       <Avatar name={profile.display_name} path={profile.avatar_path} size={88} />
       <T variant="headline">Hi, {profile.display_name}</T>

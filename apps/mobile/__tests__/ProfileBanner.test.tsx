@@ -3,10 +3,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { StyleSheet } from 'react-native';
 import { PROFILE_BANNER, ProfileHeader, profileTitleBar } from '@/components/ProfileHeader';
-import { useLightStatusBar } from '@/lib/lightStatusBar';
+import { LightStatusBar } from '@/lib/lightStatusBar';
 
 const mockSetStyle = jest.fn();
-jest.mock('expo-status-bar', () => ({ setStatusBarStyle: (s: string) => mockSetStyle(s), StatusBar: () => null }));
+jest.mock('expo-status-bar', () => ({ setStatusBarStyle: (s: string) => mockSetStyle(s), StatusBar: ({ style }: { style: string }) => (mockSetStyle(`mounted:${style}`), null) }));
 jest.mock('expo-router', () => ({
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   useFocusEffect: (f: () => void | (() => void)) => require('react').useEffect(f, [f]),
@@ -87,14 +87,11 @@ describe('profile banner (owner message 2026-12-21-13 §1)', () => {
     expect(layout).toMatch(/name="profile" options=\{profileTitleBar\}/);
   });
 
-  it('turns the status-bar icons light while the Profile screen is in front and back to automatic after', () => {
-    function Probe() {
-      useLightStatusBar();
-      return null;
-    }
-    const r = render(<Probe />);
-    expect(mockSetStyle).toHaveBeenLastCalledWith('light');
-    r.unmount();
-    expect(mockSetStyle).toHaveBeenLastCalledWith('auto');
+  it('21-16 §1: mounts a light status bar while the Profile screen is in front (on top of the app\'s automatic one), none after', () => {
+    const r = render(<LightStatusBar />);
+    expect(mockSetStyle).toHaveBeenLastCalledWith('mounted:light');
+    expect(r.toJSON()).toBeNull(); // the bar draws nothing itself
+    const profile = readFileSync(join(__dirname, '../app/(app)/profile.tsx'), 'utf8');
+    expect(profile).toMatch(/<LightStatusBar \/>/);
   });
 });

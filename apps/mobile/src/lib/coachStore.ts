@@ -1,0 +1,145 @@
+import * as SecureStore from 'expo-secure-store';
+import { z } from 'zod';
+import {
+  coachRules, coachSetup, day, dateOf, nextState, planWeek, resume, startState,
+  type CoachSetup, type CoachState, type CoachWeek, type Feel, type Note, type WeekLog,
+} from '@runlime/shared/training';
+import { createChunkedStorage } from './chunkedSecureStore';
+
+/**
+ * Personal Coach v1 data (owner message 2026-12-21-06 §4, map C-23). ON THIS PHONE ONLY: encrypted by the OS
+ * keystore (expo-secure-store), excluded from device backup by the expo-secure-store config plugin, one entry per
+ * account. Never sent to RunLime, never in crash reports, usage counts, logs, notifications or share cards. This file
+ * must not import the network client (CoachPrivacy.test.ts fails if it does).
+ */
+const store = createChunkedStorage(SecureStore);
+const key = (user: string) => 'coach.v1.' + user;
+const feel = z.enum(['easy', 'manageable', 'hard', 'pain']);
+const state = z.object({
+  week: z.int().min(1), level: z.int().min(1).max(6), adjusted: z.boolean(), length: z.int().min(1), long: z.int().min(1),
+  stage: z.int().min(0), qualifying: z.int().min(0), atTarget: z.int().min(0),
+  lastChange: z.enum(['minutes', 'stage']).nullable(), status: z.enum(['active', 'paused', 'restart', 'linked']),
+});
+export const coachData = z.object({
+  rules: z.string(),
+  caveat: z.object({ version: z.string(), at: z.iso.datetime({ offset: true }) }).optional(),
+  setup: coachSetup.optional(),
+  units: z.object({ weight: z.enum(['kg', 'lb']), height: z.enum(['cm', 'ftin']) }).default({ weight: 'kg', height: 'cm' }),
+  /** Monday (TT) of plan week 1. */
+  start: z.iso.date().optional(),
+  state: state.extend({ previous: state.optional() }).optional(),
+  /** Session days done this plan, with the "How did that feel?" answer. */
+  sessions: z.record(z.iso.date(), feel).default({}),
+  weekFeel: z.record(z.string(), feel).default({}),
+  weights: z.record(z.string(), z.number().min(30).max(300)).default({}),
+  notes: z.array(z.string()).default([]),
+});
+export type CoachData = z.infer<typeof coachData>;
+export const emptyCoach = (): CoachData => coachData.parse({ rules: coachRules.version });
+
+let pending = Promise.resolve();
+function queue<T>(operation: () => Promise<T>) {
+  const next = pending.then(operation);
+  pending = next.then(() => undefined, () => undefined);
+  return next;
+}
+export function loadCoach(user: string): Promise<CoachData> {
+  return queue(async () => {
+    const raw = await store.getItem(key(user));
+    if (!raw) return emptyCoach();
+    try {
+      return coachData.parse(JSON.parse(raw));
+    } catch {
+      return emptyCoach();
+    }
+  });
+}
+export function saveCoach(user: string, data: CoachData) {
+  return queue(() => store.setItem(key(user), JSON.stringify(coachData.parse(data))));
+}
+/** "Delete my Coach data", sign-out, account switch and account deletion. */
+export function clearCoach(user: string) {
+  return queue(() => store.removeItem(key(user)));
+}
+
+const monday = (d: number) => d - ((d + 3) % 7 + 7) % 7;
+export const todayTT = (now = new Date()) => day.parse(now.toISOString());
+
+/** Plan week for a date (1 = the week Coach started). */
+export function weekOf(data: CoachData, d: number) {
+  return data.start ? Math.floor((d - day.parse(data.start)) / 7) + 1 : 1;
+}
+
+/** Start (or restart) a plan from the answers. */
+export function beginPlan(data: CoachData, setup: CoachSetup, today = todayTT()): CoachData {
+  return { ...data, setup, start: dateOf(monday(today)), state: startState(setup), sessions: {}, weekFeel: {}, notes: [] };
+}
+
+/** Close every plan week that has ended since the last open (no back-filling of missed sessions). */
+export function advance(data: CoachData, today = todayTT()): CoachData {
+  if (!data.setup || !data.state || !data.start) return data;
+  let st: CoachState = data.state;
+  const notes: Note[] = [];
+  const start = day.parse(data.start);
+  const current = weekOf(data, today);
+  const weights = (upTo: number) => Array.from({ length: upTo }, (_, i) => data.weights[String(i + 1)]);
+  const done = Object.keys(data.sessions).map(d => day.parse(d));
+  while (st.status === 'active' && st.week < current) {
+    const from = start + (st.week - 1) * 7;
+    const inWeek = Object.entries(data.sessions).filter(([d]) => { const n = day.parse(d); return n >= from && n < from + 7; });
+    const last = Math.max(start - 1, ...done.filter(n => n < from + 7));
+    const log: WeekLog = {
+      done: inWeek.length,
+      feels: [...inWeek.map(([, f]) => f), ...(data.weekFeel[String(st.week)] ? [data.weekFeel[String(st.week)]!] : [])],
+      daysOff: from + 7 - last - 1,
+      weightKg: data.weights[String(st.week)],
+    };
+    const step = nextState(data.setup, st, log, weights(st.week));
+    notes.splice(0, notes.length, ...step.notes);
+    st = step.state;
+  }
+  // Weeks that pass while paused or waiting for the restart check-in keep the plan where it is.
+  return { ...data, state: st, notes: notes.length ? notes : data.notes };
+}
+
+/** This week's plan with the dates of each session. */
+export function thisWeek(data: CoachData, today = todayTT()): (CoachWeek & { from: number }) | undefined {
+  if (!data.setup || !data.state || !data.start) return;
+  const plan = planWeek(data.setup, data.state);
+  return { ...plan, from: day.parse(data.start) + (weekOf(data, today) - 1) * 7 };
+}
+
+/** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */
+export function recordFeel(data: CoachData, date: string, answer: Feel): CoachData {
+  const next = { ...data, sessions: { ...data.sessions, [date]: answer } };
+  if (answer === 'pain' && next.state) next.state = { ...next.state, status: 'paused' };
+  return next;
+}
+/** Resume after a pain pause: one week back, starting this week. */
+export function resumeCoach(data: CoachData, today = todayTT()): CoachData {
+  if (!data.state) return data;
+  return { ...data, state: { ...resume(data.state), week: weekOf(data, today) }, notes: [] };
+}
+export function recordWeek(data: CoachData, week: number, answer: Feel | undefined, weightKg: number | undefined): CoachData {
+  const weekFeel = { ...data.weekFeel };
+  const weights = { ...data.weights };
+  if (answer) weekFeel[String(week)] = answer; else delete weekFeel[String(week)];
+  if (weightKg !== undefined) weights[String(week)] = weightKg; else delete weights[String(week)];
+  const next = { ...data, weekFeel, weights };
+  if (answer === 'pain' && next.state) next.state = { ...next.state, status: 'paused' };
+  return next;
+}
+
+export const LB_PER_KG = 2.20462;
+export const kgFrom = (value: number, unit: 'kg' | 'lb') => unit === 'kg' ? value : value / LB_PER_KG;
+export const cmFrom = (cmOrFeet: number, unit: 'cm' | 'ftin', inches = 0) => unit === 'cm' ? cmOrFeet : (cmOrFeet * 12 + inches) * 2.54;
+export const weightText = (kg: number, unit: 'kg' | 'lb') =>
+  unit === 'kg' ? `${Math.round(kg * 10) / 10} kg` : `${Math.round(kg * LB_PER_KG)} lb`;
+
+/** The local export file's contents (the person's own copy). */
+export function exportText(data: CoachData) {
+  return JSON.stringify({ exported_from: 'RunLime Coach (this phone only)', ...data, state: undefined }, null, 2);
+}
+
+/** coach.enabled (public setting; ON for the pilot). */
+export const coachOff = (s: Record<string, unknown> | null) => s?.['coach.enabled'] === false || s?.['coach.enabled'] === 'false';

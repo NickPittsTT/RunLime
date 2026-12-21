@@ -13,15 +13,21 @@ export default async function CompleteProfilePage({ searchParams }: { searchPara
   const { supabase, user, profile } = await getSession();
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(target)}`);
   if (profile) redirect(target);
-  const [{ data: areas }, { data: legal }] = await Promise.all([
+  const [{ data: areas }, { data: legal }, { data: notice }] = await Promise.all([
     supabase.from('regions').select('id, name').eq('kind', 'area').order('sort'),
     supabase.from('legal_documents').select('slug, version').in('slug', ['terms', 'privacy']).not('published_at', 'is', null).order('published_at', { ascending: false }),
+    // Phase 7 Coach v1 (2026-12-21-06 §5): the required activity tick (text and version from public settings).
+    supabase.from('app_settings').select('key, value').in('key', ['activity.notice', 'activity.notice_version']),
   ]);
+  const setting = (key: string) => notice?.find((r) => r.key === key)?.value as unknown;
+  const tick = (setting('activity.notice') as { tick?: unknown } | undefined)?.tick;
+  const version = setting('activity.notice_version');
+  const activity = typeof tick === 'string' && typeof version === 'string' ? { tick, version } : null;
   const versionOf = (slug: string) => legal?.find((d) => d.slug === slug)?.version ?? 'unpublished';
   return (
     <div className="max-w-md">
       <PageTitle lead="A few details and you're in.">Finish setting up</PageTitle>
-      <CompleteProfileForm areas={areas ?? []} termsVersion={versionOf('terms')} privacyVersion={versionOf('privacy')} next={target} />
+      <CompleteProfileForm areas={areas ?? []} termsVersion={versionOf('terms')} privacyVersion={versionOf('privacy')} activity={activity} next={target} />
     </div>
   );
 }

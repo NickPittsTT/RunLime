@@ -23,7 +23,7 @@ export const coachSetup = z.strictObject({
   acceptedRisk: z.boolean().default(false),
 });
 export type CoachSetup = z.infer<typeof coachSetup>;
-export type Note = keyof CoachRules['wording'];
+export type Note = Exclude<keyof CoachRules['wording'], 'feelOptions'>;
 
 export interface CoachState {
   week: number;

@@ -6,9 +6,11 @@ import { AreaPicker } from '@/components/AreaPicker';
 import { DateOfBirthInput } from '@/components/DateOfBirthInput';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { recordBlocked, runAgeGate } from '@/lib/ageGate';
+import { acceptActivityNotice, signupActivityNotice } from '@/lib/activityNotice';
 import { friendlyError } from '@/lib/errors';
 import { openWebPage } from '@/lib/legalLinks';
 import { useAreas } from '@/lib/regions';
+import { usePublicSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
 import { useFieldErrors } from '@/lib/form';
 import { useTheme } from '@/lib/theme';
@@ -23,6 +25,9 @@ export default function CompleteProfileScreen() {
   const [nickname, setNickname] = useState('');
   const [areaId, setAreaId] = useState<string | null>(null);
   const [accepted, setAccepted] = useState(false);
+  // Phase 7 Coach v1 (2026-12-21-06 §5): required activity tick at sign-up (text and version from settings).
+  const activity = signupActivityNotice(usePublicSettings());
+  const [activityTicked, setActivityTicked] = useState(false);
   const { errors, setErrors, clear, edit } = useFieldErrors();
   const [formError, setFormError] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -108,6 +113,7 @@ export default function CompleteProfileScreen() {
 
   async function submit() {
     if (!accepted) return setErrors({ accept: 'Please accept the Terms of Use and Privacy Policy to continue.' });
+    if (activity && !activityTicked) return setErrors({ activity: 'Please tick the training and Coach notice to continue.' });
     if (!versions) return setFormError(versionsError ? 'Could not load the Terms of Use and Privacy Policy. Tap Try again.' : 'Still loading the Terms of Use and Privacy Policy. Check your connection and try again.');
     const parsed = completeSignupSchema.safeParse({
       dateOfBirth: passedDob,
@@ -135,6 +141,8 @@ export default function CompleteProfileScreen() {
     if ((data as { status: string }).status === 'blocked') {
       return blockAndSignOut();
     }
+    // Recorded after the account exists. If this fails, the notice is asked again on the next app open.
+    if (activity) await acceptActivityNotice(activity.version).catch(() => undefined);
     setPassedDob(null);
     await refreshProfile();
   }
@@ -178,6 +186,23 @@ export default function CompleteProfileScreen() {
         </T>
       </View>
       {errors.accept ? <T style={{ color: c.danger }}>{errors.accept}</T> : null}
+      {activity ? (
+        <Pressable
+          testID="signup-activity-tick"
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: activityTicked }}
+          accessibilityLabel={activity.notice.tick}
+          onPress={() => {
+            setActivityTicked((v) => !v);
+            clear('activity');
+          }}
+          style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: minTouchTarget }}
+        >
+          <View style={{ width: 24, height: 24, borderRadius: 4, borderWidth: 2, borderColor: c.leaf, backgroundColor: activityTicked ? c.leaf : 'transparent' }} />
+          <T style={{ flex: 1 }}>{activity.notice.tick}</T>
+        </Pressable>
+      ) : null}
+      {errors.activity ? <T style={{ color: c.danger }}>{errors.activity}</T> : null}
       <Button label="Create my account" busy={busy} disabled={!versions} onPress={() => void submit()} />
       <Button label="Cancel and sign out" variant="secondary" onPress={() => void signOut()} />
     </Screen>

@@ -1,6 +1,7 @@
 import { stopSharing } from '@/lib/livePosition';
 import { forgetSteps } from '@/lib/stepPrefs';
 import { clearPlans } from '@/lib/planStore';
+import { clearCoach } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -114,6 +115,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         }
         chooseWorkout(undefined);
         if (session?.user.id) await clearPlans(session.user.id).catch(() => undefined);
+        // Coach v1 (2026-12-21-06 §4): Coach data is removed on sign-out, account switch and account deletion.
+        if (session?.user.id) await clearCoach(session.user.id).catch(() => undefined);
         await clearRunPrefs().catch(() => undefined);
         await forgetGoogleAccount();
         await supabase.auth.signOut();

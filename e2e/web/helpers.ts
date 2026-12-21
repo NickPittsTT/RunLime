@@ -58,7 +58,9 @@ export async function completeProfile(page: Page, displayName: string, area = 'C
   await expect(page.getByRole('heading', { name: 'Finish setting up' })).toBeVisible();
   await page.getByLabel('Display name').fill(displayName);
   await page.getByLabel('Home area').selectOption({ label: area });
-  await page.getByRole('checkbox').check();
+  await page.getByRole('checkbox', { name: /Terms of Use and Privacy Policy/ }).check();
+  // Phase 7 Coach v1: the required activity tick (not medical advice, own risk).
+  await page.getByRole('checkbox', { name: /general suggestions, not medical advice/ }).check();
   await page.getByRole('button', { name: 'Create my account' }).click();
 }
 

@@ -8,10 +8,11 @@ import { clearPassedDob, getPassedDob, useBrowserValue } from '@/lib/ageGate';
 import { friendlyError } from '@/lib/errors';
 import { createClient } from '@/lib/supabase/client';
 
-export function CompleteProfileForm({ areas, termsVersion, privacyVersion, next }: {
+export function CompleteProfileForm({ areas, termsVersion, privacyVersion, activity, next }: {
   areas: { id: string; name: string }[];
   termsVersion: string;
   privacyVersion: string;
+  activity: { tick: string; version: string } | null;
   next: string;
 }) {
   const storedDob = useBrowserValue(getPassedDob);
@@ -33,6 +34,10 @@ export function CompleteProfileForm({ areas, termsVersion, privacyVersion, next 
         const fd = new FormData(e.currentTarget);
         if (fd.get('accept') !== 'on') {
           setErrors({ accept: 'Please accept the Terms of Use and Privacy Policy to continue.' });
+          return;
+        }
+        if (activity && fd.get('activity') !== 'on') {
+          setErrors({ activity: 'Please tick the training and Coach notice to continue.' });
           return;
         }
         const parsed = completeSignupSchema.safeParse({
@@ -66,6 +71,8 @@ export function CompleteProfileForm({ areas, termsVersion, privacyVersion, next 
           setBlocked(true);
           return;
         }
+        // Recorded once the account exists; if it fails, the app asks again on the next open.
+        if (activity) await supabase.rpc('accept_activity_notice', { p_version: activity.version });
         clearPassedDob();
         window.location.assign(next);
       }}
@@ -102,6 +109,21 @@ export function CompleteProfileForm({ areas, termsVersion, privacyVersion, next 
           </p>
         )}
       </div>
+      {activity && (
+        <div className="mb-5">
+          <label className="flex gap-3 items-start">
+            <input type="checkbox" name="activity" className="mt-1 h-5 w-5" />
+            <span>
+              {activity.tick} (<Link href="/legal/terms">Terms of Use</Link>).
+            </span>
+          </label>
+          {errors.activity && (
+            <p role="alert" className="text-danger text-sm mt-1">
+              {errors.activity}
+            </p>
+          )}
+        </div>
+      )}
       <Button type="submit" disabled={busy}>
         {busy ? 'Saving…' : 'Create my account'}
       </Button>

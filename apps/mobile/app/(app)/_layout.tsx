@@ -73,6 +73,8 @@ export default function AppLayout() {
       <Stack.Screen name="feedback" options={{ title: 'Send feedback' }} />
       <Stack.Screen name="survey" options={{ title: 'Pilot survey' }} />
       <Stack.Screen name="pilot-notice" options={{ title: 'Before you start', headerBackVisible: false, gestureEnabled: false }} />
+      <Stack.Screen name="coach" options={{ title: 'Coach' }} />
+      <Stack.Screen name="activity-notice" options={{ title: 'Before you continue', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="race/[id]" options={{ title: 'Race details' }} />
       <Stack.Screen name="race/map" options={{ title: 'Map' }} />
       <Stack.Screen name="photos/index" options={{ title: 'Race photos' }} />

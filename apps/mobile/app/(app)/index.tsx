@@ -18,6 +18,8 @@ import { calendarWindow, formatUpdated, useCalendar } from '@/lib/calendar';
 import { useOpenSurvey } from '@/lib/feedback';
 import { getNearMe } from '@/lib/location';
 import { loadPilotStatus } from '@/lib/pilot';
+import { loadActivityStatus } from '@/lib/activityNotice';
+import { coachOff } from '@/lib/coachStore';
 import { loadPreferences } from '@/lib/preferences';
 import { raceDayMarks, selectRaces } from '@/lib/raceQuery';
 import { useAreas } from '@/lib/regions';
@@ -106,7 +108,14 @@ export default function HomeScreen() {
             router.replace('/pilot-notice');
             return null;
           }
-          return loadPreferences();
+          // Phase 7 Coach v1 (2026-12-21-06 §5): the activity notice, once per version, for every account.
+          return loadActivityStatus().then((activity) => {
+            if (active && activity.required) {
+              router.replace('/activity-notice');
+              return null;
+            }
+            return loadPreferences();
+          });
         })
         .then((p) => {
           if (!active || !p) return;
@@ -164,11 +173,14 @@ export default function HomeScreen() {
   const surveyOpen = useOpenSurvey();
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
   const chatOn = settings?.['chat.enabled'] !== false;
+  const coachOn = !coachOff(settings);
   // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
     { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
+    // Phase 7 Coach v1 (2026-12-21-06 §7): a top item and in the Run group, while coach.enabled is on.
+    ...(coachOn ? [{ key: 'coach', label: 'Coach', icon: 'barbell-outline', onPress: () => router.push('/coach') } satisfies MenuItem] : []),
   ];
   const menuGroups: MenuGroup[] = [
     {
@@ -187,6 +199,7 @@ export default function HomeScreen() {
       items: [
         { key: 'start', label: 'Start a run', icon: 'play-circle-outline', onPress: () => router.push('/run') },
         { key: 'training', label: 'Training and insights', icon: 'fitness-outline', onPress: () => router.push('/training') },
+        ...(coachOn ? [{ key: 'coach-run', label: 'Coach', icon: 'barbell-outline', onPress: () => router.push('/coach') } satisfies MenuItem] : []),
         { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
         { key: 'heat', label: 'Heat guide', icon: 'sunny-outline', onPress: () => router.push('/heat-guide') },
         { key: 'shoes', label: 'Shoes', icon: 'footsteps-outline', onPress: () => router.push('/shoes') },
@@ -262,6 +275,7 @@ export default function HomeScreen() {
             <ShortcutChip label="Race photos" onPress={() => router.push('/photos')} />
             {/* Phase 7 (map C-06, owner 2026-12-21-01): training plans one tap from Home, not only inside the Run group. */}
             <ShortcutChip label="Training" onPress={() => router.push('/training')} />
+            {coachOn ? <ShortcutChip label="Coach" onPress={() => router.push('/coach')} /> : null}
             <ShortcutChip label="Shoes" onPress={() => router.push('/shoes')} />
             <ShortcutChip label="Leaderboards" onPress={() => router.push('/leaderboards')} />
             <ShortcutChip label="Profile" onPress={() => router.push('/profile')} />

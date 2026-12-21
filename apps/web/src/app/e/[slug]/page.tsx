@@ -1,7 +1,8 @@
-import { goingLabel } from '@runlime/shared/community';
+import { APP_ACTIONS, goingLabel } from '@runlime/shared/community';
 import { STATUS_LABEL, calendarEntry, feeLabel, formatEventDate, formatEventTime, postponementInfo } from '@runlime/shared/events';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { OpenAppButton } from '@/components/app/OpenAppButton';
 import { EventMap } from '@/components/events/EventMap';
 import { OfficialResults } from '@/components/events/OfficialResults';
 import { ShareButton } from '@/components/events/ShareButton';
@@ -49,10 +50,12 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
   const [e, settings] = await Promise.all([load(slug), getPublicSettings()]);
   if (!e) notFound();
   const supabase = await createClient();
-  const [{ data: counts }, { data: turnout }] = await Promise.all([
+  const [{ data: counts }, { data: turnout }, { data: help }] = await Promise.all([
     supabase.rpc('rsvp_counts', { p_events: [e.id] }),
     supabase.rpc('club_turnout', { p_event: e.id }),
+    supabase.rpc('event_emergency_today', { p_event: e.id }), // only answers on race day
   ]);
+  const emergency = help as { medical_tent: string | null; contact_name: string | null; contact_phone: string | null } | null;
   const c = (counts as { going: number; maybe: number }[] | null)?.[0];
   const going = goingLabel(Number(c?.going ?? 0), Number(c?.maybe ?? 0));
   const setting = (k: string) => {
@@ -80,6 +83,25 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           )}{' '}
           {e.status_reason}
         </Notice>
+      )}
+      {emergency && (
+        <section data-testid="race-day-emergency" className="border-2 border-danger rounded-lg p-4 mb-5">
+          <h2 className="text-lg font-bold">Race-day emergency</h2>
+          {emergency.medical_tent && (
+            <p className="m-0">
+              <strong>Medical tent:</strong> {emergency.medical_tent}
+            </p>
+          )}
+          {emergency.contact_phone && (
+            <p className="m-0">
+              <strong>Race emergency contact:</strong> {emergency.contact_name ? `${emergency.contact_name}, ` : ''}
+              <a href={`tel:${emergency.contact_phone.replace(/[^\d+]/g, '')}`}>{emergency.contact_phone}</a>
+            </p>
+          )}
+          <p className="m-0">
+            Ambulance <a href="tel:811">811</a> · Police <a href="tel:999">999</a> · Fire or backup ambulance <a href="tel:990">990</a>
+          </p>
+        </section>
       )}
       <h1 className="text-3xl font-bold mb-2">{e.name}</h1>
       <p className={`text-lg mb-1 ${postponed && !postponed.hasNewDate ? 'line-through' : ''}`}>
@@ -112,12 +134,29 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
           </a>
         )}
         {calendarEntry(e).button && (
-          <a href={`/e/${e.slug}/calendar.ics`} className="rounded-lg border border-line px-5 py-3 font-semibold no-underline">
+          <a href={`/calendar/${e.slug}.ics`} className="rounded-lg border border-line px-5 py-3 font-semibold no-underline">
             Add to calendar
           </a>
         )}
         <ShareButton title={e.name} />
       </div>
+
+      {/* 21-12: the website is for viewing; everything a runner does is in the app. */}
+      <section aria-labelledby="in-the-app" data-testid="app-actions" className="rounded-xl border border-line p-5 mb-6">
+        <h2 id="in-the-app" className="text-lg font-bold mb-3">
+          Running this race?
+        </h2>
+        <ul className="grid sm:grid-cols-2 gap-3 list-none p-0 m-0">
+          {APP_ACTIONS.map((a) => (
+            <li key={a}>
+              <OpenAppButton path={`/e/${e.slug}`} className="flex flex-col rounded-lg border border-line px-4 py-3 no-underline">
+                <span className="font-semibold">{a}</span>
+                <span className="text-sm">Do this in the app</span>
+              </OpenAppButton>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <dl className="grid sm:grid-cols-2 gap-x-8 gap-y-3 mb-6">
         <div>
@@ -150,7 +189,7 @@ export default async function EventPage({ params }: { params: Promise<{ slug: st
 
       <EventMap lat={e.start_lat} lng={e.start_lng} route={e.route as [number, number][] | null} name={e.name} />
 
-      <OfficialResults supabase={supabase} eventId={e.id} />
+      <OfficialResults supabase={supabase} eventId={e.id} slug={e.slug} />
 
       {e.description && <p className="whitespace-pre-line my-6">{e.description}</p>}
       {[

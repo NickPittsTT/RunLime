@@ -52,7 +52,9 @@ test('admin enters a RunLime listing; the public sees facts + the not-affiliated
   await expect(credit.getByRole('link', { name: '© OpenStreetMap contributors' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
   await expect(credit.getByRole('link', { name: 'OpenFreeMap' })).toBeVisible();
   await expect(anon.getByRole('link', { name: /Register with the organiser/ })).toHaveAttribute('href', 'https://example.org/savannah-sunrise');
-  const ics = await anon.request.get(`${new URL(anon.url()).pathname}/calendar.ics`);
+  const calendar = await anon.getByRole('link', { name: 'Add to calendar' }).getAttribute('href');
+  expect(calendar).toMatch(/^\/calendar\/[a-z0-9-]+\.ics$/); // outside /e/, which the installed app opens itself
+  const ics = await anon.request.get(calendar!);
   expect(ics.status()).toBe(200);
   expect(await ics.text()).toContain(`SUMMARY:${name}`);
   await anon.close();

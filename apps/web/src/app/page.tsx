@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { RaceList } from '@/components/calendar/RaceList';
+import { OpenAppButton } from '@/components/app/OpenAppButton';
 import { fetchPublicEvents, upcomingWindow } from '@/lib/events/public';
 import { createClient } from '@/lib/supabase/server';
 
@@ -20,8 +21,11 @@ export default async function Home() {
           Find the race. <span className="text-lime">Join the lime.</span>
         </h1>
         <p className="text-lg max-w-2xl">
-          RunLime is the 5K race calendar and run tracker for Trinidad and Tobago. Discover races, get reminders, check in on race day
-          and keep your own running history.
+          RunLime is the 5K race calendar and run tracker for Trinidad and Tobago. Look up races here; get reminders, check in on race
+          day and keep your own running history in the app.
+        </p>
+        <p className="mt-5 mb-0">
+          <OpenAppButton className="inline-block rounded-lg bg-lime text-forest px-5 py-3 font-bold no-underline">Get the RunLime app</OpenAppButton>
         </p>
       </section>
       <section className="mb-10">

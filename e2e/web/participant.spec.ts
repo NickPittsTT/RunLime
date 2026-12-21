@@ -7,8 +7,9 @@ test('adult signs up with an email code, downloads their data and deletes their 
   await completeProfile(page, 'Kezia Runner', 'Tobago');
 
   await expect(page.getByRole('heading', { name: 'Hi, Kezia Runner' })).toBeVisible();
-  await expect(page.getByText('Tobago')).toBeVisible();
-  await expect(page.getByText('Private')).toBeVisible();
+  // 21-12: the website holds no runner profile; it points to the app and keeps the data download and account deletion.
+  await expect(page.getByText('Nickname')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Do this in the app' })).toBeVisible();
 
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Download my data' }).click();

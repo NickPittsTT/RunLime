@@ -1,0 +1,114 @@
+import { devices, expect, test } from '@playwright/test';
+import { admin, createUserWithProfile, signInWithEmail, uniqueEmail } from './helpers';
+
+// Owner message 2026-12-21-12: the website is for organisers and admins plus public race pages; runners are always sent
+// to the app. Race-day emergency details are edited by the event team and shown on race day only.
+async function race(starts: Date, extra: Record<string, unknown> = {}) {
+  const db = admin();
+  const { data: area } = await db.from('regions').select('id').eq('kind', 'area').limit(1).single();
+  const slug = `e2e-app-${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
+  const { data } = await db
+    .from('events')
+    .insert({ listing_source: 'runlime', slug, name: 'E2E App First 5K', starts_at: starts.toISOString(), region_id: area!.id, venue_name: 'Savannah', start_lat: 10.67, start_lng: -61.51, registration_url: 'https://example.org/r', status: 'published', published_at: new Date().toISOString(), ...extra })
+    .select('id')
+    .single()
+    .throwOnError();
+  return { id: data!.id as string, slug };
+}
+
+test('app first (21-12): every public page pushes to the app; runner actions say "Do this in the app"', async ({ page }) => {
+  const { slug } = await race(new Date(Date.now() + 20 * 86_400_000));
+  await page.goto(`/e/${slug}`);
+  const banner = page.getByTestId('app-banner');
+  await expect(banner).toContainText('See this race in the RunLime app');
+  await expect(banner.getByRole('link', { name: 'Open app' })).toHaveAttribute('href', '/get-app');
+  await expect(banner).toBeInViewport(); // sticky: visible without scrolling
+  const actions = page.getByTestId('app-actions');
+  await expect(actions.getByRole('link')).toHaveCount(6);
+  await expect(actions.getByText('Do this in the app')).toHaveCount(6);
+  await expect(page.getByTestId('race-day-emergency')).toHaveCount(0);
+
+  await banner.getByRole('link', { name: 'Open app' }).click();
+  await expect(page.getByRole('heading', { name: 'Join the pilot' })).toBeVisible();
+  await expect(page.getByTestId('app-banner')).toHaveCount(0);
+  for (const path of ['/', '/races', '/legal/privacy', '/support']) {
+    await page.goto(path);
+    await expect(page.getByTestId('app-banner')).toBeVisible();
+  }
+  await page.goto('/sign-in');
+  await expect(page.getByTestId('app-banner')).toHaveCount(0);
+});
+
+test('app first (21-12): an Android browser gets an address that opens the installed app, with the join page as fallback', async ({ browser }) => {
+  const { slug } = await race(new Date(Date.now() + 20 * 86_400_000));
+  const ctx = await browser.newContext({ userAgent: devices['Pixel 7'].userAgent });
+  const page = await ctx.newPage();
+  await page.goto(`/e/${slug}`);
+  const open = page.getByTestId('app-banner').getByRole('link', { name: 'Open app' });
+  await expect(open).toHaveAttribute('href', new RegExp(`^intent://e/${slug}#Intent;scheme=runlime;package=tt\\.runlime\\.app\\.dev;S\\.browser_fallback_url=[^;]+get-app;end$`));
+  await ctx.close();
+});
+
+test('app first (21-12): Android App Links file; one setting switches the join page to the Play Store', async ({ page }) => {
+  const res = await page.request.get('/.well-known/assetlinks.json', { maxRedirects: 0 });
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('application/json');
+  const [link] = (await res.json()) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
+  expect(link!.target.package_name).toBe('tt.runlime.app.dev');
+  expect(link!.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+
+  const db = admin();
+  const store = 'https://play.google.com/store/apps/details?id=tt.runlime.app';
+  try {
+    await db.from('app_settings').update({ value: store }).eq('key', 'app.store_url').throwOnError();
+    const go = await page.request.get('/get-app', { maxRedirects: 0 });
+    expect(go.status()).toBe(307);
+    expect(go.headers()['location']).toBe(store);
+  } finally {
+    await db.from('app_settings').update({ value: '' }).eq('key', 'app.store_url');
+  }
+});
+
+test('race-day emergency details (21-12): the event team edits them; the public sees them on race day only', async ({ browser }) => {
+  const db = admin();
+  const email = uniqueEmail('emerg');
+  const owner = await createUserWithProfile(email, 'Erin Organiser');
+  const { data: org } = await db
+    .from('organisations')
+    .insert({ name: `E2E Medics ${Date.now()}`, slug: `e2e-medics-${Date.now()}`, contact_email: 'medics@example.org', contact_phone: '868-555-0100', about: 'Community 5Ks in Central Trinidad since 2012.', status: 'verified' })
+    .select('id')
+    .single()
+    .throwOnError();
+  await db.from('organisation_members').insert({ organisation_id: org!.id, user_id: owner, role: 'owner' }).throwOnError();
+  await db.from('user_roles').insert({ user_id: owner, role: 'organiser' }).throwOnError();
+  const { id, slug } = await race(new Date(Date.now() + 20 * 86_400_000), { listing_source: 'organiser', organisation_id: org!.id });
+
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await signInWithEmail(page, email, '1985-02-02', `/organiser/events/${id}`);
+  const form = page.getByTestId('emergency-form');
+  await form.getByLabel('Medical tent location').fill('Beside the finish arch');
+  await form.getByLabel('Race emergency contact').fill('Race doctor');
+  await form.getByRole('button', { name: 'Save emergency details' }).click();
+  await expect(form.getByText("Add the emergency contact's phone number")).toBeVisible();
+  await expect(form.getByLabel('Medical tent location')).toHaveValue('Beside the finish arch');
+  await form.getByLabel('Their phone number').fill('868 555-0199');
+  await form.getByRole('button', { name: 'Save emergency details' }).click();
+  await expect(form.getByText('Race-day emergency details saved.')).toBeVisible();
+  await page.reload();
+  await expect(form.getByLabel('Their phone number')).toHaveValue('868 555-0199');
+  await ctx.close();
+
+  const anon = await browser.newContext();
+  const pub = await anon.newPage();
+  await pub.goto(`/e/${slug}`);
+  await expect(pub.getByRole('heading', { name: 'E2E App First 5K' })).toBeVisible();
+  await expect(pub.getByTestId('race-day-emergency')).toHaveCount(0);
+  await db.from('events').update({ starts_at: new Date().toISOString() }).eq('id', id).throwOnError();
+  await pub.reload();
+  const box = pub.getByTestId('race-day-emergency');
+  await expect(box).toContainText('Medical tent: Beside the finish arch');
+  await expect(box.getByRole('link', { name: '868 555-0199' })).toHaveAttribute('href', 'tel:8685550199');
+  await expect(box.getByRole('link', { name: '811' })).toHaveAttribute('href', 'tel:811');
+  await anon.close();
+});

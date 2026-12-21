@@ -122,6 +122,16 @@ export async function setMediaPermissionAction(_prev: ActionResult, formData: Fo
   return { ok: granted ? 'Permission recorded. You can add the flyer and sponsors below.' : 'Permission withdrawn.' };
 }
 
+/** 21-12: medical tent and race emergency contact (event team; shown to runners on race day only). */
+export async function saveEmergencyAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+  const text = (k: string) => String(formData.get(k) ?? '');
+  const supabase = await createClient();
+  const { error } = await supabase.rpc('save_event_emergency', { p_event: text('id'), p_tent: text('tent'), p_name: text('contactName'), p_phone: text('contactPhone') });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath(text('back'));
+  return { ok: 'Race-day emergency details saved.' };
+}
+
 export async function sendEventMessageAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc('send_event_message', { p_event: String(formData.get('id')), p_body: String(formData.get('body') ?? '') });

@@ -7,6 +7,7 @@ import { AttendancePanel } from '@/components/events/AttendancePanel';
 import { MessagePanel } from '@/components/events/MessagePanel';
 import { ResultsPanel, type ResultLine } from '@/components/events/ResultsPanel';
 import { loadMessages } from '@/lib/events/messages';
+import { EmergencyPanel } from '@/components/events/EmergencyPanel';
 import { EventForm } from '@/components/events/EventForm';
 import { DuplicatePanel, StatusChangePanel } from '@/components/events/EventPanels';
 import { InviteForm, MediaUploader, SponsorForm } from '@/components/events/OrganiserTools';
@@ -101,6 +102,7 @@ export default async function OrganiserEvent({ params, searchParams }: { params:
       <div className="grid lg:grid-cols-[1fr_22rem] gap-8">
         <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/organiser/events" />
         <aside>
+          <EmergencyPanel supabase={supabase} eventId={e.id} back={`/organiser/events/${e.id}`} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/organiser/events/${e.id}`} />
           {canPublishResults && ['published', 'postponed', 'cancelled'].includes(e.status) ? (
             <ResultsPanel eventId={e.id} back="organiser" current={rs ? { rows: rs.rows.length, importedAt: rs.imported_at } : null} lines={rs?.rows ?? []} />

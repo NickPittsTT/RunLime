@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { AppBanner } from '@/components/app/AppBanner';
 import { FollowLinks } from '@/components/FollowLinks';
 import './globals.css';
 
@@ -29,11 +30,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/organiser" prefetch={false} className="text-white">
               Organisers
             </Link>
-            <Link href="/account" prefetch={false} className="text-white">
-              Account
-            </Link>
             <Link href="/support" className="text-white">
               Support
+            </Link>
+            <Link href="/get-app" prefetch={false} className="text-white font-semibold">
+              Get the app
             </Link>
           </nav>
         </header>
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <Link href="/legal/child-safety">Child safety</Link>
             <Link href="/legal/health">Health</Link>
             <Link href="/legal/community-times">Community times</Link>
+            <Link href="/account" prefetch={false}>Account and data</Link>
             <Link href="/delete-account">Delete account</Link>
             <Link href="/support">Support</Link>
           </nav>
@@ -56,6 +58,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <FollowLinks />
           </Suspense>
         </footer>
+        <AppBanner />
       </body>
     </html>
   );

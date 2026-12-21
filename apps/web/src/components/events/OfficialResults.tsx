@@ -2,6 +2,7 @@ import { formatDuration } from '@runlime/shared/runs';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import Link from 'next/link';
 import { z } from 'zod';
+import { OpenAppButton } from '@/components/app/OpenAppButton';
 
 const resultsSchema = z
   .object({
@@ -13,7 +14,7 @@ const resultsSchema = z
   .nullable();
 
 /** Public race page (6.21): the organiser's official results, kept apart from RunLime community times. */
-export async function OfficialResults({ supabase, eventId }: { supabase: SupabaseClient; eventId: string }) {
+export async function OfficialResults({ supabase, eventId, slug }: { supabase: SupabaseClient; eventId: string; slug: string }) {
   const { data } = await supabase.rpc('event_results', { p_event: eventId });
   const parsed = resultsSchema.safeParse(data ?? null);
   if (!parsed.success || !parsed.data || parsed.data.rows.length === 0) return null;
@@ -54,6 +55,11 @@ export async function OfficialResults({ supabase, eventId }: { supabase: Supabas
           </tbody>
         </table>
       </div>
+      <p className="mt-3">
+        <OpenAppButton path={`/e/${slug}`} className="inline-block rounded-lg border border-line px-4 py-3 font-semibold no-underline">
+          “This is me”: do this in the app
+        </OpenAppButton>
+      </p>
       <p className="text-sm mt-2">
         Something wrong, or want your line taken down?{' '}
         <Link href="/support" className="underline">

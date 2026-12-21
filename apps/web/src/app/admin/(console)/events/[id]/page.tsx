@@ -2,6 +2,7 @@ import { EventTools } from '@/components/events/EventTools';
 import { STATUS_LABEL, formatEventDate, formatEventTime } from '@runlime/shared/events';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { EmergencyPanel } from '@/components/events/EmergencyPanel';
 import { EventForm } from '@/components/events/EventForm';
 import { DuplicatePanel, ReviewPanel, StatusChangePanel } from '@/components/events/EventPanels';
 import { ListingMediaPermission } from '@/components/events/ListingMediaPermission';
@@ -88,6 +89,7 @@ export default async function AdminEvent({ params, searchParams }: { params: Pro
       <div className="grid lg:grid-cols-[1fr_20rem] gap-8">
         <EventForm initial={toFormValues(e)} areas={areas} pendingPin={e.pending_start_lat !== null && e.pending_start_lng !== null ? { lat: e.pending_start_lat, lng: e.pending_start_lng } : null} back="/admin/events" />
         <aside>
+          <EmergencyPanel supabase={supabase} eventId={e.id} back={`/admin/events/${e.id}`} />
           <ReviewPanel id={e.id} status={e.status} pinOnStartLine={Boolean(e.pin_start_line_at)} pinChecked={Boolean(e.pin_checked_at)} pin={{ lat: e.start_lat, lng: e.start_lng }} />
           <CheckinPanel event={e} count={(await supabase.rpc('event_checkin_count', { p_event: e.id })).data ?? 0} />
           <StatusChangePanel id={e.id} status={e.status} timezone={e.timezone} back={`/admin/events/${e.id}`} />

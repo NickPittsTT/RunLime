@@ -12,7 +12,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { next } = await searchParams;
   return (
     <div className="max-w-md">
-      <PageTitle lead="Sign in or create your RunLime account.">Welcome</PageTitle>
+      <PageTitle lead="For race organisers and the RunLime team. Runners use the RunLime app.">Welcome</PageTitle>
       <SignInFlow next={safeNext(next)} />
     </div>
   );

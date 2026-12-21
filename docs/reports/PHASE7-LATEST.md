@@ -1,12 +1,128 @@
 # Phase 7 reports (Claude Code, branch `claude/phase-7-integration`)
 
-> **Handover (for the next Claude Code chat):** read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md`
-> (the single plan; change log in section 10). Work only on `claude/phase-7-integration`. Instructions come only from
-> the owner inbox. No merge to `main`, staging deploy, APK or credential change until the Main Reviewer's review and the
-> owner's approval. Next step: the open items in "Next steps" of the newest report.
+> **Handover (for the next Claude Code chat):** this is the only Claude Code chat now (Phase 6 signed off on build 9,
+> message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
+> section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
+> `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
+> step: the open items in "Next steps" of the newest report (Report 4: waiting for the Main Reviewer and D-9 to D-11).
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
+
+---
+
+## Report 4: 21 Dec 2026 (messages 21-01 bottom, 21-02 to 21-08; Phase 6 signed off)
+
+> **Steps 1 to 4 of 21-08 are done** (MR7-01, MR7-03, the two Phase 6 carry-overs, Personal Coach v1). The Main
+> Reviewer can finish the Phase 7 review on `claude/phase-7-integration` (code reviewed up to `a17d1f7`; this report is the commit after it). Nothing was merged, deployed
+> or built as an APK, and no credential was touched.
+
+```
+Branch for the Main Reviewer: claude/phase-7-integration
+Change log: docs/phase-7/INTEGRATION-MAP.md section 10, rows C-16 to C-32
+Screenshots: docs/reports/img/phase7/report4/
+Trainer pack (PDF): docs/phase-7/coach/TRAINER-PACK.pdf
+Trainer pack (text): docs/phase-7/coach/TRAINER-PACK.md
+Legal drafts: docs/legal/drafts/phase-7/TERMS.md and docs/legal/drafts/phase-7/PRIVACY.md
+```
+
+### Messages, one by one
+| Message | What I did | Confidence |
+|---|---|---|
+| 20-02, 20-03, 20-04 | Already done in Reports 1 and 2 (skipped). | High |
+| 21-01 (top) | Already done in Report 3 (D-2 to D-7, menu option B merged). | High |
+| 21-01 (bottom: Android 16 location screens) | New emulator check (C-27) on Android 14 and 16: remove location, tap Start, screenshot the system prompt, confirm it offers only "While using the app" / "Only this time" / "Don't allow" (never "All the time"), refuse, confirm the plain message and that no run starts. The app has never asked for background location: `ACCESS_BACKGROUND_LOCATION` is blocked in `app.config.ts`; a started run keeps going through a foreground service with its notification. Result: **PASS on Android 14 and 16** (run 50834460357); screenshots `hc-20-location-prompt.jpg`, `hc16-20-location-prompt.jpg`, `hc16-21-location-refused.jpg`. | High |
+| 21-02 (Choose CSV file) | Done as C-28: a 48 px "Choose CSV file" button styled like the other buttons, shows "Chosen: results.csv" (or "No file chosen yet"); the native box is still there for the keyboard and screen readers; the file filter is wider so Android and Windows pickers show .csv files. E2e test clicks the button, picks a file through the real file chooser, checks the name and the 44 px minimum height. **Not on staging:** 21-08 says it reaches `main` with the Phase 7 merge, and staging waits for your approval. | High |
+| 21-03 (plan) | Followed: Phase 6 signed off, Main Reviewer reviews in parallel, one APK (build 10) after approval. | High |
+| 21-04 MR7-01 | Done exactly as in Part 1 (C-16, C-17): a gap in fixes makes the share **stale** (not ended); fixes accepted again until the planned end; viewers see the last position with "Last update n min ago"; the runner gets a notification after 2 minutes without a fix; the clean-up job deletes on the planned end only. pgTAP 060, mobile tests; one line of Codex test 056 updated (logged). | High |
+| 21-04/21-05 MR7-02 | Accepted: Featured stays free-only. No change. | High |
+| 21-05 MR7-03 | Done (C-18, C-19): on their own event, organisers see exact adults going, maybe and check-ins from one person. Counted race entries keep the floor of 5 and bands of 5; club and team dashboards keep the minimum of 5 (`club_snapshot` unchanged). pgTAP 061, Codex tests 058/059 assertions updated (logged), web e2e updated. Privacy draft has a new "Event insights for organisers" section. | High |
+| 21-05 paywall, complimentary accounts | Phase 8. Nothing built. | High |
+| 21-06 Personal Coach v1 | Built and **switched ON for the pilot** (C-20 to C-26). Details below. | High (built and tested); Medium (training content: draft for trainer review) |
+| 21-07 C4 walk | Added to the phone test plan below (one continuous walk of at least 1.5 km, side by side with MapMyRun). | High |
+| 21-07 short-walk pace | Done as C-29: pace now shows from **0.05 km** (was 100 m), live, on the saved run and in the runs list; walks saved earlier without a pace get it worked out from 50 m. Under 50 m it stays "–:–" on purpose: phone GPS is often 5 to 10 m out, so over 30 m the figure could be wrong by a third. Your 0.07 km race walk and 0.10 km walk now show pace (the 0.10 km one was stored just under 100 m, so the old rule hid it). The server's speed check keeps its own 100 m rule (anti-cheat, unchanged). | High (code, tests); Medium (why the 0.10 km walk hid it) |
+| 21-07 map replay and view switch | **Not built.** Reported separately below. | High |
+| 21-08 Phase 6 sign-off | Recorded in `CLAUDE.md` (decision row, 21 Dec), `docs/reports/INDEX.md` and a note at the top of `docs/reports/LATEST.md`, on this branch only; it reaches `main` with the merge. | High |
+| D-8 | (a) as you said: the phone's step sensor stays on offer when Health Connect has no steps (C-15, already built). | High |
+
+### Personal Coach v1 (21-06)
+- **Screenshots** (Android 16 emulator, light and dark): `docs/reports/img/phase7/report4/` (activity notice, Coach notice, set-up, plan, feel, paused).
+- **One rules table:** every number and sentence lives in `coach_rules` (`packages/shared/src/training/coachRules.ts`, version `coach-rules-v1-2026-12-21`, marked "Draft for trainer review"). That covers levels 1 to 6, the answers that place someone, BMI 30+ / age 60+ starting one level lower and moving more slowly, the 10% weekly cap, one change at a time, breaks (step back after 7 days, re-check after 14), day patterns with no two run days in a row, goal ceilings, the weight-loss pace guide (0.5 to 1 kg a week, alert above 1 kg a week for 2 weeks, low BMI 18.5), calories and the readiness questions. A trainer changes one file; the planner, the app and the trainer pack all follow it.
+- **5 goals:** walk more, start running, first 5K (links to the 5K plan), run further, lose weight.
+- **Phone only:** weight, answers and plan are stored on the phone (secure storage, left out of Android backups), never sent to the server. They are cleared on sign-out and with "Delete my Coach data", and can be exported as a text file through the share sheet. A pgTAP check confirms that no Coach table or weight column was added to the database (the old Phase 1 `profiles.weight_kg` column exists but the app never writes it).
+- **Safety:** caveat before first use; readiness questions with a required "my doctor said yes" tick when any answer is yes; "Pain or unwell" pauses the plan and shows the 811 message; Resume starts one week back; a fast-loss alert; a "check with a doctor" note when a goal weight or the current weight is low for the height (body mass index under 18.5, never shown as a number), and the plan holds that week; race weeks take priority.
+- **Activity notice:** a required tick at sign-up for **all** users (phone and website), and existing users tick it once on their next app open. It is recorded as consent `activity_terms` with its version, and a new version asks again (C-22, C-23; pgTAP 062).
+- **Legal drafts:** "Health, fitness and Coach" in TERMS and "Personal Coach" in PRIVACY, both marked DRAFT for counsel review.
+- **Trainer pack** with the six sample people, generated from the rules table (a test keeps it in sync): `docs/phase-7/coach/TRAINER-PACK.pdf` (15 pages, checked by eye).
+- **Gate:** Premium feature, "free during the pilot" (`premium.features.coach` = premium, `coach.enabled` = true). The paywall is Phase 8.
+
+### 21-07 map replay and view switch: separate item, not built
+- **Why not now:** the animated 3D replay (camera following a tilted MapLibre view with 3D buildings) and a Light/Dark/Outdoors switch are new native map work that can only be judged properly on a real phone. Building them now would mean more emulator rounds before build 10 and new things to review, which is exactly the delay 21-08 rules out. Satellite stays out, as you said.
+- **Suggestion:** build it right after build 10 is signed off, so it lands in the next test APK. It is about 1 to 2 days with tests: the replay works offline from the saved route and only the owner sees it, and the switch uses free OpenFreeMap styles.
+
+### Tests and checks (today)
+| Check | Result | Confidence |
+|---|---|---|
+| CI on `33b4738` (secret scan, lint, typecheck, unit tests, all pgTAP incl. 060, 061, 062, web e2e incl. sign-up tick, CSV button, export) | PASS (run 50806953467) | High |
+| CI on `100a5a2` | 1 web test failed: the export now correctly lists the new consent; the test was updated (C-30) and passes on `33b4738` | High |
+| Mobile unit tests | 446/446, 71 suites | High |
+| Shared unit tests | 280/280 | High |
+| Emulator run 50834460357 on `a17d1f7`: steps (Android 14, 16, 11), activity notice, Coach first use, set-up, plan, "How did that feel?", pain pause (Android 14 and 16), location prompt (Android 14 and 16) | **PASS, every check** (28 of 28) | High |
+| Earlier emulator runs today (50805714948, 50815179848, 50824541482) | Failed in the new Coach section: two test-script mistakes (C-31) and **one real app bug** (C-32: the plan opened scrolled to the bottom, showing the weekly check-in instead of Week 1 and today's session). All fixed, with a unit test that fails on the old code | High |
+| The other emulator flows that now include the activity-notice step (check-in run, report keyboard) | Not run since the change; they run in the full emulator check at the merge | High |
+| One shared test run earlier today showed 1 failed / 274 passed; I did not capture which test, and 10 runs since then all passed | Unexplained, watching | Medium |
+
+### Still open (for you or the trainer)
+- **Emergency numbers** in the Coach (811 ambulance, 999 police, 990 fire) are marked unconfirmed in the rules table. Please confirm.
+- **Coach training content** is a draft until a trainer reviews the pack.
+- **Website:** existing users are asked for the activity notice in the app only, not on the website. New website sign-ups do tick it.
+- **MR7-01 on HyperOS:** if HyperOS freezes the app completely, the 2-minute "no fix" alert fires only when the app wakes. The phone test below checks this.
+
+### Real-phone test plan for the Phase 7 APK (build 10, after review and your approval)
+```
+Phone: Redmi Note 14 Pro+ 5G, Android 16, HyperOS 3.0
+A. Health Connect: Daily steps > Allow step access > Continue > Health Connect screen.
+   Refuse once (plain message), then allow Steps. Note what today shows.
+B. Sensor and the 15-minute reading (if A shows no steps, tap "Use this phone's step sensor instead"):
+   1. Continue on the panel with the battery note; allow "Physical activity".
+   2. Leave the defaults first: lock the phone, carry it as normal for 3 hours, do not open RunLime.
+   3. Open Daily steps: note today's total and whether the "Background step readings have stopped" box shows.
+   4. Settings > Apps > RunLime: Battery saver "No restrictions", Autostart on. Repeat 3 hours.
+   5. Compare: with the defaults, did readings stop? With the change, did they keep going?
+   6. "Turn steps off and clear": the box and the totals go away.
+C4. Distance: ONE continuous walk of at least 1.5 km, RunLime and MapMyRun recording side by side
+   from the same start to the same finish, no stops between. Note both distances and times.
+L. Location prompt: Settings > Apps > RunLime > Permissions > Location > Don't allow. Open Run, tap Start.
+   The prompt must offer only "While using the app" / "Only this time" / "Don't allow" (no "All the time").
+   Tap Don't allow: a plain message, no run starts. Then allow "While using the app" and start a short run.
+S. Live sharing: start a run with live sharing on, lock the phone for 5 minutes in a pocket.
+   On a second phone with RunLime, the viewer sees the last position and "Last update n min ago",
+   never "ended" before the planned end. Note whether the "no position for 2 minutes" alert came.
+P. Short walk: walk about 60 to 100 m and stop. The pace shows a number, not –:–.
+K. Coach: Menu > Coach. Read the caveat, set up a plan (try "lose weight" with your weight),
+   tick a session "I did this", pick a feel, try "Pain or unwell" then Resume, export, then delete.
+   Sign out and in: the Coach starts fresh (data stays on the phone only and is cleared on sign-out).
+W. Website (after staging): Official results panel shows a clear "Choose CSV file" button and the file name.
+Tell me the results (or send screenshots); I record them here and act on them.
+```
+
+### Decisions for you
+```
+D-9   Emergency numbers in the Coach: 811 (ambulance), 999 (police), 990 (fire). Correct for Trinidad and Tobago?
+      (a) Yes, mark them confirmed.  (b) Change to: ____
+D-10  Map replay and Light/Dark/Outdoors switch (21-07):
+      (a) Recommended: build it right after build 10 is signed off, for the next test APK.
+      (b) Build it now, before build 10 (adds emulator rounds and review; delays the APK).
+      (c) Later (after the pilot).
+D-11  Existing users and the activity notice on the website:
+      (a) Recommended: app only for now (every pilot runner uses the app); add a website check in Phase 8.
+      (b) Also ask on the website before the pilot.
+```
+
+### Next steps
+1. Main Reviewer: finish the Phase 7 review on `claude/phase-7-integration` (rows C-16 to C-32).
+2. Your answers to D-9 to D-11; a trainer's review of the pack.
+3. After review and your approval: merge to `main`, full CI and emulator, staging deploy, ONE APK (build 10), phone test above.
 
 ---
 

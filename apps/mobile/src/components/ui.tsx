@@ -229,11 +229,11 @@ export function TextField({ label, hint, error, inputRef, ...props }: TextInputP
   );
 }
 
-export function Notice({ tone = 'info', children }: { tone?: 'info' | 'danger' | 'success'; children: ReactNode }) {
+export function Notice({ tone = 'info', children, testID }: { tone?: 'info' | 'danger' | 'success'; children: ReactNode; testID?: string }) {
   const { c, radius } = useTheme();
   const border = tone === 'danger' ? c.danger : tone === 'success' ? c.success : c.border;
   return (
-    <View accessibilityLiveRegion="polite" accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={{ borderWidth: 1, borderColor: border, backgroundColor: c.surface, borderRadius: radius.md, padding: 14 }}>
+    <View testID={testID} accessibilityLiveRegion="polite" accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={{ borderWidth: 1, borderColor: border, backgroundColor: c.surface, borderRadius: radius.md, padding: 14 }}>
       {typeof children === 'string' ? <T>{children}</T> : children}
     </View>
   );

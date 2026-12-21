@@ -6,6 +6,7 @@ import { acceptActivityNotice, loadActivityStatus, type ActivityNotice } from '@
 import { openWebPage } from '@/lib/legalLinks';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
+import { confirmSignOut } from '@/lib/signOutFlow';
 
 /** Phase 7 Coach v1 (2026-12-21-06 §5): existing accounts tick the activity notice once, on their next app open. */
 export default function ActivityNoticeScreen() {
@@ -62,7 +63,7 @@ export default function ActivityNoticeScreen() {
           </T>
           {error ? <Notice tone="danger">{error}</Notice> : null}
           <Button label="Continue" busy={busy} disabled={!ticked} onPress={() => void accept()} />
-          <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+          <Button label="Sign out" variant="secondary" onPress={() => void confirmSignOut(signOut)} />
         </>
       )}
     </Screen>

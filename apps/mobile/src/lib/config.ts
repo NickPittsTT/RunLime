@@ -18,6 +18,8 @@ export const config = {
   webUrl: extra.webUrl,
   googleWebClientId: extra.googleWebClientId,
   googleIosClientId: extra.googleIosClientId,
+  /** The app version from app.config (sent with uploads, MR-IR-08). */
+  appVersion: Constants.expoConfig?.version,
 };
 
 export const isConfigured = Boolean(config.supabaseUrl && config.supabaseAnonKey);

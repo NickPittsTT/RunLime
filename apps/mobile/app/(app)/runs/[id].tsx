@@ -12,7 +12,7 @@ import { RunShoePicker } from '@/components/RunShoePicker';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
 import { localRuns } from '@/lib/runDb';
-import { deleteRun, loadRuns, syncRuns, type RunItem } from '@/lib/runSync';
+import { deleteRun, loadRuns, retryRun, syncRuns, type RunItem } from '@/lib/runSync';
 
 /** How often a run that is still waiting to upload is retried while its page is open. */
 export const RETRY_MS = 20_000;
@@ -32,7 +32,8 @@ export default function RunDetail() {
   // While this run is still waiting to upload, try again every RETRY_MS (a slow reply can time out on the phone after
   // the server saved it; uploads are idempotent). The phone's copy is re-read after each try, never a stale one.
   const [attempt, setAttempt] = useState(0);
-  const waiting = run ? !run.synced : false;
+  // IR-02: a run the server refused waits for "Try again" (no automatic retries).
+  const waiting = run ? !run.synced && !run.attention : false;
   useEffect(() => {
     let active = true;
     void syncRuns()
@@ -71,7 +72,16 @@ export default function RunDetail() {
   return (
     <Screen>
       <Stack.Screen options={{ title: run.activity_type === 'walk' ? 'Walk' : 'Run' }} />
-      {saved ? (run.synced ? <Notice tone="success">Saved.</Notice> : <Notice tone="info">Saved on this phone. It uploads when you&apos;re online.</Notice>) : null}
+      {run.attention && !run.synced ? (
+        <>
+          <Notice tone="danger" testID="run-attention">{`Needs attention: RunLime did not accept this run. ${run.attention}`}</Notice>
+          <Button
+            label="Try again"
+            testID="run-attention-retry"
+            onPress={() => void retryRun(run.id).then(() => setAttempt((n) => n + 1))}
+          />
+        </>
+      ) : saved ? (run.synced ? <Notice tone="success">Saved.</Notice> : <Notice tone="info">Saved on this phone. It uploads when you&apos;re online.</Notice>) : null}
       {run.raceName ? <T>{`Race: ${run.raceName}`}</T> : null}
       {speedStatusLabel(run.speedStatus) ? <T variant="muted" testID="run-speed-status">{speedStatusLabel(run.speedStatus)}</T> : null}
       <RunStats run={run} />

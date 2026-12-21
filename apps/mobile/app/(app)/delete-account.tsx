@@ -6,10 +6,11 @@ import { deleteAllPhotos } from '@/lib/photos';
 import { removePhoto } from '@/lib/profilePhoto';
 import { supabase } from '@/lib/supabase';
 import { useSession } from '@/state/session';
+import { wipeAccountRuns } from '@/lib/runDb';
 
 /** M47: in-app account deletion (Apple 5.1.1(v), Google). Two-step confirmation. */
 export default function DeleteAccountScreen() {
-  const { signOut } = useSession();
+  const { signOut, session } = useSession();
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -40,6 +41,10 @@ export default function DeleteAccountScreen() {
           const { error: err } = await supabase.rpc('delete_my_account');
           setBusy(false);
           if (err) return setError('We could not delete your account. Please try again or contact support.');
+          // IR-01: deleting the account removes all of its runs on this phone too, uploaded or not.
+          if (session?.user.id) {
+            try { wipeAccountRuns(session.user.id); } catch { /* no local run store */ }
+          }
           await signOut();
         }}
       />

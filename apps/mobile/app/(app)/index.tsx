@@ -33,6 +33,7 @@ import { loadTotals } from '@/lib/runSync';
 import { appSession, checkRunOnLaunch } from '@/lib/tracker';
 import { usePremiumEnabled } from '@/lib/premium';
 import { useSession } from '@/state/session';
+import { confirmSignOut } from '@/lib/signOutFlow';
 
 const TT = 'America/Port_of_Spain';
 
@@ -259,7 +260,7 @@ export default function HomeScreen() {
         ...(surveyOpen ? [{ key: 'survey', label: 'Pilot survey', icon: 'clipboard-outline', badge: 1, onPress: () => router.push('/survey') } satisfies MenuItem] : []),
         { key: 'support', label: 'Contact support', icon: 'chatbubble-ellipses-outline', onPress: () => router.push('/support') },
         { key: 'legal', label: 'Help & legal', icon: 'help-circle-outline', onPress: () => router.push('/legal') },
-        { key: 'sign-out', label: 'Sign out', icon: 'log-out-outline', danger: true, onPress: () => void signOut() },
+        { key: 'sign-out', label: 'Sign out', icon: 'log-out-outline', danger: true, onPress: () => void confirmSignOut(signOut) },
       ],
     },
   ];

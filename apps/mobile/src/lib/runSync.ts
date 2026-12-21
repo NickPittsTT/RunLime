@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import type { SpeedStatus } from '@runlime/shared/runs';
-import { NOT_LINKED, deleteLocalRun, localRuns, markSynced, unsyncedRuns, type LocalRun } from './runDb';
+import { Platform } from 'react-native';
+import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markSynced, unsyncedRuns, type LocalRun } from './runDb';
+import { config } from './config';
 import { supabase } from './supabase';
 
 /** Network calls never wait forever: on a weak race-day signal a lost reply must not freeze the screen or the queue. */
@@ -18,7 +20,8 @@ function withTimeout<T>(p: PromiseLike<T>, ms: number, fallback: T): Promise<T> 
   });
 }
 
-type SyncResult = { uploaded: number; waiting: number };
+/** uploaded this pass · waiting = runs on this phone not yet on the server · attention = of those, refused by the server. */
+export type SyncResult = { uploaded: number; waiting: number; attention: number };
 let inflight: Promise<SyncResult> | null = null;
 
 /**
@@ -33,16 +36,39 @@ export function syncRuns(): Promise<SyncResult> {
   return inflight;
 }
 
+type UploadError = { message?: string; code?: string; status?: number } | null | undefined;
+/**
+ * IR-02 (owner message 2026-12-21-15): what an upload error means.
+ * - `stop`: the service, the network or the session (offline, timeout, 5xx, 401/408/429, expired or missing sign-in,
+ *   connection or load errors): stop this pass and try everything again later.
+ * - `refused`: the server checked this record and refused it (invalid data 22xxx, constraint 23xxx, raised P0xxx,
+ *   not allowed 42501, or a 400/403/404/409/422 reply with a code): mark it "needs attention" and go on to the next.
+ * Anything unknown counts as `stop` (never lose a run to a guess).
+ */
+export function classifyUploadError(error: UploadError, status?: number): 'stop' | 'refused' {
+  const code = error?.code ?? '';
+  const http = status ?? error?.status ?? 0;
+  if (!error || error.message === 'timeout' || !http || http >= 500 || [401, 408, 429].includes(http)) return 'stop';
+  if (/^PGRST3/.test(code) || code === '28000' || /^(08|40|53|57)/.test(code)) return 'stop';
+  if (/^(22|23|P0)/.test(code) || code === '42501') return 'refused';
+  if ([400, 403, 404, 409, 422].includes(http) && code) return 'refused';
+  return 'stop';
+}
+
+/** MR-IR-08: the phone's own platform and app version, not a fixed "runlime-android" (iOS-ready). */
+export const deviceMeta = () => ({ app: `runlime-${Platform.OS}`, platform: Platform.OS, version: config.appVersion ?? 'unknown' });
+
 async function uploadPending(): Promise<SyncResult> {
   let uploaded = 0;
   const pending = unsyncedRuns();
   for (const r of pending) {
-    const { synced: _s, event_id: choice, ...payload } = r;
+    if (r.attention) continue; // refused before: waits for Retry on its page, never blocks the others
+    const { synced: _s, attention: _a, event_id: choice, ...payload } = r;
     // The runner's "Link this run to [race]" choice; nothing sent = the server links by time (older runs).
     const link = choice === null ? {} : { link_event_id: choice === NOT_LINKED ? null : choice };
     // Promise.resolve: the request is sent once (a Supabase query runs again on every .then).
-    const call: Promise<{ error: unknown }> = Promise.resolve(
-      supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: { app: 'runlime-android' } } }),
+    const call: Promise<{ error: UploadError; status?: number }> = Promise.resolve(
+      supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: deviceMeta() } }),
     );
     // A reply that arrives after we stopped waiting still counts: the server saved the run, so the phone marks it saved
     // (the run page re-reads it on its next try).
@@ -52,12 +78,25 @@ async function uploadPending(): Promise<SyncResult> {
       },
       () => undefined,
     );
-    const { error } = await withTimeout<{ error: unknown }>(call, UPLOAD_TIMEOUT_MS, { error: { message: 'timeout' } });
-    if (error) break; // offline, slow or refused: keep it for the next try
+    const res = await withTimeout<{ error: UploadError; status?: number }>(call, UPLOAD_TIMEOUT_MS, { error: { message: 'timeout' } });
+    if (res.error) {
+      if (classifyUploadError(res.error, res.status) === 'stop') break; // offline, slow or signed out: all wait for the next try
+      markAttention(r.id, res.error.message || 'The server could not accept this run.');
+      continue;
+    }
     uploaded++; // marked saved by the reply handler above, which runs first
   }
-  return { uploaded, waiting: pending.length - uploaded };
+  const left = unsyncedRuns();
+  return { uploaded, waiting: left.length, attention: left.filter((x) => x.attention).length };
 }
+
+/** IR-02: "Try again" on a run that needs attention: clear the mark and run the queue. */
+export async function retryRun(id: string): Promise<SyncResult> {
+  markAttention(id, null);
+  return syncRuns();
+}
+/** Runs of the signed-in account not yet on the server (IR-01 sign-out warning). */
+export const pendingRuns = () => unsyncedRuns().length;
 
 const serverRun = z.object({
   id: z.string(),

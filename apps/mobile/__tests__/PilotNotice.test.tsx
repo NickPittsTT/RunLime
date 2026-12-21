@@ -52,7 +52,8 @@ describe('pilot notice (6.0, D11)', () => {
     mockRpc.mockResolvedValue({ data: { required: true, version: 'pilot-v1', notice }, error: null });
     render(<PilotNoticeScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
-    expect(mockSignOut).toHaveBeenCalled();
+    // IR-01: nothing waiting to upload, so it signs out without asking.
+    await waitFor(() => expect(mockSignOut).toHaveBeenCalled());
   });
 
   it('never blocks the app when the check fails (offline)', async () => {

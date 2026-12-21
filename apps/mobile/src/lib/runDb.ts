@@ -6,6 +6,12 @@ import type { TrackPoint } from '@runlime/shared/runs';
  * - active_points: fixes of the run in progress, written by the background location task
  * - run_state: the run in progress (start time, pauses)
  * - runs: finished runs; `synced = 0` is the upload outbox
+ * - meta: the account the phone's runs are read and saved for (IR-01)
+ *
+ * IR-01 (independent review, owner message 2026-12-21-15): every finished run belongs to the account that recorded it
+ * (`owner`). Reads, uploads and the history only ever see the signed-in account's runs. Signing out keeps that
+ * account's runs that have not uploaded yet (they upload when it signs back in on this phone) and removes its uploaded
+ * copies; another account never sees or uploads them. Deleting the account removes all of its runs.
  */
 export interface LocalRun {
   id: string;
@@ -28,6 +34,8 @@ export interface LocalRun {
   /** Slice 6.28: Run or Walk (chosen at Start, changeable on the summary). Older runs on the phone: absent = run. */
   activity_type?: 'run' | 'walk';
   synced: boolean;
+  /** IR-02: the server refused this record (not a network problem). The reason; the queue skips it until Retry. */
+  attention?: string | null;
 }
 
 /** Stored in `event_id` when the runner switched "Link this run to [race]" off on Start (owner A5.2). */
@@ -52,7 +60,29 @@ export function runDb(): SQLite.SQLiteDatabase {
   if (!cols.has('event_id')) db.execSync('ALTER TABLE runs ADD COLUMN event_id TEXT');
   if (!cols.has('route_times_s')) db.execSync('ALTER TABLE runs ADD COLUMN route_times_s TEXT');
   if (!cols.has('activity_type')) db.execSync("ALTER TABLE runs ADD COLUMN activity_type TEXT NOT NULL DEFAULT 'run'");
+  if (!cols.has('owner')) db.execSync('ALTER TABLE runs ADD COLUMN owner TEXT');
+  if (!cols.has('attention')) db.execSync('ALTER TABLE runs ADD COLUMN attention TEXT');
+  db.execSync('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
   return db;
+}
+
+// ---------------------------------------------------------------- the account the runs belong to (IR-01)
+let owner: string | null | undefined;
+/** The signed-in account, or null. Stored too, so a background task started without the app sees the same account. */
+export function setRunOwner(user: string | null) {
+  const d = runDb();
+  owner = user;
+  if (user) {
+    d.runSync('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', 'owner', user);
+    // Runs saved by an app version before IR-01 had no owner; older versions wiped them at sign-out, so they belong
+    // to the account signed in now.
+    d.runSync('UPDATE runs SET owner = ? WHERE owner IS NULL', user);
+  } else d.runSync("DELETE FROM meta WHERE k = 'owner'");
+}
+export function runOwner(): string | null {
+  if (owner !== undefined) return owner;
+  owner = runDb().getFirstSync<{ v: string }>("SELECT v FROM meta WHERE k = 'owner'")?.v ?? null;
+  return owner;
 }
 
 export function appendPoints(points: TrackPoint[]) {
@@ -73,34 +103,54 @@ export function clearActive() {
   runDb().execSync('DELETE FROM active_points; DELETE FROM run_state;');
 }
 
-type Row = Omit<LocalRun, 'splits' | 'synced' | 'route_times_s' | 'activity_type'> & { splits: string; synced: number; route_times_s: string | null; activity_type?: string | null };
-const toRun = (r: Row): LocalRun => ({
+type Row = Omit<LocalRun, 'splits' | 'synced' | 'route_times_s' | 'activity_type'> & { splits: string; synced: number; route_times_s: string | null; activity_type?: string | null; owner?: string | null };
+const toRun = ({ owner: _o, ...r }: Row): LocalRun => ({
   ...r,
+  attention: r.attention ?? null,
   activity_type: r.activity_type === 'walk' ? 'walk' : 'run',
   splits: JSON.parse(r.splits) as number[],
   route_times_s: r.route_times_s ? (JSON.parse(r.route_times_s) as number[]) : null,
   synced: r.synced === 1,
 });
 
-export function saveRun(r: Omit<LocalRun, 'synced'>) {
+export function saveRun(r: Omit<LocalRun, 'synced' | 'attention'>) {
   runDb().runSync(
-    'INSERT OR REPLACE INTO runs (id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, activity_type, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-    r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.point_count, r.event_id, r.activity_type ?? 'run',
+    'INSERT OR REPLACE INTO runs (id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, point_count, event_id, activity_type, owner, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
+    r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.point_count, r.event_id, r.activity_type ?? 'run', runOwner(),
   );
 }
+/** The signed-in account's runs on this phone (none when signed out). */
 export function localRuns(): LocalRun[] {
-  return runDb().getAllSync<Row>('SELECT * FROM runs ORDER BY started_at DESC').map(toRun);
+  const u = runOwner();
+  return u ? runDb().getAllSync<Row>('SELECT * FROM runs WHERE owner = ? ORDER BY started_at DESC', u).map(toRun) : [];
 }
+/** The signed-in account's runs not yet on the server, oldest first (those needing attention included). */
 export function unsyncedRuns(): LocalRun[] {
-  return runDb().getAllSync<Row>('SELECT * FROM runs WHERE synced = 0 ORDER BY started_at').map(toRun);
+  const u = runOwner();
+  return u ? runDb().getAllSync<Row>('SELECT * FROM runs WHERE synced = 0 AND owner = ? ORDER BY started_at', u).map(toRun) : [];
 }
 export function markSynced(id: string) {
-  runDb().runSync('UPDATE runs SET synced = 1 WHERE id = ?', id);
+  runDb().runSync('UPDATE runs SET synced = 1, attention = NULL WHERE id = ?', id);
+}
+/** IR-02: the server refused this run (reason shown on its page), or null to try it again. */
+export function markAttention(id: string, reason: string | null) {
+  runDb().runSync('UPDATE runs SET attention = ? WHERE id = ?', reason === null ? null : reason.slice(0, 300), id);
 }
 export function deleteLocalRun(id: string) {
   runDb().runSync('DELETE FROM runs WHERE id = ?', id);
 }
-/** Signing out or deleting the account: runs on this phone belong to that account. */
-export function wipeLocalRuns() {
-  runDb().execSync('DELETE FROM runs; DELETE FROM active_points; DELETE FROM run_state;');
+/** IR-01 sign-out: keep this account's runs that have not uploaded; remove its uploaded copies and the run in
+ *  progress state (recording was ended and saved first). Other accounts' waiting runs are untouched. */
+export function signOutRuns() {
+  const u = runOwner();
+  const d = runDb();
+  if (u) d.runSync('DELETE FROM runs WHERE owner = ? AND synced = 1', u);
+  d.execSync('DELETE FROM active_points; DELETE FROM run_state;');
+  setRunOwner(null);
+}
+/** Account deletion: every run of that account goes, uploaded or not (other accounts' waiting runs stay). */
+export function wipeAccountRuns(user: string) {
+  const d = runDb();
+  d.runSync('DELETE FROM runs WHERE owner = ? OR owner IS NULL', user);
+  d.execSync('DELETE FROM active_points; DELETE FROM run_state;');
 }

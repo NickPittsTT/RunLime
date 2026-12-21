@@ -5,6 +5,7 @@ import { Button, Notice, Screen, T } from '@/components/ui';
 import { acceptPilotNotice, loadPilotStatus, type PilotNotice } from '@/lib/pilot';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
+import { confirmSignOut } from '@/lib/signOutFlow';
 
 /** Slice 6.0 (D11): shown before the app while the pilot is on. Ticked every time a new version is shown. */
 export default function PilotNoticeScreen() {
@@ -88,7 +89,7 @@ export default function PilotNoticeScreen() {
           </Pressable>
           {error ? <Notice tone="danger">{error}</Notice> : null}
           <Button label="Continue" busy={busy} disabled={!ticked} onPress={() => void accept()} />
-          <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+          <Button label="Sign out" variant="secondary" onPress={() => void confirmSignOut(signOut)} />
         </>
       )}
     </Screen>

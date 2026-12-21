@@ -6,7 +6,7 @@ import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { forgetPhotoUrls } from '@/lib/profilePhoto';
-import { wipeLocalRuns } from '@/lib/runDb';
+import { setRunOwner, signOutRuns } from '@/lib/runDb';
 import { clearRunPrefs } from '@/lib/runPrefs';
 import { syncRuns } from '@/lib/runSync';
 import { endRecordingForSignOut } from '@/lib/tracker';
@@ -40,6 +40,15 @@ interface SessionContextValue {
 
 const SessionContext = createContext<SessionContextValue | null>(null);
 
+/** IR-01: the phone's runs are read and saved for the signed-in account only. */
+function ownRuns(user: string | null) {
+  try {
+    setRunOwner(user);
+  } catch {
+    // no local run store (web, tests)
+  }
+}
+
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -69,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // A phone removal that failed at the last sign-out is retried at every start.
     void retryPendingUnregister();
     supabase.auth.getSession().then(({ data }) => {
+      ownRuns(data.session?.user.id ?? null);
       setSession(data.session);
       void loadProfile(data.session);
     });
@@ -80,6 +90,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         chooseWorkout(undefined);
       }
       previous = s?.user.id;
+      ownRuns(s?.user.id ?? null);
       // Photo links were signed for the previous account: never reuse them for the next one.
       if (event === 'SIGNED_OUT' || event === 'SIGNED_IN') forgetPhotoUrls();
       setSession(s);
@@ -105,11 +116,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await disablePushForThisPhone();
         // B4: a run in progress is ended and kept, and recording stops (5 s limit), before anything is wiped.
         await endRecordingForSignOut().catch(() => undefined);
-        // Runs on this phone belong to this account: upload any still waiting, then clear them (and the phone-only
-        // weight and tracker settings) so the next account never sees them.
+        // IR-01: runs on this phone belong to this account. Upload any still waiting; the ones that could not
+        // upload stay on this phone for this account only (uploaded when it signs back in), the uploaded copies go.
+        // The next account never sees or uploads them. The screen asked first (lib/signOutFlow.ts).
         await syncRuns().catch(() => undefined);
         try {
-          wipeLocalRuns();
+          signOutRuns();
         } catch {
           // no local run store yet
         }

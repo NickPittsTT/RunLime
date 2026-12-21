@@ -10,6 +10,7 @@ import { ProfilePhotos } from '@/components/ProfilePhotos';
 import { useAreas } from '@/lib/regions';
 import { Button, LinkRow, Row, Screen, T } from '@/components/ui';
 import { useSession } from '@/state/session';
+import { confirmSignOut } from '@/lib/signOutFlow';
 
 /** M39: full profile (opened from the side-menu header). */
 export default function ProfileScreen() {
@@ -42,7 +43,7 @@ export default function ProfileScreen() {
       <LinkRow label="Help & legal" onPress={() => router.push('/legal')} />
       <LinkRow label="Report a safety concern" onPress={() => router.push({ pathname: '/report', params: { kind: 'general' } })} />
       <LinkRow label="Delete account" danger onPress={() => router.push('/delete-account')} />
-      <Button label="Sign out" variant="secondary" onPress={() => void signOut()} />
+      <Button label="Sign out" variant="secondary" onPress={() => void confirmSignOut(signOut)} />
     </Screen>
   );
 }

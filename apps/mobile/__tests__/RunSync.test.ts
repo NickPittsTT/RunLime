@@ -5,16 +5,20 @@ jest.mock('@/lib/supabase', () => ({
 }));
 let mockLocal: Record<string, unknown>[] = [];
 const mockMark = jest.fn();
+// The phone's store, as runDb keeps it: saved runs leave the outbox; a refused run keeps its reason (IR-02).
 jest.mock('@/lib/runDb', () => ({
   unsyncedRuns: () => mockLocal.filter((r) => !r.synced),
   localRuns: () => mockLocal,
-  markSynced: (id: string) => mockMark(id),
+  markSynced: (id: string) => { mockMark(id); mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, synced: true, attention: null } : r)); },
+  markAttention: (id: string, reason: string | null) => { mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, attention: reason } : r)); },
   deleteLocalRun: jest.fn(),
   NOT_LINKED: 'none',
 }));
+jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
+jest.mock('@/lib/config', () => ({ config: { appVersion: '1.2.3' } }));
 
 // eslint-disable-next-line import/first
-import { LOAD_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, loadRuns, syncRuns } from '@/lib/runSync';
+import { LOAD_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, classifyUploadError, loadRuns, retryRun, syncRuns } from '@/lib/runSync';
 
 const run = (id: string, synced = false) => ({ id, started_at: `2026-10-3${id}T10:00:00Z`, ended_at: `2026-10-3${id}T10:30:00Z`, distance_m: 5000, moving_seconds: 1500, elapsed_seconds: 1600, avg_pace_sec_per_km: 300, splits: [], steps: null, calories_est: 350, calories_basis: 'general', route_polyline: 'abc', point_count: 3, event_id: null, synced });
 
@@ -26,7 +30,7 @@ describe('run upload queue (works offline, uploads later)', () => {
   it('uploads waiting runs and marks them synced; never sends a weight', async () => {
     mockLocal = [run('0'), run('1')];
     mockRpc.mockResolvedValue({ data: 'x', error: null });
-    expect(await syncRuns()).toEqual({ uploaded: 2, waiting: 0 });
+    expect(await syncRuns()).toEqual({ uploaded: 2, waiting: 0, attention: 0 });
     expect(mockMark.mock.calls.map((c) => c[0])).toEqual(['0', '1']);
     const sent = mockRpc.mock.calls[0]![1].p_run;
     expect(sent.id).toBe('0');
@@ -46,7 +50,7 @@ describe('run upload queue (works offline, uploads later)', () => {
   it('offline: stops at the first failure and keeps the rest for the next try', async () => {
     mockLocal = [run('0'), run('1')];
     mockRpc.mockResolvedValue({ data: null, error: { message: 'Network request failed' } });
-    expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 2 });
+    expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 2, attention: 0 });
     expect(mockMark).not.toHaveBeenCalled();
   });
   it('a lost reply never freezes the queue: the upload times out and the run waits for the next try', async () => {
@@ -55,7 +59,7 @@ describe('run upload queue (works offline, uploads later)', () => {
     mockRpc.mockReturnValue(new Promise(() => undefined));
     const p = syncRuns();
     jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
-    expect(await p).toEqual({ uploaded: 0, waiting: 1 });
+    expect(await p).toEqual({ uploaded: 0, waiting: 1, attention: 0 });
     expect(mockMark).not.toHaveBeenCalled();
     jest.useRealTimers();
   });
@@ -66,7 +70,7 @@ describe('run upload queue (works offline, uploads later)', () => {
     mockRpc.mockReturnValue(new Promise((r) => (answer = r)));
     const p = syncRuns();
     jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
-    expect(await p).toEqual({ uploaded: 0, waiting: 1 });
+    expect(await p).toEqual({ uploaded: 0, waiting: 1, attention: 0 });
     expect(mockMark).not.toHaveBeenCalled();
     answer({ data: 'x', error: null }); // the late reply: the server saved it
     await Promise.resolve();
@@ -99,8 +103,8 @@ describe('run upload queue (works offline, uploads later)', () => {
     const a = syncRuns();
     const b = syncRuns();
     answer({ data: 'x', error: null });
-    expect(await a).toEqual({ uploaded: 1, waiting: 0 });
-    expect(await b).toEqual({ uploaded: 1, waiting: 0 });
+    expect(await a).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(await b).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
     expect(mockRpc).toHaveBeenCalledTimes(1);
   });
   it('history falls back to the phone when the server is too slow', async () => {
@@ -122,5 +126,77 @@ describe('run upload queue (works offline, uploads later)', () => {
     expect(r.runs[1]!.raceName).toBe('Savannah 5K');
     mockSelect.mockResolvedValue({ data: null, error: { message: 'offline' } });
     expect((await loadRuns()).offline).toBe(true);
+  });
+});
+
+// IR-02 (independent review, owner message 2026-12-21-15): a refused record never blocks the queue.
+describe('IR-02: a refused run never blocks the upload queue', () => {
+  const refused = { data: null, error: { message: 'Run distance is not valid', code: '22023' }, status: 400 };
+  it('A refused + B fine: B uploads, A needs attention with the reason; counts 1 uploaded, 1 waiting, 1 attention', async () => {
+    mockLocal = [run('0'), run('1')];
+    mockRpc.mockImplementation((_f: string, a: { p_run: { id: string } }) => Promise.resolve(a.p_run.id === '0' ? refused : { data: 'x', error: null, status: 200 }));
+    expect(await syncRuns()).toEqual({ uploaded: 1, waiting: 1, attention: 1 });
+    expect(mockLocal.find((r) => r.id === '0')).toMatchObject({ synced: false, attention: 'Run distance is not valid' });
+    expect(mockLocal.find((r) => r.id === '1')).toMatchObject({ synced: true });
+    // The next pass skips A (no loop on a record the server always refuses) and sends nothing.
+    mockRpc.mockClear();
+    expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 1, attention: 1 });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+  it('Try again clears the mark and sends it once more; still refused → back to needs attention, never a duplicate', async () => {
+    mockLocal = [{ ...run('0'), attention: 'Run distance is not valid' }];
+    mockRpc.mockResolvedValue(refused);
+    expect(await retryRun('0')).toEqual({ uploaded: 0, waiting: 1, attention: 1 });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    mockRpc.mockResolvedValue({ data: 'x', error: null, status: 200 });
+    expect(await retryRun('0')).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(mockLocal[0]).toMatchObject({ synced: true, attention: null });
+  });
+  it('offline, timeout, 5xx and an expired session stop the pass without marking anything (all retried later)', async () => {
+    for (const res of [
+      { data: null, error: { message: 'TypeError: Network request failed', code: '' }, status: 0 },
+      { data: null, error: { message: 'upstream', code: '' }, status: 503 },
+      { data: null, error: { message: 'JWT expired', code: 'PGRST301' }, status: 401 },
+      { data: null, error: { message: 'Not signed in', code: '28000' }, status: 400 },
+    ]) {
+      mockLocal = [run('0'), run('1')];
+      mockRpc.mockClear();
+      mockRpc.mockResolvedValue(res);
+      expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 2, attention: 0 });
+      expect(mockRpc).toHaveBeenCalledTimes(1);
+      expect(mockLocal.every((r) => !r.attention)).toBe(true);
+    }
+  });
+  it('a delayed success after a timeout is reconciled by run id (marked saved, not sent twice)', async () => {
+    jest.useFakeTimers();
+    mockLocal = [run('0'), run('1')];
+    let answer: (v: unknown) => void = () => undefined;
+    mockRpc.mockReturnValueOnce(new Promise((r) => (answer = r)));
+    const p = syncRuns();
+    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    expect(await p).toEqual({ uploaded: 0, waiting: 2, attention: 0 }); // a timeout stops the pass: B waits too
+    answer({ data: 'x', error: null, status: 200 });
+    await Promise.resolve(); await Promise.resolve();
+    expect(mockLocal.find((r) => r.id === '0')).toMatchObject({ synced: true });
+    jest.useRealTimers();
+  });
+  it('sorts errors: record refusals (22xxx, 23xxx, P0xxx, 42501, 4xx with a code) against everything else', () => {
+    expect(classifyUploadError({ message: 'x', code: '22023' }, 400)).toBe('refused');
+    expect(classifyUploadError({ message: 'x', code: '23505' }, 409)).toBe('refused');
+    expect(classifyUploadError({ message: 'x', code: 'P0002' }, 400)).toBe('refused');
+    expect(classifyUploadError({ message: 'x', code: '42501' }, 403)).toBe('refused');
+    expect(classifyUploadError({ message: 'x', code: 'PGRST202' }, 404)).toBe('refused');
+    expect(classifyUploadError({ message: 'timeout' })).toBe('stop');
+    expect(classifyUploadError({ message: 'x', code: '' }, 0)).toBe('stop');
+    expect(classifyUploadError({ message: 'x', code: '' }, 502)).toBe('stop');
+    expect(classifyUploadError({ message: 'x', code: '' }, 429)).toBe('stop');
+    expect(classifyUploadError({ message: 'x', code: '57014' }, 400)).toBe('stop');
+    expect(classifyUploadError({ message: 'x', code: '' }, 400)).toBe('stop'); // unknown: never lose a run to a guess
+  });
+  it('MR-IR-08: uploads say which platform and app version sent them (here iOS 1.2.3), not a fixed "runlime-android"', async () => {
+    mockLocal = [run('0')];
+    mockRpc.mockResolvedValue({ data: 'x', error: null, status: 200 });
+    await syncRuns();
+    expect(mockRpc.mock.calls[0]![1].p_run.device_meta).toEqual({ app: 'runlime-ios', platform: 'ios', version: '1.2.3' });
   });
 });

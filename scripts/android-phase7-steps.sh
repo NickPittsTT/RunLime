@@ -182,14 +182,24 @@ banner_check() {  # $1 = label
   say "INFO  $MODE_RUN: banner $1: screen width ${width}px, banner $b"
   if echo "$b" | grep -q "^bounds=\"\[0,[0-9]*\]\[${width},"; then say "PASS  $MODE_RUN: banner $1 runs edge to edge"; else say "FAIL  $MODE_RUN: banner $1 is not full width"; status=1; fi
 }
+# Owner message 2026-12-21-16 §1: on the dark Profile banner the clock and status icons must be light (white), in both
+# light and dark mode. Checked on the screenshot: the status bar strip (24 dp) must hold near-white icon pixels.
+statusbar_check() {  # $1 = label, $2 = screenshot png
+  local dens; dens=$(adb shell wm density | awk '/Override/{d=$3} /Physical/{if(!d)d=$3} END{print d}' | tr -d '\r')
+  local h=$(( 24 * dens / 160 ))
+  local bright; bright=$(convert "$2" -crop "x${h}+0+0" +repage -colorspace Gray -threshold 85% -format '%[fx:mean*100]' info: 2>/dev/null || echo 0)
+  local dark; dark=$(convert "$2" -crop "x${h}+0+0" +repage -colorspace Gray -negate -threshold 85% -format '%[fx:mean*100]' info: 2>/dev/null || echo 0)
+  say "INFO  $MODE_RUN: status bar $1: ${h}px strip, near-white ${bright}%, near-black ${dark}%"
+  if awk -v b="$bright" 'BEGIN{exit !(b > 0.3)}'; then say "PASS  $MODE_RUN: status bar $1 shows light content on the dark banner"; else say "FAIL  $MODE_RUN: status bar $1 content is not light"; status=1; fi
+}
 open_profile() { flow "- openLink: runlime://profile" "- extendedWaitUntil:" "    visible: \"Run • Discover • Belong\"" "    timeout: 30000" "- waitForAnimationToEnd"; }
 for size in "720x1520 320 360dp" "default default device" "1200x1920 320 600dp"; do
   set -- $size
   if [ "$1" = default ]; then adb shell wm size reset; adb shell wm density reset; else adb shell wm size "$1"; adb shell wm density "$2"; fi
   sleep 3
   if open_profile; then
-    banner_check "$3 light"; shot "30-profile-banner-$3-light"
-    night yes; open_profile; banner_check "$3 dark"; shot "30-profile-banner-$3-dark"; night no
+    banner_check "$3 light"; shot "30-profile-banner-$3-light"; statusbar_check "$3 light" "/tmp/ui/$MODE_RUN-30-profile-banner-$3-light.png"
+    night yes; open_profile; banner_check "$3 dark"; shot "30-profile-banner-$3-dark"; statusbar_check "$3 dark" "/tmp/ui/$MODE_RUN-30-profile-banner-$3-dark.png"; night no
     if grep -a -q 'RunLime, Run, Discover, Belong' /tmp/ui/u.xml; then say "PASS  $MODE_RUN: banner $3 has the accessibility label"; else say "FAIL  $MODE_RUN: banner $3 accessibility label missing"; status=1; fi
   else
     say "FAIL  $MODE_RUN: Profile did not open at $3"; shot "30-profile-stopped-$3"; status=1
@@ -263,6 +273,15 @@ if [ "$HC" = yes ]; then
     fi
   else
     say "FAIL  $MODE_RUN: could not change the Coach answers"; status=1
+  fi
+  # Owner messages 2026-12-21-16 §2 / 21-17: the Rainy days card (treadmill question, usual time, morning message switch).
+  if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000" \
+     "- scrollUntilVisible:" "    element:" "      id: coach-rainy-days" "    direction: DOWN" "    timeout: 30000"; then
+    flow "- tapOn:" "    id: coach-treadmill-yes" || true
+    flow "- tapOn:" "    id: coach-train-time-evening" || true
+    say "PASS  $MODE_RUN: Rainy days card shown on Coach"; shot 37-rainy-days-light; night yes; shot 37-rainy-days-dark; night no
+  else
+    say "FAIL  $MODE_RUN: no Rainy days card"; shot 37-rainy-days-stopped; status=1
   fi
 fi
 # ---- Owner message 2026-12-21-01 (bottom): the run tracker's location prompt on Android 16 against Android 14. RunLime

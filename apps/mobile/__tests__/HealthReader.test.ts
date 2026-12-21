@@ -1,5 +1,5 @@
-import { Platform } from 'react-native';
-import { healthReader, healthStatus } from '@/lib/healthReader';
+import { AppState, Platform } from 'react-native';
+import { healthReader, healthStatus, RETURN_GRACE_MS } from '@/lib/healthReader';
 const mockAuthorise = jest.fn();
 const mockStatus = jest.fn();
 const mockGranted = jest.fn();
@@ -69,4 +69,49 @@ it.each(['android','ios'])('%s keeps heart rate out of the default workout reque
     await healthReader('withHeart',true);
     expect(mockAuthorise.mock.calls).toEqual([['workouts'],['withHeart']]);
   }
+});
+
+describe('a Health Connect request that never answers (emulator run 50676032513)',()=>{
+  const listeners = new Set<(state:string)=>void>();
+  const emit = (state:string) => listeners.forEach(l => l(state));
+  beforeEach(()=>{
+    listeners.clear();
+    jest.useFakeTimers();
+    jest.spyOn(AppState,'addEventListener').mockImplementation(((_:string,l:(state:string)=>void)=>{
+      listeners.add(l); return { remove:()=>{ listeners.delete(l); } };
+    }) as unknown as typeof AppState.addEventListener);
+    device('android',34);
+  });
+  afterEach(()=>{ jest.useRealTimers(); jest.restoreAllMocks(); });
+  it('settles from what is granted once RunLime has been back on screen for a few seconds',async ()=>{
+    mockRequest.mockReturnValueOnce(new Promise(()=>undefined));
+    mockGranted.mockResolvedValueOnce(['STEPS']);
+    let result:unknown = 'pending';
+    void healthReader('steps',true).then(r => { result = r; });
+    await jest.advanceTimersByTimeAsync(0);
+    emit('background');
+    await jest.advanceTimersByTimeAsync(60000);
+    expect(result).toBe('pending');
+    emit('active');
+    await jest.advanceTimersByTimeAsync(RETURN_GRACE_MS - 1);
+    expect(result).toBe('pending');
+    await jest.advanceTimersByTimeAsync(1);
+    expect(result).toBeInstanceOf(Object);
+    expect(listeners.size).toBe(0);
+  });
+  it('a refusal that never answers settles as denied',async ()=>{
+    mockRequest.mockReturnValueOnce(new Promise(()=>undefined));
+    mockGranted.mockResolvedValueOnce([]);
+    const answer = healthReader('steps',true);
+    await jest.advanceTimersByTimeAsync(0);
+    emit('background'); emit('active');
+    await jest.advanceTimersByTimeAsync(RETURN_GRACE_MS);
+    expect(await answer).toBe('denied');
+  });
+  it('a real answer wins and leaves no listener behind',async ()=>{
+    mockRequest.mockResolvedValueOnce(['STEPS']);
+    expect(await healthReader('steps',true)).toBeInstanceOf(Object);
+    expect(listeners.size).toBe(0);
+    expect(mockGranted).not.toHaveBeenCalled();
+  });
 });

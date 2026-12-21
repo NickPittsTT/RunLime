@@ -1,5 +1,5 @@
 import { requireOptionalNativeModule } from 'expo';
-import { Linking, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 /**
  * Health Connect (Android 9+, through the Jetpack library; owner message 2026-12-20-02 §4) and Apple Health.
@@ -51,6 +51,33 @@ export async function healthReader(activity:'steps'|'workouts'|'withHeart',promp
   const status = await healthStatus();
   if (status !== 'available') return status;
   const kinds: Kind[] = activity === 'steps' ? ['STEPS'] : activity==='withHeart' ? ['EXERCISE','DISTANCE','HEART_RATE'] : ['EXERCISE','DISTANCE'];
-  const granted = prompt ? await native.requestHealth!(kinds) : await native.grantedHealth!();
+  const granted = prompt ? await askHealth(native,kinds) : await native.grantedHealth!();
   return kinds.every(k => granted.includes(k)) ? native : 'denied';
+}
+
+/** How long after RunLime is back on screen a silent permission request is treated as finished. */
+export const RETURN_GRACE_MS = 4000;
+
+/**
+ * Asks Health Connect, but never waits forever. On the Android 14 emulator (run 50676032513) Health Connect's first-use
+ * "Get started" screen returned to RunLime without answering the request, which left the screen on "Checking…" and
+ * blocked every later try. So once RunLime has gone to the background (the system screen) and come back, an answer
+ * that has not arrived after RETURN_GRACE_MS is read from what is granted now.
+ */
+function askHealth(native:Reader,kinds:Kind[]):Promise<Kind[]> {
+  return new Promise<Kind[]>((resolve,reject) => {
+    let done = false;
+    let left = false;
+    let timer:ReturnType<typeof setTimeout>|undefined;
+    const finish = (fn:() => void) => { if (done) return; done = true; clearTimeout(timer); sub.remove(); fn(); };
+    const sub = AppState.addEventListener('change',state => {
+      if (state !== 'active') { left = true; clearTimeout(timer); return; }
+      if (!left) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        void native.grantedHealth!().then(g => finish(() => resolve(g)),e => finish(() => reject(e)));
+      },RETURN_GRACE_MS);
+    });
+    native.requestHealth!(kinds).then(g => finish(() => resolve(g)),e => finish(() => reject(e)));
+  });
 }

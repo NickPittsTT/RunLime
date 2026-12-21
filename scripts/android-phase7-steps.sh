@@ -47,7 +47,16 @@ else
     night yes; shot 02-health-explain-dark; night no
     tap "Continue"; sleep 6
     # First use: Health Connect shows its own "Get started" introduction before the permission screen.
-    if flow "- extendedWaitUntil:" "    visible: \"Get started\"" "    timeout: 4000"; then shot 03a-health-connect-intro; tap "Get started"; sleep 4; fi
+    if flow "- extendedWaitUntil:" "    visible: \"Get started\"" "    timeout: 4000"; then
+      shot 03a-health-connect-intro; tap "Get started"; sleep 4
+      # Run 50676032513: after "Get started" Health Connect went back to RunLime without answering. The app now settles
+      # the request from what is granted 4 s after it is back on screen (C-12); then ask again for the real screen.
+      if grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then
+        shot 03b-back-after-intro
+        if see "Step access denied.*" 15000; then say "PASS  hc: a request Health Connect never answered settles (not stuck on Checking)"; else say "FAIL  hc: still waiting after the Health Connect introduction"; status=1; fi
+        tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 6
+      fi
+    fi
     shot 03-health-connect-screen
     if [ -s /tmp/ui/hc-03-health-connect-screen.txt ] && ! grep -a -q 'Daily steps' /tmp/ui/hc-03-health-connect-screen.txt; then say "PASS  hc: Health Connect permission screen opened"; else say "FAIL  hc: Health Connect screen not seen"; status=1; fi
     # Refuse: "Don't allow" or "Cancel" if shown, otherwise Back.

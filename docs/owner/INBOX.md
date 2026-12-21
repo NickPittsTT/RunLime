@@ -49,5 +49,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 41 | [2026-12-21-10](history/2026-12-21-10.md) | DRAFT, replaced by 2026-12-21-11 (do not act on this) | Superseded |
 | 42 | [2026-12-21-11](history/2026-12-21-11.md) | FOR CLAUDE CODE: Coach full programme (90-180 days), library, weight targets, events (5K to marathon, 5 levels), catalogue, after-6-months paths, seasons (Carnival table 2027-29), yearly review, milestones, challenges; Codex writes content (brief CODEX-COACH-CONTENT-BRIEF-2026-12-21.md) | Open |
 | 43 | [2026-12-21-12](history/2026-12-21-12.md) | FOR CLAUDE CODE: D-9 confirmed, D-10 one big APK, D-11 app only; website = organisers/admins + public race pages, always push to app (App Links, banner, Join the pilot); emergency button (hold to open, 811/999/990, location, live share, organiser medical tent fields, lock-screen action) | Open |
+| 44 | [2026-12-21-13](history/2026-12-21-13.md) | FOR CLAUDE CODE: full-width dark profile banner (dark title bar, borderless logo from approved art, grey tagline inside); MR7-05/06 approved; harder swap stays off | Open |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

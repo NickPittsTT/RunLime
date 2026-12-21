@@ -5,7 +5,7 @@ import { RefreshControl, View } from 'react-native';
 import { EmptyArt } from '@/components/Graphic';
 import { MyStats } from '@/components/MyStats';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
-import { loadRuns, loadTotals, syncRuns, type RunItem, type ServerTotals } from '@/lib/runSync';
+import { loadRuns, loadStats, loadTotals, statsOf, syncRuns, type RunItem, type RunStats, type ServerTotals } from '@/lib/runSync';
 
 const day = (iso: string) => new Intl.DateTimeFormat('en-TT', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Port_of_Spain' }).format(new Date(iso));
 
@@ -14,6 +14,7 @@ export default function RunHistory() {
   const router = useRouter();
   const [runs, setRuns] = useState<RunItem[] | null>(null);
   const [totals, setTotals] = useState<ServerTotals | null>(null);
+  const [stats, setStats] = useState<RunStats | null>(null);
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -23,6 +24,8 @@ export default function RunHistory() {
     setRuns(r.runs);
     setOffline(r.offline);
     setTotals(await loadTotals());
+    // IR-06: the whole history from the server; offline, the runs on this phone.
+    setStats((await loadStats()) ?? statsOf(r.runs));
   }, []);
   useFocusEffect(
     useCallback(() => {
@@ -37,7 +40,7 @@ export default function RunHistory() {
       testID="runs-scroll"
     >
       <Button label="Start a run" onPress={() => router.push('/run')} />
-      {runs && runs.length ? <MyStats runs={runs} racesAttended={totals?.races_attended ?? 0} /> : null}
+      {runs && runs.length && stats ? <MyStats stats={stats} racesAttended={totals?.races_attended ?? 0} /> : null}
       {offline ? <Notice tone="info">Offline: showing the runs on this phone.</Notice> : null}
       {waiting ? <Notice tone="info">{`${waiting} run${waiting === 1 ? '' : 's'} waiting to upload. They upload when you're online.`}</Notice> : null}
       {totals && totals.per_race.length ? (
@@ -57,7 +60,7 @@ export default function RunHistory() {
       {runs?.map((r) => (
         <LinkRow
           key={r.id}
-          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(shownPace(r.distance_m, r.moving_seconds, r.avg_pace_sec_per_km))} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : ' · waiting to upload'}`}
+          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(shownPace(r.distance_m, r.moving_seconds, r.avg_pace_sec_per_km))} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : r.attention ? ' · needs attention' : ' · waiting to upload'}`}
           onPress={() => router.push({ pathname: '/runs/[id]', params: { id: r.id } })}
         />
       ))}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SpeedStatus } from '@runlime/shared/runs';
+import { personalBests, type PersonalBest, type SpeedStatus } from '@runlime/shared/runs';
 import { Platform } from 'react-native';
 import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markSynced, unsyncedRuns, type LocalRun } from './runDb';
 import { config } from './config';
@@ -157,6 +157,64 @@ export async function loadTotals(): Promise<ServerTotals | null> {
   if (error) return null;
   const parsed = totalsSchema.safeParse(data);
   return parsed.success ? parsed.data : null;
+}
+
+/** IR-06: My Stats numbers. Totals include walks; personal bests are from counted runs only. */
+export type RunStats = { runs: number; walks: number; distance_m: number; moving_seconds: number; pbs: PersonalBest[]; fromServer: boolean };
+const statsSchema = z.object({
+  runs: z.number(),
+  walks: z.number(),
+  distance_m: z.number(),
+  moving_seconds: z.number(),
+  races_attended: z.number(),
+  on_server: z.array(z.string()),
+  pbs: z.array(z.object({ km: z.number(), seconds: z.number(), run_id: z.string(), started_at: z.string() })),
+});
+
+/** Stats worked out on the phone from a list of runs (offline fallback; also the rule the server follows). */
+export function statsOf(runs: Pick<RunItem, 'id' | 'started_at' | 'distance_m' | 'moving_seconds' | 'splits' | 'activity_type' | 'speedStatus'>[], fromServer = false): RunStats {
+  const walks = runs.filter((r) => r.activity_type === 'walk').length;
+  return {
+    runs: runs.length - walks,
+    walks,
+    distance_m: runs.reduce((t, r) => t + r.distance_m, 0),
+    moving_seconds: runs.reduce((t, r) => t + r.moving_seconds, 0),
+    pbs: personalBests(runs.filter((r) => r.activity_type !== 'walk').map((r) => ({ id: r.id, started_at: r.started_at, splits: r.splits, speedStatus: r.speedStatus }))),
+    fromServer,
+  };
+}
+
+/**
+ * IR-06 (independent review, owner message 2026-12-21-15): totals and personal bests over the FULL history from the
+ * server (the history list stops at the newest 500), plus this account's runs still waiting on the phone that the
+ * server does not have yet (never counted twice). Waiting runs have not passed the speed checks, so they never set a
+ * personal best. Offline: null (the screen falls back to the runs on this phone).
+ */
+export async function loadStats(): Promise<RunStats | null> {
+  const pending = unsyncedRuns();
+  const res = await withTimeout<{ data: unknown; error: unknown }>(
+    Promise.resolve(supabase.rpc('my_run_stats', { p_pending: pending.map((r) => r.id) })),
+    LOAD_TIMEOUT_MS,
+    { data: null, error: { message: 'timeout' } },
+  );
+  if (res.error) return null;
+  const parsed = statsSchema.safeParse(res.data);
+  if (!parsed.success) return null;
+  return mergeStats(parsed.data, pending);
+}
+export function mergeStats(server: z.infer<typeof statsSchema>, pending: Pick<LocalRun, 'id' | 'distance_m' | 'moving_seconds' | 'activity_type'>[]): RunStats {
+  const saved = new Set(server.on_server);
+  const seen = new Set<string>();
+  const extra = pending.filter((r) => !saved.has(r.id) && !seen.has(r.id) && (seen.add(r.id), true));
+  const walks = extra.filter((r) => r.activity_type === 'walk').length;
+  return {
+    runs: server.runs + extra.length - walks,
+    walks: server.walks + walks,
+    distance_m: server.distance_m + extra.reduce((t, r) => t + r.distance_m, 0),
+    moving_seconds: server.moving_seconds + extra.reduce((t, r) => t + r.moving_seconds, 0),
+    pbs: server.pbs.map((p) => ({ km: p.km, seconds: p.seconds, runId: p.run_id, startedAt: p.started_at })),
+    fromServer: true,
+  };
 }
 
 export async function deleteRun(id: string): Promise<boolean> {

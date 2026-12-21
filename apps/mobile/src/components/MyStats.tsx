@@ -1,9 +1,9 @@
-import { formatDuration, personalBests, type PersonalBest } from '@runlime/shared/runs';
+import { formatDuration } from '@runlime/shared/runs';
 import { View } from 'react-native';
 import { Graphic } from '@/components/Graphic';
 import { T } from '@/components/ui';
 import type { GraphicSlot } from '@/lib/graphics';
-import type { RunItem } from '@/lib/runSync';
+import type { RunStats } from '@/lib/runSync';
 import { useTheme } from '@/lib/theme';
 
 const PB_LABEL: Record<number, string> = { 1: '1 km', 5: '5 km', 10: '10 km' };
@@ -12,16 +12,16 @@ const PB_LABEL: Record<number, string> = { 1: '1 km', 5: '5 km', 10: '10 km' };
  * My Stats (slice 6.26): total distance, runs recorded, races attended and personal bests, each with its approved
  * icon and a real-text label. Private to the runner. Distance and time include walks; runs and walks are counted
  * separately (slice 6.28). Personal bests are "Tracked" stats from counted runs only.
+ * IR-06: the numbers cover the whole history (server) plus runs still waiting on this phone (`statsOf`/`loadStats`).
  */
-export function MyStats({ runs, racesAttended }: { runs: RunItem[]; racesAttended: number }) {
+export function MyStats({ stats, racesAttended }: { stats: RunStats; racesAttended: number }) {
   const { c, radius, fontSize } = useTheme();
-  const distanceKm = runs.reduce((t, r) => t + r.distance_m, 0) / 1000;
-  const walks = runs.filter((r) => r.activity_type === 'walk').length;
-  // Slice 6.28: personal bests come from runs only; a walk never sets a running PB.
-  const pbs: PersonalBest[] = personalBests(runs.filter((r) => r.activity_type !== 'walk').map((r) => ({ id: r.id, started_at: r.started_at, splits: r.splits, speedStatus: r.speedStatus })));
+  const distanceKm = stats.distance_m / 1000;
+  const walks = stats.walks;
+  const pbs = stats.pbs;
   const tiles: { slot: GraphicSlot; label: string; value: string; testID: string }[] = [
     { slot: 'icons/total-distance', label: 'Total distance', value: `${distanceKm.toFixed(1)} km`, testID: 'stat-distance' },
-    { slot: 'icons/runs-recorded', label: 'Runs recorded', value: String(runs.length - walks), testID: 'stat-runs' },
+    { slot: 'icons/runs-recorded', label: 'Runs recorded', value: String(stats.runs), testID: 'stat-runs' },
     ...(walks ? [{ slot: 'icons/runs-recorded' as GraphicSlot, label: 'Walks recorded', value: String(walks), testID: 'stat-walks' }] : []),
     { slot: 'icons/races-attended', label: 'Races attended', value: String(racesAttended), testID: 'stat-races' },
   ];
@@ -41,7 +41,8 @@ export function MyStats({ runs, racesAttended }: { runs: RunItem[]; racesAttende
           <T style={{ fontSize: fontSize.title, fontWeight: '800', color: c.ink }}>{t.value}</T>
         </View>
       ))}
-      <T variant="caption" testID="stat-time">{`Total moving time: ${formatDuration(runs.reduce((t, r) => t + r.moving_seconds, 0))}`}</T>
+      <T variant="caption" testID="stat-time">{`Total moving time: ${formatDuration(stats.moving_seconds)}`}</T>
+      {stats.fromServer ? null : <T variant="caption" testID="stat-offline">Offline: these numbers are from the runs on this phone.</T>}
       <View testID="stat-pbs" style={{ gap: 6, padding: 12, borderRadius: radius.md, borderWidth: 1, borderColor: c.border, backgroundColor: c.surface }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
           <Graphic slot="icons/personal-bests" size={40} />

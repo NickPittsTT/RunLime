@@ -49,7 +49,7 @@ describe('workout library engine (message 2026-12-21-11 §3)', () => {
         expect(said.some((x) => /\{|\}/.test(x)), m.id).toBe(false);
       }
     }
-  });
+  }, 90_000); // exhaustive: every route module and level, one tick a second (about 4 s here, 22 s on the CI runner)
 
   it('hills: uphill cue on each climb, downhill cue on the way back, "last interval" on the final climb', () => {
     const w = moduleWorkout(mod('hill-repeats'), 1);

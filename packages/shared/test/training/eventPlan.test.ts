@@ -55,7 +55,7 @@ describe('train for an event (message 2026-12-21-11 §5)', () => {
       plans++;
     }
     expect(plans).toBe(5 * 5 * 4 * 7);
-  });
+  }, 60_000); // 700 generated plans (about 1.6 s here; CI runners are about 5 times slower)
 
   it('phases run Base → Build → Peak → Taper → Race week → recovery, in that order', () => {
     const order = ['base', 'build', 'peak', 'taper', 'race', 'recovery'];

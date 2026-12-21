@@ -4,7 +4,7 @@
 > message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
 > section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
 > `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
-> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§2, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13). Next: 21-11 §3.
+> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§6, §8, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13). Next: 21-11 §7 + §9, then 21-12 and the map replay, then §10.
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
@@ -63,7 +63,13 @@ replay fitted in where they share code.
 | 4. 21-14 Codex content merged (content files only, Codex branch untouched) | Done | `2885dca` | C-38 | `test:content` 14/14 on the merge commit | High |
 | 5. 21-14 dispositions CX-32..CX-35 + MR7-07 hydration line | Done in schema and library; delivery screens come with §3/§9 (see below) | `c79f60a` | C-39 | shared 337/337; CI run 50863825776 success | High |
 | 6. MR7-05 booked no-signal warning, MR7-06 heart rate only on request | Done; emulator test with location off mid-share waits for the emergency round (needs a test follower) | `cbd4bcf` | C-40 | mobile 472/472 (local); CI dispatched on `31ef683` | High (local) |
-| 7. 21-13 Profile banner | Done; emulator round with 360 dp / device / 600 dp shots, light and dark, Android 14 and 16 **running** | `31ef683` | C-41 | mobile 479/479, typecheck clean, lint 3 old warnings (local) | High (local); Medium until the emulator |
+| 7. 21-13 Profile banner | Done. **Emulator PASS** on Android 16 and 11: edge to edge at 360 dp, device width and 600 dp, light and dark, label read out (run 50865688064). Android 14 hit a sign-in timing race in the test flow (C-48, not an app fault); its banner checks after it all passed | `31ef683` | C-41 | mobile 479/479; CI run 50865684638 success | High |
+| 8. 21-11 §3 workout library engine | Done: guided cues for intervals, fartlek, hills, strides; circuit/mobility timer with spoken cues, transcript, skip, stop; rain-day swaps June–December | `b058e98`, `d0c0b08` | C-42 | shared 351, mobile 502 (local). **CI failed on `d0c0b08`**: two exhaustive tests passed every check but went over the CI time limit; fixed in C-49, re-run running | High (local); Medium until CI |
+| 9. 21-11 §4 weight targets | Done: MET × kg × hours; pace 0.25 / 0.5 / 0.75 kg a week; weekly minutes and kcal target; plain "can't be reached safely" line; 30-day view with the activity-only range; weekly re-plan | `0d93e65`, `5d694d6` | C-43 | shared 362, mobile 502 (local) | High (local) |
+| 10. 21-11 §5 train for an event | Done: engine (phases, tapers 7/10/10/14/21, lighter every 4th week, walk-run, hard-day rules, goal time, tune-ups, back-to-back only for advanced/expert marathon, recovery, "What's next?") and the phone screen (calendar race or a date; re-date or pause with a notification; the race plan leads over weight) | `cba4b71`, `8958a5f` | C-44, C-45 | 700 generated plans checked against every rule; mobile 9 screen tests (local) | High (local) |
+| 11. 21-11 §6 plan catalogue | Done: 99 plans (25 event descriptions × 3 build lengths + 6 goals × 4 lengths), Plans screen, trainer pack sections 4b and 4c | `6099da7` | C-46 | every catalogue plan built and checked in a test (local) | High (local) |
+| 12. 21-11 §8 seasons | Done: dates from your table (checked against Easter), from 2030 computed, 2028 leap day tested; join from Coach or Home; website Admin → Seasons override (MFA, audit log, database shape check) | `9447e8a` | C-47 | shared 388, mobile 516 (local); pgTAP 063 with the CI re-run | High (local); Medium until pgTAP runs |
+| 13. Emulator and CI fixes | Sign-in race fixed; new shots for the event plan, plans, season and 30-day view; CI time limits | `9e51a99`, `2c2e336` | C-48, C-49 | emulator round 50886639752 and CI 50886868190 **running** | Medium until they finish |
 
 **21-14 in short (Codex Coach content, review PASS).** Merged `codex/coach-content` at `e11923b` into this branch
 (merge commit `2885dca`; only the content files and Codex's docs came in; the Codex branch is untouched). Then:
@@ -128,8 +134,35 @@ The script is reproducible byte for byte. The README (`apps/mobile/assets/graphi
 the source and output SHA-256 for the Main Reviewer. Before and after:
 `docs/reports/img/phase7/profile-banner-2026-12-21/logo-before-after.png`.
 
-The emulator round checks that the band runs from edge to edge, and takes screenshots at 360 dp, the device width and
-600 dp, in light and dark, on Android 14 and 16. The screenshots go into this report when it finishes.
+**Emulator result (run 50865688064, Android 16): PASS.** The band runs from x = 0 to the full screen width at 360 dp,
+the device width and 600 dp, in light and dark, and the screen reader label is there. Screenshots:
+`docs/reports/img/phase7/profile-banner-2026-12-21/hc16-30-profile-banner-*.png` (6 files).
+
+**One thing for you to judge on the screenshots.** At 360 dp you can still just see a darker, slightly green area
+behind the shoe. The edges already match the banner exactly (checked pixel by pixel). What remains is the approved
+art's own glow and backdrop inside the shoe area, not a border. Removing it would mean repainting the art, which
+21-13 rules out, so I have left it.
+
+**21-11 §3 to §8 in short (21 Dec).**
+- **Library (§3):** every walk and run module plays on the run screen with its own spoken cues (hills say "uphill" and
+  "easy down", the last interval is announced). Circuits and mobility sessions use a new timer screen: nothing plays
+  before Start, cues are spoken and written in a transcript, Skip and Stop work, and the screen stays awake only while
+  running. Pool sessions have no guided audio (CX-33). From June to December a "Raining? Do this indoors" option sits
+  on today's session.
+- **Content gap to note:** no indoor module in the content replaces a *run*, so a rainy run day offers the indoor walk
+  session. If you want a true indoor run swap (for example a treadmill or stair session), that is a Codex content item.
+- **Weight targets (§4):** pace choice 0.25, 0.5 or 0.75 kg a week (never above 1). Coach shows the weekly minutes and
+  kcal it would take. If activity alone cannot reach that pace within 300 minutes a week and the person's own days, it
+  says so in plain words and gives no diet advice. The 30-day view shows planned against actual, with the activity-only
+  range and its disclaimer.
+- **Train for an event (§5):** pick a race from the calendar (only distances Coach plans for) or type a date. Any date
+  gets a plan; a very close race gets a short build with a note. If the organiser postpones the race with a new date,
+  the plan moves to it and the phone shows a notification. Cancelled or postponed without a date: the plan pauses, with
+  a notification. While a race plan runs, Coach says the race plan leads and hides the weight goal's week.
+- **Plan catalogue (§6):** 99 ready-made starting points on a new Plans screen. Each fills in the answers; nothing
+  starts until the person confirms.
+- **Seasons (§8):** a season card on Coach and a "Join …" chip on Home. Joined: focus, the hydration line in the hot
+  seasons, two example weeks with Start buttons. Website Admin → Seasons moves a season for one year (MFA, audit log).
 
 **iOS: not tested.** Everything is built to work on iOS too:
 - the shared Coach logic has no platform code;
@@ -164,7 +197,7 @@ I will fit into the emergency/live-sharing work: **MR7-05** (warn "no signal" ev
 notification re-armed at each fix, emulator test with location off) and **MR7-06** (heart rate asked only from the
 workout import, never with daily steps; heart rate added to the privacy draft).
 
-**For you to paste to Codex** (the content brief already says when to start; this confirms it):
+**For you to paste to Codex** (21-11 step 0; already done, Codex delivered `e11923b`; kept for the record):
 
 ```text
 Claude Code has published the Coach content schema v1. Start the content work now.
@@ -273,6 +306,13 @@ H. Heart rate (MR7-06): turning on Daily steps or the plain workout import must 
 R. Profile: Menu > your name. Dark title bar with a lime back arrow and light status-bar icons; under it a
    full-width dark band with the RunLime logo (no border, no box behind the shoe) and "Run • Discover • Belong"
    in grey. Same in light and dark mode. Screenshot it.
+T. Circuit timer: Coach > Workout library > a strength circuit > Start timer. Nothing plays before Start; cues
+   are spoken and written below; try Skip, Pause, Voice off, then Stop (nothing is saved).
+E. Event plan: Coach > Train for an event. Pick a race (or type a date), distance, ability, days, a goal time.
+   The plan shows weeks and phases; start today's session.
+C. Plans: Coach > Plans. Pick a half-marathon plan; the event set-up opens filled in.
+V. Season: Coach shows the current season card (Christmas Countdown in December). Join it, then leave it.
+   On Home the chip says "Join …" before you join.
 P. Short walk: walk about 60 to 100 m and stop. The pace shows a number, not –:–.
 K. Coach: Menu > Coach. Read the caveat, set up a plan (try "lose weight" with your weight),
    tick a session "I did this", pick a feel, try "Pain or unwell" then Resume, export, then delete.

@@ -132,6 +132,7 @@ export default function AppLayout() {
       <Stack.Screen name="suggest-race" options={{ title: 'Suggest a race' }} />
       <Stack.Screen name="profile" options={profileTitleBar} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
+      <Stack.Screen name="emergency" options={{ title: 'Emergency', presentation: 'modal' }} />
       <Stack.Screen name="emergency-contact" options={{ title: 'Emergency contact' }} />
       <Stack.Screen name="your-data" options={{ title: 'Your data' }} />
       <Stack.Screen name="legal" options={{ title: 'Help & legal' }} />

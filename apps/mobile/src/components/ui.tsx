@@ -44,7 +44,8 @@ export function keyboardOverlap(screen: { y: number; height: number }, keyboardT
 type Reveal = (node: View | TextInput | null) => void;
 export const RevealContext = createContext<Reveal | null>(null);
 
-export function Screen({ children, scroll = true, refreshControl, testID }: { children: ReactNode; scroll?: boolean; refreshControl?: ReactElement<RefreshControlProps>; testID?: string }) {
+/** `footer` stays on screen under the scrolling part (the Emergency button on the run screen, 21-12). */
+export function Screen({ children, scroll = true, refreshControl, testID, footer }: { children: ReactNode; scroll?: boolean; refreshControl?: ReactElement<RefreshControlProps>; testID?: string; footer?: ReactNode }) {
   const { c, spacing } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
@@ -111,6 +112,7 @@ export function Screen({ children, scroll = true, refreshControl, testID }: { ch
         ) : (
           body
         )}
+        {footer ? <View testID="screen-footer" style={{ paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: c.border, backgroundColor: c.background }}>{footer}</View> : null}
       </View>
     </SafeAreaView>
   );

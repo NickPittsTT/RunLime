@@ -25,5 +25,11 @@
         <category android:name="android.intent.category.HEALTH_PERMISSIONS"/>
       </intent-filter>
     </activity-alias>
+    <!-- 21-12: the emergency sheet over the lock screen. Not exported: only RunLime's own run notification opens it. Its own
+         task, so closing it returns to the lock screen and never to the app. -->
+    <activity android:name="tt.runlime.health.EmergencyActivity" android:exported="false" android:label="Emergency"
+      android:theme="@android:style/Theme.Material.NoActionBar" android:taskAffinity="" android:launchMode="singleInstance"
+      android:excludeFromRecents="true" android:showWhenLocked="true" android:screenOrientation="portrait"
+      tools:ignore="UnusedAttribute" />
   </application>
 </manifest>

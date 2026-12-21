@@ -46,6 +46,7 @@ async function open(run: string, ids: string[], owner:string, token:number) {
   const duration = Number(ttl) * 1000;
   const now = Date.now();
   setState('share', { owner,run,id,expires:Date.parse(expires),interval:Number(gap)*1000,sent:0,until:now+duration,ttl:duration,accepted:now } satisfies Sharing);
+  setState('share_people', ids); // the Emergency screen offers the same people first (21-12)
   const armed = await armNoSignal(now, Date.parse(expires));
   const s = currentShare();
   if (s?.id === id) setState('share', { ...s, armed });

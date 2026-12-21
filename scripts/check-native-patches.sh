@@ -6,7 +6,7 @@
 set -euo pipefail
 apk="$1"
 missing=0
-for marker in RunLimeLock RunLimeVoice; do
+for marker in RunLimeLock RunLimeVoice RunLimeEmergency; do
   n=$(unzip -p "$apk" 'classes*.dex' | grep -a -c "$marker" || true)
   if [ "$n" -eq 0 ]; then
     echo "::error::APK has no '$marker' code: the native patch was not compiled in (check buildFromSource)"

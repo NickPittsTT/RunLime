@@ -13,6 +13,10 @@ const APP_ENV = process.env.APP_ENV ?? 'development';
 /** Existing Expo project (owner-created on expo.dev). Not a secret. */
 const EAS_PROJECT_ID = 'ca1a5ee2-b15a-488d-b123-8fd075db8be1';
 const bundleId = process.env.APP_BUNDLE_ID ?? 'tt.runlime.app.dev';
+const webUrl = process.env.EXPO_PUBLIC_WEB_URL ?? 'http://localhost:3000';
+/** Android App Links (21-12): shared race links on the website's own domain open the app. The site proves it at
+ *  /.well-known/assetlinks.json. The domain follows EXPO_PUBLIC_WEB_URL, so a new domain needs a new build. */
+const linkHost = /^https:\/\/([^/:]+)/.exec(webUrl)?.[1];
 const googleIosUrlScheme = process.env.GOOGLE_IOS_URL_SCHEME; // reversed iOS client ID from Google Cloud
 
 const config: ExpoConfig = {
@@ -36,6 +40,7 @@ const config: ExpoConfig = {
     // Push (Phase 3): Firebase config from an EAS file environment variable. Without it the app builds and
     // works; the in-app inbox still works, only phone notifications are unavailable.
     ...(process.env.GOOGLE_SERVICES_JSON ? { googleServicesFile: process.env.GOOGLE_SERVICES_JSON } : {}),
+    ...(linkHost ? { intentFilters: [{ action: 'VIEW', autoVerify: true, data: [{ scheme: 'https', host: linkHost, pathPrefix: '/e/' }], category: ['BROWSABLE', 'DEFAULT'] }] } : {}),
     // Phase 2: foreground location for "Near me" only (asked when the user taps it; never sent or stored).
     // Background location and activity recognition arrive in Phase 5 with their own disclosures.
     blockedPermissions: [
@@ -87,7 +92,7 @@ const config: ExpoConfig = {
     appEnv: APP_ENV,
     supabaseUrl: process.env.EXPO_PUBLIC_SUPABASE_URL,
     supabaseAnonKey: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-    webUrl: process.env.EXPO_PUBLIC_WEB_URL ?? 'http://localhost:3000',
+    webUrl,
     googleWebClientId: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID,
     googleIosClientId: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID,
     eas: { projectId: EAS_PROJECT_ID },

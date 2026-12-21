@@ -198,6 +198,9 @@ class RunLimeHealthModule : Module() {
     /** MR7-09: the next training dates and rain limits for the background check, or null to forget them. */
     AsyncFunction("setRainPlan") { plan: String? -> RainNotice.save(context, plan) }
 
+    /** 21-12: today's race medical tent and emergency contact for the lock-screen emergency sheet; null removes them. */
+    AsyncFunction("setEmergencyRace") { json: String? -> EmergencyRace.save(context, json) }
+
     /** What the 15-minute job last did (for the emulator check and the report; no step counts). */
     AsyncFunction("samplingStatus") { -> SampleStore.status(context) }
   }

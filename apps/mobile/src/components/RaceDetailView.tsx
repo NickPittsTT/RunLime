@@ -7,12 +7,13 @@ import { OfficialResults } from '@/components/OfficialResults';
 import { RaceMap } from '@/components/RaceMap';
 import { CheckInPanel } from '@/components/CheckInPanel';
 import { CommunityBoard } from '@/components/CommunityBoard';
+import { RaceEmergency } from '@/components/RaceEmergency';
 import { RaceGallery } from '@/components/RaceGallery';
 import { RsvpPanel } from '@/components/RsvpPanel';
 import { StatusBanner } from '@/components/StatusBanner';
 import { Button, LinkRow, Notice, Row, Screen, T } from '@/components/ui';
 import { formatUpdated } from '@/lib/calendar';
-import { eventMediaUrl, raceWebUrl, useRace } from '@/lib/raceDetail';
+import { eventMediaUrl, raceCalendarUrl, raceWebUrl, useRace } from '@/lib/raceDetail';
 import { settingText, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
 
@@ -77,6 +78,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
           {e.regions?.name ? `, ${e.regions.name}` : ''}
         </T>
       </View>
+      <RaceEmergency event={e} guest={guest} />
       {isListing && unaffiliated ? <Notice>{unaffiliated}</Notice> : null}
 
       {e.registration_url ? (
@@ -103,7 +105,7 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
       )}
       <View style={{ flexDirection: 'row', gap: spacing.md }}>
         <View style={{ flex: 1 }}>
-          {calendarEntry(e).button ? <Button label="Add to calendar" variant="secondary" onPress={() => void Linking.openURL(`${web}/calendar.ics`)} /> : null}
+          {calendarEntry(e).button ? <Button label="Add to calendar" variant="secondary" onPress={() => void Linking.openURL(raceCalendarUrl(e.slug))} /> : null}
         </View>
         <View style={{ flex: 1 }}>
           <Button label="Share" variant="secondary" onPress={() => void Share.share({ title: e.name, message: raceShareText({ name: e.name, date: formatEventDate(e.starts_at, e.timezone), url: web, hashtag: settingText(settings, 'share.hashtag') }) })} />

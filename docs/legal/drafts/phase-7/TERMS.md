@@ -39,3 +39,19 @@ Replaces the earlier "Personal Coach · proposed only" draft. Personal Coach is 
 **Limitation of liability.** To the extent the law allows, RunLime is not liable for injury, illness, loss or damage arising from your use of training plans, Coach or other activity features, or from any activity you choose to do. Nothing in these terms limits liability that cannot be limited by law, including liability for death or personal injury caused by negligence where the law does not allow it to be limited.
 
 Questions for counsel: (1) Is the limitation wording enforceable as drafted under Trinidad and Tobago law, and is a separate consumer-protection carve-out needed? (2) Is a tick-box at sign-up plus a first-use notice sufficient for the assumption of risk? (3) Should "accept the risk" after a readiness-question "yes" be worded differently?
+
+## Emergency button and race-day contacts · DRAFT for counsel review (Claude Code, 21 Dec 2026, owner message 2026-12-21-12)
+
+**RunLime is not an emergency service.** The Emergency screen shows public emergency numbers for Trinidad and Tobago (ambulance 811, police 999, fire and backup ambulance 990) and, on race day, the medical tent and emergency contact the race's organiser entered. A number opens your phone's dialler; you make the call. RunLime never calls anyone, does not monitor you, does not detect falls or illness, and does not send help.
+
+**It may not work.** It depends on your phone, battery, signal, location settings and permissions. The position and address shown are estimates and can be wrong. Numbers can change. Always tell the dispatcher what you see around you, such as a street name or landmark.
+
+**Sharing your location.** "Share my location with followers" starts live sharing with the approved followers you see named, while a run is being recorded. They see it only when they open RunLime or the link you send. Do not rely on it to get help.
+
+**Organisers.** You are responsible for keeping the medical tent and emergency contact correct, and for having the contact person's agreement to publish their name and number on race day. RunLime does not check them.
+
+Questions for counsel: (1) Is the "not an emergency service" wording enough, given that the button is offered during runs? (2) Do we need the organiser's written agreement for the contact person's number, or is this term enough?
+
+## The website and the app · DRAFT (21 Dec 2026, owner message 2026-12-21-12)
+
+Runner features are in the RunLime app. The website is for organisers and administrators, and for public race pages, results and these documents. On the website you can still sign in to download your data or delete your account.

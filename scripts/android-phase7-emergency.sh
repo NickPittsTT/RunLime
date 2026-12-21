@@ -1,0 +1,143 @@
+#!/usr/bin/env bash
+# Runs inside an emulator step of "Android UI check" (flow: phase7-emergency) with synthetic data on the runner's own
+# database. Owner message 2026-12-21-12 §1: the Emergency button (tap does nothing, hold opens), the numbers open the
+# dialler and never call, race-day details, a shared race link, and the emergency sheet over a PIN-locked screen.
+# Then the 2026-12-21-11 §7 and §9 screens (What's next, Milestones and challenges, focus programmes), light and dark.
+#   $1 = a14 | a16
+set -uo pipefail
+M="${1:-a14}"; APP=tt.runlime.app.dev; PIN=1234
+mkdir -p /tmp/ui && cd /tmp/ui
+status=0
+say() { echo "$1" | tee -a result.txt; }
+pass() { say "PASS  $M: $1"; }
+fail() { say "FAIL  $M: $1"; status=1; }
+check() { if "${@:2}"; then pass "$1"; else fail "$1"; fi; }
+screen() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml; }
+shot() { adb exec-out screencap -p > "$M-$1.png" || true; screen; echo "--- screen text $M-$1"; grep -a -oE '(text|content-desc)="[^"]+"' u.xml | sort -u | head -45; }
+both() { night yes; sleep 2; shot "$1-dark"; night no; sleep 2; shot "$1-light"; }
+night() { adb shell cmd uimode night "$1" >/dev/null; sleep 2; }
+flow() { { echo "appId: $APP"; echo "---"; printf '%s\n' "$@"; } > step.yaml; maestro test step.yaml >maestro.log 2>&1 || { tail -12 maestro.log; return 1; }; }
+see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-20000}"; }
+see_id() { flow "- extendedWaitUntil:" "    visible:" "      id: $1" "    timeout: ${2:-20000}"; }
+tap() { flow "- tapOn: \"$1\""; }
+tap_id() { flow "- scrollUntilVisible:" "    element:" "      id: $1" "    direction: DOWN" "    timeout: 25000" "- tapOn:" "    id: $1"; }
+top() { adb shell dumpsys activity activities 2>/dev/null | grep -a -m1 -E 'topResumedActivity|mResumedActivity|ResumedActivity' | tr -d '\r'; }
+locked() { adb shell dumpsys activity activities 2>/dev/null | grep -a -q -i 'KeyguardShowing=true'; }
+top_is() { local t; t=$(top); echo "    top: $t"; echo "$t" | grep -q -i "$1"; }
+# A call in progress would show in the telecom service; RunLime has no permission to place one.
+no_call() { ! adb shell dumpsys telecom 2>/dev/null | grep -a -A3 'mCalls:' | grep -a -q 'Call id'; }
+# Taps the middle of the first node whose text or description matches (used on the lock screen, outside the app).
+tap_text() {
+  screen
+  local b; b=$(tr '>' '\n' < u.xml | grep -a -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+  [ -n "$b" ] || return 1
+  set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3
+}
+
+adb install -r /tmp/app.apk
+sleep 15
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+adb emu geo fix -61.5190 10.6549 >/dev/null 2>&1 || true
+say "INFO  $M: Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
+say "INFO  $M: may place calls: $(adb shell dumpsys package $APP | grep -a -c 'CALL_PHONE') mentions (must be 0)"
+
+# A race today with race-day emergency details.
+API=http://127.0.0.1:54321/rest/v1; K="$LOCAL_SERVICE_ROLE_KEY"
+rest() { curl -sS -X "$1" "$API/$2" -H "apikey: $K" -H "authorization: Bearer $K" -H 'content-type: application/json' -H 'prefer: return=representation' ${3:+-d "$3"}; }
+area=$(rest GET 'regions?kind=eq.area&select=id&limit=1' | grep -oE '[0-9a-f-]{36}' | head -1)
+SLUG="emergency-check-$M-$(date +%s)"
+ev=$(rest POST 'events?select=id' "{\"listing_source\":\"runlime\",\"slug\":\"$SLUG\",\"name\":\"Emergency Check 5K\",\"starts_at\":\"$(date -u -d '+1 hour' +%FT%TZ)\",\"region_id\":\"$area\",\"venue_name\":\"Sample venue\",\"start_lat\":10.67,\"start_lng\":-61.51,\"registration_url\":\"https://example.org/register\",\"status\":\"published\",\"published_at\":\"$(date -u +%FT%TZ)\"}" | grep -oE '[0-9a-f-]{36}' | head -1)
+rest POST event_emergency "{\"event_id\":\"$ev\",\"medical_tent\":\"Beside the finish arch\",\"contact_name\":\"Race doctor\",\"contact_phone\":\"868 555 0100\"}" | head -c 300; echo
+
+night no
+if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then fail "sign-in stopped"; shot 00-signin-stopped; fi
+for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $APP android.permission.$p >/dev/null 2>&1 || true; done
+
+# ---- 1. Shared race link, race page on race day
+flow "- openLink: runlime://e/$SLUG" >/dev/null
+check "a shared race link opens the race in the app" see "Emergency Check 5K" 40000
+check "race day: medical tent on the race page" flow "- scrollUntilVisible:" "    element:" "      id: race-day-emergency" "    direction: DOWN" "    timeout: 30000"
+both 40-race-day
+
+# ---- 2. Emergency button on the run screen: tap explains, hold opens
+flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible:" "      id: emergency-button" "    timeout: 30000" >/dev/null
+flow "- tapOn:" "    id: emergency-button" >/dev/null
+check "a tap only explains (hold for one second)" see "Hold the button for one second to open it."
+both 41-run-button
+check "holding opens the Emergency screen" flow "- longPressOn:" "    id: emergency-button" "- extendedWaitUntil:" "    visible:" "      id: emergency-screen" "    timeout: 15000"
+check "race contact shown first" see_id race-emergency
+check "position shown in large text" see ".*North, .*West" 30000
+both 42-emergency
+flow "- tapOn: \"Ambulance, 811\"" >/dev/null; sleep 4
+if top_is "dialer\|dialtacts"; then pass "811 opens the phone's dialler"; else fail "811 did not open the dialler"; fi
+check "no call was placed" no_call
+shot 43-dialler
+adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2
+
+# ---- 3. While recording, phone locked with a PIN
+flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
+check "run started" see_id run-live 30000
+sleep 6; shot 44-run-live
+echo "--- notifications"; adb shell dumpsys notification --noredact 2>/dev/null | grep -a -E "NotificationRecord\(|android.title=|actions=|\[[0-9]\] \"" | grep -a -A4 "$APP" | head -30
+adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
+adb shell locksettings set-pin $PIN
+adb shell input keyevent KEYCODE_SLEEP; sleep 4; adb shell input keyevent KEYCODE_WAKEUP; sleep 4
+check "phone is locked with a PIN" locked
+shot 45-lock-screen
+if tap_text 'Emergency' || tap_text 'Tap for 811.*'; then sleep 2; else fail "no Emergency notification on the lock screen"; fi
+shot 46-emergency-over-lock
+check "the emergency sheet opens over the lock screen without unlocking" top_is EmergencyActivity
+check "the phone is still locked behind it" locked
+grep -a -q 'Medical tent: Beside the finish arch' u.xml && pass "race details on the lock-screen sheet" || fail "race details on the lock-screen sheet"
+tap_text 'Ambulance  811'; shot 47-number-while-locked
+check "a number asks to unlock first and places no call" no_call
+check "still locked after tapping a number" locked
+adb shell input keyevent KEYCODE_BACK; sleep 2
+if tap_text 'Emergency call without unlocking'; then shot 48-phone-keypad; say "INFO  $M: after 'Emergency call without unlocking': $(top)"; adb shell input keyevent KEYCODE_BACK; sleep 2; fi
+adb shell input swipe 500 1800 500 400 300; sleep 1; tap_text 'Close' || true
+sleep 2; shot 49-after-close
+check "closing it leaves the phone locked" locked
+# The button on the run notification itself (Android asks to unlock first there).
+adb shell input keyevent KEYCODE_SLEEP; sleep 2; adb shell input keyevent KEYCODE_WAKEUP; sleep 3
+adb shell cmd statusbar expand-notifications; sleep 3; shot 50-shade-while-locked; adb shell cmd statusbar collapse; sleep 1
+# Unlock and take the PIN away.
+adb shell wm dismiss-keyguard; sleep 2; adb shell input text $PIN; adb shell input keyevent KEYCODE_ENTER; sleep 3
+adb shell locksettings clear --old $PIN
+if locked; then fail "could not unlock again"; adb shell input swipe 500 1800 500 400 300; sleep 2; fi
+adb shell cmd statusbar expand-notifications; sleep 3; shot 51-shade-unlocked
+if tap_text 'Emergency'; then check "unlocked: the notification opens the sheet" top_is EmergencyActivity; tap_text 'Close' || adb shell input keyevent KEYCODE_BACK; else fail "no Emergency entry in the notification shade"; fi
+adb shell cmd statusbar collapse; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 3
+flow "- openLink: runlime://run" >/dev/null
+tap "Stop" >/dev/null; tap "Stop run" >/dev/null
+check "Emergency button on the run summary" see_id run-summary 20000
+check "Emergency button stays in view there" see_id emergency-button 5000
+shot 52-summary
+left=$(adb shell dumpsys notification 2>/dev/null | grep -a "NotificationRecord(" | grep -a "$APP" | grep -a -c "id=811 ")
+[ "$left" = 0 ] && pass "the Emergency notification goes when recording stops" || fail "the Emergency notification is still there after stopping"
+flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
+
+# ---- 4. Coach after six months and gamification (2026-12-21-11 §7, §9)
+if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Before you use Coach\"" "    timeout: 30000"; then
+  flow "- tapOn:" "    id: coach-caveat-tick" "- tapOn: Continue" "- extendedWaitUntil:" "    visible: \"Your Coach plan\"" "    timeout: 20000" "- tapOn: \"Start running\"" "- tapOn: \"I can run for 1 minute\"" >/dev/null
+  for q in heart faint limit pregnant joint medication; do tap_id "coach-ready-$q-no" >/dev/null; done
+  flow "- scrollUntilVisible:" "    element:" "      text: \"Make my plan\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Make my plan\"" >/dev/null
+  check "Coach plan made" see_id coach-plan 25000
+  for s in whats-next:53 journey:54; do
+    id=${s%%:*}
+    if flow "- openLink: runlime://$id" "- extendedWaitUntil:" "    visible:" "      id: $id" "    timeout: 20000"; then pass "$id opens"; both "${s##*:}-$id"; else fail "$id did not open"; shot "${s##*:}-stopped"; fi
+  done
+  check "monthly challenge joined" tap_id challenge-join; sleep 2
+  tap_id milestones-on >/dev/null; sleep 2; shot 55-challenge-joined
+  if flow "- openLink: runlime://library" "- scrollUntilVisible:" "    element:" "      id: focus-programmes" "    direction: DOWN" "    timeout: 40000"; then pass "focus programmes listed"; both 56-focus; else fail "no focus programmes in the library"; shot 56-stopped; fi
+else
+  fail "Coach did not open"; shot 53-coach-stopped
+fi
+
+echo "--- RunLimeEmergency log"; adb logcat -d 2>/dev/null | grep -a -E 'RunLimeEmergency|AndroidRuntime|EmergencyActivity' | tail -30 || true
+for f in "$M"-*.png; do
+  [ -e "$f" ] || continue
+  n=$(basename "$f" .png)
+  convert "$f" -resize 540x -quality 72 "$n.jpg"
+  echo "=====SHOT $n BEGIN====="; base64 -w 0 "$n.jpg"; echo; echo "=====SHOT $n END====="
+done
+exit $status

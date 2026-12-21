@@ -69,3 +69,17 @@ Questions for counsel: (1) Weight, height and readiness answers are health data.
 ## Event insights for organisers (owner decision MR7-03, 21 Dec 2026)
 
 The event team (the organiser or an admin of that event) sees exact numbers of adults going, maybe and check-ins for their own event, from one person upwards. These are counts only, with no names. Counted race entries still withhold small groups and show ranges. Club and team dashboards still withhold groups under five and show ranges.
+
+## Emergency button · DRAFT for counsel review (Claude Code, 21 Dec 2026, owner message 2026-12-21-12)
+
+**Your position on the Emergency screen.** While that screen is open, RunLime uses your phone's location to show where you are. To show the nearest address, the app sends the position (to about 1 metre) to OpenStreetMap's address service, Nominatim, which also receives your phone's internet address, as with any web request. No account, name or run details are sent. RunLime's servers do not receive or keep this position, and nothing is sent when the screen is closed. Without a connection only the coordinates are shown.
+
+**On the lock screen.** While a run is being recorded, a notification lets anyone holding your phone open the emergency numbers and your position without unlocking it. This is deliberate, so that a helper can use it. It shows no name, run, profile or messages.
+
+**Sharing.** "Share my location with followers" starts live sharing as described under Live position. "Send my location by message" puts your position into a message that you send yourself.
+
+**Race-day contacts.** An organiser can enter a medical tent location and an emergency contact name and phone number for a race. They are public on race day only: in the app and on the race's web page, to anyone. On other days only the race's own team can see them. Your phone keeps a copy for up to 14 hours so it works without signal. The organiser can change or remove them at any time, and they are removed with the race.
+
+**Race links.** Opening a race link on a phone with RunLime installed opens the app. To confirm that the link belongs to RunLime, Android checks a public file on our website; this sends us nothing about you.
+
+Questions for counsel: (1) Is the position sent to OpenStreetMap adequately described, and is the user's own action (opening Emergency) a sufficient basis? (2) The race contact is personal data of a third person entered by the organiser: is the organiser's confirmation enough?

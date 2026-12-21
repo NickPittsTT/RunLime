@@ -1,4 +1,5 @@
 import { takeWorkout } from '@/lib/guided';
+import { EmergencyButton } from '@/components/EmergencyButton';
 import { LiveSharing } from '@/components/LiveSharing';
 import { Music } from '@/components/Music';
 import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
@@ -10,6 +11,7 @@ import { Alert, AppState, Linking, Platform, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { coachRules, type Feel } from '@runlime/shared/training';
+import { loadRaceEmergency } from '@/lib/emergency';
 import { linkCoachOuting } from '@/lib/coachStore';
 import { useSession } from '@/state/session';
 import { useEntitlement } from '@/lib/entitlements';
@@ -99,6 +101,7 @@ export default function RunScreen() {
 
   useEffect(() => {
     void checkRunOnLaunch().then(setLaunch);
+    void loadRaceEmergency(); // race day: keeps the medical tent and emergency contact on the phone for use without signal
     if (!activeRun()) void raceToLink().then(setRace);
     void getAutoPause().then(setAutoPauseState);
     void getVoicePrefs().then(setVoice);
@@ -233,7 +236,7 @@ export default function RunScreen() {
       })();
     };
     return (
-      <Screen>
+      <Screen footer={<EmergencyButton />}>
         <Stack.Screen options={{ title: 'Unfinished run', headerBackVisible: false, gestureEnabled: false }} />
         <View testID="run-unfinished" style={{ gap: 6 }}>
           <T variant="headline">You have an unfinished run</T>
@@ -274,7 +277,7 @@ export default function RunScreen() {
 
   if (finished) {
     return (
-      <Screen>
+      <Screen footer={<EmergencyButton />}>
         <Stack.Screen options={{ title: 'Run finished', headerBackVisible: false }} />
         <View testID="run-summary" style={{ gap: 6 }}>
           <Segmented<ActivityType>
@@ -323,7 +326,7 @@ export default function RunScreen() {
   if (live) {
     const route = mapRoute;
     return (
-      <Screen>
+      <Screen footer={<EmergencyButton />}>
         <Stack.Screen options={{ title: live.paused ? 'Paused' : live.autoPaused ? 'Auto-paused' : (activeRun()?.activity ?? 'run') === 'walk' ? 'Walking' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
         <View testID="run-live" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {[
@@ -374,7 +377,7 @@ export default function RunScreen() {
   }
 
   return (
-    <Screen>
+    <Screen footer={<EmergencyButton />}>
       <Stack.Screen options={{ title: 'Start run' }} />
       {guided && <><T variant="title">{guided.title}</T><Button variant="secondary" label="Remove workout" onPress={() => setGuided(undefined)} /></>}
       <T>Your run is private: only you see it. It works offline and uploads when you&apos;re back online.</T>

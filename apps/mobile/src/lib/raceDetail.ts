@@ -39,6 +39,9 @@ export function raceWebUrl(slug: string): string {
   return `${config.webUrl}/e/${encodeURIComponent(slug)}`;
 }
 
+/** Outside /e/, because this app opens every /e/… address itself (App Links, 21-12). */
+export const raceCalendarUrl = (slug: string) => `${config.webUrl}/calendar/${encodeURIComponent(slug)}.ics`;
+
 type RaceLoad =
   | { state: 'ready'; race: RaceDetail; updatedAt: string; offline: boolean }
   | { state: 'notFound' | 'error'; race: null; updatedAt: null; offline: boolean };

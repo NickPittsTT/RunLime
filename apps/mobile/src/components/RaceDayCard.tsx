@@ -4,6 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { T } from '@/components/ui';
+import { loadRaceEmergency } from '@/lib/emergency';
 import { finisherShared, loadRaceDay, raceDaySteps, type RaceDay, type StepState } from '@/lib/raceDay';
 import { useTheme } from '@/lib/theme';
 
@@ -17,6 +18,7 @@ export function RaceDayCard() {
     useCallback(() => {
       let active = true;
       void loadRaceDay().then(async (d) => {
+        if (d) void loadRaceEmergency(d.event_id); // a copy for the race itself, where signal may be poor
         const shared = d ? await finisherShared(d.event_id) : false;
         if (active) setDay(d ? { d, shared } : null);
       });

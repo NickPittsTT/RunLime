@@ -1,5 +1,7 @@
 # Message 2026-12-20-05: menu option B, "Share a race photo", Phase 6 test APK build 9 (21 Dec 2026, Port of Spain)
 
+> **Update 21 Dec (message 21-08): the owner signed off Phase 6 on this build 9.** Phase 7 reports continue in `docs/reports/PHASE7-LATEST.md`.
+
 > **Install the Phase 6 test APK (build 9):**
 >
 > ```

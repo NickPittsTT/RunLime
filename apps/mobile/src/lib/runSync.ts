@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { personalBests, type PersonalBest, type SpeedStatus } from '@runlime/shared/runs';
 import { Platform } from 'react-native';
-import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markPhoneOnly, markSynced, unsyncedRuns, type LocalRun } from './runDb';
+import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markPhoneOnly, markSynced, runOwner, unsyncedRuns, type LocalRun } from './runDb';
 import { config } from './config';
 import { supabase } from './supabase';
 
@@ -22,18 +22,33 @@ function withTimeout<T>(p: PromiseLike<T>, ms: number, fallback: T): Promise<T> 
 
 /** uploaded this pass · waiting = runs on this phone not yet on the server · attention = of those, refused by the server. */
 export type SyncResult = { uploaded: number; waiting: number; attention: number };
-let inflight: Promise<SyncResult> | null = null;
+/** One running pass per account (MR7-15): the next account never waits for, or shares, the previous one's. */
+const inflight = new Map<string, Promise<SyncResult>>();
 
 /**
  * Uploads finished runs that haven't reached the server yet (the outbox). Safe to call any time; retries later.
  * Calls made while an upload is running share it, so a run is never sent twice at once. Uploads are idempotent
  * (the phone's run id), so a reply lost after the server saved the run is harmless: the next try updates it.
  */
-export function syncRuns(): Promise<SyncResult> {
-  inflight ??= uploadPending().finally(() => {
-    inflight = null;
-  });
-  return inflight;
+export async function syncRuns(): Promise<SyncResult> {
+  const owner = runOwner();
+  if (!owner) return { uploaded: 0, waiting: 0, attention: 0 };
+  const running = inflight.get(owner);
+  if (running) return running;
+  const pass = uploadPending(owner).finally(() => inflight.delete(owner));
+  inflight.set(owner, pass);
+  return pass;
+}
+
+/**
+ * MR7-15 (IR-01 retest): the sign-in token of `owner`, or null when someone else (or no one) is signed in now. Each
+ * upload carries this token itself, so even an account change between this check and the request cannot send the run
+ * under the other account: the server takes the account from the token.
+ */
+async function tokenOf(owner: string): Promise<string | null> {
+  const res = await withTimeout(supabase.auth.getSession(), LOAD_TIMEOUT_MS, null);
+  const s = res?.data.session;
+  return s?.user.id === owner && runOwner() === owner ? s.access_token : null;
 }
 
 type UploadError = { message?: string; code?: string; status?: number } | null | undefined;
@@ -58,17 +73,19 @@ export function classifyUploadError(error: UploadError, status?: number): 'stop'
 /** MR-IR-08: the phone's own platform and app version, not a fixed "runlime-android" (iOS-ready). */
 export const deviceMeta = () => ({ app: `runlime-${Platform.OS}`, platform: Platform.OS, version: config.appVersion ?? 'unknown' });
 
-async function uploadPending(): Promise<SyncResult> {
+async function uploadPending(owner: string): Promise<SyncResult> {
   let uploaded = 0;
   const pending = unsyncedRuns();
   for (const r of pending) {
     if (r.attention || r.phone_only) continue; // refused before: waits for Retry on its page, never blocks the others
+    const token = await tokenOf(owner);
+    if (!token) break; // the account changed (or signed out): its runs wait for its next sign-in
     const { synced: _s, attention: _a, phone_only: _p, event_id: choice, ...payload } = r;
     // The runner's "Link this run to [race]" choice; nothing sent = the server links by time (older runs).
     const link = choice === null ? {} : { link_event_id: choice === NOT_LINKED ? null : choice };
     // Promise.resolve: the request is sent once (a Supabase query runs again on every .then).
     const call: Promise<{ error: UploadError; status?: number }> = Promise.resolve(
-      supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: deviceMeta() } }),
+      supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: deviceMeta() } }).setHeader('Authorization', `Bearer ${token}`),
     );
     // A reply that arrives after we stopped waiting still counts: the server saved the run, so the phone marks it saved
     // (the run page re-reads it on its next try).
@@ -86,6 +103,7 @@ async function uploadPending(): Promise<SyncResult> {
     }
     uploaded++; // marked saved by the reply handler above, which runs first
   }
+  if (runOwner() !== owner) return { uploaded, waiting: 0, attention: 0 }; // never count another account's runs
   const left = unsyncedRuns().filter((x) => !x.phone_only);
   return { uploaded, waiting: left.length, attention: left.filter((x) => x.attention).length };
 }

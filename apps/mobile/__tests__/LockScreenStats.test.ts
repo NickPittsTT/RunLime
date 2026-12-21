@@ -29,6 +29,7 @@ jest.mock('@/lib/runDb', () => ({
   setState: jest.fn(),
   clearActive: jest.fn(),
   saveRun: jest.fn(),
+  runOwner: () => 'B',
   NOT_LINKED: 'none',
 }));
 let mockAppState = 'background';

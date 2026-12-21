@@ -70,6 +70,14 @@ describe('IR-01: sign-out keeps pending runs for that account only', () => {
     expect(localRuns().map((r) => r.id)).toEqual(['a1']);
   });
 
+  test('MR7-15: a run saved while B is signed in, but recorded by A, is A’s only', () => {
+    setRunOwner('B');
+    saveRun(run('a1', '2026-12-01T06:00:00Z'), 'A');
+    expect(unsyncedRuns()).toEqual([]);
+    setRunOwner('A');
+    expect(unsyncedRuns().map((r) => r.id)).toEqual(['a1']);
+  });
+
   test('back on A after an app restart: the owner is read from storage, A’s run is there to upload once', () => {
     setRunOwner('A');
     saveRun(run('a1', '2026-12-01T06:00:00Z'));

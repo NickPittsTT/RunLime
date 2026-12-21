@@ -1,6 +1,8 @@
 # Signing key plan (MR7-14)
 
-**Status: plan only. Nothing has been changed. It needs the owner's yes before any step** (credentials rule).
+**Status: approved 21 Dec 2026, option A (before build 10). Nothing has been changed yet.** The owner does the key and
+Google steps, one at a time, guided in chat. Keys and passwords never go into chat. The website deploy and build 10 still
+need the Main Reviewer's review and the owner's approval.
 
 ## The problem in one paragraph
 

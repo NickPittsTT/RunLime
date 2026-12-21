@@ -8,7 +8,7 @@ import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { readPublicSetting } from './settings';
-import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, localRuns, saveRun, setState, type LocalRun } from './runDb';
+import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, lastPoint, localRuns, runOwner, saveRun, setState, type LocalRun } from './runDb';
 import { coachOnFixes, quietCoach, resetCoach, sessionCue } from './voiceCoach';
 
 /**
@@ -23,6 +23,8 @@ export const RUN_TASK = 'runlime-run-tracker';
 
 interface ActiveRun {
   id: string;
+  /** MR7-15: the account that pressed Start. The run is saved for it, whoever is signed in at the end. */
+  owner?: string | null;
   startedAt: number;
   pauses: [number, number][];
   pausedSince: number | null;
@@ -199,6 +201,7 @@ export async function startRun(
   resetCoach();
   setState('active', {
     id: Crypto.randomUUID(),
+    owner: runOwner(),
     startedAt: Date.now(),
     pauses: [],
     pausedSince: null,
@@ -272,6 +275,12 @@ export function lastFixAt(): number | null {
   if (!a) return null;
   const points = activePoints();
   return points.length ? points[points.length - 1]!.t : a.startedAt;
+}
+
+/** The newest position of the run in progress, for the dot on the map; `stale` after STALE_AFTER_MS without a new one. */
+export function lastPosition(now = Date.now()): { lat: number; lng: number; accuracyM: number | null; stale: boolean } | null {
+  const p = activeRun() ? lastPoint() : null;
+  return p ? { lat: p.lat, lng: p.lng, accuracyM: p.acc, stale: now - p.t > STALE_AFTER_MS } : null;
 }
 
 /**
@@ -486,7 +495,7 @@ export async function endRecordingForSignOut(): Promise<void> {
 /** Returns the Personal Coach session date when this outing was a coached session (the caller links it on the phone). */
 export function keepFinishedRun(run: Omit<LocalRun, 'synced'>): { coachDate?: string } {
   const active=activeRun();
-  saveRun(run);
+  saveRun(run, (active?.id === run.id ? active.owner : null) ?? runOwner());
   clearActive();
   if (active?.id===run.id && active.guided?.plan && run.activity_type!=='walk') {
     // Save only the reference locally. The plan validates the actual run again on each replay.

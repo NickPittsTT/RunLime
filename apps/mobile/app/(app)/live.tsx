@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { z } from 'zod';
 import { RaceMap } from '@/components/RaceMap';
-import { Button, Notice, Screen, T } from '@/components/ui';
+import { Notice, Screen, T } from '@/components/ui';
 import { supabase } from '@/lib/supabase';
 import { usePublicSettings, settingNumber } from '@/lib/settings';
 import { lastUpdate } from '@/lib/liveAlerts';
@@ -17,7 +17,6 @@ export default function Live() {
 }
 function Position({ id }: { id:string }) {
   const [foreground,setForeground] = useState(AppState.currentState==='active');
-  const [follow,setFollow] = useState(true);
   const [point,setPoint] = useState<z.infer<typeof fix>>();
   const settings = usePublicSettings();
   const gap = settingNumber(settings,'live.interval_seconds',12);
@@ -61,8 +60,7 @@ function Position({ id }: { id:string }) {
     {point.lat != null && point.lng != null && point.at ? <>
       {late ? <Notice tone="danger">{late+'. The runner’s phone has not sent a new position. This is the last known position.'}</Notice>
         : <T>Last position at {new Date(point.at).toLocaleTimeString()}</T>}
-      <RaceMap label="Latest shared position" pins={[{ id:'latest',lat:point.lat,lng:point.lng,label:'Latest position' }]} height={320} followPin={follow} />
-      <Button label={follow ? 'Pause map following' : 'Follow latest position'} onPress={() => setFollow(!follow)} />
+      <RaceMap label="Latest shared position" me={{ lat:point.lat,lng:point.lng,stale:!!late }} meLabel="The dot is the runner" height={320} />
     </> : <T>Sharing is on. Waiting for the first position from the runner’s phone.</T>}
     <T variant="caption">This is not an emergency service.</T>
   </> : <T>Waiting for a position. This link may have expired or been shared with someone else.</T>}</Screen>;

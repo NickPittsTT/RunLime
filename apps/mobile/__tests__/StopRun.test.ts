@@ -26,15 +26,17 @@ jest.mock('@/lib/runDb', () => ({
     { t: 1_000, lat: 10.65, lng: -61.5, acc: 5 },
     { t: 301_000, lat: 10.6635, lng: -61.5, acc: 5 },
   ],
+  lastPoint: () => ({ t: 301_000, lat: 10.6635, lng: -61.5, acc: 5 }),
   appendPoints: jest.fn(),
   clearActive: jest.fn(),
   saveRun: jest.fn(),
+  runOwner: () => 'B',
   NOT_LINKED: 'none',
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { keepFinishedRun, appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { lastPosition, keepFinishedRun, appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
@@ -161,6 +163,19 @@ describe('Stop always finishes', () => {
     setAutoPause(true, 500_000);
     expect(mockState).toMatchObject({ autoPause: true, autoPauseAtStart: true, autoPauseChanges: [[300_000, false], [500_000, true]] });
   });
+  it('Q1: the map dot is the newest point; grey after 30 s without one; none without a run', () => {
+    expect(lastPosition(302_000)).toEqual({ lat: 10.6635, lng: -61.5, accuracyM: 5, stale: false });
+    expect(lastPosition(301_000 + STALE_AFTER_MS + 1)?.stale).toBe(true);
+    mockState = null;
+    expect(lastPosition()).toBeNull();
+  });
+  it('MR7-15: a run is saved for the account that pressed Start, not the one signed in at the end', async () => {
+    const db = jest.requireMock('@/lib/runDb') as { saveRun: jest.Mock };
+    mockStopUpdates.mockResolvedValue(undefined);
+    mockState = { ...run(), owner: 'A' }; // B is signed in now
+    await endRecordingForSignOut();
+    expect(db.saveRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'A');
+  });
   it('B4: signing out during a run keeps the run and stops recording, within the 5 s limit even if Android hangs', async () => {
     jest.useFakeTimers();
     const db = jest.requireMock('@/lib/runDb') as { saveRun: jest.Mock; clearActive: jest.Mock };
@@ -168,7 +183,7 @@ describe('Stop always finishes', () => {
     let done = false;
     void endRecordingForSignOut().then(() => (done = true));
     await jest.advanceTimersByTimeAsync(0);
-    expect(db.saveRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' })); // kept, so it uploads before the wipe
+    expect(db.saveRun).toHaveBeenCalledWith(expect.objectContaining({ id: 'r1' }), 'B'); // kept, so it uploads before the wipe
     expect(db.clearActive).toHaveBeenCalled();
     expect(mockStopUpdates).toHaveBeenCalled();
     await jest.advanceTimersByTimeAsync(5_000);

@@ -285,7 +285,7 @@ jobs:
   graphics-screens:
     if: inputs.flow == 'graphics-screens' || inputs.flow == 'phase6-run' || startsWith(inputs.flow, 'phase7-')
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 240
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
@@ -374,7 +374,7 @@ jobs:
       # Connect built in, then on Android 11 without it (install panel; sensor path if the image has a step counter).
       - name: Emulator (Android 14, Health Connect built in) — Phase 7 daily steps
         if: inputs.flow == 'phase7-steps'
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
@@ -391,7 +391,7 @@ jobs:
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 16, Health Connect built in) — Phase 7 daily steps
         if: always() && inputs.flow == 'phase7-steps'
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 36
@@ -406,7 +406,7 @@ jobs:
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 11, no Health Connect) — Phase 7 daily steps fallback
         if: always() && inputs.flow == 'phase7-steps'
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 30
@@ -419,7 +419,7 @@ jobs:
       # flow=phase7-emergency (owner message 2026-12-21-12 §1, 2026-12-21-11 §7 and §9).
       - name: Emulator (Android 14) — emergency button, lock screen, race links and the newer Coach screens
         if: inputs.flow == 'phase7-emergency'
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
@@ -434,7 +434,7 @@ jobs:
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 16) — emergency button, lock screen, race links and the newer Coach screens
         if: always() && inputs.flow == 'phase7-emergency'
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 36

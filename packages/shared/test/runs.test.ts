@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { accuracyRing, acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -606,5 +606,19 @@ describe('IR-07: the pace calculator always shows the finish', () => {
     expect(half.splits).toHaveLength(22);
     expect(half.splits.at(-1)).toEqual({ km: 21.098, atS: 7595, finish: true });
     expect(half.shownKm).toBeNull();
+  });
+});
+
+describe('Q1: accuracy ring around the map dot', () => {
+  it('is a closed ring at the given distance in every direction, at the equator and in Trinidad', () => {
+    for (const lat of [0, 10.65]) {
+      const ring = accuracyRing({ lat, lng: -61.5 }, 25);
+      expect(ring[0]).toEqual(ring.at(-1));
+      for (const [lng, y] of ring) {
+        const north = (y - lat) * 111_195;
+        const east = (lng + 61.5) * 111_195 * Math.cos((lat * Math.PI) / 180);
+        expect(Math.hypot(north, east)).toBeCloseTo(25, 1);
+      }
+    }
   });
 });

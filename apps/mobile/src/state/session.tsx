@@ -7,7 +7,7 @@ import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { forgetPhotoUrls } from '@/lib/profilePhoto';
-import { setRunOwner, signOutRuns } from '@/lib/runDb';
+import { getState, setRunOwner, signOutRuns } from '@/lib/runDb';
 import { clearRunPrefs } from '@/lib/runPrefs';
 import { syncRuns } from '@/lib/runSync';
 import { endRecordingForSignOut } from '@/lib/tracker';
@@ -44,6 +44,10 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 /** IR-01: the phone's runs are read and saved for the signed-in account only. */
 function ownRuns(user: string | null) {
   try {
+    // MR7-15: another account signed in while a run was recording (an expired sign-in, not our Sign out button): that
+    // run is ended and kept for the account that started it. Signed out for a moment (null), recording goes on.
+    const recordedBy = getState<{ owner?: string | null }>('active')?.owner;
+    if (user && recordedBy && recordedBy !== user) void endRecordingForSignOut();
     setRunOwner(user);
   } catch {
     // no local run store (web, tests)
@@ -100,6 +104,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
     return () => sub.subscription.unsubscribe();
   }, [loadProfile]);
+
+  // IR-01: runs kept on this phone for this account upload as soon as it is signed in and ready, not only when a run
+  // screen opens. Each upload is tied to this account's sign-in (MR7-15).
+  const readyFor = status === 'ready' ? session?.user.id : undefined;
+  useEffect(() => {
+    if (readyFor) void syncRuns().catch(() => undefined);
+  }, [readyFor]);
 
   const value = useMemo<SessionContextValue>(
     () => ({

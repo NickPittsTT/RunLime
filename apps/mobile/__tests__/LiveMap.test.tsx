@@ -1,26 +1,88 @@
-import { render } from '@testing-library/react-native';
-import { RaceMap } from '@/components/RaceMap';
+/** Owner queue Q1: the dot, follow-me, recentre and zoom on the run map and the live-sharing map. */
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { FOLLOW_ZOOM, RaceMap, type MapPosition } from '@/components/RaceMap';
 
-const mockJump = jest.fn();
-jest.mock('@maplibre/maplibre-react-native',()=>{
-  const React=jest.requireActual('react');
+const mockCamera = { jumpTo: jest.fn(), easeTo: jest.fn(), zoomTo: jest.fn() };
+const mockMounts = jest.fn();
+let mockMap: Record<string, (e: unknown) => void> = {};
+let mockSource: { features: { properties: { part: string }; geometry: { coordinates: unknown } }[] } | null = null;
+jest.mock('@maplibre/maplibre-react-native', () => {
+  const React = jest.requireActual('react');
   return {
-    Map:({children}:{children:React.ReactNode})=>children,
-    Camera:React.forwardRef(function TestCamera(_:unknown,ref:React.Ref<unknown>){
-      React.useImperativeHandle(ref,()=>({jumpTo:mockJump}));
+    Map: (p: { children: React.ReactNode }) => {
+      mockMap = p as never;
+      React.useEffect(() => mockMounts(), []);
+      return p.children;
+    },
+    Camera: React.forwardRef(function TestCamera(_: unknown, ref: React.Ref<unknown>) {
+      React.useImperativeHandle(ref, () => mockCamera);
       return null;
     }),
-    Marker:()=>null,
+    GeoJSONSource: ({ id, data }: { id: string; data: never }) => {
+      if (id === 'me') mockSource = data;
+      return null;
+    },
+    Layer: () => null,
+    Marker: () => null,
   };
 });
-it('moves the mounted camera with a pin unless the viewer pauses following',()=>{
-  const frame=(lat:number,followPin=true)=><RaceMap label="Live" followPin={followPin}
-    pins={[{id:'latest',label:'Latest',lng:-61,lat}]} />;
-  const view=render(frame(10));
-  view.rerender(frame(11));
-  expect(mockJump).toHaveBeenLastCalledWith({center:[-61,11]});
-  view.rerender(frame(12,false));
-  expect(mockJump).toHaveBeenCalledTimes(2);
-  view.rerender(frame(12));
-  expect(mockJump).toHaveBeenLastCalledWith({center:[-61,12]});
+const at = (lat: number, more: Partial<MapPosition> = {}) => <RaceMap label="Live" me={{ lat, lng: -61, ...more }} />;
+const moved = (userInteraction: boolean, zoom = 14) => act(() => {
+  mockMap.onRegionWillChange!({ nativeEvent: { userInteraction, zoom } });
+  mockMap.onRegionDidChange!({ nativeEvent: { userInteraction, zoom } });
+});
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockSource = null;
+});
+
+it('follows at street level; the map is never re-created', () => {
+  const view = render(at(10));
+  expect(mockCamera.jumpTo).toHaveBeenLastCalledWith({ center: [-61, 10], zoom: FOLLOW_ZOOM });
+  view.rerender(at(11));
+  expect(mockCamera.easeTo).toHaveBeenLastCalledWith({ center: [-61, 11], zoom: FOLLOW_ZOOM, duration: 600 });
+  expect(mockMounts).toHaveBeenCalledTimes(1);
+  expect(screen.queryByLabelText('Recentre the map and follow')).toBeNull();
+});
+
+it('a drag or pinch stops following until Recentre; the app’s own moves do not', () => {
+  const view = render(at(10));
+  moved(false);
+  view.rerender(at(11));
+  expect(mockCamera.easeTo).toHaveBeenCalledTimes(1);
+  moved(true, 12);
+  view.rerender(at(12));
+  expect(mockCamera.easeTo).toHaveBeenCalledTimes(1);
+  fireEvent.press(screen.getByLabelText('Recentre the map and follow'));
+  expect(mockCamera.easeTo).toHaveBeenLastCalledWith({ center: [-61, 12], zoom: FOLLOW_ZOOM, duration: 600 });
+  expect(screen.queryByLabelText('Recentre the map and follow')).toBeNull();
+});
+
+it('the zoom buttons zoom within limits, and following keeps the chosen zoom', () => {
+  const view = render(at(10));
+  fireEvent.press(screen.getByLabelText('Zoom in'));
+  expect(mockCamera.zoomTo).toHaveBeenLastCalledWith(17, { duration: 250 });
+  view.rerender(at(11));
+  expect(mockCamera.easeTo).toHaveBeenLastCalledWith(expect.objectContaining({ zoom: 17 }));
+  for (let i = 0; i < 20; i++) fireEvent.press(screen.getByLabelText('Zoom out'));
+  expect(mockCamera.zoomTo).toHaveBeenLastCalledWith(8, { duration: 250 });
+});
+
+it('draws the dot, and the accuracy ring only when the accuracy is known', () => {
+  const view = render(at(10, { accuracyM: 20 }));
+  expect(mockSource!.features.map((f) => f.properties.part)).toEqual(['ring', 'dot']);
+  view.rerender(at(10));
+  expect(mockSource!.features.map((f) => f.properties.part)).toEqual(['dot']);
+});
+
+it('waits for the first position, then goes to it; maps without `me` get no dot or buttons', () => {
+  const view = render(<RaceMap label="Run" me={null} />);
+  expect(mockCamera.jumpTo).not.toHaveBeenCalled();
+  expect(screen.queryByLabelText('Zoom in')).toBeNull();
+  view.rerender(at(10));
+  expect(mockCamera.jumpTo).toHaveBeenCalledTimes(1);
+  view.unmount();
+  render(<RaceMap label="Races" />);
+  expect(mockMap.onRegionWillChange).toBeUndefined();
+  expect(screen.queryByLabelText('Zoom in')).toBeNull();
 });

@@ -11,6 +11,24 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Owner message of 21 Dec 2026 (evening): D-14, MR7-15, Q1, Q2
+
+| Item | Result | Tests | Confidence |
+|---|---|---|---|
+| **MR7-15** (IR-01) | Fixed (C-87). The upload queue stops when the account changes. Each upload carries its own account's sign-in, so a run can't be filed under another account even if the change happens in the same instant | Two accounts with a delayed reply: A, signed out, B with its own run, then A again; expired sign-in; signed out | High in tests; the independent retest stays open |
+| MR7-15, found while fixing | A run finished after the sign-in expired could have gone to the next account. Now it is saved for whoever pressed Start | `StopRun.test.ts`, `RunDbAccounts.test.ts`, `SessionRuns.test.tsx` | High |
+| **Q1** map | Done (C-88): dot with accuracy ring, follow-me, Recentre, pinch and zoom buttons, on the run map and the live-sharing map | `LiveMap.test.tsx` (5) | High in tests; Medium until seen on an emulator and your phone |
+| **D-14 = A** | Approved. Guided step by step in chat; nothing changed yet | | |
+| **Q2** run notification missing on the Redmi | **Not in build 10**, as you said. To fix after your Phase 7 tests and before other testers join. Checklist item 12 added | | |
+
+The live-sharing map shows no accuracy ring, because the runner's accuracy isn't stored on the server. Waiting runs now also upload as soon as you sign in; before, you had to open a run screen.
+
+**Emulator checks: not passed yet.** The steps check was cut off at its 25-minute limit on Android 14 and 16 (the script had grown). The limit is now 50 (C-89) and both checks run again on this code.
+
+**Added to the Redmi checklist:** 12. During a run, lock the phone. Look for the **run** notification and the **Emergency** notification, on the lock screen and in the notification panel. Do it once with RunLime alone and once with MapMyRun also recording. Check each time that distance keeps counting.
+
+---
+
 ## Main Reviewer Part 4: MR7-11 to MR7-14 (21 Dec 2026)
 
 | Item | Done | Commit | Tests | Confidence |
@@ -26,10 +44,7 @@ installed. Until then live links show "not found" and Android opens links in the
 
 **Added to the Redmi checklist:** 11. Send a live link by WhatsApp and by SMS: it must be tappable, open the app for a chosen follower, and show the page without a position on a phone without the app.
 
-```
-D-14 Signing key (MR7-14). Plan: docs/operations/SIGNING-KEY-PLAN.md
-Answer: A before build 10 (recommended) / B after build 10, before testers / C Phase 8
-```
+**D-14: answered A** (21 Dec 2026), change the key before build 10.
 
 ---
 
@@ -115,6 +130,8 @@ Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. M
 8. Emergency: lock the phone during a run, tap the Emergency notification, check the numbers and position. **Don't press call.**
 9. Rain message at 06:00 on a rainy training day with step reading on, app closed.
 10. S11: pace calculator at 200 and 250 km; open the app cold from a shared race link.
+11. A live link by WhatsApp and by SMS (see Part 4 above).
+12. Run and Emergency notifications on the lock screen and in the panel, with and without MapMyRun (see the top section).
 
 ### For you
 

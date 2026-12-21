@@ -27,6 +27,7 @@ jest.mock('@/lib/tracker', () => ({
   keepFinishedRun: (...a: unknown[]) => mockKeep(...a),
   discardActiveRun: () => mockDiscard(),
   runLooksStalled: () => mockStalled,
+  lastPosition: () => ({ lat: 10.65, lng: -61.5, accuracyM: 8, stale: false }),
   continueRun: () => mockContinue(),
   liveSummary: () => mockLive,
   activeRun: () => (mockLive || mockUnfinished ? { autoPause: true, ...(mockGuided ? { guided: mockGuided } : {}) } : null),

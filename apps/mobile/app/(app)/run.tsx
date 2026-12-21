@@ -33,6 +33,7 @@ import {
   stopRun,
   unfinishedSummary,
   preflightStart,
+  lastPosition,
   runLooksStalled,
   continueRun,
   bestTrackedPaceS,
@@ -97,6 +98,7 @@ export default function RunScreen() {
     const s = liveSummary();
     return displayLines(s?.route ?? [], s?.routeBreaks);
   });
+  const [here, setHere] = useState(() => lastPosition());
   const mapAt = useRef(0);
   const steps = useRef<number | null>(null);
   const stepSub = useRef<{ remove: () => void } | null>(null);
@@ -123,6 +125,10 @@ export default function RunScreen() {
         mapAt.current = now;
         setMapRoute(displayLines(s.route, s.routeBreaks));
       }
+      setHere((was) => {
+        const at = lastPosition(now);
+        return at && was && at.lat === was.lat && at.lng === was.lng && at.accuracyM === was.accuracyM && at.stale === was.stale ? was : at;
+      });
       // Watchdog: a "live" run with no fix for 30 s (STALE_AFTER_MS, C2) has stopped recording (or the phone lost GPS).
       setStalled(runLooksStalled());
     }, 1000);
@@ -350,7 +356,7 @@ export default function RunScreen() {
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
-        <RaceMap label="Your route so far" height={260} route={route.route} breaks={route.breaks} showLabels={false} refitEvery={100} mapSwitch />
+        <RaceMap label="Your route so far" height={260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
           <Switch

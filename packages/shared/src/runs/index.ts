@@ -626,3 +626,13 @@ export * from './voiceLines';
 export * from './heat';
 
 export * from './replay';
+
+/** A closed ring of [lng, lat] about `metres` around a point: how sure the phone is of the position (map dot). */
+export function accuracyRing(p: { lat: number; lng: number }, metres: number, corners = 48): [number, number][] {
+  const dLat = metres / 111_195;
+  const dLng = dLat / Math.max(0.01, Math.cos((p.lat * Math.PI) / 180));
+  return Array.from({ length: corners + 1 }, (_, i) => {
+    const a = ((i % corners) * 2 * Math.PI) / corners;
+    return [p.lng + dLng * Math.cos(a), p.lat + dLat * Math.sin(a)];
+  });
+}

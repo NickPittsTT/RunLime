@@ -98,6 +98,10 @@ export function appendPoints(points: TrackPoint[]) {
 export function activePoints(): TrackPoint[] {
   return runDb().getAllSync<TrackPoint>('SELECT t, lat, lng, acc FROM active_points ORDER BY t');
 }
+/** The newest point only: read every second for the map dot, so it must not load a long run. */
+export function lastPoint(): TrackPoint | null {
+  return runDb().getFirstSync<TrackPoint>('SELECT t, lat, lng, acc FROM active_points ORDER BY t DESC LIMIT 1') ?? null;
+}
 export function getState<T>(k: string): T | null {
   const row = runDb().getFirstSync<{ v: string }>('SELECT v FROM run_state WHERE k = ?', k);
   return row ? (JSON.parse(row.v) as T) : null;
@@ -121,10 +125,11 @@ const toRun = ({ owner: _o, ...r }: Row): LocalRun => ({
   phone_only: r.phone_only === 1,
 });
 
-export function saveRun(r: Omit<LocalRun, 'synced' | 'attention' | 'phone_only'>) {
+/** `belongsTo`: the account that recorded it, when that is known (MR7-15); otherwise the signed-in one. */
+export function saveRun(r: Omit<LocalRun, 'synced' | 'attention' | 'phone_only'>, belongsTo: string | null = runOwner()) {
   runDb().runSync(
     'INSERT OR REPLACE INTO runs (id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, route_breaks, point_count, event_id, activity_type, owner, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
-    r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.route_breaks?.length ? JSON.stringify(r.route_breaks) : null, r.point_count, r.event_id, r.activity_type ?? 'run', runOwner(),
+    r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.route_breaks?.length ? JSON.stringify(r.route_breaks) : null, r.point_count, r.event_id, r.activity_type ?? 'run', belongsTo,
   );
 }
 /** The signed-in account's runs on this phone (none when signed out). */

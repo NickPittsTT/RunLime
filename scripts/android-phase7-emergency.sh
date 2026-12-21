@@ -89,6 +89,18 @@ flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\""
 check "run started" see_id run-live 30000
 walk 0 14 # for the replay after the run
 shot 44-run-live
+# Owner queue Q1: the dot, follow-me, a drag that stops following, Recentre and the zoom buttons.
+flow "- scrollUntilVisible:" "    element:" "      text: \"Zoom out\"" "    direction: DOWN" "    timeout: 15000" "- waitForAnimationToEnd" >/dev/null
+sleep 3; shot 44b-map-following
+grep -a -q 'Recentre the map and follow' u.xml && fail "the map stopped following by itself" || pass "the map follows the runner"
+b=$(tr '>' '\n' < u.xml | grep -a 'content-desc="Zoom out"' | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+if [ -n "$b" ]; then
+  set -- $b; adb shell input swipe $(( $1 - 100 )) $(( $2 + 100 )) $(( $1 - 500 )) $(( $2 + 200 )) 500; sleep 2; at 10.65562 -61.51770; sleep 4
+  shot 44c-map-dragged; check "a drag stops following and shows Recentre" see "Recentre the map and follow" 5000
+  tap "Recentre the map and follow" >/dev/null; sleep 3; shot 44d-map-recentred
+  grep -a -q 'Recentre the map and follow' u.xml && fail "Recentre did not follow again" || pass "Recentre follows again"
+  tap "Zoom in" >/dev/null; sleep 2; shot 44e-map-zoomed
+else fail "no zoom buttons on the run map"; fi
 echo "--- notifications"; adb shell dumpsys notification --noredact 2>/dev/null | grep -a -E "NotificationRecord\(|android.title=|actions=|\[[0-9]\] \"" | grep -a -A4 "$APP" | head -30
 adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
 adb shell locksettings set-pin $PIN

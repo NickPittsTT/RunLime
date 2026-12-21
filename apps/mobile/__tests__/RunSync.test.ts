@@ -1,13 +1,29 @@
 const mockRpc = jest.fn();
 const mockSelect = jest.fn();
+const mockHeader = jest.fn();
+let mockOwner: string | null = 'A';
+let mockSession: { user: { id: string }; access_token: string } | null = null;
+const signIn = (id: string | null) => {
+  mockOwner = id;
+  mockSession = id ? { user: { id }, access_token: `token-${id}` } : null;
+};
 jest.mock('@/lib/supabase', () => ({
-  supabase: { rpc: (...a: unknown[]) => mockRpc(...a), from: () => ({ select: () => ({ order: () => ({ limit: () => mockSelect() }) }) }) },
+  supabase: {
+    // As supabase-js: the request goes out when awaited, with the headers set on it.
+    rpc: (...a: unknown[]) => {
+      const sent = mockRpc(...a) as Promise<unknown>;
+      return Object.assign(sent, { setHeader: (k: string, v: string) => (mockHeader(k, v), sent) });
+    },
+    auth: { getSession: async () => ({ data: { session: mockSession } }) },
+    from: () => ({ select: () => ({ order: () => ({ limit: () => mockSelect() }) }) }),
+  },
 }));
 let mockLocal: Record<string, unknown>[] = [];
 const mockMark = jest.fn();
 // The phone's store, as runDb keeps it: saved runs leave the outbox; a refused run keeps its reason (IR-02).
 jest.mock('@/lib/runDb', () => ({
-  unsyncedRuns: () => mockLocal.filter((r) => !r.synced),
+  runOwner: () => mockOwner,
+  unsyncedRuns: () => mockLocal.filter((r) => !r.synced && (r.owner ?? 'A') === mockOwner),
   localRuns: () => mockLocal,
   markSynced: (id: string) => { mockMark(id); mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, synced: true, attention: null } : r)); },
   markPhoneOnly: (id: string, on: boolean) => { mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, phone_only: on } : r)); },
@@ -25,6 +41,7 @@ const run = (id: string, synced = false) => ({ id, started_at: `2026-10-3${id}T1
 
 beforeEach(() => {
   jest.clearAllMocks();
+  signIn('A');
 });
 
 describe('run upload queue (works offline, uploads later)', () => {
@@ -59,7 +76,7 @@ describe('run upload queue (works offline, uploads later)', () => {
     mockLocal = [run('0')];
     mockRpc.mockReturnValue(new Promise(() => undefined));
     const p = syncRuns();
-    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS + 1);
     expect(await p).toEqual({ uploaded: 0, waiting: 1, attention: 0 });
     expect(mockMark).not.toHaveBeenCalled();
     jest.useRealTimers();
@@ -70,7 +87,7 @@ describe('run upload queue (works offline, uploads later)', () => {
     let answer: (v: unknown) => void = () => undefined;
     mockRpc.mockReturnValue(new Promise((r) => (answer = r)));
     const p = syncRuns();
-    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS + 1);
     expect(await p).toEqual({ uploaded: 0, waiting: 1, attention: 0 });
     expect(mockMark).not.toHaveBeenCalled();
     answer({ data: 'x', error: null }); // the late reply: the server saved it
@@ -86,7 +103,7 @@ describe('run upload queue (works offline, uploads later)', () => {
     let answer: (v: unknown) => void = () => undefined;
     mockRpc.mockReturnValue(new Promise((r) => (answer = r)));
     const p = syncRuns();
-    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS + 1);
     await p;
     answer({ data: null, error: { message: 'refused' } });
     await Promise.resolve();
@@ -113,7 +130,7 @@ describe('run upload queue (works offline, uploads later)', () => {
     mockLocal = [run('1')];
     mockSelect.mockReturnValue(new Promise(() => undefined));
     const p = loadRuns();
-    jest.advanceTimersByTime(LOAD_TIMEOUT_MS + 1);
+    await jest.advanceTimersByTimeAsync(LOAD_TIMEOUT_MS + 1);
     const r = await p;
     expect(r.offline).toBe(true);
     expect(r.runs.map((x) => x.id)).toEqual(['1']);
@@ -174,7 +191,7 @@ describe('IR-02: a refused run never blocks the upload queue', () => {
     let answer: (v: unknown) => void = () => undefined;
     mockRpc.mockReturnValueOnce(new Promise((r) => (answer = r)));
     const p = syncRuns();
-    jest.advanceTimersByTime(UPLOAD_TIMEOUT_MS + 1);
+    await jest.advanceTimersByTimeAsync(UPLOAD_TIMEOUT_MS + 1);
     expect(await p).toEqual({ uploaded: 0, waiting: 2, attention: 0 }); // a timeout stops the pass: B waits too
     answer({ data: 'x', error: null, status: 200 });
     await Promise.resolve(); await Promise.resolve();
@@ -219,5 +236,61 @@ describe('MR7-10: keep a refused run on the phone only', () => {
     expect(plainReason('Run times are not valid')).toMatch(/date and time on this phone/);
     expect(plainReason('new row violates row-level security policy for table "runs"')).toMatch(/not allowed to save/);
     expect(plainReason('null value in column "x" violates not-null constraint')).toBe('Something in this run did not pass RunLime’s checks.');
+  });
+});
+
+describe('MR7-15 (IR-01 retest): the queue belongs to one account', () => {
+  const tick = () => new Promise((r) => setImmediate(r));
+  type Reply = (v: unknown) => void;
+  /** Every upload waits for its reply; `sent` is what reached the server: which run, with whose sign-in. */
+  function hold() {
+    const replies: Reply[] = [];
+    mockRpc.mockImplementation(() => new Promise((r) => replies.push(r)));
+    const sent = () => mockRpc.mock.calls.map((c, i) => `${c[1].p_run.id} as ${String(mockHeader.mock.calls[i]?.[1]).replace('Bearer token-', '')}`);
+    return { replies, sent };
+  }
+  const ok = { data: 'x', error: null, status: 200 };
+
+  it('two accounts: A changes to B while A\'s first run is uploading; A\'s second run is not sent, B\'s own run goes as B', async () => {
+    mockLocal = [{ ...run('0'), owner: 'A' }, { ...run('1'), owner: 'A' }, { ...run('2'), owner: 'B' }];
+    const { replies, sent } = hold();
+    const a = syncRuns();
+    await tick();
+    expect(sent()).toEqual(['0 as A']);
+    signIn(null);
+    signIn('B');
+    const b = syncRuns(); // B does not wait for, or share, A's pass
+    await tick();
+    expect(sent()).toEqual(['0 as A', '2 as B']);
+    replies[0]!(ok);
+    replies[1]!(ok);
+    expect(await a).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(await b).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(sent()).toEqual(['0 as A', '2 as B']); // run 1 never left the phone
+    expect(mockLocal.find((r) => r.id === '1')).toMatchObject({ synced: false, owner: 'A' });
+    // A signs back in: the waiting run goes, as A.
+    signIn('A');
+    const again = syncRuns();
+    await tick();
+    replies[2]!(ok);
+    expect(await again).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(sent()).toEqual(['0 as A', '2 as B', '1 as A']);
+  });
+
+  it('the session changes before the phone\'s run store hears of it: nothing is sent', async () => {
+    mockLocal = [{ ...run('0'), owner: 'A' }];
+    mockSession = { user: { id: 'B' }, access_token: 'token-B' };
+    mockRpc.mockResolvedValue(ok);
+    expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 1, attention: 0 });
+    mockSession = null; // expired and not renewed
+    expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 1, attention: 0 });
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it('signed out: nothing is sent', async () => {
+    mockLocal = [{ ...run('0'), owner: 'A' }];
+    signIn(null);
+    expect(await syncRuns()).toEqual({ uploaded: 0, waiting: 0, attention: 0 });
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 });

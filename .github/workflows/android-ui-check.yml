@@ -384,6 +384,23 @@ jobs:
           disable-animations: true
           ram-size: 2048M
           script: bash scripts/android-phase7-steps.sh hc
+      # Owner message 2026-12-21-01: the owner's phone runs Android 16 (HyperOS 3.0); its permission screens must behave
+      # like Android 14's.
+      - name: Fresh one-time code for the Android 16 emulator
+        if: always() && inputs.flow == 'phase7-steps'
+        run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
+      - name: Emulator (Android 16, Health Connect built in) — Phase 7 daily steps
+        if: always() && inputs.flow == 'phase7-steps'
+        timeout-minutes: 25
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          script: bash scripts/android-phase7-steps.sh hc16
       - name: Fresh one-time code for the second emulator
         if: always() && inputs.flow == 'phase7-steps'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp

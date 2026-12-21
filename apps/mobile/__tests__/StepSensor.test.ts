@@ -79,3 +79,18 @@ it('turning steps off, signing out or switching account stops the reading and de
   expect(mockNative.stopStepSampling).toHaveBeenCalledWith('alice',true);
   expect(await loadSteps('alice')).toEqual({connected:false});
 });
+
+describe('readingsStopped (owner 2026-12-21-01, HyperOS)',()=>{
+  const { readingsStopped, STOPPED_AFTER_MS } = jest.requireActual('@/lib/stepSensor') as typeof import('@/lib/stepSensor');
+  const now = Date.parse('2026-12-21T12:00:00Z');
+  it('nothing to judge before the first background status',()=>{
+    expect(readingsStopped(null,now)).toBe(false);
+    expect(readingsStopped({at:null,result:null},now)).toBe(false);
+  });
+  it('stopped after three missed readings, or when Android withholds the sensor',()=>{
+    expect(readingsStopped({at:now-STOPPED_AFTER_MS,result:'started'},now)).toBe(false);
+    expect(readingsStopped({at:now-STOPPED_AFTER_MS-1,result:'started'},now)).toBe(true);
+    expect(readingsStopped({at:now-60000,result:'no-event'},now)).toBe(true);
+    expect(readingsStopped({at:now-60000,result:'sample'},now)).toBe(false);
+  });
+});

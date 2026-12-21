@@ -184,6 +184,8 @@ class RunLimeHealthModule : Module() {
       SampleStore.setOwner(context, owner)
       val request = PeriodicWorkRequestBuilder<StepSampleWorker>(15, TimeUnit.MINUTES).build()
       WorkManager.getInstance(context).enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
+      // Lets the app notice a phone that never runs the reading (HyperOS and similar battery savers).
+      SampleStore.record(context, "started")
     }
 
     // The off switch stops the work at once; clear=true also deletes this account's readings.

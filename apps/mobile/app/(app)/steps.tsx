@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { stepHistory, stepGoal, stepProgress, stepWindow } from '@runlime/shared/training';
 import { Button, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
 import { healthReader, healthStatus, openHealthConnectStore, provider } from '@/lib/healthReader';
-import { BATTERY_NOTE, SENSOR_LABEL, hasStepSensor, sensorAllowed, sensorHistory, startSensor } from '@/lib/stepSensor';
+import { BATTERY_NOTE, SENSOR_LABEL, STOPPED_HELP, hasStepSensor, readingsStopped, samplingStatus, sensorAllowed, sensorHistory, startSensor } from '@/lib/stepSensor';
 import { forgetSteps, loadSteps, saveSteps } from '@/lib/stepPrefs';
 import { usePublicSettings, settingNumber } from '@/lib/settings';
 import { useSession } from '@/state/session';
@@ -39,6 +39,7 @@ function Daily({ owner }: { owner:string }) {
   const [ask,setAsk] = useState<Ask>(null);
   const [sensorOffered,setSensorOffered] = useState(false);
   const [sensorHere,setSensorHere] = useState(false);
+  const [stopped,setStopped] = useState(false);
   const version = useRef(0);
   const prompting = useRef(false);
   const settings = usePublicSettings();
@@ -68,7 +69,9 @@ function Daily({ owner }: { owner:string }) {
           return;
         }
         const counted = await sensorHistory(owner,dates,now);
+        const background = await samplingStatus();
         if (!current()) return;
+        setStopped(readingsStopped(background,Date.now()));
         setPartial(counted.partial);
         setResult(stepHistory(counted.rows,dates,now));
         setStatus('Last checked '+new Date().toLocaleTimeString('en-TT',{ timeZone:'America/Port_of_Spain' })+' TT. Days marked partial are incomplete.');
@@ -98,6 +101,9 @@ function Daily({ owner }: { owner:string }) {
       if (!current()) return;
       const next = stepHistory(raw,dates,new Date().toISOString());
       if (next.stale) return setStatus('Stale data after midnight. Refresh again.');
+      // Health Connect is there but nothing writes steps into it today: offer the phone's own sensor (21-01, Redmi).
+      if (next.daily[0]?.count == null && Platform.OS === 'android' && await hasStepSensor()) setSensorOffered(true);
+      if (!current()) return;
       if (prompt && (!prefs.connected || prefs.source !== 'health')) await saveSteps(owner,{ ...prefs, connected:true, source:'health' });
       if (!current()) return;
       setConnected(true);
@@ -177,7 +183,7 @@ function Daily({ owner }: { owner:string }) {
   const disconnect = async () => {
     version.current++;
     const where = source === 'sensor' ? 'Android settings (Physical activity)' : provider;
-    setResult(undefined); setGoal(undefined); setConnected(false); setSource(undefined); setInput(''); setStatus(''); setAsk(null); setPartial([]);
+    setResult(undefined); setGoal(undefined); setConnected(false); setSource(undefined); setInput(''); setStatus(''); setAsk(null); setPartial([]); setStopped(false);
     try { await forgetSteps(owner); setNotice('Steps are off and cleared from this phone. Manage device permissions in '+where+'.'); }
     catch { setNotice('Could not remove preferences. Revoke access in '+where+'.'); }
   };
@@ -206,6 +212,7 @@ function Daily({ owner }: { owner:string }) {
     {!ask && connected && source !== 'sensor' && <Button variant="secondary" label="Review step access" onPress={() => void refresh(true)} />}
     {!ask && sensorOffered && <Button variant="secondary" label="Use this phone’s step sensor instead" onPress={() => { setSensorOffered(false); setAsk('sensor'); }} />}
     {!!status && <T>{status}</T>}
+    {connected && source === 'sensor' && stopped && <Notice tone="info"><T>{STOPPED_HELP}</T></Notice>}
     {connected && source === 'sensor' && <T variant="caption">{BATTERY_NOTE}</T>}
     {result && <>
       <T variant="headline">{total == null ? (source === 'sensor' ? 'Today unavailable' : 'No steps recorded today in '+provider) : total+' steps today'}</T>

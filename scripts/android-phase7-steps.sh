@@ -9,6 +9,8 @@
 # Results are appended to /tmp/ui/result.txt; screenshots are printed as base64 JPEG between markers.
 set -uo pipefail
 MODE_RUN="${1:-hc}"
+# hc = Android 14 emulator; hc16 = Android 16 (the owner's Redmi runs Android 16, message 2026-12-21-01): same checks.
+case "$MODE_RUN" in hc*) HC=yes;; *) HC=no;; esac
 mkdir -p /tmp/ui && cd /tmp/ui
 APP=tt.runlime.app.dev
 adb install -r /tmp/app.apk
@@ -27,7 +29,7 @@ jobs() { adb shell dumpsys jobscheduler 2>/dev/null | grep -a -c "$APP/androidx.
 # the refuse and allow paths could not be tested (run 50701256205). Take them back first.
 revoke_health() {
   for k in STEPS EXERCISE DISTANCE HEART_RATE; do adb shell pm revoke $APP android.permission.health.READ_$k >/dev/null 2>&1 || true; done
-  say "INFO  hc: Health Connect read permissions still granted after revoke: $(adb shell dumpsys package $APP | grep -a -E 'android.permission.health.READ_[A-Z_]+: granted=true' | wc -l | tr -d ' ') (must be 0)"
+  say "INFO  $MODE_RUN: Health Connect read permissions still granted after revoke: $(adb shell dumpsys package $APP | grep -a -E 'android.permission.health.READ_[A-Z_]+: granted=true' | wc -l | tr -d ' ') (must be 0)"
   return 0
 }
 night() { adb shell cmd uimode night "$1" >/dev/null; sleep 3; }
@@ -42,14 +44,14 @@ say "INFO  $MODE_RUN: background location requested: $(adb shell dumpsys package
 night no
 if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
   say "FAIL  $MODE_RUN: sign-in stopped"; shot 00-signin-stopped; status=1
-elif ! { [ "$MODE_RUN" != hc ] || revoke_health; } || ! open_steps; then
+elif ! { [ "$HC" != yes ] || revoke_health; } || ! open_steps; then
   say "FAIL  $MODE_RUN: Daily steps screen did not open"; shot 00-open-stopped; status=1
 else
   for m in yes no; do night "$m"; open_steps; shot "01-steps-off-$([ $m = yes ] && echo dark || echo light)"; done
   tap "Allow step access"
-  if [ "$MODE_RUN" = hc ]; then
+  if [ "$HC" = yes ]; then
     # ---- Health Connect built in (Android 14)
-    if see "RunLime reads your daily step totals.*"; then say "PASS  hc: explanation shown before any system prompt"; else say "FAIL  hc: no explanation panel"; status=1; fi
+    if see "RunLime reads your daily step totals.*"; then say "PASS  $MODE_RUN: explanation shown before any system prompt"; else say "FAIL  $MODE_RUN: no explanation panel"; status=1; fi
     shot 02-health-explain-light
     night yes; shot 02-health-explain-dark; night no
     tap "Continue"; sleep 6
@@ -60,19 +62,19 @@ else
       # the request from what is granted 4 s after it is back on screen (C-12); then ask again for the real screen.
       if grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then
         shot 03b-back-after-intro
-        if see "Step access denied.*" 15000; then say "PASS  hc: a request Health Connect never answered settles (not stuck on Checking)"; else say "FAIL  hc: still waiting after the Health Connect introduction"; status=1; fi
+        if see "Step access denied.*" 15000; then say "PASS  $MODE_RUN: a request Health Connect never answered settles (not stuck on Checking)"; else say "FAIL  $MODE_RUN: still waiting after the Health Connect introduction"; status=1; fi
         tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 6
       fi
     fi
     shot 03-health-connect-screen
-    if [ -s /tmp/ui/hc-03-health-connect-screen.txt ] && ! grep -a -q 'Daily steps' /tmp/ui/hc-03-health-connect-screen.txt; then say "PASS  hc: Health Connect permission screen opened"; else say "FAIL  hc: Health Connect screen not seen"; status=1; fi
+    if [ -s /tmp/ui/$MODE_RUN-03-health-connect-screen.txt ] && ! grep -a -q 'Daily steps' /tmp/ui/$MODE_RUN-03-health-connect-screen.txt; then say "PASS  $MODE_RUN: Health Connect permission screen opened"; else say "FAIL  $MODE_RUN: Health Connect screen not seen"; status=1; fi
     # Refuse: "Don't allow" or "Cancel" if shown, otherwise Back.
     flow "- runFlow:" "    when:" "      visible: \"Don.t allow\"" "    commands:" "      - tapOn: \"Don.t allow\"" || true
     if grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then :; else adb shell input keyevent KEYCODE_BACK; fi
     sleep 4
-    if see "Step access denied.*"; then say "PASS  hc: refusing leaves steps off with a plain message"; else say "FAIL  hc: no refusal message"; status=1; fi
+    if see "Step access denied.*"; then say "PASS  $MODE_RUN: refusing leaves steps off with a plain message"; else say "FAIL  $MODE_RUN: no refusal message"; status=1; fi
     shot 04-refused
-    if grep -a -q 'step sensor instead' "/tmp/ui/hc-04-refused.txt" 2>/dev/null; then say "INFO  hc: sensor fallback offered after refusal"; else say "INFO  hc: no sensor fallback offered (expected when the image has no step counter: $counter)"; fi
+    if grep -a -q 'step sensor instead' "/tmp/ui/$MODE_RUN-04-refused.txt" 2>/dev/null; then say "INFO  $MODE_RUN: sensor fallback offered after refusal"; else say "INFO  $MODE_RUN: no sensor fallback offered (expected when the image has no step counter: $counter)"; fi
     # Allow: "Allow all", then "Allow" on the Health Connect screen.
     tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
     flow "- runFlow:" "    when:" "      visible: \"Get started\"" "    commands:" "      - tapOn: \"Get started\"" || true
@@ -83,13 +85,13 @@ else
     if ! grep -a -q 'Daily steps' <(node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" 2>/dev/null); then
       shot 05b-still-health-connect
       adb shell input keyevent KEYCODE_BACK; sleep 3
-      say "INFO  hc: Allow not reached on screen; adb grant READ_STEPS: $(adb shell pm grant $APP android.permission.health.READ_STEPS 2>&1 | tr -d '\r' | head -1)"
+      say "INFO  $MODE_RUN: Allow not reached on screen; adb grant READ_STEPS: $(adb shell pm grant $APP android.permission.health.READ_STEPS 2>&1 | tr -d '\r' | head -1)"
       open_steps; tap "Allow step access"; see "RunLime reads your daily step totals.*" >/dev/null; tap "Continue"; sleep 5
     fi
-    if see ".*steps today|No steps recorded today.*|Today unavailable" 30000; then say "PASS  hc: steps read from Health Connect (sample phone has no step records, so 0 is expected)"; else say "FAIL  hc: no step total after allowing"; status=1; fi
+    if see ".*steps today|No steps recorded today.*|Today unavailable" 30000; then say "PASS  $MODE_RUN: steps read from Health Connect (sample phone has no step records, so 0 is expected)"; else say "FAIL  $MODE_RUN: no step total after allowing"; status=1; fi
     shot 06-connected-light
     night yes; open_steps; sleep 3; shot 06-connected-dark; night no; open_steps
-    say "INFO  hc: WorkManager jobs while on Health Connect: $(jobs) (expected 0: the 15-minute reading is for the sensor only)"
+    say "INFO  $MODE_RUN: WorkManager jobs while on Health Connect: $(jobs) (expected 0: the 15-minute reading is for the sensor only)"
   else
     # ---- no Health Connect (older image)
     if see ".*free Google app that keeps your step totals.*"; then say "PASS  nohc: install panel shown"; else say "FAIL  nohc: no install panel"; status=1; fi
@@ -114,9 +116,9 @@ else
       say "INFO  nohc: image has no step counter, so the sensor path cannot run here (unit tests only; needs a real phone)"
     fi
   fi
-  if [ "$MODE_RUN" = hc ]; then
+  if [ "$HC" = yes ]; then
     tap "Turn steps off and clear"; sleep 3
-    if see "Steps are off and cleared.*"; then say "PASS  hc: off switch clears steps from this phone"; else say "FAIL  hc: off switch message missing"; status=1; fi
+    if see "Steps are off and cleared.*"; then say "PASS  $MODE_RUN: off switch clears steps from this phone"; else say "FAIL  $MODE_RUN: off switch message missing"; status=1; fi
     shot 07-off
   fi
 fi

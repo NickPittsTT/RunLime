@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import Steps from '../app/(app)/steps';
 import { loadSteps,saveSteps,forgetSteps } from '@/lib/stepPrefs';
 import { stepWindow } from '@runlime/shared/training';
@@ -31,7 +31,11 @@ const mockStart = jest.fn();
 const mockStop = jest.fn();
 jest.mock('@/lib/stepSensor',()=>({SENSOR_LABEL:'this phone’s step sensor',BATTERY_NOTE:'Battery: about every 15 minutes',
   hasStepSensor:()=>mockHasSensor(),sensorAllowed:(p:boolean)=>mockAllowed(p),sensorHistory:(...a:unknown[])=>mockHistory(...a),
-  startSensor:(o:string)=>mockStart(o),stopSensor:(o:string)=>mockStop(o)}));
+  startSensor:(o:string)=>mockStart(o),stopSensor:(o:string)=>mockStop(o),samplingStatus:()=>mockSampling(),
+  STOPPED_HELP:'Background step readings have stopped. Battery saver No restrictions, Autostart on.',
+  readingsStopped:(st:{at:number|null;result:string|null}|null,now:number)=>
+    jest.requireActual('@/lib/stepSensor').readingsStopped(st,now)}));
+const mockSampling = jest.fn();
 beforeEach(()=>{
   mockStore.clear();
   mockWrite.mockReset();
@@ -46,6 +50,7 @@ beforeEach(()=>{
   mockHistory.mockReset().mockResolvedValue({rows:[],partial:[]});
   mockStart.mockReset().mockResolvedValue(undefined);
   mockStop.mockReset().mockResolvedValue(undefined);
+  mockSampling.mockReset().mockResolvedValue(null);
 });
 const mockAppListeners = new Set<(state:string)=>void>();
 function mockAppStateEmit(state:string) { mockAppListeners.forEach(l=>l(state)); }
@@ -98,6 +103,30 @@ it('D-6: connected with no step records today says so in words, not as an error'
   expect(await screen.findByText('No steps recorded today in Apple Health')).toBeTruthy();
   expect(screen.queryByText('Today unavailable')).toBeNull();
   expect(screen.queryByText('0 steps today')).toBeNull();
+});
+it('21-01: a sensor reading stopped by the phone shows the HyperOS battery guidance',async ()=>{
+  await saveSteps('alice',{connected:true,source:'sensor'});
+  mockSampling.mockResolvedValue({at:Date.now()-2*60*60*1000,result:'sample'});
+  render(<Steps/>);
+  expect(await screen.findByText(/Background step readings have stopped/)).toBeTruthy();
+});
+it('21-01: recent background readings show no guidance',async ()=>{
+  await saveSteps('alice',{connected:true,source:'sensor'});
+  mockSampling.mockResolvedValue({at:Date.now()-10*60*1000,result:'sample'});
+  render(<Steps/>);
+  await waitFor(()=>expect(mockHistory).toHaveBeenCalled());
+  await waitFor(()=>expect(mockSampling).toHaveBeenCalled());
+  expect(screen.queryByText(/Background step readings have stopped/)).toBeNull();
+});
+it('21-01: Health Connect with no steps today offers the phone’s step sensor on Android',async ()=>{
+  const os=Object.getOwnPropertyDescriptor(Platform,'OS')!;
+  Object.defineProperty(Platform,'OS',{configurable:true,value:'android'});
+  try {
+    mockRead.mockResolvedValue([]);
+    render(<Steps/>);
+    await allow();
+    expect(await screen.findByText('Use this phone’s step sensor instead')).toBeTruthy();
+  } finally { Object.defineProperty(Platform,'OS',os); }
 });
 it('keeps denied and unsupported separate from zero',async ()=>{
   mockReader.mockResolvedValueOnce('denied').mockResolvedValueOnce('unsupported');

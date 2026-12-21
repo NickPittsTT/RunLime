@@ -61,3 +61,19 @@ export async function sensorHistory(owner:string,dates:string[],now:string) {
 export async function samplingStatus() {
   return await sensorModule()?.samplingStatus().catch(() => null) ?? null;
 }
+
+/** Three missed 15-minute readings in a row. */
+export const STOPPED_AFTER_MS = 45 * 60 * 1000;
+
+/**
+ * True when the background reading looks stopped: nothing from it for 45 minutes, or Android withheld the sensor from
+ * it. Only the background reading writes this status; the reading taken when the app opens does not, so opening the
+ * app cannot hide a stopped reading.
+ */
+export function readingsStopped(status:{ at:number|null; result:string|null }|null, now:number) {
+  if (!status || status.at == null) return false;
+  return now - status.at > STOPPED_AFTER_MS || status.result === 'no-event';
+}
+
+/** Owner message 2026-12-21-01 (Redmi, HyperOS 3.0): what to change when the phone stops the background reading. */
+export const STOPPED_HELP = 'Background step readings have stopped. Some phones, such as Xiaomi phones with HyperOS, stop apps in the background to save battery. To keep them going, open Settings › Apps › RunLime, set Battery saver to “No restrictions” and turn Autostart on. Your totals still update when you open RunLime; days without readings are marked partial.';

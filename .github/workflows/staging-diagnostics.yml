@@ -1,4 +1,4 @@
-# Read-only diagnostics against staging (no secrets printed). Run from Actions → "Staging diagnostics".
+# Diagnostics against staging (no secrets printed). Read-only, except load-check. Run from Actions → "Staging diagnostics".
 #  - api-cache-headers: response headers the app receives for a public calendar query (caching investigation)
 #  - event-history: events matching a name, with status and change history (also finds near-duplicate names)
 #  - security-baseline: confirms the 2026-10-24 hardening migration and grants are live (read-only)
@@ -6,6 +6,8 @@
 #  - security-advisor: Supabase Security Advisor on staging (Management API); fails on ERROR
 #  - push: phone-notification delivery (tokens masked, sent status, cron runs, function responses, Expo credentials);
 #    send_test also sends one test notification to each registered phone and prints the Expo ticket + receipt
+#  - load-check: scenario S09. WRITES made-up accounts and one made-up race, then always deletes them and checks that
+#    nothing is left. Needs the owner's yes each time. No emails, no notifications.
 name: Staging diagnostics
 
 on:
@@ -14,10 +16,14 @@ on:
       check:
         description: What to check
         type: choice
-        options: [api-cache-headers, credentials-audit, event-history, pg-cron, photos, push, rest-health, security-advisor, security-baseline]
+        options: [api-cache-headers, credentials-audit, event-history, load-check, pg-cron, photos, push, rest-health, security-advisor, security-baseline]
         default: api-cache-headers
       name:
         description: Event name fragment (event-history only)
+        required: false
+      users:
+        description: load-check only — number of synthetic runners (1 to 200)
+        default: '5'
         required: false
       send_test:
         description: push only — send one test notification to each registered phone
@@ -28,6 +34,7 @@ jobs:
   diagnose:
     runs-on: ubuntu-24.04
     environment: staging
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         if: inputs.check != 'api-cache-headers'
@@ -95,6 +102,27 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: node scripts/staging-rest-health.mjs
+      - name: Load check, many check-ins at once (synthetic accounts and race)
+        if: inputs.check == 'load-check'
+        timeout-minutes: 70
+        env:
+          SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY || vars.SUPABASE_ANON_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          LOAD_USERS: ${{ inputs.users }}
+        run: node scripts/staging-load-check.mjs run
+      - name: Load check, delete all synthetic data (always runs)
+        if: always() && inputs.check == 'load-check'
+        env:
+          SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/staging-load-check.mjs delete
+      - name: Load check, confirm the deletion in the database (read-only)
+        if: always() && inputs.check == 'load-check'
+        env:
+          SUPABASE_URL: https://${{ vars.SUPABASE_PROJECT_REF }}.supabase.co
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/staging-load-check.mjs verify
       - name: Calendar query response headers (anon key, public data only)
         if: inputs.check == 'api-cache-headers'
         env:

@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: 'Join the pilot', description: 'RunLi
 export const dynamic = 'force-dynamic';
 
 /** 21-12: where "Open app" goes for someone without the app. After launch, app.store_url sends them to the Play Store.
- *  Wording awaiting the owner's approval (report 5). */
+ *  Wording approved by the owner (D-12, 21 Dec 2026). */
 export default async function GetApp() {
   const store = storeUrl(Object.fromEntries((await getPublicSettings()).map((s) => [s.key, s.value])));
   if (store) redirect(store);

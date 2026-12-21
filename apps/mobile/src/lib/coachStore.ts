@@ -1,8 +1,8 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import {
-  answerRunOffer, coachRules, coachSetup, upgradeSetup, day, dateOf, nextState, planWeek, resume, startState, swapSession,
-  type CoachSetup, type CoachState, type CoachWeek, type Feel, type Note, type Session, type WeekLog,
+  answerRunOffer, coachRules, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
+  type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { createChunkedStorage } from './chunkedSecureStore';
 
@@ -40,6 +40,8 @@ export const coachData = z.object({
   swaps: z.record(z.iso.date(), z.enum(['walk', 'walk_run'])).default({}),
   /** Rain-day swaps (21-11 §3): session date → the indoor library module done instead. Easier: never a qualifying week. */
   indoor: z.record(z.iso.date(), z.string().max(60)).default({}),
+  /** Planned sessions of past weeks by date (minutes, kcal estimate), for the 30-day view (21-11 §4). */
+  planLog: z.record(z.iso.date(), z.object({ minutes: z.number().min(0), kcal: z.number().min(0) })).default({}),
   notes: z.array(z.string()).default([]),
 });
 export type CoachData = z.infer<typeof coachData>;
@@ -88,6 +90,7 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
   if (!data.setup || !data.state || !data.start) return data;
   let st: CoachState = data.state;
   const notes: Note[] = [];
+  const planLog = { ...data.planLog };
   const start = day.parse(data.start);
   const current = weekOf(data, today);
   const weights = (upTo: number) => Array.from({ length: upTo }, (_, i) => data.weights[String(i + 1)]);
@@ -110,19 +113,61 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
       easierSwaps: Object.entries(data.swaps).filter(([d, to]) => to === 'walk' && inRange(d) && doneDays.includes(d)).length
         + Object.keys(data.indoor).filter((d) => inRange(d) && doneDays.includes(d) && !strengthDays.has(d) && data.swaps[d] !== 'walk').length,
     };
+    for (const x of planWeek(withLatestWeight(data, st.week), st).sessions) planLog[dateOf(from + x.day)] = { minutes: x.minutes, kcal: x.kcal };
     const step = nextState(data.setup, st, log, weights(st.week));
     notes.splice(0, notes.length, ...step.notes);
     st = step.state;
   }
   // Weeks that pass while paused or waiting for the restart check-in keep the plan where it is.
-  return { ...data, state: st, notes: notes.length ? notes : data.notes };
+  return { ...data, state: st, planLog, notes: notes.length ? notes : data.notes };
 }
 
-/** This week's plan with the dates of each session. */
+/** The latest weekly weight up to a plan week (or the set-up weight): the weekly re-plan uses it (21-11 §4). */
+export function latestKg(data: CoachData, upToWeek = Infinity): number | undefined {
+  const last = Object.entries(data.weights).map(([w, kg]) => [Number(w), kg] as const).filter(([w]) => w <= upToWeek).sort((a, b) => b[0] - a[0])[0];
+  return last?.[1] ?? data.setup?.weightKg;
+}
+function withLatestWeight(data: CoachData, week: number): CoachSetup {
+  const kg = latestKg(data, week);
+  return { ...data.setup!, ...(kg !== undefined ? { weightKg: kg } : {}) };
+}
+
+/** This week's plan with the dates of each session (re-planned from the latest weight). */
 export function thisWeek(data: CoachData, today = todayTT()): (CoachWeek & { from: number }) | undefined {
   if (!data.setup || !data.state || !data.start) return;
-  const plan = planWeek(data.setup, data.state);
+  const plan = planWeek(withLatestWeight(data, data.state.week), data.state);
   return { ...plan, from: day.parse(data.start) + (weekOf(data, today) - 1) * 7 };
+}
+
+/** Planned activity by day for the 30-day view: past weeks from the log, this week from the plan. */
+export function plannedDays(data: CoachData, today = todayTT()): DayActivity[] {
+  const out: Record<string, DayActivity> = Object.fromEntries(Object.entries(data.planLog).map(([date, v]) => [date, { date, ...v }]));
+  const plan = thisWeek(data, today);
+  for (const x of plan?.sessions ?? []) { const date = dateOf(plan!.from + x.day); out[date] = { date, minutes: x.minutes, kcal: x.kcal }; }
+  return Object.values(out);
+}
+/** An outing saved on this phone (walk or run), as the 30-day view needs it. */
+export interface PhoneOuting { id: string; started_at: string; moving_seconds: number; calories_est: number | null; activity_type?: 'run' | 'walk' }
+/**
+ * Actual activity by day: every walk or run saved on this phone (its calorie estimate, or MET × kg × hours), plus
+ * sessions marked "I did this" or done on the timer that have no saved outing (their planned minutes and kcal).
+ */
+export function actualDays(data: CoachData, outings: PhoneOuting[], today = todayTT()): DayActivity[] {
+  const kg = latestKg(data) ?? coachRules.calories.defaultKg;
+  const out: DayActivity[] = outings.map((o) => {
+    const minutes = o.moving_seconds / 60;
+    const fallback = kcalPerMinute(o.activity_type === 'walk' ? coachRules.calories.walkKmh : coachRules.calories.runKmh, o.activity_type === 'walk' ? 'walk' : 'run', kg) * minutes;
+    return { date: dateOf(day.parse(o.started_at)), minutes, kcal: o.calories_est ?? fallback };
+  });
+  // A day with a saved outing already counts it: a tick on the same day is not added again.
+  const outingDays = new Set(out.map((o) => o.date));
+  const planned = new Map(plannedDays(data, today).map((d) => [d.date, d]));
+  for (const date of Object.keys(data.sessions)) {
+    if (outingDays.has(date)) continue;
+    const p = planned.get(date);
+    if (p) out.push({ date, minutes: p.minutes, kcal: p.kcal });
+  }
+  return out;
 }
 
 /** A session as it stands today: swapped for an easier or a harder one, or as planned. */

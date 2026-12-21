@@ -4,17 +4,18 @@ import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
-  ageBands, coachRules, dateOf, day, needsDoctorTick, rainSwaps, sessionWorkout, setupNotes, strengthFor, swapOptions,
-  type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note,
+  ageBands, coachRules, dateOf, day, needsDoctorTick, rainSwaps, sessionWorkout, setupNotes, strengthFor, swapOptions, thirtyDays, weightTarget,
+  type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
 import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  advance, answerOffer, beginPlan, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, loadCoach, ranOn, recordFeel,
+  actualDays, advance, answerOffer, beginPlan, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
   recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
+import { localRuns } from '@/lib/runDb';
 import { raceTakesPriority } from '@/lib/planStore';
 import { usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
@@ -76,6 +77,36 @@ function Choices<V extends string | number>({ label, options, value, onChange, t
 }
 const num = (s: string) => { const n = Number(s.replace(',', '.')); return s.trim() && Number.isFinite(n) && n > 0 ? n : undefined; };
 
+/** Outings saved on this phone (never the server: Coach stays offline). */
+function phoneOutings() {
+  try { return localRuns(); } catch { return []; }
+}
+const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (iso: string) => `${Number(iso.slice(8, 10))} ${SHORT_MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+/** 21-11 §4: planned against actual for the last 30 days, with the activity-only range and its disclaimer. */
+function ThirtyDayView({ view }: { view: ReturnType<typeof thirtyDays> }) {
+  const { c } = useTheme();
+  const most = Math.max(1, ...view.weeks.flatMap((x) => [x.plannedKcal, x.actualKcal]));
+  const bar = (v: number, color: string, label: string) => (
+    <View accessible accessibilityLabel={label} style={{ height: 10, borderRadius: 5, backgroundColor: color, width: `${Math.max(2, Math.round(v / most * 100))}%` }} />
+  );
+  return (
+    <View testID="coach-30-days" style={{ gap: 8 }}>
+      <T variant="title">{w.viewTitle}</T>
+      <T>{`Planned ${view.planned.minutes} min, about ${view.planned.kcal} kcal · Done ${view.actual.minutes} min, about ${view.actual.kcal} kcal (${w.caloriesLabel})`}</T>
+      {view.weeks.map((x) => (
+        <View key={x.from} style={{ gap: 3 }}>
+          <T variant="caption">{`From ${shortDate(x.from)}: planned ${x.plannedKcal} kcal · done ${x.actualKcal} kcal`}</T>
+          {bar(x.plannedKcal, c.border, `Planned ${x.plannedKcal} kcal`)}
+          {bar(x.actualKcal, c.leaf, `Done ${x.actualKcal} kcal`)}
+        </View>
+      ))}
+      <T testID="coach-30-range">{`Activity alone could account for about ${view.rangeKg[0]} to ${view.rangeKg[1]} kg over these 30 days.`}</T>
+      <T variant="caption">{view.disclaimer}</T>
+    </View>
+  );
+}
+
 function Setup({ initial, units, restart, onDone }: {
   initial?: CoachSetup; units: CoachData['units']; restart: boolean;
   onDone: (setup: CoachSetup, units: CoachData['units']) => void;
@@ -91,6 +122,7 @@ function Setup({ initial, units, restart, onDone }: {
   const show = (kg?: number) => kg === undefined ? '' : String(Math.round((weightUnit === 'kg' ? kg : kg * 2.20462) * 10) / 10);
   const [weight, setWeight] = useState(show(initial?.weightKg));
   const [goalWeight, setGoalWeight] = useState(show(initial?.goalWeightKg));
+  const [pace, setPace] = useState<Pace>(initial?.paceKg ?? coachRules.loseWeight.defaultPaceKg as Pace);
   const [height, setHeight] = useState(initial?.heightCm && units.height === 'cm' ? String(Math.round(initial.heightCm)) : '');
   const [feet, setFeet] = useState('');
   const [inches, setInches] = useState('');
@@ -112,6 +144,7 @@ function Setup({ initial, units, restart, onDone }: {
     return {
       goal, days, sessionMinutes: minutes, programmeDays: length, level, readiness: answers, acceptedRisk,
       ...(age ? { ageBand: age } : {}), ...(kg ? { weightKg: kg } : {}), ...(cm ? { heightCm: cm } : {}), ...(goalKg ? { goalWeightKg: goalKg } : {}),
+      ...(goal === 'lose_weight' ? { paceKg: pace } : {}),
     };
   };
   const submit = () => {
@@ -151,6 +184,8 @@ function Setup({ initial, units, restart, onDone }: {
       <Segmented label="Weight unit" value={weightUnit} onChange={setWeightUnit} options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]} />
       <TextField testID="coach-weight" label={`Weight (${weightUnit})`} keyboardType="decimal-pad" value={weight} onChangeText={setWeight} />
       {weightLoss ? <TextField label={`Goal weight (${weightUnit}, optional)`} keyboardType="decimal-pad" value={goalWeight} onChangeText={setGoalWeight} /> : null}
+      {weightLoss ? <Choices testID="coach-pace" label={w.paceQuestion} value={pace} onChange={setPace}
+        options={coachRules.loseWeight.paces.map((p) => [p as Pace, w.paceOptions[String(p) as keyof typeof w.paceOptions]])} /> : null}
       <Segmented label="Height unit" value={heightUnit} onChange={setHeightUnit} options={[{ value: 'cm', label: 'cm' }, { value: 'ftin', label: 'ft and in' }]} />
       {heightUnit === 'cm'
         ? <TextField label="Height (cm)" keyboardType="number-pad" value={height} onChangeText={setHeight} />
@@ -199,6 +234,10 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
   const openTimer = (module: string, level: number, iso: string, indoor = false) =>
     router.push({ pathname: '/session-timer', params: { module, level: String(level), coach: iso, seed: String(today), ...(indoor ? { indoor: '1' } : {}) } });
   const showKcal = setup.goal === 'lose_weight';
+  // 21-11 §4: weekly target from the latest weight, and the last 30 days (outings saved on this phone only).
+  const kgNow = latestKg(data);
+  const target = showKcal && kgNow ? weightTarget(setup, kgNow) : undefined;
+  const view = showKcal ? thirtyDays(today, plannedDays(data, today), actualDays(data, phoneOutings(), today), kgNow ?? coachRules.calories.defaultKg, dateOf, (d) => day.parse(d)) : undefined;
   const byDay = new Map(plan.sessions.map(s => [s.day, s]));
   const trend = Object.entries(data.weights).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-8);
 
@@ -248,6 +287,8 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
           <T testID="coach-block" variant="muted">Block {plan.block} of {plan.blocks}{plan.lighter ? ' · lighter week' : ''}</T>
           <T>{plan.weeklyMinutes} minutes this week · {plan.stage ? plan.stageLabel : 'Brisk walking'}{plan.strengthMinutes ? ` · strength ${plan.strengthMinutes} min` : ''}</T>
           {showKcal ? <T variant="muted">About {plan.kcal} kcal this week ({w.caloriesLabel}{plan.kcalBasis === 'general' ? ', standard weight' : ''})</T> : null}
+          {showKcal && target ? <T testID="coach-target">{target.text}</T> : null}
+          {showKcal && Object.keys(data.weights).length ? <T variant="caption">{w.replanned}</T> : null}
           {offer ? (
             <View testID="coach-run-offer" style={{ gap: 8 }}>
               <T variant="title">{w.runOffer}</T>
@@ -295,6 +336,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
               </View>
             );
           })}
+          {view ? <ThirtyDayView view={view} /> : null}
           <T variant="title">Weekly check-in</T>
           <Choices label={w.weekQuestion} value={weekFeel} onChange={setWeekFeel} options={feels} />
           <TextField label={`${w.weightPrompt} (${data.units.weight})`} keyboardType="decimal-pad" value={weight} onChangeText={v => { setWeight(v); setSaved(false); }} />

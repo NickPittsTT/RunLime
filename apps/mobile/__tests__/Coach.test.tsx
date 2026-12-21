@@ -146,6 +146,7 @@ describe('Coach screen', () => {
     expect(screen.getByText(coachRules.wording.paceGuide)).toBeTruthy();
     const saved = await loadCoach('alice');
     expect([saved.setup?.weightKg, saved.setup?.acceptedRisk, saved.setup?.readiness.pregnant]).toEqual([96, true, true]);
+    expect(saved.setup?.paceKg).toBe(0.5); // 21-11 §4: the default pace when none is chosen
   });
   it('after an outing asks how it felt; "pain or unwell" pauses with the 811 message', async () => {
     const d = beginPlan(accepted(), setup({ days: 6 }));

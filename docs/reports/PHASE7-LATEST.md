@@ -4,7 +4,7 @@
 > message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
 > section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
 > `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
-> step: the build order in "Time estimate before building" (21-09 → 21-11 step 0 → rest of 21-11, 21-12, map replay); progress per step below it.
+> step: the build order in "Time estimate before building" (21-09 → 21-11 step 0 → rest of 21-11, 21-12, map replay); progress per step below it (21-09 and step 0 done).
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
@@ -46,6 +46,42 @@ replay fitted in where they share code.
 - **App Links need one public value from you later:** the app's signing certificate SHA-256 fingerprint (public, not
   a secret). I won't read or change Expo credentials; I'll put a placeholder and say exactly where to find it.
 - I report progress in this file after each step, with C-xx rows in the map.
+
+### Progress by step
+
+| Step | Status (21 Dec 2026) | Commit | Map rows | Checks | Confidence |
+|---|---|---|---|---|---|
+| 1. 21-09 guided sessions, swaps, running offer, D-9 | Built and pushed. Emulator screenshots of a guided walk-run session are in the flow; the run was still going at the time of writing | `a2266ac` | C-33, C-34, C-35 | shared 293/293, mobile 461/461, typecheck and lint clean (local); CI and emulator running | High (local tests); Medium until CI and emulator report |
+| 2. 21-11 §0 content schema | Built and pushed. **Codex can start** (box below) | `5601fb5` | C-36 | shared 307/307, typecheck clean (local); CI running | High |
+
+**21-09 in short.** "Start this session" on today's and any not-yet-done session opens the run screen with the guided
+session (warm-up, run/walk repeats, cool-down). The cues ("Run now.", "Walk now.", "Halfway.", "Cool-down. Walk
+easy.", "Session done. Well done.") are spoken and vibrated from the tracker's background task, so they work with the
+screen locked, even with the voice coach off. The run screen shows "Now / Next" in plain words. On save the outing is
+linked to that day of the plan and "How did that feel?" is asked on the summary. "Walk instead today" on any running
+session; "Run/walk instead today" on a walk only where the stage has running and not the day after a run (my reading of
+"never two hard days in a row"; say if you want it allowed). An easier swap counts as done but never as a qualifying
+week. Weight-loss walkers get the offer "Ready to add some easy running?" after 2 qualifying weeks with 20+ minute
+brisk walks; yes → walk-run stage 1, no → asked again after 4 weeks. Trainer pack section 4b covers cue timings, swaps
+and the offer.
+
+**New from the Main Reviewer (review part 2, on `owner-inbox`):** MR7-01 and MR7-03 verified fixed. Two LOW findings
+I will fit into the emergency/live-sharing work: **MR7-05** (warn "no signal" even when GPS stops: a +2 minute local
+notification re-armed at each fix, emulator test with location off) and **MR7-06** (heart rate asked only from the
+workout import, never with daily steps; heart rate added to the privacy draft).
+
+**For you to paste to Codex** (the content brief already says when to start; this confirms it):
+
+```text
+Claude Code has published the Coach content schema v1. Start the content work now.
+Branch: create codex/coach-content from claude/phase-7-integration at commit 5601fb5 (or later).
+Read first: docs/phase-7/coach/CONTENT-SCHEMA.md (guide) and packages/shared/src/training/content/schema.ts (controlling).
+Worked samples of every kind: packages/shared/test/training/fixtures/coach-content/*.json
+Write only: packages/shared/src/training/content/*.json and docs/phase-7/coach/content/*.md (incl. README.md).
+Check before every push: pnpm --filter @runlime/shared test:content
+Need a field the schema lacks? List it under "Schema requests" in docs/phase-7/coach/content/README.md; do not edit schema.ts or the test.
+Push only to codex/coach-content. No code, no PRs, no merges.
+```
 
 ---
 

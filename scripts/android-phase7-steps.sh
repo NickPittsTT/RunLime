@@ -220,6 +220,51 @@ if open_library && scroll_id library-start-timed-intervals && see "Timed interva
 else
   say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
 fi
+# ---- Message 2026-12-21-11 §5, §6, §8 and §4: an event plan, the plan catalogue, the current season (joined) and the
+# 30-day view of a weight goal. Screens only; every rule behind them is in the unit tests.
+if [ "$HC" = yes ]; then
+  race_day=$(date -u -d "+100 days" +%F)
+  if flow "- openLink: runlime://event-plan" "- extendedWaitUntil:" "    visible:" "      id: event-setup" "    timeout: 30000"; then
+    flow "- tapOn:" "    id: event-date" "- inputText: \"$race_day\"" "- hideKeyboard"
+    scroll_id event-distance-10k; scroll_id event-ability-novice; scroll_id event-days-4
+    flow "- scrollUntilVisible:" "    element:" "      id: event-goal" "    direction: DOWN" "- tapOn:" "    id: event-goal" "- inputText: \"1:05:00\"" "- hideKeyboard"
+    scroll_id event-create
+    if see_id event-week 20000; then say "PASS  $MODE_RUN: event plan made for a 10 km on $race_day (week, phase and sessions shown)"; else say "FAIL  $MODE_RUN: no event plan after set-up"; status=1; fi
+    shot 33-event-plan-light; night yes; shot 33-event-plan-dark; night no
+  else
+    say "FAIL  $MODE_RUN: Train for an event did not open"; shot 33-event-stopped; status=1
+  fi
+  if flow "- openLink: runlime://plans" "- extendedWaitUntil:" "    visible:" "      id: plans" "    timeout: 30000"; then
+    say "PASS  $MODE_RUN: plan catalogue opens"; shot 35-plans-goals
+    flow "- tapOn:" "    id: plans-group-half"; sleep 2; shot 35-plans-half
+  else
+    say "FAIL  $MODE_RUN: plan catalogue did not open"; status=1
+  fi
+  if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-season" "    timeout: 30000"; then
+    flow "- tapOn:" "    id: coach-season-join"
+    if see "You joined .*"; then say "PASS  $MODE_RUN: current season joined from Coach"; else say "FAIL  $MODE_RUN: season not joined"; status=1; fi
+    shot 34-season-light; night yes; shot 34-season-dark; night no
+  else
+    say "FAIL  $MODE_RUN: no season card on Coach"; shot 34-season-stopped; status=1
+  fi
+  # Weight goal: change the Coach answers to "Lose weight through activity" (other answers kept) for the 30-day view.
+  if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000" \
+     "- scrollUntilVisible:" "    element:" "      text: \"Change my answers\"" "    direction: DOWN" "    timeout: 30000" "- tapOn: \"Change my answers\""; then
+    tap "Lose weight through activity"
+    for q in heart faint limit pregnant joint medication; do
+      flow "- scrollUntilVisible:" "    element:" "      id: coach-ready-$q-no" "    direction: DOWN" "    timeout: 20000" "- tapOn:" "    id: coach-ready-$q-no" || true
+    done
+    scroll_tap "Make my plan"
+    if flow "- scrollUntilVisible:" "    element:" "      id: coach-30-days" "    direction: DOWN" "    timeout: 30000"; then
+      say "PASS  $MODE_RUN: 30-day view shown for a weight goal (planned, actual and the activity-only range)"
+      shot 36-thirty-days-light; night yes; shot 36-thirty-days-dark; night no
+    else
+      say "FAIL  $MODE_RUN: no 30-day view"; shot 36-thirty-days-stopped; status=1
+    fi
+  else
+    say "FAIL  $MODE_RUN: could not change the Coach answers"; status=1
+  fi
+fi
 # ---- Owner message 2026-12-21-01 (bottom): the run tracker's location prompt on Android 16 against Android 14. RunLime
 # never asks for "all the time" (ACCESS_BACKGROUND_LOCATION is blocked; a started run uses a foreground service).
 if [ "$HC" = yes ]; then

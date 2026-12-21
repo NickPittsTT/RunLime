@@ -257,7 +257,7 @@ export default function HomeScreen() {
           <RaceDayCard />
           {/* Option B (proposal, messages 2026-12-18-01 §3 and 2026-12-20-01 §2): shortcuts to the most-used screens. */}
           <View testID="home-shortcuts" accessibilityRole="toolbar" accessibilityLabel="Shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            <ShortcutChip label="Share a photo" onPress={() => router.push('/photos/new')} />
+            <ShortcutChip label="Share a race photo" onPress={() => router.push('/photos/new')} />
             <ShortcutChip label="Race photos" onPress={() => router.push('/photos')} />
             <ShortcutChip label="Shoes" onPress={() => router.push('/shoes')} />
             <ShortcutChip label="Leaderboards" onPress={() => router.push('/leaderboards')} />

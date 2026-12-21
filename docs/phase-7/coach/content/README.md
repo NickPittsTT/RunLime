@@ -123,3 +123,18 @@ Ran `pnpm --filter @runlime/shared test:content` from the repository root. Exit 
    Start at  17:28:07
    Duration  744ms (transform 203ms, setup 0ms, import 322ms, tests 205ms, environment 0ms)
 ```
+
+## Brief 2 — indoor run alternatives (21 December 2026)
+
+- Base: `fb5474514c6d52d1663c52cd3d3a15de89478796` from `claude/phase-7-integration`, schema v2. Content-only assignment for `codex/coach-content-2`.
+- Added `indoor-run.json`: six rain-day module entries in four activity families, 18 levels. Mixed 20, 30 and 45 minute days each have three levels. Added `indoor-run-cues.json`: four scripts, 94 cue alternatives. All modules have the exact stop and hydration lines, time-based steps and MET references. [INDOOR-RUN.md](INDOOR-RUN.md) contains trainer cards, six weather-copy drafts, safety notes, five source rows (four existing codes and one new code), and open integration/trainer questions.
+- Four activity families: rail-supported stairs, on-the-spot intervals with marching alternative, treadmill easy/interval/incline, mixed spot/stairs/bodyweight sessions. No new code, tests, schema, CI or settings, no PR or merge. All content remains free in the pilot.
+- Trainer review: confirm stairs exposure and transitions, low-impact substitutions, timing and readiness, equipment safety, MET applicability, weather and heat wording. Keep derived energy estimates and activation on hold until approved.
+- Validation: `pnpm --filter @runlime/shared test:content` — 15 passed, 0 failed, exit 0. Reconstructed the complete content/fixture validator inputs from immutable GitHub files (direct Git clone unavailable); pnpm 10.28.0, Vitest 4.1.12, Zod 4.6.6 and Vite 7.3.8 matching lockfile versions. The initial pnpm 11 auto-install was blocked; first pnpm 10 run exposed one extra newline introduced by local file retrieval; restored the exact editor-schema bytes and reran. No repository tests or schema changed. Integration progressed from 869a6c2 to fb54745 during preparation; comparison verified no changes to content/test inputs or dependency versions. Full integrated checkout and device testing remain with Claude Code.
+
+### Schema requests (Brief 2)
+
+1. Add a treadmill equipment option with an explicit required-equipment check. Until then treadmill has an empty equipment array (not equipment-free); hold automatic/browse activation, and never offer powered treadmill use during lightning.
+2. Support weather copy with a safe forecast-time placeholder and separate primary/alternative variants for rain, morning notification and thunderstorm, plus the safety note. Drafts stay in INDOOR-RUN.md only; no unrecognised JSON kinds/fields.
+3. Support safe duration/effort-matched swaps, relevant indoor timer/cue semantics (ascent/descent, circuit movement including spot drills, treadmill transitions), and indoor distance handling; validate integration on Android and iOS. User confirmation and rest always take priority. No schema changes made here.
+4. The brief's SOURCES.md row request conflicts with the explicit write-only list, so source rows are in INDOOR-RUN.md for Claude Code to consolidate.

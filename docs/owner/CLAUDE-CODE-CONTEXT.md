@@ -33,6 +33,8 @@ main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), 
 
 - Owner rule (20 Dec): ALWAYS put anything the owner may copy, paste or act on in a text box (fenced code block): pastes for other tools, commands, links, file paths, branch names, CSV samples and the numbered decisions list. One box per paste, never split across boxes.
 
+- Owner's test phone: Redmi Note 14 Pro+ 5G, Android 16, Xiaomi HyperOS 3.0 (aggressive background limits; Health Connect built in).
+
 ## Rules that never change
 - Credentials: never create, change or delete credentials, keys, tokens or environment variables in GitHub, Supabase, Expo, Firebase, Google Cloud or Cloudflare without asking the owner first (only exception: the documented EXPO_PUBLIC_* build sync). Never ask the owner to paste a secret into chat.
 - Free tiers only; no spending without the owner's approval.

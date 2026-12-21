@@ -283,3 +283,16 @@ export function eventWorkout(x: EventSession, r: CoachRules = coachRules): Worko
   steps.push({ type: 'cool-down', durationS: warm });
   return { steps, ...style };
 }
+
+// ---------------------------------------------------------------- calendar races
+/** The plan distance for a race distance in km (5, 10, 15, 21.1, 42.2; ±0.3 km), or undefined. */
+export function eventDistanceFor(km: number, r: CoachRules = coachRules): EventDistance | undefined {
+  return (Object.entries(r.event.distances) as [EventDistance, { km: number }][]).find(([, d]) => Math.abs(d.km - km) <= 0.3)?.[0];
+}
+/** A calendar race as eventChange expects it: a postponed race with no new date yet has no date. */
+export function liveRace(race: { starts_at: string; original_starts_at?: string | null; status: string }): { date: string | null; status: RaceStatus } {
+  const date = dateOf(day.parse(race.starts_at));
+  if (race.status === 'cancelled') return { date, status: 'cancelled' };
+  if (race.status === 'postponed') return { date: race.original_starts_at ? date : null, status: 'postponed' };
+  return { date, status: 'scheduled' };
+}

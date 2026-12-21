@@ -11,7 +11,7 @@ import { Feature } from '@/components/Feature';
 import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  actualDays, advance, answerOffer, beginPlan, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
+  actualDays, advance, answerOffer, beginPlan, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
   recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
@@ -239,6 +239,9 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
   const target = showKcal && kgNow ? weightTarget(setup, kgNow) : undefined;
   const view = showKcal ? thirtyDays(today, plannedDays(data, today), actualDays(data, phoneOutings(), today), kgNow ?? coachRules.calories.defaultKg, dateOf, (d) => day.parse(d)) : undefined;
   const byDay = new Map(plan.sessions.map(s => [s.day, s]));
+  // 21-11 §5: while a race plan runs, its sessions lead; the goal plan's week and weight target stay as information.
+  const ev = eventStage(data, today);
+  const raceLeads = ev === 'active' || ev === 'paused';
   const trend = Object.entries(data.weights).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-8);
 
   const exportData = async () => {
@@ -278,6 +281,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
         <>
           <T variant="headline">{coachRules.goals.train_for_event.name}</T>
           <T>{w.linked}</T>
+          <Button label="Train for an event" testID="coach-event" onPress={() => router.push('/event-plan')} />
           <LinkRow label="First 5K and training" onPress={() => router.push('/training')} />
           <LinkRow label="My races (race plans)" onPress={() => router.push('/my-races')} />
         </>
@@ -298,7 +302,13 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
             </View>
           ) : null}
           {notes.map(n => <Notice key={n} tone="info">{w[n]}</Notice>)}
-          {Array.from({ length: 7 }, (_, i) => {
+          {raceLeads ? (
+            <View testID="coach-event-leads" style={{ gap: 8 }}>
+              <Notice tone="info">{w.eventLeads}</Notice>
+              <Button label="Open my race plan" testID="coach-open-event" onPress={() => router.push('/event-plan')} />
+            </View>
+          ) : null}
+          {raceLeads ? null : Array.from({ length: 7 }, (_, i) => {
             const date = plan.from + i;
             const iso = dateOf(date);
             const planned = byDay.get(i);
@@ -357,6 +367,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
         </>
       )}
       <LinkRow label="Workout library" onPress={() => router.push('/library')} />
+      {setup.goal !== 'train_for_event' ? <LinkRow label="Train for an event" onPress={() => router.push('/event-plan')} /> : null}
       <LinkRow label="Change my answers" onPress={onEdit} />
       <LinkRow label="Export my Coach data (file on this phone)" onPress={() => void exportData()} />
       {exportError ? <Notice tone="danger">Could not prepare the file. Please try again.</Notice> : null}

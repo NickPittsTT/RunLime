@@ -201,3 +201,15 @@ describe('guided workout for an event session', () => {
     expect(types).toContain('walk');
   });
 });
+
+describe('calendar races', () => {
+  it('maps race distances to plan distances (±0.3 km) and reads a race\'s live state in TT time', async () => {
+    const { eventDistanceFor, liveRace } = await import('../../src/training/eventPlan');
+    expect([5, 10, 15, 21.1, 21.0975, 42.195, 7, 3].map((k) => eventDistanceFor(k))).toEqual(['5k', '10k', '15k', 'half', 'half', 'marathon', undefined, undefined]);
+    // 11 pm in Trinidad on 12 June is already 13 June in UTC: the TT date counts.
+    expect(liveRace({ starts_at: '2027-06-13T03:00:00Z', status: 'published' })).toEqual({ date: '2027-06-12', status: 'scheduled' });
+    expect(liveRace({ starts_at: '2027-07-04T10:00:00Z', original_starts_at: '2027-06-13T10:00:00Z', status: 'postponed' })).toEqual({ date: '2027-07-04', status: 'postponed' });
+    expect(liveRace({ starts_at: '2027-06-13T10:00:00Z', original_starts_at: null, status: 'postponed' })).toEqual({ date: null, status: 'postponed' });
+    expect(liveRace({ starts_at: '2027-06-13T10:00:00Z', status: 'cancelled' }).status).toBe('cancelled');
+  });
+});

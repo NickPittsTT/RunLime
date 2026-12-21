@@ -1,0 +1,180 @@
+import { useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, Pressable, View } from 'react-native';
+import {
+  coachRules, dateOf, day, eventDistanceFor, eventWorkout, hms, liveRace, type EventAbility, type EventDistance, type EventSession, type EventWeek,
+} from '@runlime/shared/training';
+import { parseClock } from '@runlime/shared/runs';
+import { Feature } from '@/components/Feature';
+import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
+import { useCalendar } from '@/lib/calendar';
+import { coachAlert } from '@/lib/coachAlerts';
+import {
+  applyRaceChange, beginEvent, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
+} from '@/lib/coachStore';
+import { chooseWorkout } from '@/lib/guided';
+import { fetchRace } from '@/lib/raceDetail';
+import { useTheme } from '@/lib/theme';
+import { useSession } from '@/state/session';
+
+/**
+ * Train for an event (owner message 2026-12-21-11 §5, map C-45). The plan stays on this phone (lib/coachStore). The
+ * only network use is the public race calendar: to choose a race, and to notice a postponement or cancellation.
+ */
+const w = coachRules.wording;
+const e = coachRules.event;
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const label = (iso: string) => { const d = day.parse(iso); return `${DAYS[((d + 3) % 7 + 7) % 7]} ${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`; };
+const PHASE: Record<EventWeek['phase'], string> = { base: 'Base', build: 'Build', peak: 'Peak', taper: 'Taper', race: 'Race week', recovery: 'Recovery' };
+const DISTANCES = Object.entries(e.distances).map(([k, v]) => [k, v.label]) as [EventDistance, string][];
+const ABILITIES = e.abilities.map((a) => [a, e.abilityText[a]]) as [EventAbility, string][];
+
+function Setup({ onDone }: { onDone: (input: Parameters<typeof beginEvent>[1], race?: { id: string; name: string }) => void }) {
+  const { events } = useCalendar();
+  const today = dateOf(todayTT());
+  const [race, setRace] = useState<{ id: string; name: string; date: string; options: EventDistance[] }>();
+  const [own, setOwn] = useState('');
+  const [distance, setDistance] = useState<EventDistance>();
+  const [ability, setAbility] = useState<EventAbility>();
+  const [days, setDays] = useState<number>();
+  const [goal, setGoal] = useState('');
+  const [error, setError] = useState('');
+  const upcoming = useMemo(() => (events ?? []).flatMap((x) => {
+    const date = dateOf(day.parse(x.starts_at));
+    const options = [...new Set(x.distances.map((d) => eventDistanceFor(d.distance_km)).filter((d): d is EventDistance => !!d))];
+    return x.status === 'published' && date > today && options.length ? [{ id: x.id, name: x.name, date, options }] : [];
+  }).slice(0, 30), [events, today]);
+  const choices = race ? DISTANCES.filter(([k]) => race.options.includes(k)) : DISTANCES;
+  const submit = () => {
+    const raceDate = race?.date ?? own.trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(raceDate) || !Number.isFinite(Date.parse(raceDate))) return setError('Choose a race, or type its date as YYYY-MM-DD.');
+    if (raceDate <= today) return setError('Choose a race date after today.');
+    if (!distance || !choices.some(([k]) => k === distance)) return setError('Choose the distance.');
+    if (!ability) return setError('Choose the sentence that fits you best.');
+    if (!days) return setError('Choose how many days a week you can train.');
+    const goalTimeS = goal.trim() ? parseClock(goal) : undefined;
+    if (goalTimeS === null) return setError('Type the goal time as h:mm:ss or mm:ss, or leave it empty.');
+    setError('');
+    onDone({ today, raceDate, distance, ability, days, ...(goalTimeS ? { goalTimeS } : {}) }, race && { id: race.id, name: race.name });
+  };
+  return (
+    <View testID="event-setup" style={{ gap: 12 }}>
+      <T variant="headline">Train for an event</T>
+      <T>Pick a race from the calendar, or type a date. Any race date gets a plan; a very close one gets a short build.</T>
+      <T variant="title">Race</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {upcoming.map((x) => <Chip key={x.id} testID={`event-race-${x.id}`} label={`${x.name} · ${label(x.date)}`} selected={race?.id === x.id} onPress={() => { setRace(race?.id === x.id ? undefined : x); setOwn(''); }} />)}
+      </View>
+      {!race ? <TextField label="Or the race date (YYYY-MM-DD)" testID="event-date" value={own} onChangeText={setOwn} autoCapitalize="none" /> : null}
+      <T variant="title">Distance</T>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+        {choices.map(([k, v]) => <Chip key={k} testID={`event-distance-${k}`} label={v} selected={distance === k} onPress={() => setDistance(k)} />)}
+      </View>
+      <T variant="title">Which fits you best?</T>
+      <View style={{ gap: 8 }}>
+        {ABILITIES.map(([k, v]) => <Chip key={k} testID={`event-ability-${k}`} label={v} selected={ability === k} onPress={() => setAbility(k)} />)}
+      </View>
+      <T variant="title">Days a week</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        {[3, 4, 5, 6].map((n) => <Chip key={n} testID={`event-days-${n}`} label={String(n)} selected={days === n} onPress={() => setDays(n)} />)}
+      </View>
+      <TextField label="Goal time (optional)" hint="For example 32:00 or 2:10:00. Leave empty to train to finish." testID="event-goal" value={goal} onChangeText={setGoal} autoCapitalize="none" />
+      {error ? <Notice tone="danger">{error}</Notice> : null}
+      <Button label="Make my plan" testID="event-create" onPress={submit} />
+    </View>
+  );
+}
+
+function SessionRow({ x, done, today, onStart, onTick }: { x: EventSession; done: boolean; today: string; onStart: () => void; onTick: () => void }) {
+  const { c } = useTheme();
+  const startable = x.minutes > 0 && x.date === today && !done;
+  return (
+    <View testID={`event-session-${x.date}`} style={{ gap: 6, borderBottomWidth: 1, borderColor: c.border, paddingVertical: 8 }}>
+      <T variant={x.kind === 'race' ? 'title' : 'body'}>{label(x.date)} · {x.text}{done ? ' · done' : ''}</T>
+      {startable ? <Button label={x.kind === 'strength' ? 'Start circuit' : 'Start this session'} testID={`event-start-${x.date}`} onPress={onStart} /> : null}
+      {x.minutes > 0 && x.date <= today && !done ? <Pressable accessibilityRole="button" onPress={onTick} testID={`event-tick-${x.date}`}><T variant="muted">Mark as done</T></Pressable> : null}
+    </View>
+  );
+}
+
+function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
+  const router = useRouter();
+  const plan = currentEvent(data)!;
+  const ev = data.event!;
+  const today = dateOf(todayTT());
+  const stage = eventStage(data);
+  const current = Math.max(0, plan.weeks.findIndex((x) => x.from <= today && today < dateOf(day.parse(x.from) + 7)));
+  const [index, setIndex] = useState(current);
+  const week = plan.weeks[Math.min(index, plan.weeks.length - 1)]!;
+  const start = (x: EventSession) => {
+    if (x.kind === 'strength') return router.push({ pathname: '/session-timer', params: { module: x.module, level: String(x.level), coach: x.date, seed: String(todayTT()) } });
+    chooseWorkout({ title: `Race plan · ${label(x.date)} · ${x.text}`, workout: eventWorkout(x), coach: { date: x.date }, activity: x.kind === 'recovery' ? 'walk' : 'run' });
+    router.push('/run');
+  };
+  const raceLabel = `${ev.raceName ? ev.raceName + ' · ' : ''}${e.distances[plan.input.distance].label} · ${label(plan.input.raceDate)}`;
+  if (stage === 'next') return (
+    <View testID="event-whats-next" style={{ gap: 12 }}>
+      <T variant="headline">{w.eventWhatsNext}</T>
+      <T>{raceLabel}: your plan and recovery are done. Well done.</T>
+      <Button label="Plan another race" onPress={() => update(endEvent(data))} />
+      <Button label="Back to my Coach goal" variant="secondary" onPress={() => { update(endEvent(data)); router.back(); }} />
+    </View>
+  );
+  return (
+    <View testID="event-plan" style={{ gap: 12 }}>
+      <T variant="caption">{w.everyScreen}</T>
+      <T variant="headline">{raceLabel}</T>
+      {stage === 'paused' ? <Notice tone="info">{ev.paused}</Notice> : null}
+      {ev.message ? <Notice tone="success">{ev.message}</Notice> : null}
+      {plan.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
+      <T testID="event-week" variant="title">Week {week.index} of {plan.weeks.length} · {PHASE[week.phase]}{week.lighter ? ' · lighter' : ''}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <Button label="Previous" variant="secondary" testID="event-prev" disabled={index === 0} onPress={() => setIndex(index - 1)} />
+        <Button label="Next" variant="secondary" testID="event-next" disabled={index >= plan.weeks.length - 1} onPress={() => setIndex(index + 1)} />
+      </View>
+      {week.minutes ? <T variant="muted">About {week.minutes} minutes this week</T> : null}
+      {week.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
+      {stage === 'paused' ? null : week.sessions.map((x) => (
+        <SessionRow key={x.date} x={x} today={today} done={!!data.sessions[x.date]} onStart={() => start(x)} onTick={() => update(recordFeel(data, x.date, 'manageable'))} />
+      ))}
+      {plan.goalPaceSPerKm ? <LinkRow label="Pacing calculator (race-day splits)" onPress={() => router.push('/pacing')} /> : null}
+      <LinkRow label="Change the race or start again" danger onPress={() => Alert.alert('Start again?', 'This race plan is removed from this phone. Your Coach goal stays.', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Start again', style: 'destructive', onPress: () => update(endEvent(data)) },
+      ])} />
+      <T variant="caption">Goal times are a guide{plan.goalPaceSPerKm ? ` (${hms(plan.input.goalTimeS!)})` : ''}. Listen to your body; stop and get help if anything hurts.</T>
+    </View>
+  );
+}
+
+export default function EventPlanScreen() {
+  const { session } = useSession();
+  const user = session?.user.id ?? '';
+  const router = useRouter();
+  const [data, setData] = useState<CoachData | null>(null);
+  const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    if (!user) return;
+    void loadCoach(user).then(async (stored) => {
+      let next = stored;
+      // The calendar race moved or was cancelled: re-date or pause, and tell the person (21-11 §5).
+      if (stored.event?.raceId) {
+        const r = await fetchRace(stored.event.raceId).catch(() => null);
+        if (r?.race) {
+          const changed = applyRaceChange(stored, liveRace(r.race));
+          if (changed.message) { next = changed.data; void saveCoach(user, next); void coachAlert(w.eventNotifyTitle, changed.message); }
+        }
+      }
+      if (active) setData(next);
+    });
+    return () => { active = false; };
+  }, [user]));
+  let body;
+  if (!data) body = <T variant="muted">Loading…</T>;
+  else if (data.caveat?.version !== w.caveatVersion) body = <><Notice tone="info">Open Coach first and read how it works.</Notice><Button label="Open Coach" onPress={() => router.replace('/coach')} /></>;
+  else if (!data.event) body = <Setup onDone={(input, race) => update(beginEvent(data, input, race))} />;
+  else body = <PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} />;
+  return <Screen testID="event-plan-screen"><Feature id="coach" title="Train for an event">{body}</Feature></Screen>;
+}

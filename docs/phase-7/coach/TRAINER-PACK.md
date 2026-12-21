@@ -346,6 +346,8 @@ kcal = MET × kg × hours, with the MET of a brisk 5 km/h walk from the ACSM wal
 | eventShortBuild | Your race is close, so this is a short build: fewer weeks to grow, a full taper, and the aim is to finish feeling good. | __________ |
 | eventRedated | Your race moved to {date}. Your plan has been re-dated around the new date. | __________ |
 | eventPaused | Your race was cancelled, so your plan is paused. You can choose another race or keep training with Coach. | __________ |
+| eventResumed | Your race is back on. Your plan carries on from this week. | __________ |
+| eventNotifyTitle | Your race plan changed | __________ |
 | eventPostponed | Your race was postponed with no new date yet. Your plan is paused until it has one. | __________ |
 | eventRaceWeek | Race week: short, easy outings and plenty of rest. Lay out your kit the night before. | __________ |
 | eventRecovery | Recovery week: easy walks or very easy runs only, as you feel. Well done. | __________ |
@@ -353,7 +355,7 @@ kcal = MET × kg × hours, with the MET of a brisk 5 km/h walk from the ACSM wal
 | eventLeads | Your race plan leads for now. Weight targets stay as information until after the race. | __________ |
 | eventGoalPace | Goal time {time}: race pace about {pace} a km. Race-pace sessions use it; easy runs stay easy. | __________ |
 | replanned | This week’s plan uses your latest weight. | __________ |
-| linked | Coach does not add a second plan. Use your race plan or First 5K. | __________ |
+| linked | Pick a race from the calendar, or a date, and Coach builds your plan to race day. Older race plans stay in My races. | __________ |
 | blockReview | Block review: well done on 30 days. Look back at what you did, then the next block begins. | __________ |
 | lighterWeek | Lighter week: about 20 % less this week so your body can recover and get stronger. | __________ |
 | lighterDone | Lighter week done. Next week picks up where you left off. | __________ |

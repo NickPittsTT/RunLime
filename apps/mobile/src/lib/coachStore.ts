@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import {
-  answerRunOffer, coachRules, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
+  answerRunOffer, coachRules, eventChange, eventInput, eventPlan, redate, type EventPlan, type RaceStatus, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
   type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { createChunkedStorage } from './chunkedSecureStore';
@@ -43,6 +43,16 @@ export const coachData = z.object({
   /** Planned sessions of past weeks by date (minutes, kcal estimate), for the 30-day view (21-11 §4). */
   planLog: z.record(z.iso.date(), z.object({ minutes: z.number().min(0), kcal: z.number().min(0) })).default({}),
   notes: z.array(z.string()).default([]),
+  /** Train for an event (21-11 §5): the plan's input; sessions done share `sessions` above. */
+  event: z.object({
+    input: eventInput,
+    raceId: z.uuid().optional(),
+    raceName: z.string().max(160).optional(),
+    /** Set while the race is cancelled or postponed without a date: the message shown and notified. */
+    paused: z.string().max(300).optional(),
+    /** The latest re-date message, shown once on the plan. */
+    message: z.string().max(300).optional(),
+  }).optional(),
 });
 export type CoachData = z.infer<typeof coachData>;
 export const emptyCoach = (): CoachData => coachData.parse({ rules: coachRules.version });
@@ -248,3 +258,45 @@ export function exportText(data: CoachData) {
 
 /** coach.enabled (public setting; ON for the pilot). */
 export const coachOff = (s: Record<string, unknown> | null) => s?.['coach.enabled'] === false || s?.['coach.enabled'] === 'false';
+
+// ---------------------------------------------------------------- train for an event (21-11 §5)
+export type EventSetup = Parameters<typeof eventPlan>[0];
+export function beginEvent(data: CoachData, input: EventSetup, race?: { id: string; name: string }): CoachData {
+  return { ...data, event: { input: eventInput.parse(input), ...(race ? { raceId: race.id, raceName: race.name.slice(0, 160) } : {}) } };
+}
+export function endEvent(data: CoachData): CoachData {
+  const { event: _, ...rest } = data;
+  return rest;
+}
+export function currentEvent(data: CoachData): EventPlan | undefined {
+  return data.event ? eventPlan(data.event.input) : undefined;
+}
+/** none · active · paused (race cancelled or postponed without a date) · next (recovery over: "What's next?"). */
+export function eventStage(data: CoachData, today = todayTT()): 'none' | 'active' | 'paused' | 'next' {
+  if (!data.event) return 'none';
+  if (data.event.paused) return 'paused';
+  return dateOf(today) > eventPlan(data.event.input).recoveryUntil ? 'next' : 'active';
+}
+/**
+ * A change to the calendar race: re-date the plan around a new date (weeks already done carried over) or pause it.
+ * Returns the message for the notification when something changed. A race back on after a pause resumes the plan.
+ */
+export function applyRaceChange(data: CoachData, live: { date: string | null; status: RaceStatus }, today = todayTT()): { data: CoachData; message?: string } {
+  const ev = data.event;
+  if (!ev) return { data };
+  const plan = eventPlan(ev.input);
+  const change = eventChange(ev.input, live);
+  const iso = dateOf(today);
+  if (change.action === 'pause') return ev.paused === change.message ? { data } : { data: { ...data, event: { ...ev, paused: change.message } }, message: change.message };
+  if (change.action === 'redate') {
+    if (change.raceDate < iso) return { data };
+    const next = redate(plan, change.raceDate, iso);
+    const { paused: _, ...rest } = ev;
+    return { data: { ...data, event: { ...rest, input: next.input, message: change.message } }, message: change.message };
+  }
+  if (ev.paused) {
+    const { paused: _, ...rest } = ev;
+    return { data: { ...data, event: rest }, message: coachRules.wording.eventResumed };
+  }
+  return { data };
+}

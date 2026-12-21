@@ -33,3 +33,5 @@ Open: independent test execution, integration compatibility, reviewer dispositio
 
 ## 21 December — separate content assignment
 - [Coach content handoff — schema v1](coach-content-handoff-2026-12-21.md): Claude Code published schema and ten fixture kinds; separate codex/coach-content branch from integration commit 5601fb5 or later. Content-only paths, coverage targets, trainer-readable reconciliation, validation before push and no merges or code. No release approval.
+
+- [CX-COACH-REVIEW-001](reviews/CX-COACH-REVIEW-001-e11923b.md): independent static review of Coach content commit e11923b; READY FOR MAIN REVIEWER (content-only). Separate activation conditions CX-32–35 remain open; existing 20 open Phase 7 logic findings unchanged. No integration or pilot approval.

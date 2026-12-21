@@ -1,0 +1,223 @@
+{
+  "kind": "seasons",
+  "items": [
+    {
+      "id": "carnival-ready",
+      "name": "Carnival Ready",
+      "intro": "Enjoy the lead-up to Carnival with room for music and quiet mornings.",
+      "focus": "Keep steps light and leave busy days open.",
+      "exampleWeeks": [
+        {
+          "title": "Find your rhythm",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "sideways",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        },
+        {
+          "title": "Room for the road",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "seated-reset",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lent-reset",
+      "name": "Lent Reset",
+      "intro": "A quieter stretch of the year can offer space to rethink your routine.",
+      "focus": "Choose a comfortable walking time and a gentle movement break.",
+      "exampleWeeks": [
+        {
+          "title": "Start nearby",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "rest-day",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        },
+        {
+          "title": "Check the fit",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "balance",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vacation-season",
+      "name": "Vacation Season",
+      "intro": "Take a small routine with you or leave the calendar free while away.",
+      "focus": "Use familiar movements and check unfamiliar routes in daylight.",
+      "exampleWeeks": [
+        {
+          "title": "Around the block",
+          "sessions": [
+            {
+              "module": "flat-loop",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        },
+        {
+          "title": "Shelter from showers",
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back-to-routine",
+      "name": "Back to Routine",
+      "intro": "When school traffic returns, a shorter route might suit the morning better.",
+      "focus": "Choose a reliable slot and allow time to get home.",
+      "exampleWeeks": [
+        {
+          "title": "Before the rush",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "whole-body",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        },
+        {
+          "title": "After the rush",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "walk-strength",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "christmas-countdown",
+      "name": "Christmas Countdown",
+      "intro": "Leave time for visits, errands and rest in December.",
+      "focus": "Alternate one easy outing with a supported indoor session.",
+      "exampleWeeks": [
+        {
+          "title": "Near home",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        },
+        {
+          "title": "A quiet corner",
+          "sessions": [
+            {
+              "module": "active-recovery",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            },
+            {
+              "module": "seated-reset",
+              "level": 1,
+              "note": "Friday if comfortable."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holiday-maintenance",
+      "name": "Holiday Maintenance Week",
+      "intro": "Pick either example for a holiday week, or take the week off.",
+      "focus": "Keep things simple with one optional outing.",
+      "exampleWeeks": [
+        {
+          "title": "A little fresh air",
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            }
+          ]
+        },
+        {
+          "title": "Stay inside",
+          "sessions": [
+            {
+              "module": "seated-reset",
+              "level": 1,
+              "note": "Tuesday if convenient."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

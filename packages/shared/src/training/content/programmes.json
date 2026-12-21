@@ -1,0 +1,1461 @@
+{
+  "kind": "programmes",
+  "items": [
+    {
+      "id": "hill-strength",
+      "name": "Hill Strength",
+      "library": "long-term",
+      "purpose": "Practise a short climb and a careful descent before returning to level running.",
+      "suits": "Regular runners already comfortable on dry gentle slopes with access to a fixed step.",
+      "goals": [
+        "run_further",
+        "train_for_event"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Scout a gentle slope. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "hill-repeats",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Let the arms swing. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "hill-repeats",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Keep the last climb smooth. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "hill-repeats",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Use a shorter rise. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "hill-repeats",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Check your footing downhill. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "hill-repeats",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Compare effort on familiar ground. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "hill-repeats",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "speed",
+      "name": "Speed",
+      "library": "long-term",
+      "purpose": "Explore quick, relaxed steps with generous walking breaks.",
+      "suits": "Runners who already change pace comfortably on the flat.",
+      "goals": [
+        "run_further"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Find clear slowing space. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "strides",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Relax the hands. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "strides",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Finish each stride gently. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "strides",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Keep changes small. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "strides",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Notice shoulder tension. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "strides",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Repeat a favourite straight. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "strides",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "back-after-break",
+      "name": "Back After a Break",
+      "library": "long-term",
+      "purpose": "Reconnect short jogs with an easy walking routine, leaving room to pause.",
+      "suits": "Returning adults comfortable walking for twenty minutes and ready to try jogging again.",
+      "goals": [
+        "start_running",
+        "maintenance"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Choose a loop close to home. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "walk-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Take walks early. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "walk-run",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Check how the day after feels. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "walk-run",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-walk",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Leave the jogs optional. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "walk-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "joint-check",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Return to the easiest rhythm. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "walk-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Decide whether to repeat. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "walk-run",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strong-runner",
+      "name": "Strong Runner",
+      "library": "long-term",
+      "purpose": "Combine relaxed running with supported pushes and hip work.",
+      "suits": "Regular joggers comfortable moving to and from the floor.",
+      "goals": [
+        "get_stronger",
+        "run_further"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Practise the supported version. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "floor-push",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "recovery-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Leave time to turn. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "floor-push",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "recovery-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Keep each push controlled. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-run",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "floor-push",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "recovery-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Choose a smaller range. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "floor-push",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "recovery-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Revisit the side hold. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "floor-push",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "recovery-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Notice how support changes the effort. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "floor-push",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "recovery-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walk-further",
+      "name": "Walk Further",
+      "library": "long-term",
+      "purpose": "Try a longer level route with a quiet second walk and balance practice.",
+      "suits": "Walkers who already enjoy half an hour at a time.",
+      "goals": [
+        "walk_more",
+        "lose_weight"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Pick a shaded turn point. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "balance",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Check the return route. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-walk",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "balance",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Keep a steady middle stretch. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-walk",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "balance",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Stay close to home. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "long-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "balance",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Review water stops. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "balance",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Choose a loop worth repeating. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-walk",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "balance",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rainy-season",
+      "name": "Rainy Season Indoor Block",
+      "library": "long-term",
+      "purpose": "Build a wet weather option using a clear indoor path, chair and wall.",
+      "suits": "Walkers with a dry, well lit indoor space and sturdy supports.",
+      "goals": [
+        "walk_more",
+        "get_stronger"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Check turns and grip. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Practise quiet chair rises. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "joint-check",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Change direction slowly. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "joint-check",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Shorten the loop. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "joint-check",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Leave room for side steps. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "joint-check",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Choose a reliable indoor route. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "indoor-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "indoor-circuit",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "joint-check",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "holiday",
+      "name": "Holiday Maintenance",
+      "library": "long-term",
+      "purpose": "Make space for short walks and supported strength around visits and travel.",
+      "suits": "People who want a flexible routine with a chair and wall nearby.",
+      "goals": [
+        "maintenance"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Find a quiet time slot. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Check the chair support. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Choose a familiar route. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Leave more room for rest. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Use the easiest location. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Keep only what fits. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "easy-walk",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "chair-circuit",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "lighter-week",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "five-focus",
+      "name": "Get Faster at 5K",
+      "library": "long-term",
+      "purpose": "Practise repeatable changes of pace for a familiar 5 km event.",
+      "suits": "Regular 5 km runners used to short faster sections.",
+      "goals": [
+        "train_for_event"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Find a repeatable effort. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "timed-intervals",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Settle fully between efforts. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "timed-intervals",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Keep the last change gentle. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "timed-intervals",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Stay close to easy pace. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "timed-intervals",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Relax through each change. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "timed-intervals",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Review effort without a time trial. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "timed-intervals",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "foot-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ten-focus",
+      "name": "10K Sharpening",
+      "library": "long-term",
+      "purpose": "Rehearse controlled 10 km rhythm in short pieces, with easy running elsewhere.",
+      "suits": "Experienced 10 km participants with a comfortable event pace.",
+      "goals": [
+        "train_for_event"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Recall a sustainable rhythm. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "event-rhythm",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "lower-body",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Keep the first section measured. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "event-rhythm",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "lower-body",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Note breathing after each change. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "event-rhythm",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "lower-body",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Take the easier rhythm. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "event-rhythm",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "lower-body",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Practise a calm start. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "event-rhythm",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "lower-body",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Reflect on even effort. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "event-rhythm",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "lower-body",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "marathon-base",
+      "name": "Marathon Base",
+      "library": "long-term",
+      "purpose": "Keep a base of easy running before a separate marathon build. This block alone does not prepare you for the event.",
+      "suits": "Experienced distance runners comfortable with forty minutes of easy running.",
+      "goals": [
+        "train_for_event",
+        "run_further"
+      ],
+      "weeks": 6,
+      "outline": [
+        {
+          "week": 1,
+          "focus": "Choose a shaded loop. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 2,
+          "focus": "Plan early exits. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-run",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 3,
+          "focus": "Keep every lap conversational. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-run",
+              "level": 3,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 3,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 4,
+          "focus": "Shorten the route. Take a lighter week. Rest whenever you like.",
+          "lighter": true,
+          "sessions": [
+            {
+              "module": "long-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 1,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 1,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 5,
+          "focus": "Check comfort the following day. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-run",
+              "level": 1,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 2,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        },
+        {
+          "week": 6,
+          "focus": "Review readiness for another base block. Only move on after a comfortable week. Repeat or ease back as needed.",
+          "lighter": false,
+          "sessions": [
+            {
+              "module": "long-run",
+              "level": 2,
+              "note": "Monday. Start rested."
+            },
+            {
+              "module": "trunk-control",
+              "level": 3,
+              "note": "Wednesday. Keep Tuesday and Thursday free."
+            },
+            {
+              "module": "easy-run",
+              "level": 2,
+              "note": "Saturday. Rest on Friday and Sunday."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,575 @@
+{
+  "kind": "exercises",
+  "items": [
+    {
+      "id": "squat",
+      "name": "Squat",
+      "area": "legs",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Stand with feet comfortably apart.",
+        "Send your hips back and bend both knees.",
+        "Press through the whole foot to stand."
+      ],
+      "mistakes": [
+        "Heels rising"
+      ],
+      "easier": "Touch a high, stable chair.",
+      "harder": "Pause briefly before standing.",
+      "safety": "Keep knees tracking towards the toes."
+    },
+    {
+      "id": "forward-lunge",
+      "name": "Forward lunge",
+      "area": "legs",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Start tall with space ahead.",
+        "Step forwards and bend both knees a little.",
+        "Push back to standing and change legs."
+      ],
+      "mistakes": [
+        "Feet landing on a single line"
+      ],
+      "easier": "Use a supported split stance.",
+      "harder": "Slow the lowering phase.",
+      "safety": "Choose a step you can reverse steadily."
+    },
+    {
+      "id": "reverse-lunge",
+      "name": "Reverse lunge",
+      "area": "legs",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Stand with feet under hips.",
+        "Step back on one forefoot and lower slowly.",
+        "Press the front foot down to return, then alternate."
+      ],
+      "mistakes": [
+        "Front knee dropping in"
+      ],
+      "easier": "Hold a fixed rail.",
+      "harder": "Pause at a comfortable depth.",
+      "safety": "Check the floor behind you."
+    },
+    {
+      "id": "glute-bridge",
+      "name": "Glute bridge",
+      "area": "glutes",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Lie face up with bent knees and feet flat.",
+        "Lift your hips while keeping your ribs quiet.",
+        "Lower slowly until your hips settle."
+      ],
+      "mistakes": [
+        "Arching the back"
+      ],
+      "easier": "Lift just a little.",
+      "harder": "Hold the top for a breath.",
+      "safety": "Keep pressure off your neck."
+    },
+    {
+      "id": "step-up",
+      "name": "Step up",
+      "area": "legs",
+      "equipment": [
+        "step"
+      ],
+      "how": [
+        "Face a low fixed step.",
+        "Plant the whole foot and rise onto it.",
+        "Step down slowly and alternate the leading leg."
+      ],
+      "mistakes": [
+        "Pushing off the trailing toes"
+      ],
+      "easier": "Tap the step instead.",
+      "harder": "Slow the descent.",
+      "safety": "Use a dry step with a rail."
+    },
+    {
+      "id": "calf-raise",
+      "name": "Calf raise",
+      "area": "legs",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Rest fingertips on a wall.",
+        "Rise evenly onto both forefeet.",
+        "Lower both heels gently."
+      ],
+      "mistakes": [
+        "Ankles rolling out"
+      ],
+      "easier": "Stay close to the floor.",
+      "harder": "Pause at the top.",
+      "safety": "Keep support within reach."
+    },
+    {
+      "id": "wall-sit",
+      "name": "Wall sit",
+      "area": "legs",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Rest your back against a wall with feet forward.",
+        "Slide down a little and breathe normally.",
+        "Press through both feet to slide up."
+      ],
+      "mistakes": [
+        "Sliding too low"
+      ],
+      "easier": "Keep knees nearly straight.",
+      "harder": "Hold for another comfortable breath.",
+      "safety": "Use a surface with good grip."
+    },
+    {
+      "id": "wall-push-up",
+      "name": "Wall push-up",
+      "area": "upper-body",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Place palms on a wall at chest height.",
+        "Bend elbows diagonally back as you lean in.",
+        "Push yourself away as one unit."
+      ],
+      "mistakes": [
+        "Hips drifting forwards"
+      ],
+      "easier": "Move feet nearer the wall.",
+      "harder": "Step a little further away.",
+      "safety": "Use a solid wall away from glass."
+    },
+    {
+      "id": "knee-push-up",
+      "name": "Knee push-up",
+      "area": "upper-body",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Kneel with hands just wider than shoulders.",
+        "Keep shoulders to knees aligned as you lower your chest.",
+        "Press up gently."
+      ],
+      "mistakes": [
+        "Head dipping first"
+      ],
+      "easier": "Use a wall push-up.",
+      "harder": "Lower more slowly.",
+      "safety": "Pad the knees and keep wrists comfortable."
+    },
+    {
+      "id": "full-push-up",
+      "name": "Full push-up",
+      "area": "upper-body",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Set hands just outside shoulders and extend both legs.",
+        "Lower chest and hips together.",
+        "Press up while breathing out."
+      ],
+      "mistakes": [
+        "Hips sagging"
+      ],
+      "easier": "Rest knees on the mat.",
+      "harder": "Pause above the mat.",
+      "safety": "Stop before the trunk sags."
+    },
+    {
+      "id": "plank",
+      "name": "Plank",
+      "area": "core",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Rest on forearms with elbows below shoulders.",
+        "Extend legs and lift onto toes.",
+        "Breathe evenly, then lower knees to finish."
+      ],
+      "mistakes": [
+        "Holding the breath"
+      ],
+      "easier": "Leave knees down.",
+      "harder": "Bring the feet a little closer.",
+      "safety": "End the hold if your back dips."
+    },
+    {
+      "id": "side-plank",
+      "name": "Side plank",
+      "area": "core",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Lie on one side with knees bent and elbow below shoulder.",
+        "Lift hips and keep shoulders stacked.",
+        "Lower gently before changing sides."
+      ],
+      "mistakes": [
+        "Rolling forwards"
+      ],
+      "easier": "Lift a smaller distance.",
+      "harder": "Extend the top leg in line.",
+      "safety": "Keep weight off your neck."
+    },
+    {
+      "id": "bird-dog",
+      "name": "Bird dog",
+      "area": "core",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Start on hands and knees.",
+        "Reach one arm and the opposite leg away.",
+        "Return without twisting, then alternate."
+      ],
+      "mistakes": [
+        "Lifting the foot too high"
+      ],
+      "easier": "Slide one foot back with both hands down.",
+      "harder": "Pause at full reach.",
+      "safety": "Keep the pelvis level throughout."
+    },
+    {
+      "id": "dead-bug",
+      "name": "Dead bug",
+      "area": "core",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Lie face up with knees bent above hips and arms up.",
+        "Reach one arm back and lower the opposite heel.",
+        "Return to centre and alternate."
+      ],
+      "mistakes": [
+        "Ribs lifting"
+      ],
+      "easier": "Move one heel only.",
+      "harder": "Reach the heel further away.",
+      "safety": "Shorten the reach if the back arches."
+    },
+    {
+      "id": "superman",
+      "name": "Superman",
+      "area": "core",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Lie face down with forehead on a folded towel.",
+        "Reach one arm and the opposite leg long, lifting slightly.",
+        "Lower both and change sides."
+      ],
+      "mistakes": [
+        "Craning the neck"
+      ],
+      "easier": "Keep both hands down.",
+      "harder": "Pause briefly at the low lift.",
+      "safety": "Keep the lift small and face the mat."
+    },
+    {
+      "id": "slow-mountain-climber",
+      "name": "Slow mountain climber",
+      "area": "full-body",
+      "equipment": [
+        "mat"
+      ],
+      "how": [
+        "Start on hands and toes with arms straight.",
+        "Draw one knee forwards slowly.",
+        "Step back before moving the other knee."
+      ],
+      "mistakes": [
+        "Bouncing the hips"
+      ],
+      "easier": "March upright at a wall.",
+      "harder": "Pause with the knee forward.",
+      "safety": "Keep palms steady and avoid a slippery mat."
+    },
+    {
+      "id": "high-knees",
+      "name": "High knees",
+      "area": "cardio",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Stand tall and soften your knees.",
+        "March with one knee rising at a time.",
+        "Set each foot down quietly before changing."
+      ],
+      "mistakes": [
+        "Leaning backwards"
+      ],
+      "easier": "Lift each foot just clear.",
+      "harder": "Add a gentle opposite arm swing.",
+      "safety": "March without jumping."
+    },
+    {
+      "id": "butt-kicks",
+      "name": "Butt kicks",
+      "area": "cardio",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Stand with feet under hips.",
+        "Bend one knee to bring the heel gently behind.",
+        "Lower and alternate at walking pace."
+      ],
+      "mistakes": [
+        "Swinging thighs forwards"
+      ],
+      "easier": "Bend each knee less.",
+      "harder": "Add relaxed arm movements.",
+      "safety": "Leave space behind you and avoid forcing contact."
+    },
+    {
+      "id": "leg-swings",
+      "name": "Leg swings",
+      "area": "mobility",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Stand beside a wall and steady yourself.",
+        "Swing the outside leg a short way forward and back.",
+        "Settle the foot and turn to change sides."
+      ],
+      "mistakes": [
+        "Rocking the trunk"
+      ],
+      "easier": "Brush the toes along the floor.",
+      "harder": "Increase the arc slightly.",
+      "safety": "Check clearance in both directions."
+    },
+    {
+      "id": "hip-circles",
+      "name": "Hip circles",
+      "area": "mobility",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Stand with soft knees and hands at your waist.",
+        "Trace a small circle with your hips.",
+        "Return to centre and reverse direction."
+      ],
+      "mistakes": [
+        "Forcing the lower back"
+      ],
+      "easier": "Trace a tiny circle.",
+      "harder": "Slow the circle and keep it even.",
+      "safety": "Stay within a comfortable range."
+    },
+    {
+      "id": "hamstring-stretch",
+      "name": "Hamstring stretch",
+      "area": "stretch",
+      "equipment": [
+        "chair"
+      ],
+      "how": [
+        "Sit towards the front of a sturdy chair.",
+        "Extend one heel and tip forward from the hips.",
+        "Hold gently, sit upright and switch."
+      ],
+      "mistakes": [
+        "Rounding the back"
+      ],
+      "easier": "Keep the knee more bent.",
+      "harder": "Tip a little further with a long spine.",
+      "safety": "Brace the chair against a wall."
+    },
+    {
+      "id": "quad-stretch",
+      "name": "Quad stretch",
+      "area": "stretch",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Stand with one hand on a wall.",
+        "Bend the far knee and hold the ankle if comfortable.",
+        "Keep knees near each other, release and swap."
+      ],
+      "mistakes": [
+        "Pulling sharply"
+      ],
+      "easier": "Bend the knee without holding it.",
+      "harder": "Lengthen the hold slightly.",
+      "safety": "Keep support throughout."
+    },
+    {
+      "id": "calf-stretch",
+      "name": "Calf stretch",
+      "area": "stretch",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Steady both palms on the wall.",
+        "Slide one foot back with toes forward and heel grounded.",
+        "Bend the front knee gently, release and swap."
+      ],
+      "mistakes": [
+        "Rear heel lifting"
+      ],
+      "easier": "Move the back foot closer.",
+      "harder": "Lengthen the stance slightly.",
+      "safety": "Keep both feet on a dry floor."
+    },
+    {
+      "id": "hip-flexor-stretch",
+      "name": "Hip flexor stretch",
+      "area": "stretch",
+      "equipment": [
+        "wall"
+      ],
+      "how": [
+        "Take a supported split stance.",
+        "Soften the back knee and tuck the pelvis gently.",
+        "Shift a little forwards, release and change legs."
+      ],
+      "mistakes": [
+        "Arching the waist"
+      ],
+      "easier": "Shorten the stance.",
+      "harder": "Hold through another easy breath.",
+      "safety": "Keep the movement small."
+    },
+    {
+      "id": "chest-opener",
+      "name": "Chest opener",
+      "area": "stretch",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Sit tall or stand with arms by your sides.",
+        "Turn palms forward and widen across the collarbones.",
+        "Breathe gently and release."
+      ],
+      "mistakes": [
+        "Shrugging"
+      ],
+      "easier": "Keep the elbows bent.",
+      "harder": "Open the arms slightly wider.",
+      "safety": "Keep arms below shoulder height."
+    },
+    {
+      "id": "chair-rise",
+      "name": "Chair rise",
+      "area": "legs",
+      "equipment": [
+        "chair"
+      ],
+      "how": [
+        "Sit on a firm chair with feet flat.",
+        "Lean forward slightly and stand.",
+        "Feel the chair behind you before sitting slowly."
+      ],
+      "mistakes": [
+        "Dropping into the seat"
+      ],
+      "easier": "Use the armrests.",
+      "harder": "Lower over three counts.",
+      "safety": "Use a non-wheeled chair against a wall."
+    },
+    {
+      "id": "band-pull",
+      "name": "Band pull",
+      "area": "upper-body",
+      "equipment": [
+        "resistance-band"
+      ],
+      "how": [
+        "Hold a light band wide in front of your chest.",
+        "Draw hands apart with soft elbows.",
+        "Return slowly until tension eases."
+      ],
+      "mistakes": [
+        "Letting the band snap back"
+      ],
+      "easier": "Practise without a band.",
+      "harder": "Pause with arms open.",
+      "safety": "Check for tears and keep the band below your face."
+    },
+    {
+      "id": "pack-squat",
+      "name": "Pack squat",
+      "area": "legs",
+      "equipment": [
+        "backpack"
+      ],
+      "how": [
+        "Secure a light pack on both shoulders.",
+        "Bend knees and send hips back over steady feet.",
+        "Rise evenly and reset the straps if needed."
+      ],
+      "mistakes": [
+        "Pack swinging sideways"
+      ],
+      "easier": "Take the pack off.",
+      "harder": "Lower more slowly with the same load.",
+      "safety": "Use a snug pack with soft contents."
+    },
+    {
+      "id": "ankle-circles",
+      "name": "Ankle circles",
+      "area": "mobility",
+      "equipment": [
+        "chair"
+      ],
+      "how": [
+        "Sit with your back supported.",
+        "Float one foot and circle the ankle both ways.",
+        "Put it down and repeat on the other side."
+      ],
+      "mistakes": [
+        "Turning the whole leg"
+      ],
+      "easier": "Rest the heel on the ground.",
+      "harder": "Trace the circle more slowly.",
+      "safety": "Keep the chair stable."
+    },
+    {
+      "id": "side-step",
+      "name": "Side step",
+      "area": "cardio",
+      "equipment": [
+        "none"
+      ],
+      "how": [
+        "Stand with room on both sides.",
+        "Step sideways and bring the other foot near.",
+        "Change direction with soft knees."
+      ],
+      "mistakes": [
+        "Crossing feet"
+      ],
+      "easier": "Tap one toe out instead.",
+      "harder": "Add a low arm reach.",
+      "safety": "Keep the floor clear."
+    }
+  ]
+}

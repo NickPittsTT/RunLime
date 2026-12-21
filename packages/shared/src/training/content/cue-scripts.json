@@ -1,0 +1,646 @@
+{
+  "kind": "cue-scripts",
+  "items": [
+    {
+      "id": "walk-cues",
+      "for": "walk",
+      "cues": {
+        "start": [
+          "Walk gently to begin.",
+          "Begin with small, easy steps.",
+          "Let your arms swing naturally."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "run-walk-cues",
+      "for": "run-walk",
+      "cues": {
+        "start": [
+          "Walk first. Runs come later.",
+          "Start walking. Keep it gentle.",
+          "Warm up with easy steps."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "run-cues",
+      "for": "run",
+      "cues": {
+        "start": [
+          "Begin with a relaxed walk.",
+          "Start on foot. Walk gently.",
+          "Walk first and loosen your shoulders."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "intervals-cues",
+      "for": "intervals",
+      "cues": {
+        "start": [
+          "Walk to warm up for intervals.",
+          "Easy walk before the changes.",
+          "Start walking. Leave room for changes."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "fartlek-cues",
+      "for": "fartlek",
+      "cues": {
+        "start": [
+          "Walk first. Choose clear landmarks.",
+          "Begin gently before changing pace.",
+          "Walk and check the path ahead."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "hills-cues",
+      "for": "hills",
+      "cues": {
+        "start": [
+          "Walk on level ground first.",
+          "Start gently before the slope.",
+          "Warm up away from the incline."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "hill-up": [
+          "Uphill now. Shorten your steps.",
+          "Climb gently. Look ahead.",
+          "Heading up. Find steady footing."
+        ],
+        "hill-down": [
+          "Downhill now. Walk with care.",
+          "Walk down. Watch your footing.",
+          "Descend slowly and stay steady."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "strides-cues",
+      "for": "strides",
+      "cues": {
+        "start": [
+          "Walk first. Check the surface.",
+          "Start walking. Save the quick steps.",
+          "Easy walking before your strides."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "stride": [
+          "Start a smooth stride.",
+          "Stride gently. Leave room to slow.",
+          "Light feet for this stride."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "tempo-cues",
+      "for": "tempo",
+      "cues": {
+        "start": [
+          "Walk first. Keep something in reserve.",
+          "Begin gently before sustained effort.",
+          "Start walking and settle your breathing."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "walk": [
+          "Walk now. Find your rhythm.",
+          "Back to walking. Easy steps.",
+          "Walk at a comfortable pace."
+        ],
+        "run": [
+          "Begin running with soft steps.",
+          "Run now. Keep it smooth.",
+          "Time to run. Stay relaxed."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "pick-up": [
+          "Lift the pace if comfortable.",
+          "Quicker steps when you’re ready.",
+          "Pick up gently. Stay in control."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ]
+      }
+    },
+    {
+      "id": "circuit-cues",
+      "for": "circuit",
+      "cues": {
+        "start": [
+          "Start gently. Check your space.",
+          "Begin with an easy warm-up.",
+          "Make room and warm up slowly."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "exercise": [
+          "Begin {exercise}.",
+          "Now try {exercise}.",
+          "Ready for {exercise}?"
+        ],
+        "ten-seconds": [
+          "Ten seconds remain.",
+          "Ten seconds left here.",
+          "Another ten seconds if comfortable."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ],
+        "next-up": [
+          "Next is {exercise}.",
+          "Coming up, {exercise}.",
+          "Get ready for {exercise}."
+        ],
+        "last-round": [
+          "Final round. Move with care.",
+          "Last round. Keep breathing freely.",
+          "One round left if comfortable."
+        ]
+      }
+    },
+    {
+      "id": "mobility-cues",
+      "for": "mobility",
+      "cues": {
+        "start": [
+          "Start with a small movement.",
+          "Begin gently. Keep breathing freely.",
+          "Find a supported starting position."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "exercise": [
+          "Begin {exercise}.",
+          "Now try {exercise}.",
+          "Ready for {exercise}?"
+        ],
+        "ten-seconds": [
+          "Ten seconds remain.",
+          "Ten seconds left here.",
+          "Another ten seconds if comfortable."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ],
+        "next-up": [
+          "Next is {exercise}.",
+          "Coming up, {exercise}.",
+          "Get ready for {exercise}."
+        ],
+        "last-round": [
+          "Final round. Move with care.",
+          "Last round. Keep breathing freely.",
+          "One round left if comfortable."
+        ]
+      }
+    },
+    {
+      "id": "general-cues",
+      "for": "general",
+      "cues": {
+        "start": [
+          "Begin at an easy effort.",
+          "Settle into a gentle warm-up.",
+          "Start slowly and check your space."
+        ],
+        "halfway": [
+          "Halfway. How does this feel?",
+          "Midpoint. A pause is fine.",
+          "Halfway. Keep some room to ease."
+        ],
+        "cool-down": [
+          "Cool down at your pace.",
+          "Ease gently into your cool-down.",
+          "Time to slow things down."
+        ],
+        "finish": [
+          "Session complete. Take your time.",
+          "That’s today’s session. Well done.",
+          "Finished. Enjoy a quiet moment."
+        ],
+        "ease-off": [
+          "Ease off now.",
+          "Take the effort down gently.",
+          "Slow down and settle in."
+        ],
+        "last-interval": [
+          "Last interval. Choose your effort.",
+          "One interval left. Stay comfortable.",
+          "Final interval. Keep it controlled."
+        ],
+        "exercise": [
+          "Begin {exercise}.",
+          "Now try {exercise}.",
+          "Ready for {exercise}?"
+        ],
+        "ten-seconds": [
+          "Ten seconds remain.",
+          "Ten seconds left here.",
+          "Another ten seconds if comfortable."
+        ],
+        "rest": [
+          "Rest now. Breathe freely.",
+          "Pause and find your balance.",
+          "Take the rest you need."
+        ],
+        "next-up": [
+          "Next is {exercise}.",
+          "Coming up, {exercise}.",
+          "Get ready for {exercise}."
+        ],
+        "last-round": [
+          "Final round. Move with care.",
+          "Last round. Keep breathing freely.",
+          "One round left if comfortable."
+        ]
+      }
+    }
+  ]
+}

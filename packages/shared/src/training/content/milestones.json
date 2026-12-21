@@ -1,0 +1,275 @@
+{
+  "kind": "milestones",
+  "items": [
+    {
+      "id": "first-outing",
+      "name": "A place to start",
+      "description": "Your first outing is in the log. What would you like to remember about it?",
+      "rule": {
+        "measure": "outings",
+        "amount": 1
+      }
+    },
+    {
+      "id": "five-outings",
+      "name": "Five times out",
+      "description": "Five outings recorded. Was there a time of day that made getting out a little easier?",
+      "rule": {
+        "measure": "outings",
+        "amount": 5
+      }
+    },
+    {
+      "id": "ten-outings",
+      "name": "A collection of ten",
+      "description": "Ten outings, each with its own story. Pick a favourite if you like.",
+      "rule": {
+        "measure": "outings",
+        "amount": 10
+      }
+    },
+    {
+      "id": "quarter-century",
+      "name": "Twenty-five outings",
+      "description": "Your log has reached 25 outings. Short ones have a place here too.",
+      "rule": {
+        "measure": "outings",
+        "amount": 25
+      }
+    },
+    {
+      "id": "fifty-outings",
+      "name": "Fifty entries",
+      "description": "Fifty outings recorded. Take a moment to enjoy that number exactly as it is.",
+      "rule": {
+        "measure": "outings",
+        "amount": 50
+      }
+    },
+    {
+      "id": "first-run",
+      "name": "A run of your own",
+      "description": "Your first run is recorded. Walking breaks are welcome here.",
+      "rule": {
+        "measure": "first-run",
+        "amount": 1
+      }
+    },
+    {
+      "id": "two-weeks",
+      "name": "Another week in view",
+      "description": "You’ve recorded activity in two different weeks. There’s room for a different rhythm each week.",
+      "rule": {
+        "measure": "active-weeks",
+        "amount": 2
+      }
+    },
+    {
+      "id": "four-weeks",
+      "name": "Four active weeks",
+      "description": "Four weeks with recorded activity. They can be as widely spaced as you need.",
+      "rule": {
+        "measure": "active-weeks",
+        "amount": 4
+      }
+    },
+    {
+      "id": "eight-weeks",
+      "name": "Eight weeks to look back on",
+      "description": "Activity appears in eight weeks of your log. Which week suited your life best?",
+      "rule": {
+        "measure": "active-weeks",
+        "amount": 8
+      }
+    },
+    {
+      "id": "twelve-weeks",
+      "name": "A dozen active weeks",
+      "description": "You’ve reached twelve active weeks. Let the next one come when it fits.",
+      "rule": {
+        "measure": "active-weeks",
+        "amount": 12
+      }
+    },
+    {
+      "id": "twenty-six-weeks",
+      "name": "A longer view",
+      "description": "You’ve logged activity in 26 weeks. Think back to a small choice you’d happily make again.",
+      "rule": {
+        "measure": "active-weeks",
+        "amount": 26
+      }
+    },
+    {
+      "id": "fifty-two-weeks",
+      "name": "Fifty-two active weeks",
+      "description": "Your log spans 52 active weeks. There’s no time limit on gathering them.",
+      "rule": {
+        "measure": "active-weeks",
+        "amount": 52
+      }
+    },
+    {
+      "id": "thirty-minutes",
+      "name": "Half an hour in total",
+      "description": "Your recorded active time has reached half an hour. Little pieces of time add up.",
+      "rule": {
+        "measure": "active-minutes",
+        "amount": 30
+      }
+    },
+    {
+      "id": "first-hour",
+      "name": "An hour altogether",
+      "description": "Your first hour of active time is in the log. It belongs to you however you divided it.",
+      "rule": {
+        "measure": "active-minutes",
+        "amount": 60
+      }
+    },
+    {
+      "id": "three-hours",
+      "name": "Three hours in motion",
+      "description": "Three hours of movement recorded. What made some of those minutes enjoyable?",
+      "rule": {
+        "measure": "active-minutes",
+        "amount": 180
+      }
+    },
+    {
+      "id": "ten-hours",
+      "name": "Ten hours gathered",
+      "description": "You’ve reached ten hours of recorded activity. Take a quiet moment to mark it.",
+      "rule": {
+        "measure": "active-minutes",
+        "amount": 600
+      }
+    },
+    {
+      "id": "one-km",
+      "name": "The first kilometre",
+      "description": "Your distances add up to a kilometre. That’s a lovely first marker.",
+      "rule": {
+        "measure": "km",
+        "amount": 1
+      }
+    },
+    {
+      "id": "five-km",
+      "name": "Five kilometres in total",
+      "description": "Your log has reached 5 km altogether. Picture a place along the way that you liked.",
+      "rule": {
+        "measure": "km",
+        "amount": 5
+      }
+    },
+    {
+      "id": "ten-km",
+      "name": "Double figures",
+      "description": "Ten kilometres of recorded distance. You chose how to cover them.",
+      "rule": {
+        "measure": "km",
+        "amount": 10
+      }
+    },
+    {
+      "id": "twenty-five-km",
+      "name": "Twenty-five kilometres",
+      "description": "You’ve gathered 25 km. Which stretch would you enjoy seeing again?",
+      "rule": {
+        "measure": "km",
+        "amount": 25
+      }
+    },
+    {
+      "id": "fifty-km",
+      "name": "Fifty kilometres together",
+      "description": "Your recorded distances now total at least 50 km. Enjoy the view back.",
+      "rule": {
+        "measure": "km",
+        "amount": 50
+      }
+    },
+    {
+      "id": "hundred-km",
+      "name": "A hundred kilometres",
+      "description": "Your log has crossed the 100 km mark. Every recorded metre helped put it there.",
+      "rule": {
+        "measure": "km",
+        "amount": 100
+      }
+    },
+    {
+      "id": "quarter-hour",
+      "name": "Fifteen minutes together",
+      "description": "One outing reached a quarter of an hour. How did that length feel?",
+      "rule": {
+        "measure": "longest-outing-minutes",
+        "amount": 15
+      }
+    },
+    {
+      "id": "half-hour",
+      "name": "A half-hour outing",
+      "description": "You’ve recorded an outing of at least 30 minutes. Shorter outings still count.",
+      "rule": {
+        "measure": "longest-outing-minutes",
+        "amount": 30
+      }
+    },
+    {
+      "id": "first-strength",
+      "name": "First strength session",
+      "description": "Your first strength session is logged. Which movement felt most natural?",
+      "rule": {
+        "measure": "strength-sessions",
+        "amount": 1
+      }
+    },
+    {
+      "id": "six-strength",
+      "name": "Six strength sessions",
+      "description": "Six strength sessions recorded. You can keep the versions that suit you.",
+      "rule": {
+        "measure": "strength-sessions",
+        "amount": 6
+      }
+    },
+    {
+      "id": "twelve-strength",
+      "name": "A dozen strength sessions",
+      "description": "Twelve strength sessions in your log. Rest between sessions belongs in the plan.",
+      "rule": {
+        "measure": "strength-sessions",
+        "amount": 12
+      }
+    },
+    {
+      "id": "first-block",
+      "name": "One block complete",
+      "description": "You’ve completed a training block. Let it settle before deciding what comes next.",
+      "rule": {
+        "measure": "block-complete",
+        "amount": 1
+      }
+    },
+    {
+      "id": "first-programme",
+      "name": "A programme completed",
+      "description": "You reached the end of a programme. What’s one thing you’d like to take with you?",
+      "rule": {
+        "measure": "programme-complete",
+        "amount": 1
+      }
+    },
+    {
+      "id": "first-season",
+      "name": "Your first season",
+      "description": "You’ve finished a Coach season. Celebrate in your own way, even if that’s a quiet day off.",
+      "rule": {
+        "measure": "season-complete",
+        "amount": 1
+      }
+    }
+  ]
+}

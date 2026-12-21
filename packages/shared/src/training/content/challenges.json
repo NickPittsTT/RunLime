@@ -1,0 +1,293 @@
+{
+  "kind": "challenges",
+  "items": [
+    {
+      "id": "choice-1",
+      "year": 1,
+      "month": 1,
+      "name": "Two starts",
+      "description": "Try two walks this month, perhaps at different times of day.",
+      "target": {
+        "measure": "walks",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-2",
+      "year": 1,
+      "month": 2,
+      "name": "A little rhythm",
+      "description": "Gather twenty minutes of movement in pieces as short as you like.",
+      "target": {
+        "measure": "active-minutes",
+        "amount": 20
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-3",
+      "year": 1,
+      "month": 3,
+      "name": "Quiet corners",
+      "description": "Choose two gentle mobility sessions somewhere you feel at ease.",
+      "target": {
+        "measure": "mobility-sessions",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-4",
+      "year": 1,
+      "month": 4,
+      "name": "Out and about",
+      "description": "Pick three outings that fit your calendar. A short one counts.",
+      "target": {
+        "measure": "outings",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-5",
+      "year": 1,
+      "month": 5,
+      "name": "A route in pieces",
+      "description": "Collect three kilometres across any number of outings.",
+      "target": {
+        "measure": "km",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-6",
+      "year": 1,
+      "month": 6,
+      "name": "Supported starts",
+      "description": "Explore two strength sessions using a wall or sturdy chair.",
+      "target": {
+        "measure": "strength-sessions",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-7",
+      "year": 1,
+      "month": 7,
+      "name": "Under cover",
+      "description": "Try three walks with an indoor option ready for showers.",
+      "target": {
+        "measure": "walks",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-8",
+      "year": 1,
+      "month": 8,
+      "name": "Half an hour together",
+      "description": "Gather thirty active minutes over the month. Invite company if you like.",
+      "target": {
+        "measure": "active-minutes",
+        "amount": 30
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-9",
+      "year": 1,
+      "month": 9,
+      "name": "Calendar colours",
+      "description": "Choose three separate days for movement with any spacing you like.",
+      "target": {
+        "measure": "active-days",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-10",
+      "year": 1,
+      "month": 10,
+      "name": "Familiar turns",
+      "description": "Try two outings on a route you know well.",
+      "target": {
+        "measure": "outings",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-11",
+      "year": 1,
+      "month": 11,
+      "name": "Room to move",
+      "description": "Find space for three gentle mobility sessions between busy days.",
+      "target": {
+        "measure": "mobility-sessions",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-12",
+      "year": 1,
+      "month": 12,
+      "name": "December stroll",
+      "description": "Choose one quiet walk in a week that suits you.",
+      "target": {
+        "measure": "walks",
+        "amount": 1
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-13",
+      "year": 2,
+      "month": 1,
+      "name": "Four windows",
+      "description": "See where four different training days might fit this month, with room for breaks.",
+      "target": {
+        "measure": "active-days",
+        "amount": 4
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-14",
+      "year": 2,
+      "month": 2,
+      "name": "Carnival colour",
+      "description": "Choose two outings and notice a colour you enjoy along the way.",
+      "target": {
+        "measure": "outings",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-15",
+      "year": 2,
+      "month": 3,
+      "name": "Three steady starts",
+      "description": "Try three strength sessions on well separated days, keeping a favourite movement.",
+      "target": {
+        "measure": "strength-sessions",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-16",
+      "year": 2,
+      "month": 4,
+      "name": "A choice of paths",
+      "description": "Take four walks and choose a favourite place to turn around.",
+      "target": {
+        "measure": "walks",
+        "amount": 4
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-17",
+      "year": 2,
+      "month": 5,
+      "name": "Small pockets",
+      "description": "Gather twenty-five active minutes in gaps that feel comfortable.",
+      "target": {
+        "measure": "active-minutes",
+        "amount": 25
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-18",
+      "year": 2,
+      "month": 6,
+      "name": "Rainy afternoon option",
+      "description": "Choose two indoor mobility sessions with plenty of space to pause.",
+      "target": {
+        "measure": "mobility-sessions",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-19",
+      "year": 2,
+      "month": 7,
+      "name": "A little farther around town",
+      "description": "Collect four kilometres over several outings on safe local routes.",
+      "target": {
+        "measure": "km",
+        "amount": 4
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-20",
+      "year": 2,
+      "month": 8,
+      "name": "Days of your choice",
+      "description": "Try training on two different days with as much time between as you need.",
+      "target": {
+        "measure": "active-days",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-21",
+      "year": 2,
+      "month": 9,
+      "name": "Two relaxed runs",
+      "description": "If running already suits you, try two easy runs with walk breaks.",
+      "target": {
+        "measure": "runs",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-22",
+      "year": 2,
+      "month": 10,
+      "name": "Cooler hours",
+      "description": "Choose three walks in the cooler parts of the day.",
+      "target": {
+        "measure": "walks",
+        "amount": 3
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-23",
+      "year": 2,
+      "month": 11,
+      "name": "A familiar pair",
+      "description": "Return to a comfortable strength routine twice with recovery in between.",
+      "target": {
+        "measure": "strength-sessions",
+        "amount": 2
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    },
+    {
+      "id": "choice-24",
+      "year": 2,
+      "month": 12,
+      "name": "One last look around",
+      "description": "Enjoy one outing at your own pace and notice a detail worth remembering.",
+      "target": {
+        "measure": "outings",
+        "amount": 1
+      },
+      "safety": "Join only if it fits your plan. Keep recovery days and skip any target without penalty."
+    }
+  ]
+}

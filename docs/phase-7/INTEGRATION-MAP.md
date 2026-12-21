@@ -278,6 +278,7 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-83 | `emergencyShareMessage` (shared), `emergency.tsx` | MR7-11: the emergency share message has the address, coordinates and map link with the live link; without a position it says so | `location.test.ts`, `Emergency.test.tsx` | |
 | C-84 | `liveLink`/`liveId` (shared), `app/live/[id].tsx`, `app.config.ts` (`/live/`), website `/live/[id]`, `AppBanner` | MR7-12: live links are https and open the app; the web page never asks for or shows a position. Old `runlime://live?id=` links still work | `appLinks.test.ts`, `LiveLink.test.tsx`, `buildConfig.test.ts`, e2e `app-first`, emulator step 39 | The page and link file must be deployed before build 10 is installed |
 | C-85 | `emergency.tsx`, `EmergencyActivity.kt` | Part 4 nit: "© OpenStreetMap contributors" on both emergency screens | `Emergency.test.tsx` | |
+| C-86 | `EmergencyForm.tsx`, `saveEmergencyAction` | Found by CI: text typed in the race team's emergency form before the page had finished loading was wiped, and a second save could then remove the medical tent location | e2e `app-first` race-day details (slow-loading case added); reproduced and fixed locally | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

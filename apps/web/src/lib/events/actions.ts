@@ -123,13 +123,15 @@ export async function setMediaPermissionAction(_prev: ActionResult, formData: Fo
 }
 
 /** 21-12: medical tent and race emergency contact (event team; shown to runners on race day only). */
-export async function saveEmergencyAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+export type EmergencyResult = ActionResult & { sent?: { tent: string; name: string; phone: string } };
+export async function saveEmergencyAction(_prev: EmergencyResult, formData: FormData): Promise<EmergencyResult> {
   const text = (k: string) => String(formData.get(k) ?? '');
+  const sent = { tent: text('tent'), name: text('contactName'), phone: text('contactPhone') };
   const supabase = await createClient();
-  const { error } = await supabase.rpc('save_event_emergency', { p_event: text('id'), p_tent: text('tent'), p_name: text('contactName'), p_phone: text('contactPhone') });
-  if (error) return { error: friendlyError(error) };
+  const { error } = await supabase.rpc('save_event_emergency', { p_event: text('id'), p_tent: sent.tent, p_name: sent.name, p_phone: sent.phone });
+  if (error) return { error: friendlyError(error), sent };
   revalidatePath(text('back'));
-  return { ok: 'Race-day emergency details saved.' };
+  return { ok: 'Race-day emergency details saved.', sent };
 }
 
 export async function sendEventMessageAction(_prev: ActionResult, formData: FormData): Promise<ActionResult> {

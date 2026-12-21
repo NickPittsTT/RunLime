@@ -97,6 +97,19 @@ test('race-day emergency details (21-12): the event team edits them; the public 
   await expect(form.getByText('Race-day emergency details saved.')).toBeVisible();
   await page.reload();
   await expect(form.getByLabel('Their phone number')).toHaveValue('868 555-0199');
+  // Typing before the page has finished loading (slow phone) is kept, also after typing in another box and saving.
+  await page.route('**/_next/static/**', async (r) => {
+    if (r.request().resourceType() === 'script') await new Promise((done) => setTimeout(done, 1500));
+    await r.continue();
+  });
+  await page.reload({ waitUntil: 'commit' });
+  await form.getByLabel('Medical tent location').fill('Beside the start arch');
+  await page.waitForLoadState('networkidle');
+  await form.getByLabel('Race emergency contact').fill('First-aid lead');
+  await expect(form.getByLabel('Medical tent location')).toHaveValue('Beside the start arch');
+  await form.getByRole('button', { name: 'Save emergency details' }).click();
+  await expect(form.getByText('Race-day emergency details saved.')).toBeVisible();
+  await expect(form.getByLabel('Medical tent location')).toHaveValue('Beside the start arch');
   await ctx.close();
 
   const anon = await browser.newContext();
@@ -107,7 +120,7 @@ test('race-day emergency details (21-12): the event team edits them; the public 
   await db.from('events').update({ starts_at: new Date().toISOString() }).eq('id', id).throwOnError();
   await pub.reload();
   const box = pub.getByTestId('race-day-emergency');
-  await expect(box).toContainText('Medical tent: Beside the finish arch');
+  await expect(box).toContainText('Medical tent: Beside the start arch');
   await expect(box.getByRole('link', { name: '868 555-0199' })).toHaveAttribute('href', 'tel:8685550199');
   await expect(box.getByRole('link', { name: '811' })).toHaveAttribute('href', 'tel:811');
   await anon.close();

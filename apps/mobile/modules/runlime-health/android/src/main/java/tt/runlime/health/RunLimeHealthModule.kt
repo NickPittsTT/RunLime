@@ -195,6 +195,9 @@ class RunLimeHealthModule : Module() {
       if (clear) SampleStore.clear(context, owner)
     }
 
+    /** MR7-09: the next training dates and rain limits for the background check, or null to forget them. */
+    AsyncFunction("setRainPlan") { plan: String? -> RainNotice.save(context, plan) }
+
     /** What the 15-minute job last did (for the emulator check and the report; no step counts). */
     AsyncFunction("samplingStatus") { -> SampleStore.status(context) }
   }
@@ -337,6 +340,7 @@ class StepSampleWorker(context: Context, params: WorkerParameters) : CoroutineWo
       SampleStore.append(applicationContext, owner, sample)
       SampleStore.record(applicationContext, "sample")
     }
+    RainNotice.check(applicationContext)
     return Result.success()
   }
 }

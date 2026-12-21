@@ -2,7 +2,8 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import { coachRules, day, eventPlan } from '@runlime/shared/training';
 import EventPlanScreen from '../app/(app)/event-plan';
 import CoachScreen from '../app/(app)/coach';
-import { applyRaceChange, beginEvent, beginPlan, emptyCoach, eventStage, loadCoach, saveCoach, type CoachData } from '@/lib/coachStore';
+import { loadForecast } from '@/lib/coachWeather';
+import { applyRaceChange, beginEvent, beginPlan, emptyCoach, eventStage, finishTimerSession, linkCoachOuting, loadCoach, saveCoach, type CoachData } from '@/lib/coachStore';
 
 // Train for an event (message 2026-12-21-11 §5, map C-45): the plan on this phone, re-dated or paused when the race
 // in the calendar moves, with a local notification; the race plan leads over the weight goal.
@@ -160,5 +161,44 @@ describe('the race plan leads over weight (21-11 §5)', () => {
     expect(screen.queryByTestId('coach-day-0')).toBeNull();
     fireEvent.press(screen.getByTestId('coach-open-event'));
     expect(mockPush).toHaveBeenCalledWith('/event-plan');
+  });
+});
+
+describe('W-2 (owner message 2026-12-21-18): rain and thunderstorm messages on race-plan days', () => {
+  const plan = () => eventPlan(input).weeks.flatMap((x) => x.sessions);
+  const forecastFor = (date: string, code: number, rain: number) => ({
+    time: Array.from({ length: 24 }, (_, h) => `${date}T${String(h).padStart(2, '0')}:00`),
+    precipitation_probability: Array.from({ length: 24 }, (_, h) => (h === 16 ? rain : 5)), weather_code: Array.from({ length: 24 }, (_, h) => (h === 16 ? code : 1)),
+  });
+  afterEach(() => { jest.setSystemTime(new Date(NOW)); jest.mocked(loadForecast).mockResolvedValue(null); });
+  it('60 % rain today: the message and an indoor option for today’s run; it is recorded on the race plan', async () => {
+    const x = plan().find((s) => s.kind === 'easy' && s.date >= '2027-03-03')!;
+    jest.setSystemTime(new Date(`${x.date}T15:00:00Z`));
+    jest.mocked(loadForecast).mockResolvedValue(forecastFor(x.date, 1, 60));
+    await saveCoach('alice', withEvent());
+    render(<EventPlanScreen />);
+    expect(await screen.findByTestId('coach-weather-banner')).toHaveTextContent("Rain expected around 4 pm: here's an indoor option.");
+    fireEvent.press(screen.getByTestId('coach-weather-swap-0'));
+    expect(mockPush.mock.calls[0]![0]).toMatchObject({ pathname: '/session-timer', params: { coach: x.date, indoor: '1' } });
+    await finishTimerSession('alice', x.date, 'easy', 'indoor-walk'); // no goal set-up on this phone: still recorded
+    expect((await loadCoach('alice')).sessions[x.date]).toBe('easy');
+  });
+  it('thunderstorm: the firmer message and the safety note; no treadmill', async () => {
+    const x = plan().find((s) => s.kind === 'easy' && s.date >= '2027-03-03')!;
+    jest.setSystemTime(new Date(`${x.date}T15:00:00Z`));
+    jest.mocked(loadForecast).mockResolvedValue(forecastFor(x.date, 95, 10));
+    await saveCoach('alice', { ...withEvent(), weather: { alerts: true, treadmill: true } });
+    render(<EventPlanScreen />);
+    expect(await screen.findByTestId('coach-weather-thunder')).toBeTruthy();
+    expect(screen.getByTestId('coach-weather-safety')).toBeTruthy();
+    for (const b of screen.getAllByTestId(/^coach-weather-swap-/)) expect(b).not.toHaveTextContent(/treadmill/i);
+  });
+  it('a coached run saved without a feel answer also counts as done', async () => {
+    const x = plan().find((s) => s.kind === 'easy' && s.date >= '2027-03-03')!;
+    jest.setSystemTime(new Date(`${x.date}T15:00:00Z`));
+    await saveCoach('alice', withEvent());
+    await linkCoachOuting('alice', x.date, 'run-1');
+    render(<EventPlanScreen />);
+    expect(await screen.findByTestId(`event-session-${x.date}`)).toHaveTextContent(/done/);
   });
 });

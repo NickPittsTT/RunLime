@@ -25,7 +25,7 @@ jest.mock('expo-sqlite', () => {
 });
 
 // eslint-disable-next-line import/first
-import { localRuns, markSynced, runDb, runOwner, saveRun, setRunOwner, signOutRuns, unsyncedRuns, wipeAccountRuns, setState, appendPoints, activePoints } from '../src/lib/runDb';
+import { localRuns, markAttention, markPhoneOnly, markSynced, runDb, runOwner, saveRun, setRunOwner, signOutRuns, unsyncedRuns, wipeAccountRuns, setState, appendPoints, activePoints } from '../src/lib/runDb';
 
 const run = (id: string, started: string) => ({
   id, started_at: started, ended_at: started, distance_m: 5000, moving_seconds: 1500, elapsed_seconds: 1500,
@@ -111,5 +111,21 @@ describe('IR-04: route breaks are kept with the run on the phone', () => {
     const byId = Object.fromEntries(localRuns().map((r) => [r.id, r]));
     expect(byId.a1?.route_breaks).toEqual([2]);
     expect(byId.a2?.route_breaks).toBeNull();
+  });
+});
+
+describe('MR7-10: a refused run kept on this phone only', () => {
+  test('stays through sign-out for its own account, and is never shown to another', () => {
+    setRunOwner('A');
+    saveRun(run('a1', '2026-12-01T06:00:00Z'));
+    markAttention('a1', 'Run duration is not valid');
+    markPhoneOnly('a1', true);
+    signOutRuns();
+    setRunOwner('B');
+    expect(localRuns()).toEqual([]);
+    setRunOwner('A');
+    expect(localRuns()).toMatchObject([{ id: 'a1', phone_only: true, synced: false }]);
+    markPhoneOnly('a1', false);
+    expect(localRuns()[0]!.phone_only).toBe(false);
   });
 });

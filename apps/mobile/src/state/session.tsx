@@ -2,6 +2,7 @@ import { stopSharing } from '@/lib/livePosition';
 import { forgetSteps } from '@/lib/stepPrefs';
 import { clearPlans } from '@/lib/planStore';
 import { clearCoach } from '@/lib/coachStore';
+import { forgetRain } from '@/lib/coachWeather';
 import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -87,6 +88,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (previous && previous !== s?.user.id) {
         void stopSharing().catch(() => undefined);
         void forgetSteps(previous).catch(() => undefined);
+        void forgetRain().catch(() => undefined);
         chooseWorkout(undefined);
       }
       previous = s?.user.id;
@@ -129,6 +131,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (session?.user.id) await clearPlans(session.user.id).catch(() => undefined);
         // Coach v1 (2026-12-21-06 §4): Coach data is removed on sign-out, account switch and account deletion.
         if (session?.user.id) await clearCoach(session.user.id).catch(() => undefined);
+        await forgetRain().catch(() => undefined); // no rain notice for a signed-out account
         await clearRunPrefs().catch(() => undefined);
         await forgetGoogleAccount();
         await supabase.auth.signOut();

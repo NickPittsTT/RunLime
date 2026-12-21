@@ -98,3 +98,17 @@ export function morningNotice(o: { date: string; trainingDay: boolean; enabled: 
   const body = o.alert.kind === 'thunder' ? copy('thunderstorm').primary : o.alert.hour !== null && o.alert.hour >= 12 ? copy('morning').primary : copy('morning').alternative;
   return { title: 'RunLime Coach', body };
 }
+
+/**
+ * MR7-09: what the phone's 15-minute background step reading shows on a training morning (Android). The same rule in
+ * Kotlin is modules/runlime-health RainRule.kt; test/training/fixtures/rain-rule.json holds shared cases for both.
+ * Hours that have already passed are ignored.
+ */
+export function backgroundNotice(h: Hourly, date: string, nowHour: number, trainHour: number | null, r: CoachRules = coachRules): 'thunder' | 'afternoon' | 'later' | null {
+  const keep = h.time.map((t) => t.slice(0, 10) === date && Number(t.slice(11, 13)) >= nowHour);
+  const pick = <T,>(a: T[] | undefined) => a?.filter((_, i) => keep[i]);
+  const a = weatherAlert({ time: pick(h.time)!, precipitation_probability: pick(h.precipitation_probability), weather_code: pick(h.weather_code), lightning_potential: pick(h.lightning_potential) }, date, trainHour, r);
+  return !a ? null : a.kind === 'thunder' ? 'thunder' : a.hour !== null && a.hour >= 12 ? 'afternoon' : 'later';
+}
+/** The three morning texts, ready for the background reading (no training details). */
+export const morningTexts = () => ({ title: 'RunLime Coach', thunder: copy('thunderstorm').primary, afternoon: copy('morning').primary, later: copy('morning').alternative });

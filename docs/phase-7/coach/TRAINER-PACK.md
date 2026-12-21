@@ -560,6 +560,8 @@ When the weather message shows (coach_rules.weather; owner message 2026-12-21-16
 | Position sent | current position rounded to about 5 km, only if location is already allowed; otherwise the centre of the home area. Never asks for location for this | __________ |
 | Forecast kept on the phone | 60 minutes (offline: up to 12 hours, then the manual rainy-day button only) | __________ |
 | Morning notification | 06:00 on training days only, at most one a day, on by default with an off switch; no training details on the lock screen | __________ |
+| Who schedules it | opening RunLime schedules today's and tomorrow's. If the 15-minute step reading is on (Android), it also checks once on a training morning, up to 11:00 | __________ |
+| Race-plan days | the same messages as goal-plan days; none on race day or on a tune-up race day | __________ |
 
 Weather wording (content kind weather-copy; [time] is the forecast hour):
 

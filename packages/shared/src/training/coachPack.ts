@@ -246,6 +246,8 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
     ['Position sent', `current position rounded to about ${wr.roundKm} km, only if location is already allowed; otherwise the centre of the home area. Never asks for location for this`, BLANK],
     ['Forecast kept on the phone', `${wr.cacheMinutes} minutes (offline: up to 12 hours, then the manual rainy-day button only)`, BLANK],
     ['Morning notification', `${String(wr.notifyHour).padStart(2, '0')}:${String(wr.notifyMinute).padStart(2, '0')} on training days only, at most one a day, on by default with an off switch; no training details on the lock screen`, BLANK],
+    ['Who schedules it', `opening RunLime schedules today's and tomorrow's. If the 15-minute step reading is on (Android), it also checks once on a training morning, up to ${wr.backgroundUntilHour}:00`, BLANK],
+    ['Race-plan days', 'the same messages as goal-plan days; none on race day or on a tune-up race day', BLANK],
   ] } });
   b.push({ p: 'Weather wording (content kind weather-copy; [time] is the forecast hour):' });
   b.push({ table: { head: ['Occasion', 'Primary', 'Alternative', 'Change to'], rows: coachLibrary().weatherCopy.map((w) => [w.id, w.primary, w.alternative, BLANK]) } });

@@ -14,5 +14,6 @@ dependencies {
   // Exact versions, no ranges. Both are free Google libraries; neither sends data anywhere.
   implementation 'androidx.health.connect:connect-client:1.1.0'
   implementation 'androidx.work:work-runtime-ktx:2.11.2'
+  implementation 'androidx.core:core:1.13.1' // the rain notice (MR7-09)
   implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
 }

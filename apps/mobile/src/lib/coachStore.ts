@@ -210,7 +210,7 @@ export function recordOuting(data: CoachData, date: string, runId: string, answe
 }
 /** After Save on a coached outing: link it to its session on this phone (no network). */
 export function linkCoachOuting(user: string, date: string, runId: string, answer?: Feel) {
-  return loadCoach(user).then(d => d.setup ? saveCoach(user, recordOuting(d, date, runId, answer)) : undefined);
+  return loadCoach(user).then(d => d.setup || d.event ? saveCoach(user, recordOuting(d, date, runId, answer)) : undefined);
 }
 /** Was yesterday a running outing (planned or swapped)? Blocks "Run/walk instead today" (no two hard days in a row). */
 export function ranOn(data: CoachData, plan: CoachWeek & { from: number }, d: number): boolean {
@@ -233,7 +233,7 @@ export function recordTimerSession(data: CoachData, date: string, answer: Feel, 
   return recordFeel(next, date, answer);
 }
 export function finishTimerSession(user: string, date: string, answer: Feel, indoorModule?: string) {
-  return loadCoach(user).then(d => d.setup ? saveCoach(user, recordTimerSession(d, date, answer, indoorModule)) : undefined);
+  return loadCoach(user).then(d => d.setup || d.event ? saveCoach(user, recordTimerSession(d, date, answer, indoorModule)) : undefined);
 }
 
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */

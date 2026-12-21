@@ -29,6 +29,8 @@ void globalThis.fetch;
 // test sets one (CoachWeather.test.tsx); coachWeather's own tests use jest.requireActual.
 jest.mock('@/lib/coachWeather', () => ({
   loadForecast: jest.fn(async () => null),
-  scheduleWeatherNotices: jest.fn(async () => undefined),
+  scheduleWeatherNotices: jest.fn(async () => []),
+  setBackgroundRain: jest.fn(async () => undefined),
+  forgetRain: jest.fn(async () => undefined),
   weatherNoticeId: (d) => `coach-weather-${d}`,
 }));

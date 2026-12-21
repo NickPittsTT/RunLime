@@ -15,7 +15,7 @@
 import { z } from 'zod';
 import { dateOf, day } from './calendar';
 import { coachRules, type CoachRules } from './coachRules';
-import { hardRunCues, strengthFor } from './content/sessions';
+import { hardRunCues, strengthFor, type SwapSession } from './content/sessions';
 import type { Step, Workout } from './workouts';
 
 type Rules = CoachRules['event'];
@@ -296,3 +296,16 @@ export function liveRace(race: { starts_at: string; original_starts_at?: string 
   if (race.status === 'postponed') return { date: race.original_starts_at ? date : null, status: 'postponed' };
   return { date, status: 'scheduled' };
 }
+
+/**
+ * A race-plan session as the indoor swap sees it (owner message 2026-12-21-18, W-2: same rules as goal-plan days), or
+ * null when it does not move indoors (race day and tune-up races are the organiser's call; rest days have no session).
+ */
+export function eventSwapSession(x: EventSession): SwapSession | null {
+  if (x.kind === 'race' || x.kind === 'tune-up' || x.minutes <= 0) return null;
+  if (x.kind === 'strength') return { kind: 'strength', minutes: x.minutes };
+  if (x.kind === 'recovery') return { kind: 'walk', minutes: x.minutes };
+  return { kind: x.walkRun ? 'walk_run' : 'run', minutes: x.minutes, hard: x.kind === 'hard' || x.kind === 'race-pace' };
+}
+/** Every session of the plan that can move indoors. */
+export const indoorEventSessions = (plan: EventPlan) => plan.weeks.flatMap((w) => w.sessions).filter((x) => eventSwapSession(x));

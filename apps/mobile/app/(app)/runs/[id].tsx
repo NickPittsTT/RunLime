@@ -11,8 +11,8 @@ import { RaceMap } from '@/components/RaceMap';
 import { RunShoePicker } from '@/components/RunShoePicker';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
-import { localRuns } from '@/lib/runDb';
-import { deleteRun, loadRuns, retryRun, syncRuns, type RunItem } from '@/lib/runSync';
+import { localRuns, markPhoneOnly } from '@/lib/runDb';
+import { deleteRun, loadRuns, plainReason, retryRun, syncRuns, type RunItem } from '@/lib/runSync';
 
 /** How often a run that is still waiting to upload is retried while its page is open. */
 export const RETRY_MS = 20_000;
@@ -33,7 +33,7 @@ export default function RunDetail() {
   // the server saved it; uploads are idempotent). The phone's copy is re-read after each try, never a stale one.
   const [attempt, setAttempt] = useState(0);
   // IR-02: a run the server refused waits for "Try again" (no automatic retries).
-  const waiting = run ? !run.synced && !run.attention : false;
+  const waiting = run ? !run.synced && !run.attention && !run.phone_only : false;
   useEffect(() => {
     let active = true;
     void syncRuns()
@@ -59,6 +59,8 @@ export default function RunDetail() {
   const points = decodePolyline(run.route_polyline);
   const name = `RunLime run ${run.started_at.slice(0, 10)}`;
 
+  const retry = () => void retryRun(run.id).then(() => setAttempt((n) => n + 1));
+
   const exportGpx = async () => {
     try {
       const file = new File(Paths.cache, `runlime-run-${run.started_at.slice(0, 10)}-${run.id.slice(0, 8)}.gpx`);
@@ -72,14 +74,25 @@ export default function RunDetail() {
   return (
     <Screen>
       <Stack.Screen options={{ title: run.activity_type === 'walk' ? 'Walk' : 'Run' }} />
-      {run.attention && !run.synced ? (
+      {run.phone_only && !run.synced ? (
         <>
-          <Notice tone="danger" testID="run-attention">{`Needs attention: RunLime did not accept this run. ${run.attention}`}</Notice>
+          <Notice tone="info" testID="run-phone-only">Kept on this phone only. It is not in your RunLime account, so it is lost if you delete the app or change phones. Export GPX keeps a copy.</Notice>
+          <Button label="Try uploading again" variant="secondary" testID="run-attention-retry" onPress={retry} />
+        </>
+      ) : run.attention && !run.synced ? (
+        <>
+          <Notice tone="danger" testID="run-attention">{`Needs attention: RunLime did not accept this run. ${plainReason(run.attention)}`}</Notice>
+          <Button label="Try again" testID="run-attention-retry" onPress={retry} />
           <Button
-            label="Try again"
-            testID="run-attention-retry"
-            onPress={() => void retryRun(run.id).then(() => setAttempt((n) => n + 1))}
+            label="Keep on phone only"
+            variant="secondary"
+            testID="run-keep-local"
+            onPress={() => {
+              markPhoneOnly(run.id, true);
+              setRun({ ...run, phone_only: true });
+            }}
           />
+          <T variant="caption">Keep on phone only stops the reminders. The run stays on this phone, for your account only.</T>
         </>
       ) : saved ? (run.synced ? <Notice tone="success">Saved.</Notice> : <Notice tone="info">Saved on this phone. It uploads when you&apos;re online.</Notice>) : null}
       {run.raceName ? <T>{`Race: ${run.raceName}`}</T> : null}

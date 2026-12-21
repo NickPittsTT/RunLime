@@ -38,6 +38,8 @@ export interface LocalRun {
   synced: boolean;
   /** IR-02: the server refused this record (not a network problem). The reason; the queue skips it until Retry. */
   attention?: string | null;
+  /** MR7-10: "Keep on phone only" was chosen for a refused run: never uploaded or counted as waiting; stays here. */
+  phone_only?: boolean;
 }
 
 /** Stored in `event_id` when the runner switched "Link this run to [race]" off on Start (owner A5.2). */
@@ -65,6 +67,7 @@ export function runDb(): SQLite.SQLiteDatabase {
   if (!cols.has('owner')) db.execSync('ALTER TABLE runs ADD COLUMN owner TEXT');
   if (!cols.has('attention')) db.execSync('ALTER TABLE runs ADD COLUMN attention TEXT');
   if (!cols.has('route_breaks')) db.execSync('ALTER TABLE runs ADD COLUMN route_breaks TEXT');
+  if (!cols.has('phone_only')) db.execSync('ALTER TABLE runs ADD COLUMN phone_only INTEGER NOT NULL DEFAULT 0');
   db.execSync('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
   return db;
 }
@@ -106,7 +109,7 @@ export function clearActive() {
   runDb().execSync('DELETE FROM active_points; DELETE FROM run_state;');
 }
 
-type Row = Omit<LocalRun, 'splits' | 'synced' | 'route_times_s' | 'route_breaks' | 'activity_type'> & { splits: string; synced: number; route_times_s: string | null; route_breaks?: string | null; activity_type?: string | null; owner?: string | null };
+type Row = Omit<LocalRun, 'phone_only' | 'splits' | 'synced' | 'route_times_s' | 'route_breaks' | 'activity_type'> & { splits: string; synced: number; phone_only?: number; route_times_s: string | null; route_breaks?: string | null; activity_type?: string | null; owner?: string | null };
 const toRun = ({ owner: _o, ...r }: Row): LocalRun => ({
   ...r,
   attention: r.attention ?? null,
@@ -115,9 +118,10 @@ const toRun = ({ owner: _o, ...r }: Row): LocalRun => ({
   route_times_s: r.route_times_s ? (JSON.parse(r.route_times_s) as number[]) : null,
   route_breaks: r.route_breaks ? (JSON.parse(r.route_breaks) as number[]) : null,
   synced: r.synced === 1,
+  phone_only: r.phone_only === 1,
 });
 
-export function saveRun(r: Omit<LocalRun, 'synced' | 'attention'>) {
+export function saveRun(r: Omit<LocalRun, 'synced' | 'attention' | 'phone_only'>) {
   runDb().runSync(
     'INSERT OR REPLACE INTO runs (id, started_at, ended_at, distance_m, moving_seconds, elapsed_seconds, avg_pace_sec_per_km, splits, steps, calories_est, calories_basis, route_polyline, route_times_s, route_breaks, point_count, event_id, activity_type, owner, synced) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)',
     r.id, r.started_at, r.ended_at, r.distance_m, r.moving_seconds, r.elapsed_seconds, r.avg_pace_sec_per_km, JSON.stringify(r.splits), r.steps, r.calories_est, r.calories_basis, r.route_polyline, r.route_times_s ? JSON.stringify(r.route_times_s) : null, r.route_breaks?.length ? JSON.stringify(r.route_breaks) : null, r.point_count, r.event_id, r.activity_type ?? 'run', runOwner(),
@@ -134,11 +138,15 @@ export function unsyncedRuns(): LocalRun[] {
   return u ? runDb().getAllSync<Row>('SELECT * FROM runs WHERE synced = 0 AND owner = ? ORDER BY started_at', u).map(toRun) : [];
 }
 export function markSynced(id: string) {
-  runDb().runSync('UPDATE runs SET synced = 1, attention = NULL WHERE id = ?', id);
+  runDb().runSync('UPDATE runs SET synced = 1, attention = NULL, phone_only = 0 WHERE id = ?', id);
 }
 /** IR-02: the server refused this run (reason shown on its page), or null to try it again. */
 export function markAttention(id: string, reason: string | null) {
   runDb().runSync('UPDATE runs SET attention = ? WHERE id = ?', reason === null ? null : reason.slice(0, 300), id);
+}
+/** MR7-10: keep a refused run on this phone only (no more reminders), or null the choice to try uploading again. */
+export function markPhoneOnly(id: string, on: boolean) {
+  runDb().runSync('UPDATE runs SET phone_only = ? WHERE id = ? AND synced = 0', on ? 1 : 0, id);
 }
 export function deleteLocalRun(id: string) {
   runDb().runSync('DELETE FROM runs WHERE id = ?', id);

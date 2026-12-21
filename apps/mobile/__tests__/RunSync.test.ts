@@ -10,6 +10,7 @@ jest.mock('@/lib/runDb', () => ({
   unsyncedRuns: () => mockLocal.filter((r) => !r.synced),
   localRuns: () => mockLocal,
   markSynced: (id: string) => { mockMark(id); mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, synced: true, attention: null } : r)); },
+  markPhoneOnly: (id: string, on: boolean) => { mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, phone_only: on } : r)); },
   markAttention: (id: string, reason: string | null) => { mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, attention: reason } : r)); },
   deleteLocalRun: jest.fn(),
   NOT_LINKED: 'none',
@@ -18,7 +19,7 @@ jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));
 jest.mock('@/lib/config', () => ({ config: { appVersion: '1.2.3' } }));
 
 // eslint-disable-next-line import/first
-import { LOAD_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, classifyUploadError, loadRuns, retryRun, syncRuns } from '@/lib/runSync';
+import { LOAD_TIMEOUT_MS, UPLOAD_TIMEOUT_MS, classifyUploadError, loadRuns, pendingRuns, plainReason, retryRun, syncRuns } from '@/lib/runSync';
 
 const run = (id: string, synced = false) => ({ id, started_at: `2026-10-3${id}T10:00:00Z`, ended_at: `2026-10-3${id}T10:30:00Z`, distance_m: 5000, moving_seconds: 1500, elapsed_seconds: 1600, avg_pace_sec_per_km: 300, splits: [], steps: null, calories_est: 350, calories_basis: 'general', route_polyline: 'abc', point_count: 3, event_id: null, synced });
 
@@ -198,5 +199,25 @@ describe('IR-02: a refused run never blocks the upload queue', () => {
     mockRpc.mockResolvedValue({ data: 'x', error: null, status: 200 });
     await syncRuns();
     expect(mockRpc.mock.calls[0]![1].p_run.device_meta).toEqual({ app: 'runlime-ios', platform: 'ios', version: '1.2.3' });
+  });
+});
+
+describe('MR7-10: keep a refused run on the phone only', () => {
+  it('is never sent, never counted as waiting (nor in the sign-out question); trying again sends it once', async () => {
+    mockLocal = [{ ...run('0'), attention: 'Run duration is not valid', phone_only: true }, run('1')];
+    mockRpc.mockResolvedValue({ data: 'x', error: null, status: 200 });
+    expect(pendingRuns()).toBe(1);
+    expect(await syncRuns()).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(mockRpc.mock.calls.map((c) => c[1].p_run.id)).toEqual(['1']);
+    mockRpc.mockClear();
+    expect(await retryRun('0')).toEqual({ uploaded: 1, waiting: 0, attention: 0 });
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    expect(mockRpc.mock.calls[0]![1].p_run).not.toHaveProperty('phone_only');
+  });
+  it('gives the reason in plain words, and a general sentence for anything unknown', () => {
+    expect(plainReason('Run distance is not valid')).toMatch(/distance is longer/);
+    expect(plainReason('Run times are not valid')).toMatch(/date and time on this phone/);
+    expect(plainReason('new row violates row-level security policy for table "runs"')).toMatch(/not allowed to save/);
+    expect(plainReason('null value in column "x" violates not-null constraint')).toBe('Something in this run did not pass RunLime’s checks.');
   });
 });

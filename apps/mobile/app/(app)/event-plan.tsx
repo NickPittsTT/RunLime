@@ -1,12 +1,13 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
-  catalogueEventInput, coachRules, dateOf, day, eventDistanceFor, eventWorkout, hms, liveRace, type CataloguePlan, type EventAbility, type EventDistance, type EventSession, type EventWeek,
+  catalogueEventInput, coachRules, dateOf, day, eventDistanceFor, eventSwapSession, eventWorkout, hms, liveRace, type CataloguePlan, type EventAbility, type EventDistance, type EventSession, type EventWeek,
 } from '@runlime/shared/training';
 import { parseClock } from '@runlime/shared/runs';
 import { Feature } from '@/components/Feature';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
+import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
 import { coachAlert } from '@/lib/coachAlerts';
 import {
@@ -16,6 +17,7 @@ import { chooseWorkout } from '@/lib/guided';
 import { takePlan } from '@/lib/planPreset';
 import { fetchRace } from '@/lib/raceDetail';
 import { useTheme } from '@/lib/theme';
+import { useRainForecast } from '@/lib/useRainForecast';
 import { useSession } from '@/state/session';
 
 /**
@@ -89,13 +91,14 @@ function Setup({ preset, onDone }: { preset?: Extract<CataloguePlan, { kind: 'ev
   );
 }
 
-function SessionRow({ x, done, today, onStart, onTick }: { x: EventSession; done: boolean; today: string; onStart: () => void; onTick: () => void }) {
+function SessionRow({ x, done, today, onStart, onTick, weather }: { x: EventSession; done: boolean; today: string; onStart: () => void; onTick: () => void; weather?: ReactNode }) {
   const { c } = useTheme();
   const startable = x.minutes > 0 && x.date === today && !done;
   return (
     <View testID={`event-session-${x.date}`} style={{ gap: 6, borderBottomWidth: 1, borderColor: c.border, paddingVertical: 8 }}>
       <T variant={x.kind === 'race' ? 'title' : 'body'}>{label(x.date)} · {x.text}{done ? ' · done' : ''}</T>
       {startable ? <Button label={x.kind === 'strength' ? 'Start circuit' : 'Start this session'} testID={`event-start-${x.date}`} onPress={onStart} /> : null}
+      {startable ? weather : null}
       {x.minutes > 0 && x.date <= today && !done ? <Pressable accessibilityRole="button" onPress={onTick} testID={`event-tick-${x.date}`}><T variant="muted">Mark as done</T></Pressable> : null}
     </View>
   );
@@ -103,6 +106,7 @@ function SessionRow({ x, done, today, onStart, onTick }: { x: EventSession; done
 
 function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
   const router = useRouter();
+  const user = useSession().session?.user.id ?? '';
   const plan = currentEvent(data)!;
   const ev = data.event!;
   const today = dateOf(todayTT());
@@ -114,6 +118,15 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
     if (x.kind === 'strength') return router.push({ pathname: '/session-timer', params: { module: x.module, level: String(x.level), coach: x.date, seed: String(todayTT()) } });
     chooseWorkout({ title: `Race plan · ${label(x.date)} · ${x.text}`, workout: eventWorkout(x), coach: { date: x.date }, activity: x.kind === 'recovery' ? 'walk' : 'run' });
     router.push('/run');
+  };
+  // 21-18 W-2: rain and thunderstorm messages on race-plan days, by the same rules as goal-plan days.
+  const hourly = useRainForecast(data);
+  const rain = (x: EventSession) => {
+    const session = eventSwapSession(x);
+    return session ? (
+      <WeatherSwap date={x.date} session={session} hourly={hourly} data={data} coachDays={todayTT() - day.parse(plan.input.today)} level={x.level}
+        onPick={(module, level) => router.push({ pathname: '/session-timer', params: { module, level: String(level), coach: x.date, seed: String(todayTT()), indoor: '1' } })} />
+    ) : null;
   };
   const raceLabel = `${ev.raceName ? ev.raceName + ' · ' : ''}${e.distances[plan.input.distance].label} · ${label(plan.input.raceDate)}`;
   if (stage === 'next') return (
@@ -139,8 +152,9 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
       {week.minutes ? <T variant="muted">About {week.minutes} minutes this week</T> : null}
       {week.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
       {stage === 'paused' ? null : week.sessions.map((x) => (
-        <SessionRow key={x.date} x={x} today={today} done={!!data.sessions[x.date]} onStart={() => start(x)} onTick={() => update(recordFeel(data, x.date, 'manageable'))} />
+        <SessionRow key={x.date} x={x} today={today} done={!!data.sessions[x.date] || x.date in data.linked} onStart={() => start(x)} onTick={() => update(recordFeel(data, x.date, 'manageable'))} weather={rain(x)} />
       ))}
+      {stage === 'paused' ? null : <RainyDays user={user} data={data} update={update} />}
       {plan.goalPaceSPerKm ? <LinkRow label="Pacing calculator (race-day splits)" onPress={() => router.push('/pacing')} /> : null}
       <LinkRow label="Change the race or start again" danger onPress={() => Alert.alert('Start again?', 'This race plan is removed from this phone. Your Coach goal stays.', [
         { text: 'Cancel', style: 'cancel' },

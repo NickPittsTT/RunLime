@@ -3,7 +3,7 @@
 -- already on the server (no double count); an older best on a replacement phone; owner-only.
 begin;
 \ir _helpers.psql
-select plan(14);
+select plan(15);
 
 select tests.create_user('ana65@runlime.test') as ana \gset
 select tests.create_user('ben65@runlime.test') as ben \gset
@@ -62,6 +62,13 @@ reset role;
 -- Owner-only: another runner sees only their own (empty) stats and never learns another runner's run ids.
 select is((pg_temp.stats(:'ben', array[:'saved'::uuid]) ->> 'runs')::int, 0, 'another runner''s stats are their own');
 select is(pg_temp.stats(:'ben', array[:'saved'::uuid]) -> 'on_server', '[]'::jsonb, 'and never confirm another runner''s run ids');
+
+reset role;
+
+-- MR7-08: an account that has not completed its profile is refused, like the other run functions.
+select tests.create_user('dee65@runlime.test', '1990-01-01', false) as dee \gset
+select tests.authenticate_as(:'dee');
+select throws_ok($$ select public.my_run_stats() $$, '28000', 'Not signed in', 'an account without a profile is refused');
 
 select * from finish();
 rollback;

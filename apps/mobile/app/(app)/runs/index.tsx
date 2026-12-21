@@ -33,7 +33,8 @@ export default function RunHistory() {
     }, [load]),
   );
 
-  const waiting = runs?.filter((r) => !r.synced).length ?? 0;
+  const waiting = runs?.filter((r) => !r.synced && !r.attention && !r.phone_only).length ?? 0;
+  const attention = runs?.filter((r) => !r.synced && r.attention && !r.phone_only).length ?? 0;
   return (
     <Screen
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => (setRefreshing(true), void load().finally(() => setRefreshing(false)))} />}
@@ -43,6 +44,7 @@ export default function RunHistory() {
       {runs && runs.length && stats ? <MyStats stats={stats} racesAttended={totals?.races_attended ?? 0} /> : null}
       {offline ? <Notice tone="info">Offline: showing the runs on this phone.</Notice> : null}
       {waiting ? <Notice tone="info">{`${waiting} run${waiting === 1 ? '' : 's'} waiting to upload. They upload when you're online.`}</Notice> : null}
+      {attention ? <Notice tone="danger" testID="runs-attention">{`${attention} run${attention === 1 ? ' needs' : 's need'} attention. Open ${attention === 1 ? 'it' : 'them'} to see why.`}</Notice> : null}
       {totals && totals.per_race.length ? (
         <View style={{ gap: 4 }}>
           <T variant="title">Races</T>
@@ -60,7 +62,7 @@ export default function RunHistory() {
       {runs?.map((r) => (
         <LinkRow
           key={r.id}
-          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(shownPace(r.distance_m, r.moving_seconds, r.avg_pace_sec_per_km))} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : r.attention ? ' · needs attention' : ' · waiting to upload'}`}
+          label={`${r.activity_type === 'walk' ? 'Walk · ' : ''}${day(r.started_at)} · ${(r.distance_m / 1000).toFixed(2)} km · ${formatPace(shownPace(r.distance_m, r.moving_seconds, r.avg_pace_sec_per_km))} /km${r.raceName ? ` · ${r.raceName}` : ''}${r.synced ? '' : r.phone_only ? ' · on this phone only' : r.attention ? ' · needs attention' : ' · waiting to upload'}`}
           onPress={() => router.push({ pathname: '/runs/[id]', params: { id: r.id } })}
         />
       ))}

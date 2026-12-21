@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { personalBests, type PersonalBest, type SpeedStatus } from '@runlime/shared/runs';
 import { Platform } from 'react-native';
-import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markSynced, unsyncedRuns, type LocalRun } from './runDb';
+import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markPhoneOnly, markSynced, unsyncedRuns, type LocalRun } from './runDb';
 import { config } from './config';
 import { supabase } from './supabase';
 
@@ -62,8 +62,8 @@ async function uploadPending(): Promise<SyncResult> {
   let uploaded = 0;
   const pending = unsyncedRuns();
   for (const r of pending) {
-    if (r.attention) continue; // refused before: waits for Retry on its page, never blocks the others
-    const { synced: _s, attention: _a, event_id: choice, ...payload } = r;
+    if (r.attention || r.phone_only) continue; // refused before: waits for Retry on its page, never blocks the others
+    const { synced: _s, attention: _a, phone_only: _p, event_id: choice, ...payload } = r;
     // The runner's "Link this run to [race]" choice; nothing sent = the server links by time (older runs).
     const link = choice === null ? {} : { link_event_id: choice === NOT_LINKED ? null : choice };
     // Promise.resolve: the request is sent once (a Supabase query runs again on every .then).
@@ -86,17 +86,32 @@ async function uploadPending(): Promise<SyncResult> {
     }
     uploaded++; // marked saved by the reply handler above, which runs first
   }
-  const left = unsyncedRuns();
+  const left = unsyncedRuns().filter((x) => !x.phone_only);
   return { uploaded, waiting: left.length, attention: left.filter((x) => x.attention).length };
 }
 
 /** IR-02: "Try again" on a run that needs attention: clear the mark and run the queue. */
 export async function retryRun(id: string): Promise<SyncResult> {
+  markPhoneOnly(id, false);
   markAttention(id, null);
   return syncRuns();
 }
-/** Runs of the signed-in account not yet on the server (IR-01 sign-out warning). */
-export const pendingRuns = () => unsyncedRuns().length;
+/** Runs of the signed-in account not yet on the server (IR-01 sign-out warning); not those kept on the phone only. */
+export const pendingRuns = () => unsyncedRuns().filter((r) => !r.phone_only).length;
+
+/** MR7-10: why the server refused a run, in plain words (the server's own text is for developers). */
+export function plainReason(reason: string): string {
+  const known: [RegExp, string][] = [
+    [/distance is not valid/i, 'Its distance is longer than RunLime accepts for one run, or could not be read.'],
+    [/duration is not valid|time is longer/i, 'Its moving time does not fit between its start and finish times.'],
+    [/run times are not valid|ended_at/i, 'Its start or finish time is not right. Check that the date and time on this phone are correct.'],
+    [/route breaks|route_|point_count/i, 'Its recorded route could not be read.'],
+    [/not included in your plan/i, 'The run tracker is not part of your plan at the moment.'],
+    [/run not found|duplicate key/i, 'A run with the same id is already saved for another account.'],
+    [/row-level security|permission denied/i, 'Your account is not allowed to save it at the moment.'],
+  ];
+  return known.find(([r]) => r.test(reason))?.[1] ?? 'Something in this run did not pass RunLime’s checks.';
+}
 
 const serverRun = z.object({
   id: z.string(),

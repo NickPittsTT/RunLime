@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { coachLibrary, coachRules, day, type CoachSetup, type Hourly } from '@runlime/shared/training';
 import CoachScreen from '../app/(app)/coach';
 import { beginPlan, emptyCoach, loadCoach, saveCoach, type CoachData } from '@/lib/coachStore';
-import { loadForecast, scheduleWeatherNotices } from '@/lib/coachWeather';
+import { forgetRain, loadForecast, scheduleWeatherNotices } from '@/lib/coachWeather';
 
 // Owner messages 2026-12-21-16 §2 and 21-17: weather-linked rainy-day swaps on the Coach screen.
 const mockStore = new Map<string, string>();
@@ -101,6 +101,7 @@ describe('weather-linked rain swaps on the Coach screen (21-16 §2)', () => {
     forecast.mockResolvedValue(hourly({}));
     await openPlan(beginPlan(accepted(), setup(), MONDAY));
     await screen.findByTestId('coach-rainy-days');
+    expect(await screen.findByTestId('coach-rain-how')).toHaveTextContent('Opening the app schedules tomorrow’s rain notice.'); // MR7-09
     expect(schedule).toHaveBeenCalledWith(expect.objectContaining({ enabled: true, days: [
       expect.objectContaining({ date: '2027-07-05' }), expect.objectContaining({ date: '2027-07-06' }),
     ] }));
@@ -109,7 +110,7 @@ describe('weather-linked rain swaps on the Coach screen (21-16 §2)', () => {
     await new Promise((r) => setImmediate(r));
     const saved = await loadCoach('alice');
     expect(saved.weather).toEqual({ alerts: false, treadmill: true });
-    expect(schedule).toHaveBeenLastCalledWith(expect.objectContaining({ enabled: false }));
+    expect(forgetRain).toHaveBeenCalled(); // the off switch removes what was scheduled
   });
 
   it('treadmill access on a run day: the treadmill can be offered; a rest day shows no rain message', async () => {

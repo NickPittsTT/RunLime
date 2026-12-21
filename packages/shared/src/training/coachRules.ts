@@ -300,6 +300,8 @@ export const coachRules = {
     /** Morning notification (on by default, off switch in Coach settings): at most one a day, never on rest days. */
     notifyHour: 6,
     notifyMinute: 0,
+    /** MR7-09: the background step reading may still show the notice until this hour (TT) if the phone was asleep at 06:00. */
+    backgroundUntilHour: 11,
   },
   swaps: {
     /** "Walk instead today": a brisk walk of the same length. Counts as done, never towards a qualifying week. */

@@ -1,7 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import { Platform } from 'react-native';
-import { coachRules, forecastPlace, hourlySchema, morningNotice, weatherAlert, weatherUrl, type Hourly, type WeatherAlert } from '@runlime/shared/training';
+import { coachRules, forecastPlace, morningTexts, hourlySchema, morningNotice, weatherAlert, weatherUrl, type Hourly, type WeatherAlert } from '@runlime/shared/training';
+import { nativeHealth } from './healthReader';
 import { supabase } from './supabase';
 
 type NotificationsModule = typeof import('expo-notifications');
@@ -84,10 +85,11 @@ export const noticeTime = (date: string) =>
 /**
  * The morning notification (on by default; off switch on the Coach screen), at most one a day (one id per date, replaced
  * on every check), never on rest days. Scheduled on the phone for today (if 06:00 has not passed) and tomorrow, from
- * the forecast the app last fetched. Lock-screen text names no training details.
+ * the forecast the app last fetched. Lock-screen text names no training details. Returns the dates now scheduled.
  */
-export async function scheduleWeatherNotices(o: { enabled: boolean; days: { date: string; trainingDay: boolean }[]; hourly: Hourly | null; trainHour: number | null; now?: number }) {
+export async function scheduleWeatherNotices(o: { enabled: boolean; days: { date: string; trainingDay: boolean }[]; hourly: Hourly | null; trainHour: number | null; now?: number }): Promise<string[]> {
   const now = o.now ?? Date.now();
+  const scheduled: string[] = [];
   try {
     const n = notifications();
     for (const d of o.days) {
@@ -105,8 +107,44 @@ export async function scheduleWeatherNotices(o: { enabled: boolean; days: { date
         content: { title: notice.title, body: notice.body },
         trigger: { type: n.SchedulableTriggerInputTypes.DATE, date: at, ...(Platform.OS === 'android' ? { channelId: 'coach' } : {}) },
       });
+      scheduled.push(d.date);
     }
   } catch {
     // Notifications not allowed: the Coach screen still shows the indoor option.
+  }
+  return scheduled;
+}
+
+/**
+ * MR7-09: hand the next training DATES (nothing else about the plan) to the phone's 15-minute step reading, which
+ * checks the forecast once on such a morning (RainNotice.kt). `skip` = dates already scheduled above. null forgets it.
+ */
+export async function setBackgroundRain(o: { homeRegionId: string | null; dates: string[]; skip: string[]; trainHour: number | null } | null) {
+  const native = nativeHealth() as unknown as { setRainPlan?(plan: string | null): Promise<void> } | null;
+  if (Platform.OS !== 'android' || typeof native?.setRainPlan !== 'function') return;
+  try {
+    if (!o) return await native.setRainPlan(null);
+    const w = coachRules.weather;
+    const place = forecastPlace(await currentPosition(), await areaName(o.homeRegionId));
+    await native.setRainPlan(JSON.stringify({
+      dates: o.dates, skip: o.skip, trainHour: o.trainHour, url: weatherUrl(place), from: w.notifyHour, until: w.backgroundUntilHour,
+      rainPercent: w.rainPercent, thunderCodes: w.thunderCodes, lightning: w.lightningPotential, dayFrom: w.dayHours[0], dayTo: w.dayHours[1],
+      ...morningTexts(),
+    }));
+  } catch {
+    // The notices scheduled by the app still work.
+  }
+}
+
+/** Sign-out, "Delete my Coach data" and the off switch: no rain notice stays behind on this phone. */
+export async function forgetRain() {
+  await setBackgroundRain(null);
+  try {
+    const n = notifications();
+    for (const r of await n.getAllScheduledNotificationsAsync()) {
+      if (r.identifier.startsWith('coach-weather-')) await n.cancelScheduledNotificationAsync(r.identifier);
+    }
+  } catch {
+    // Notifications module missing (tests, web).
   }
 }

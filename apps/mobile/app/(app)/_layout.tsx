@@ -1,10 +1,13 @@
 import * as Notifications from 'expo-notifications';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking } from 'react-native';
+import { AppState, Linking } from 'react-native';
+import { refreshRainOnOpen } from '@/lib/coachRain';
+import { coachOff } from '@/lib/coachStore';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
 import { newAppSession } from '@/lib/tracker';
+import { usePublicSettings } from '@/lib/settings';
 import { countScreen, startUsageCounts } from '@/lib/usage';
 import { useSession } from '@/state/session';
 import { useHeaderOptions } from '@/lib/theme';
@@ -45,6 +48,23 @@ function useOpenTappedNotifications() {
   }, [router]);
 }
 
+/** 21-16 §2 / MR7-09: opening RunLime (or coming back to it) schedules today's and tomorrow's rain notice for Coach days. */
+function useRainNotices() {
+  const { profile } = useSession();
+  const settings = usePublicSettings();
+  const uid = profile?.id;
+  const home = profile?.home_region_id ?? null;
+  const off = coachOff(settings);
+  useEffect(() => {
+    if (!uid || off) return;
+    void refreshRainOnOpen(uid, home);
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void refreshRainOnOpen(uid, home);
+    });
+    return () => sub.remove();
+  }, [uid, home, off]);
+}
+
 /** 6.29: counts which screens are used (route patterns only, never ids), sent as daily totals. */
 function useCountScreens() {
   const segments = useSegments();
@@ -65,6 +85,7 @@ export default function AppLayout() {
   useOpenTappedNotifications();
   useKeepPhoneRegistered();
   useCountScreens();
+  useRainNotices();
   return (
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Races' }} />

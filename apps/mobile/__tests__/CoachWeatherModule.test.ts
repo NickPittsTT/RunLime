@@ -1,10 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 /** 21-16 §2: the weather lookup itself (rough location, home-area fallback, cache, offline) and the morning notice. */
 const mockFrom = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { from: (...a: unknown[]) => mockFrom(...a) } }));
 const mockNotify = {
+  getAllScheduledNotificationsAsync: jest.fn(async () => [{ identifier: 'coach-weather-2027-07-06' }, { identifier: 'live-no-signal' }]),
   cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   scheduleNotificationAsync: jest.fn(async () => 'id'),
   setNotificationChannelAsync: jest.fn(async () => null),
@@ -12,6 +14,9 @@ const mockNotify = {
   SchedulableTriggerInputTypes: { DATE: 'date' },
 };
 jest.mock('expo-notifications', () => mockNotify);
+
+const mockSetPlan = jest.fn(async (_plan: string | null) => undefined);
+jest.mock('@/lib/healthReader', () => ({ nativeHealth: () => ({ setRainPlan: (p: string | null) => mockSetPlan(p) }) }));
 
 const W = jest.requireActual('@/lib/coachWeather') as typeof import('@/lib/coachWeather');
 const loc = Location as unknown as { getForegroundPermissionsAsync: jest.Mock; getLastKnownPositionAsync: jest.Mock; requestForegroundPermissionsAsync: jest.Mock };
@@ -125,5 +130,24 @@ describe('scheduleWeatherNotices: morning notification', () => {
     await W.scheduleWeatherNotices({ enabled: true, days: [{ date: DAY, trainingDay: true }], hourly: hourly(DAY, {}, { 14: 95 }), trainHour: 16, now: before6 });
     const req = (mockNotify.scheduleNotificationAsync.mock.calls[0] as unknown as [{ content: { title: string; body: string } }])[0];
     expect(`${req.content.title} ${req.content.body}`).toMatch(/thunder|lightning/i);
+  });
+});
+
+describe('MR7-09: what the background reading is given, and forgetting it', () => {
+  const os = Platform.OS;
+  beforeEach(() => { Platform.OS = 'android'; });
+  afterEach(() => { Platform.OS = os; });
+  it('training dates, limits, texts and the rough address only', async () => {
+    await W.setBackgroundRain({ homeRegionId: 'r-south', dates: [DAY], skip: [], trainHour: 16 });
+    const plan = JSON.parse(mockSetPlan.mock.calls[0]![0]!) as Record<string, unknown>;
+    expect(Object.keys(plan).sort()).toEqual(['afternoon', 'dates', 'dayFrom', 'dayTo', 'from', 'later', 'lightning', 'rainPercent', 'skip', 'thunder', 'thunderCodes', 'title', 'trainHour', 'until', 'url']);
+    expect(plan).toMatchObject({ dates: [DAY], from: 6, until: 11, rainPercent: 60, thunderCodes: [95, 96, 99] });
+    expect(String(plan.url)).toMatch(/^https:\/\/api\.open-meteo\.com\//);
+    expect(String(plan.url)).not.toContain('10.65432'); // never the exact position
+  });
+  it('forgetRain removes the plan and every waiting rain notice, and nothing else', async () => {
+    await W.forgetRain();
+    expect(mockSetPlan).toHaveBeenCalledWith(null);
+    expect((mockNotify.cancelScheduledNotificationAsync.mock.calls as unknown as string[][]).map((c) => c[0])).toEqual(['coach-weather-2027-07-06']);
   });
 });

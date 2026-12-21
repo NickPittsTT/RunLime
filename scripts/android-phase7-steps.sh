@@ -171,6 +171,31 @@ if [ "$HC" = yes ]; then
     say "FAIL  $MODE_RUN: Coach did not open"; shot 11-coach-stopped; status=1
   fi
 fi
+# ---- Owner message 2026-12-21-13 §1: the Profile banner. Dark title bar, a full-width dark band edge to edge with the
+# borderless logo and the grey tagline, the same in light and dark mode, at 360 dp, the emulator's own width and a wide
+# 600 dp screen. The band's bounds must run from x=0 to the screen's full width.
+banner_check() {  # $1 = label
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > /tmp/ui/u.xml 2>/dev/null
+  local width; width=$(adb shell wm size | awk -F'[ x]' '/Override/{w=$3} /Physical/{if(!w)w=$3} END{print w}' | tr -d '\r')
+  local b; b=$(grep -a -o 'resource-id="profile-header"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' /tmp/ui/u.xml | grep -o 'bounds="[^"]*"' | head -1)
+  [ -z "$b" ] && b=$(grep -a -o 'content-desc="RunLime, Run, Discover, Belong"[^>]*bounds="[^"]*"' /tmp/ui/u.xml | grep -o 'bounds="[^"]*"' | head -1)
+  say "INFO  $MODE_RUN: banner $1: screen width ${width}px, banner $b"
+  if echo "$b" | grep -q "^bounds=\"\[0,[0-9]*\]\[${width},"; then say "PASS  $MODE_RUN: banner $1 runs edge to edge"; else say "FAIL  $MODE_RUN: banner $1 is not full width"; status=1; fi
+}
+open_profile() { flow "- openLink: runlime://profile" "- extendedWaitUntil:" "    visible: \"Run • Discover • Belong\"" "    timeout: 30000" "- waitForAnimationToEnd"; }
+for size in "720x1520 320 360dp" "default default device" "1200x1920 320 600dp"; do
+  set -- $size
+  if [ "$1" = default ]; then adb shell wm size reset; adb shell wm density reset; else adb shell wm size "$1"; adb shell wm density "$2"; fi
+  sleep 3
+  if open_profile; then
+    banner_check "$3 light"; shot "30-profile-banner-$3-light"
+    night yes; open_profile; banner_check "$3 dark"; shot "30-profile-banner-$3-dark"; night no
+    if grep -a -q 'RunLime, Run, Discover, Belong' /tmp/ui/u.xml; then say "PASS  $MODE_RUN: banner $3 has the accessibility label"; else say "FAIL  $MODE_RUN: banner $3 accessibility label missing"; status=1; fi
+  else
+    say "FAIL  $MODE_RUN: Profile did not open at $3"; shot "30-profile-stopped-$3"; status=1
+  fi
+done
+adb shell wm size reset; adb shell wm density reset; night no
 # ---- Owner message 2026-12-21-01 (bottom): the run tracker's location prompt on Android 16 against Android 14. RunLime
 # never asks for "all the time" (ACCESS_BACKGROUND_LOCATION is blocked; a started run uses a foreground service).
 if [ "$HC" = yes ]; then

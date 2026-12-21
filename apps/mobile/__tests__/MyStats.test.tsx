@@ -50,9 +50,9 @@ describe('initials avatar and profile header (6.26; owner messages 2026-12-14-04
     expect(screen.getByText('AM')).toBeTruthy();
     expect(screen.getByTestId('graphic-avatar/initials-background', { includeHiddenElements: true })).toBeTruthy();
   });
-  it('the profile header is the logo lockup labelled "RunLime", with the tagline as native text outside it', () => {
+  it('the profile banner is labelled "RunLime, Run, Discover, Belong", with the tagline as native text (2026-12-21-13)', () => {
     render(<ProfileHeader />);
-    expect(screen.getByLabelText('RunLime')).toBeTruthy();
+    expect(screen.getByLabelText('RunLime, Run, Discover, Belong')).toBeTruthy();
     expect(screen.queryByTestId('graphic-header/landscape', { includeHiddenElements: true })).toBeNull();
     expect(screen.getByText('Run • Discover • Belong')).toBeTruthy();
   });

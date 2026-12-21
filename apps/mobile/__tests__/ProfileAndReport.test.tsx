@@ -21,6 +21,8 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: mockBack, replace: jest.fn() }),
   useLocalSearchParams: () => mockParams,
   Stack: { Screen: () => null },
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  useFocusEffect: (f: () => void | (() => void)) => require('react').useEffect(f, [f]),
 }));
 // Photo sections are covered in Photos.test.tsx.
 jest.mock('@/components/ProfilePhotos', () => ({ ProfilePhotos: () => null }));

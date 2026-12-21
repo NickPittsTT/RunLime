@@ -1,4 +1,4 @@
-# Owner message 2026-12-19-01: the Profile logo plaque on a small phone width (the script sets the size first).
+# Owner messages 2026-12-19-01 and 2026-12-21-13: the Profile banner on a small phone width (the script sets the size first).
 appId: tt.runlime.app.dev
 ---
 - openLink: runlime://profile

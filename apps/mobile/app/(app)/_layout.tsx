@@ -8,6 +8,7 @@ import { newAppSession } from '@/lib/tracker';
 import { countScreen, startUsageCounts } from '@/lib/usage';
 import { useSession } from '@/state/session';
 import { useHeaderOptions } from '@/lib/theme';
+import { profileTitleBar } from '@/components/ProfileHeader';
 
 configureForegroundNotifications();
 
@@ -97,7 +98,7 @@ export default function AppLayout() {
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="pilot-notice-view" options={{ title: 'Pilot notice' }} />
       <Stack.Screen name="suggest-race" options={{ title: 'Suggest a race' }} />
-      <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+      <Stack.Screen name="profile" options={profileTitleBar} />
       <Stack.Screen name="edit-profile" options={{ title: 'Edit profile' }} />
       <Stack.Screen name="emergency-contact" options={{ title: 'Emergency contact' }} />
       <Stack.Screen name="your-data" options={{ title: 'Your data' }} />

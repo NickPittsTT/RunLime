@@ -27,7 +27,11 @@ fix() { # $1 = metres north of the start
 # GPS keeps arriving after unlock on a real phone. Without it the run screen's C2 prompt ("Recording stopped", 30 s with
 # no fix) replaces the live screen before Stop is tapped: that, not the app, failed R0 on 14 Dec (runs 49208764053,
 # 49213971617, 49218443058, 49223065705). feed_start/feed_stop keep sending fixes at one spot while the Stop flow runs.
-feed_start() { touch /tmp/feed-on; ( while [ -f /tmp/feed-on ]; do fix "$1"; sleep 0.8; done ) & feed_pid=$!; }
+# Standing fixes wobble by 0.3 m like real GPS noise (20 Dec: identical fixes may not be passed on, which made part D
+# measure missing fixes rather than standing still).
+feed_start() { touch /tmp/feed-on; ( k=0; while [ -f /tmp/feed-on ]; do fix "$(awk -v m="$1" -v k=$k 'BEGIN { print m + (k % 2) * 0.3 }')"; k=$((k + 1)); sleep 0.8; done ) & feed_pid=$!; }
+# set_switch on|off: taps the Auto-pause switch until it reads that state (at most 3 taps); prints the final state.
+set_switch() { local st i; for i in 1 2 3; do st=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" state || true); [ "$st" = "$1" ] && break; node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch >/dev/null || true; sleep 1; done; node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" state || echo none; }
 feed_stop() { rm -f /tmp/feed-on; [ -n "${feed_pid:-}" ] && wait "$feed_pid" 2>/dev/null; feed_pid=; }
 note_text() { adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A40 "pkg=$APP" | grep -a -m1 -oE "android.text=String \([^)]*\)" | sed 's/android.text=String (//; s/)$//' || true; }
 cpu_ticks() { local pid; pid=$(adb shell pidof -s "$APP" 2>/dev/null | tr -d '\r'); [ -n "$pid" ] && adb shell cat "/proc/$pid/stat" 2>/dev/null | awk '{ print $14 + $15 }' || echo 0; }
@@ -59,10 +63,8 @@ say "INFO  background location permission requested: $(adb shell dumpsys package
 # then Stop and compare the saved time with the screen.
 live_time() { node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" read 2>/dev/null | awk '{ print $1 }'; }
 if maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-open.yaml"; then
-  sw=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true); sleep 1
-  # Leave it ON: a tap on an ON switch turned it off, so tap again.
-  if [ "$sw" = "was on" ]; then node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch >/dev/null || true; sleep 1; fi
-  say "INFO  D: auto-pause switch was ${sw#was } before the taps (now on)"
+  sw=$(set_switch on)
+  say "INFO  D: auto-pause switch before Start: ${sw}"
   if maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-start.yaml"; then
     feed_start 0
     sleep 30
@@ -76,17 +78,17 @@ if maestro test "$GITHUB_WORKSPACE/.maestro/phase6-run-open.yaml"; then
     if [ "${t_move:-0}" -ge $(( ${t30:-0} + 30 )) ]; then say "PASS  D2: then moving 200 m: ${t30} s → ${t_move} s (the standing start still counts)"
     else say "FAIL  D2: then moving 200 m: ${t30:-none} s → ${t_move:-none} s"; status=1; fi
     feed_start 200
-    sw2=$(node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch || true); sleep 2
+    sw2=$(set_switch off); sleep 1
     t_off=$(live_time); shot 52-D-switched-off
     sleep 10; t_off10=$(live_time)
-    if [ "$sw2" = "was on" ] && [ "${t_off:-0}" -ge "${t_move:-1}" ] && [ $(( ${t_off10:-0} - ${t_off:-0} )) -ge 8 ]; then say "PASS  D3: switched off mid-run: ${t_move} s → ${t_off} s, then ${t_off10} s 10 s later (no reset to 0:01, keeps counting)"
+    if [ "$sw2" = "off" ] && [ "${t_off:-0}" -ge "${t_move:-1}" ] && [ $(( ${t_off10:-0} - ${t_off:-0} )) -ge 8 ]; then say "PASS  D3: switched off mid-run: ${t_move} s → ${t_off} s, then ${t_off10} s 10 s later (no reset to 0:01, keeps counting)"
     else say "FAIL  D3: switched off mid-run (switch ${sw2:-?}): ${t_move:-none} s → ${t_off:-none} s → ${t_off10:-none} s"; status=1; fi
-    node "$GITHUB_WORKSPACE/scripts/android-live-time.mjs" tap-switch >/dev/null || true
+    sw3=$(set_switch on)
     sleep 25
     t_a=$(live_time); sleep 15; t_b=$(live_time); shot 53-D-on-again-standing
     title_b=$(grep -oE 'Auto-paused|Running|Walking' /tmp/ui/53-D-on-again-standing.txt | head -1 || true)
-    if [ "$title_b" = "Auto-paused" ] && [ $(( ${t_b:-99} - ${t_a:-0} )) -le 2 ] && [ "${t_a:-0}" -ge "${t_off10:-1}" ]; then say "PASS  D4: switched on again while standing: Auto-paused, time holds (${t_a} s → ${t_b} s over 15 s), never back"
-    else say "FAIL  D4: switched on again while standing: header \"${title_b:-?}\", ${t_a:-none} s → ${t_b:-none} s"; status=1; fi
+    if [ "$sw3" = "on" ] && [ "$title_b" = "Auto-paused" ] && [ $(( ${t_b:-99} - ${t_a:-0} )) -le 2 ] && [ "${t_a:-0}" -ge "${t_off10:-1}" ]; then say "PASS  D4: switched on again while standing: Auto-paused, time holds (${t_a} s → ${t_b} s over 15 s), never back"
+    else say "FAIL  D4: switched on again while standing (switch ${sw3:-?}): header \"${title_b:-?}\", ${t_a:-none} s → ${t_b:-none} s"; status=1; fi
     t_final=$(live_time)
     if maestro test "$GITHUB_WORKSPACE/.maestro/checkin-run-3.yaml"; then
       saved=$(curl -fsS "http://127.0.0.1:54321/rest/v1/runs?select=moving_seconds&order=started_at.desc&limit=1" -H "apikey: $LOCAL_SERVICE_ROLE_KEY" -H "Authorization: Bearer $LOCAL_SERVICE_ROLE_KEY" | grep -oE '[0-9]+' | head -1)

@@ -1,110 +1,169 @@
-# Messages 2026-12-14-03 and 2026-12-14-02: Phase 7 handed to Codex; interim logo in, first Phase 6 test APK (14 Dec 2026, Port of Spain)
+# Messages 2026-12-20-01, 2026-12-14-04, 2026-12-18-01, 2026-12-19-01 and 2026-12-19-02: timer fix, profile logo, menu and photo options, website location, sample CSV (20 Dec 2026, Port of Spain)
 
-> **Install the Phase 6 test APK:** https://expo.dev/artifacts/eas/NsBNAlLfK98O2oQfp1xhsLywIwbjRgSzuNlcUsovo_E.apk (open it on your phone). Then follow `docs/phase-6/RETEST.md`.
-> - Expo build `611ab294` (Android build **8 of 15** this month), made from `main` at `1840d04`. It talks to **staging**.
-> - **Uninstall the old RunLime app first**, then open the link on your phone.
-> - **What to test:** `docs/phase-6/RETEST.md`. It has the Phase 4+5 carry-overs C1–C5 and R3, and 21 new Phase 6 checks (L1 logo … W1 website).
-> - Voice motivation lines are **off** until you approve them. The coach speaks updates only.
+> **No new APK yet** (your rule: none until the timer bug is fixed and tested). Keep APK `611ab294` installed for now.
 >
 > **Where things stand.**
-> - **The interim logo is in** (section 1):
->   - the launcher icon is the shoe only, on dark green;
->   - the splash screen shows the full logo;
->   - the first screen, the sign-in screen and the side menu show the full logo on a dark panel.
->   - Screenshots, light and dark, are in section 2.
-> - **The APK was built only after every check passed** (section 3). That covers CI and every Phase 6 emulator screen, light and dark. It also covers the 13-06 lock-screen rules: stats on the lock screen for 12 minutes locked, plus R3, R0, RO, the off switch, and the voice coach with the screen locked.
-> - **Phase 6 is now on staging** (database, Edge Functions and website), because your test APK needs it. Phase 6 still needs your approval after testing; staging is the test system, not a release.
-> - **The photo purge is on** (12-month deletion, the secret you approved on 12 Dec). Section 4 has the details, and section 6 has the two credential changes.
-> - **Phase 7: I am not building it (message 2026-12-14-03).** Codex builds all of Phase 7 on `codex/phase-7-logic`. See the 14-03 section below.
+> - **Timer bug (20-01 §1, HIGH): fixed and tested.**
+>   - On the old code, the emulator reproduced your report exactly: 0:00 and "Auto-paused" at the start.
+>   - With the fix, the timer runs from Start and the header says "Running".
+>   - Four new tests cover your four scenarios; they fail on the old code and pass on the new.
+>   - The emulator also found a second, smaller problem: a phone standing still can send few GPS updates. That is fixed too (section 1).
+>   - Emulator, fixed code: every step of your scenario passes, and **the saved time matches the screen exactly (303 s = 303 s)**. CI is green, and `main` is updated (`fe51341`). The next APK can be built.
+> - **Profile (14-04 + 19-01):** the landscape banner is gone everywhere. The approved logo plaque is on the Profile screen, with the tagline underneath. Checked light/dark, normal and small (360 dp) screens.
+> - **Two decisions for you** (section 3):
+>   - menu option **A** or **B**;
+>   - the photo wording.
+>
+>   Screenshots of both options are included.
+> - **Website "Use my current location" (20-01 §3): found and fixed.** Our own security header blocked location for the whole site. It is live on staging now, with clearer error messages.
+> - **Sample results CSV (20-01 §4): added** under the file picker in the Results panel.
+> - **Phase 7:** nothing built. 18-01 §1/§2 are recorded in the new integration checklist (`docs/phase-7/INTEGRATION-CHECKLIST.md`), for when Codex's work is reviewed and you approve integration.
 
 Confidence: **High** = read in a log, response or file today; **Medium** = inferred or partly checked; **Low** = not checked.
 
-## 0. Message 2026-12-14-03: Codex builds Phase 7; I don't
+## 1. Message 2026-12-20-01 §1 (HIGH): timer with Auto-pause ON from Start
+
+### What was wrong, and why the 13 Dec C1 fix missed it
+
+| | |
+|---|---|
+| Symptom (your test, 19-02 and 20-01) | Start with Auto-pause **on** → the time stays at 0:00 and the run looks stopped. Switch Auto-pause **off** → 0:01, counting from there. |
+| Root cause | With Auto-pause on, the old code didn't measure time from Start. It added up the time between **route points**, and a route point is only saved every 5 m. Standing still at the start makes no route points, so nothing was counted. The screen also showed "Auto-paused" from second 0, and while moving the time went up in 2-second jumps as route points arrived, so it looked frozen. **High** (reproduced on the emulator, below) |
+| Why C1 (13 Dec) missed it | The C1 fix made switching apply "from that moment only, time already counted never changes". That was correct, but the time already counted was **0**, so switching off kept the 0 and started from there: your 0:01. All of C1's tests and emulator steps **started by moving** before any switch. None started with Auto-pause on while standing still, so the "nothing counted at the start" path was never exercised. **High** |
+| Fix (`32ea88d`) | Both modes now use **clock time from Start**, minus only what shouldn't count: manual pauses; auto-paused stretches; and, for the saved run only, recording gaps. An auto-paused stretch only starts **after the run has been moving**, never at second 0, and only 10 s after slowing down, so the first 10 s of standing still count and the timer never goes back. Switching closes a stretch at the moment of the switch, so the time never resets or jumps. Splits use the same counted time. |
+| Second fix found by the emulator (`fe51341`) | After moving, if **no new GPS fix** arrives while standing (the emulator does this, and a still phone can too), the old rule waited for a fresh fix before pausing. So the timer kept counting about 37 s instead of holding after 10 s, and the saved run then dropped standing time under the 30 s gap rule (saved 219 s vs 233 s on screen). Now "no fix since the last route point" also means standing still. If a late batch of fixes shows you were moving, that time still counts. |
+
+### Tests you asked for (all in `packages/shared/test/runs.test.ts`; all fail on the old code, pass on the new)
+
+| Scenario | Checked | Old code | New code |
+|---|---|---|---|
+| ON from Start, standing still | time at 1, 5, 15, 30, 60 s equals the clock; never "Auto-paused" | 0 s | = clock ✔ |
+| ON from Start, standing 20 s, then moving | 20 s at 20 s; 200 s at 200 s; saved = 200 s | 0 s at 20 s | ✔ |
+| ON, then OFF at 30 s | +1 s every second, no reset; saved = 90 s | 0 → 0:01 | ✔ |
+| OFF, then ON at 50 s while moving, then standing | no jump over 1 s; "Auto-paused" after standing; saved = screen | 2 s jumps | ✔ |
+| (new) moving, then standing with no fixes at all | holds 10 s after the last route point; saved = screen; a late batch that shows movement counts | kept counting | ✔ |
+
+Shared tests 184/184, app tests 348/348, typecheck and lint pass. **High**
+
+### Emulator (GitHub-built APK, local database), part D of the Phase 6 run check
+
+| Step | Before (old code `7e897fc`, run 50666605141) | After (``fe51341``, run 50677139567) |
+|---|---|---|
+| D1 ON from Start, standing 30 s | **FAIL**: 0 s, header "Auto-paused" (your bug) | **PASS**: 42 s, header "Running" |
+| D2 then moving 200 m | time 0 → 38 s (the standing start not counted) | **PASS**: 42 → 116 s (the standing start counts) |
+| D3 switch OFF while standing | 38 → 43 s, then counting | **PASS**: no reset, keeps counting (116 → 187 → 227 s) |
+| D4 switch ON again while standing | **FAIL** | **PASS**: "Auto-paused", time holds at 303 s over 15 s, never goes back |
+| D5 saved time = screen at Stop | **FAIL**: saved 203 s, screen 189 s | **PASS**: saved 303 s = screen 303 s |
+| Rest of the run check (lock screen 12 min, R3, R0, RO, off switch, voice) | pass | all pass (lock screen 723 s locked, R3, R0, RO, off switch, voice coach) |
+
+![Timer before the fix: 0:00 Auto-paused at the start](img/timer-before-2026-12-20.jpg)
+
+![Timer after the fix: Running at 0:48 from Start; counting after switching off; Auto-paused and holding after switching on while standing](img/timer-after-2026-12-20.jpg)
+
+An earlier run on the first fix (`32ea88d`, run 50666679031) passed D1 but showed the two problems described above (no-fix standing, and a switch tap that missed). Both are fixed in `fe51341`.
+
+RETEST.md: new rows **C1b-1 to C1b-4** (your four scenarios) under C1. **C5** is marked "retest with the 20 Dec fix" (walk at least 1 minute, then stand still).
+
+## 2. Messages 2026-12-14-04 and 2026-12-19-01: header banner removed, logo plaque on Profile
 
 | Item | Done |
 |---|---|
-| 1. Stop Phase 7 work; park anything started on `claude/phase-7-paused` | **No Phase 7 work had started.** No `phase-7` branch exists locally or on GitHub, and nothing is uncommitted. So there is **no `claude/phase-7-paused` branch**: it would be empty. **High** |
-| 2. Integrate Codex's Phase 7 later | Not before the Main Reviewer's review and your approval. Then: integration checklist, merge, every test (pgTAP, end-to-end), device and emulator checks, staging deploy, APK. I have not read or touched `codex/phase-7-logic`. |
-| 3. Meanwhile: Phase 6 fixes from your testing; keep `main` stable | Waiting for your RETEST.md results and in-app feedback. `main` is green (CI on `1840d04`). Commits stay small with clear messages; no history rewrites on `main`. |
-| 4. Phase 8A planning (docs only) | Can continue: the wipe-script plan and the security re-check plan. No credentials. |
-| Rule recorded | CLAUDE.md: the "Other assistants' branches" rule now says Codex builds all of Phase 7 and Claude only integrates; new decisions-log row for 14-03. |
+| Landscape banner removed everywhere (14-04) | Removed: the banner component, its six image files (light/dark × 3 sizes), its slot and its hash rows. It was only used on Profile. No other graphic changed. Design-branch files untouched. **High** |
+| Profile plaque (19-01) | `profile-header@1x/2x/3x.png` copied byte for byte from design commit `9b4b2f8` (SHA-256 checked). Shown as: a native Image, 3.2:1, contain, rounded corners, theme padding, accessibility label "RunLime", the same dark plaque in light and dark mode. "Run • Discover • Belong" is separate centred native text. The preview PNG/SVG is not used. Nothing else changed. **High** |
+| Checked | Emulator: light and dark at the normal width, and light and dark at **360 dp** (720 × 1520 px, density 320). App test updated (label "RunLime", tagline present, no banner). **iOS not tested.** |
+| Too heavy or tall on a small screen? | **No, I don't think so.** At 360 dp it is about 100 dp tall, roughly a seventh of the screen, and the greeting and details still show above the fold. I did not shrink it. |
 
-## 1. Message 2026-12-14-02, item by item
-| Item | What I did | Status |
+Left: before (banner). Then after: light, dark, light 360 dp, dark 360 dp.
+
+![Profile before and after](img/profile-header-2026-12-20.jpg)
+
+## 3. Messages 2026-12-20-01 §2 and 2026-12-18-01 §3: menu discoverability and the photo path (your choice)
+
+### Audit: how you post a photo today (APK 611ab294)
+
+| Where | What it says now | Problem |
 |---|---|---|
-| Source | Copied only `runlime-interim-logo-1254.png` from design commit `09a5061`. **SHA-256 checked: `bcc0d6d2…ef11`, matches the README.** Nothing else from the design branch | Done. **High** |
-| Launcher icon (adaptive) | **Shoe-only crop, no text**, centred inside the 66/108 safe zone, on a solid `#0B1210` background. The art's own dark background fades into it, so there's no visible square. I checked the **round, squircle and square masks and 48 px** before building: the shoe, the lime slice and the laces read at 48 px. The legacy icon is the same shoe on `#0B1210` | Done. **High** (emulator); the contrast on a real phone (MR-24) is your L1 check |
-| Splash screen | The full logo (shoe and wordmark) on `#0B1210`. **One fix on the way:** Android 12 and later show the splash image inside a circle, and the first build cut the wordmark ("RunLim"). The logo now sits small enough to fit, and the emulator shows the whole wordmark | Done. **High** |
-| In-app logo | The full logo on a dark panel on the **first screen** (it replaces the "runlime" text), the **sign-in screen** and the **side-menu header**, light and dark. The app has **no About screen**, so there is no logo there (nothing new was added) | Done. **High** |
-| Notification small icon | **Kept the current one.** I tried a white shoe silhouette made from the art. At notification size it was a shapeless blob, so I didn't use it (the message allowed this) | Kept. **High** |
-| How it's made | `scripts/interim-logo-assets.py` makes every file from the source PNG. I re-ran it and got byte-identical files. Swapping in the final logo later is one script run plus screenshots | Done |
-| Gate change (replaces 13-03) | Recorded in CLAUDE.md. **APK built** (top of this report) | Done |
-| Voice motivation lines | Still off (`voice.motivation_lines_approved` = false) | Unchanged |
-| Codex branch | Not touched | Unchanged |
+| Side menu → "Race photos" | Opens a feed called "Following"; the "Post a photo" button is at the **bottom**, after every photo | The menu name says where photos are, not that you can add one; the button is hard to find |
+| Profile | "Post a photo" button under "Race photos" | Fine, but deep in the page |
+| Race page | "Post a photo" only after you've checked in, at the bottom of the gallery | Not clear why it's missing before check-in |
+| Upload screen | Title "Post a photo", button "Post" | OK |
+| Shoes, Leaderboards, Profile | Inside the closed "Run", "Community" and "Me" groups | Two taps, and you need to know which group |
 
-## 2. Screenshots, light and dark (emulator, Android 14)
-Left to right: splash, launcher icon (system App info page), first screen, sign-in, side menu.
+### Proposed photo wording (in both options; "Cheer" unchanged; no new art)
 
-![Interim logo, light](img/logo-interim-light-2026-12-14.jpg)
-![Interim logo, dark](img/logo-interim-dark-2026-12-14.jpg)
+- **Race photos screen:** a big **"Share a race photo"** button at the top.
+- **Race page:** "Share your photo from this race", with the line "Runners who checked in at this race can share photos here."
+- **Profile:** "Share a race photo".
+- **Upload screen:** title "Share a race photo", button **"Share"**.
 
-## 3. Checks before the APK (what was and was not tested)
+Alternatives if you prefer: "Add a photo" / "Add your race photo".
+
+![Photo wording: before (Profile), then Race photos, race page, profile, upload](img/photos-wording-2026-12-20.jpg)
+
+### Option A: most-used items at the top of the side menu
+
+The top of the menu is: Start a run, My races, Run history, Race photos, Shoes, Leaderboards, Profile and badges. The groups below keep the rest. One tap after opening the menu; Home unchanged.
+
+Trade-off: the menu gets longer, so "Settings and help" now needs a scroll on this screen size.
+
+![Option A: menu before, then option A light and dark](img/menu-option-a-2026-12-20.jpg)
+
+### Option B: a shortcuts row on Home
+
+Under the calendar: **Share a photo · Race photos · Shoes · Leaderboards · Profile**. The menu is unchanged. Zero taps to see them; it adds a row to Home.
+
+![Option B: Home light and dark, menu unchanged](img/menu-option-b-2026-12-20.jpg)
+
+Both are on proposal branches (`claude/menu-option-a`, `claude/menu-option-b`), not on `main`. App tests pass on each (349/349 on B). **Please pick A or B** (or both) and the wording; I'll put your choice on `phase-6`.
+
+## 4. Message 2026-12-20-01 §3: website "Use my current location"
+
+| | |
+|---|---|
+| Cause | Our own security header said `Permissions-Policy: geolocation=()`, which **turns location off for every page of the site**. The browser refuses before asking you, and that looks like "denied". It was not the secure origin (the site is https), a cached denial or a timeout. **High**: reproduced locally in Chromium with location granted: blocked "by permissions policy" under the old header, works under the new one. |
+| Fix (`a9dc189`) | The header now allows location for our own site only (`geolocation=(self)`); camera and microphone stay off. Errors now say which case it is: **blocked** (with Chrome on Android steps: lock icon → Permissions → Location → Allow, or Settings → Site settings → Location), **unavailable** (turn on Location / Google Location Accuracy), or **timed out** (try again outdoors or near a window). |
+| Tests | Website test pins the header; a new end-to-end test gives the browser a location and checks that "Use my current location" fills the start pin (10.65050, -61.50000). CI passed. |
+| Live | Deployed to staging from `main` (`88209b3`, "Deploy web" passed). **Medium**: I can't open the staging site from here, so I haven't seen it live. Please retry on your phone; if Chrome still says blocked, follow the steps in the error message once (Chrome may remember the earlier refusal). |
+
+## 5. Message 2026-12-20-01 §4: sample results CSV
+
+"**Download a sample CSV**" link under the file picker in the Results panel (organiser and admin). The file has `Place, Bib, Name, Category, Time`, with 8 rows of "Sample Runner One…Eight". Tests: the results parser reads the sample (8 rows, last time 1:02:15 = 3735 s), and the end-to-end test checks the link and the file's header. Live on staging with the deploy above. **High**
+
+## 6. Message 2026-12-18-01 §1/§2 and 2026-12-20-01 §5
+
+- **§1 5K plan reachable** from the side menu **and** from a race page ("Train for this race"). This is a checklist item in `docs/phase-7/INTEGRATION-CHECKLIST.md`, to verify with screenshots at integration. Codex builds it.
+- **§2 daily steps** (Phase 7, Codex, Health Connect). Checklist items:
+  - personal stats only, never on boards, team boards or badges;
+  - not on public profiles;
+  - in-context permission with an off switch;
+  - in the L7 Health Connect legal draft;
+  - free basic.
+  - I have not edited the L7 legal draft: it is part of Codex's Phase 7 legal work. Tell me if you want me to add the steps paragraph now.
+- **20-01 §5:** noted. C4 (1.5 km walk) and OR (official results) stay open for you.
+
+## 7. Checks run
+
 | Check | Result |
 |---|---|
-| CI on `1840d04` (the APK's code): gitleaks, lint, typecheck, unit tests, pgTAP (1023), Security Advisor, website end-to-end | **success** (49310297259). **High** |
-| Graphics, chat, heat guide, Start screen, feedback and **logo** screens, light and dark (APK built on GitHub against a local Phase 6 database) | **All PASS** (49294315264 on `9a543a1`, the same app code as the APK). **High** |
-| Photo screens (post, feed, race gallery, profile grid) | **PASS** (49289178147). **High** |
-| **13-06 lock-screen rules and run checks** (phase6-run) | **All PASS** (49300153711 on `326289b`, the same app code). **High**: <br>• **Lock screen:** 6 samples over **724 s locked** all show time · distance · pace, and the distance grows (0.62 → 3.02 km) <br>• **Off switch:** no updates with `tracker.lockscreen_stats_enabled` off <br>• **R3:** auto-pause off, standing still, locked; the time kept counting (700 → 767 s) <br>• **R0:** Stop → summary within 2 s; run saved <br>• **RO:** after swipe-away and force-stop, reopening offers the unfinished run, and it saves <br>• **Voice coach:** speaks with the screen locked (3 messages over 3 km) |
-| APK checks on the Expo build (secret scan, no background location, native patches, signing) | **Pass** (Mobile build logs run 49319940261): no secrets found; location permissions fine, coarse and the location foreground service only, **no background location**; lock-screen and voice native patches present; Firebase config present; signing SHA-1 `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25`, unchanged. Emulator check on this exact APK: **6/6 PASS** (run 49326101608): "too far" 2 km out, checked in next to the pin, live 0.99 km for 1.00 km, lock-screen notification grows 0.54 → 0.92 km with the screen off, Stop → summary within 2 s, "Saved." within 60 s, run on staging 1000 m linked to the race. Two earlier tries failed: (1) the emulator's Bluetooth service crashed and its system message covered Stop; (2) the first-run "Join the leaderboards?" dialog (slice 6.3) covered "Saved." (the run was saved). The test steps now answer "Not now"; **no app change, same APK** |
+| CI on `phase-6` (`ed06d79`, then the merge commit `88209b3`) | Passed. The first run on `88209b3` failed one website end-to-end step ("Saved." not shown within 5 s) that had passed on identical app code 20 minutes earlier; the single re-run passed. I count it as a one-off but will watch for it. **High** |
+| Dependency audit | A **new critical advisory** for `vite` (test tooling only, never in the app or website) failed CI. Patched to 7.3.8 (`ed06d79`), within the 72-hour rule. **High** |
+| `main` | Fast-forwarded to `88209b3` (timer fix 1, profile, website, CSV). `fe51341` (timer fix 2) goes to `main` once its CI and emulator check pass. Now **`main` = `fe51341`** (CI 50677133060 green, emulator 50677139567 green). **High** |
+| Emulator | Graphics screens incl. the profile plaque and 360 dp (run 50666953354, all pass); photo screens on option A (50667460639, pass); option B screens (50673833983, pass); option A screens (50673845664, pass); Phase 6 run check before/after (section 1). |
+| Not tested | iOS; a real phone (needs the next APK); the live staging website (blocked from this environment). |
 
-**On the way (fixed, no app change):** three Phase 6 run-check attempts failed **before any test ran**. The build server couldn't download a Gradle plugin ("not found"), although the plugin exists. The emulator checks now try the build three times and clear Gradle's download cache between tries. The fourth attempt built and passed everything. **High**
+## 8. Credentials and settings
 
-**Not tested:**
-- Anything on a real phone: that's your test list.
-- The launcher icon on a real home screen (the emulator check used the App info page).
-- Notifications from staging to the APK. Push was already tested in Phase 3; nothing changed there.
+**No credentials, keys, tokens or environment variables were created, changed or deleted. No build sync** (no APK was built). **High**
 
-## 4. What changed on staging today
-- **Phase 6 is deployed** (`main` = `1840d04`):
-  - all Phase 6 database changes;
-  - the new Edge Functions (photos, chat images, feedback, and the updated admin alerts and data download);
-  - the website (admin Feedback, Surveys and Usage pages, the free-plan space meters and banner).
-  - Deploys 49309194978 (database), 49309195032 (website) and 49311897103 (database again, for the photos fix). **High**
-- **Phase 6 test data:** none added to staging. Your test races and accounts are as before. **High**
-- **Daily free-plan warning:** now active (banner and meters on the website; the email comes with the daily admin alerts once a limit passes 80%). Today both are far below 80%. **Medium** (I didn't read the hosted figures myself; you'll see them on the Overview)
-- **Photo purge (12 months, owner-approved 12 Dec):** on. Two problems on the way, both fixed:
-  1. The secret-setting workflow used the newest Supabase command-line tool, which now asks "are you sure?" and changed nothing. That workflow and two others like it are now pinned to the version the website deploy uses.
-  2. Supabase's gateway refused the scheduler's call because it carries no user token. The photos function now accepts calls without a user token, like the push and alert functions. It still requires the secret for the purge and still checks every signed-in user itself.
-  - **Final check:** a wrong secret is refused (401); the right one runs (`{"purged":0}`, since no photo is 12 months old). **High**
+## 9. Other notes
 
-## 5. Inbox messages, by ID
-| ID | Status |
-|---|---|
-| **2026-12-14-02** | **Done** (this report): interim logo in; Phase 6 test APK delivered |
-| 2026-12-14-03 | Done (section 0) |
-| 2026-12-13-08 | Build part **replaced by 2026-12-14-03**: Codex builds Phase 7; I only integrate it after review and your approval |
-| 2026-12-13-09 | In the dated plan (previous report, section 4) |
-| 2026-12-12-01 | Done, including the photo purge (today) |
-| Earlier | As in the previous report |
+- **A branch named `claude/phase-7-integration`** is running emulator checks on GitHub. **I did not create it** and have not touched it. Please check who started it (another session or assistant?).
+- Dependabot's own "Dependabot Updates" job failed on `main` while refreshing its grouped update. That is GitHub's job, not caused by these changes, and I left it alone.
+- Next APK: Expo build **9 of 15** this month, after your option pick (or now, without the menu change, if you prefer; say which).
 
-## 6. Credentials
-- **`PHOTOS_PURGE_SECRET` (Supabase function secret, staging), approved 12 Dec (message 2026-12-12-01, item 5g, "only when Phase 6 goes to staging"):** created by `configure-photo-purge`.
-  - The first run (49309830155) stopped before changing anything.
-  - The second (49310014395) set it.
-  - The third (49312191133) **set a new value** and stored the same value for the scheduler, after the gateway fix.
-  - Nothing secret was printed. **High**
-- **Public build sync** (the documented exception): `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` and `EXPO_PUBLIC_WEB_URL` were set in Expo's "preview" environment for this build. **High**
-- **`ALLOWED_ORIGINS`:** reset to the staging website address by the routine website deploy (same value as before). **High**
-- Nothing else was created, changed or deleted.
+## 10. Questions for you
 
-## 7. Questions for you
-1. **Test the APK** with `docs/phase-6/RETEST.md`. Send results by number, or use Send feedback in the app.
-2. Still open:
-   - voice lines approval (`docs/phase-6/VOICE-LINES.md`);
-   - survey draft;
-   - Sentry account (I'll ask before storing the DSN);
-   - Firebase key restriction;
-   - pilot race date.
-
----
-Previous report: [2026-12-14-1400 answers, 6.29 and the storage warning](2026-12-14-1400-answers-6.29-storage-warning.md).
+1. **Menu: option A, option B, or both?**
+2. **Photo wording:** "Share a race photo" / "Share", or "Add a photo" / "Add"?
+3. **APK timing:** build now with the timer fix (menu as it is today), or wait for your answer to question 1?
+4. **Steps in the L7 Health Connect draft:** leave it to Codex's Phase 7 legal work, or should I add the paragraph now (docs only)?

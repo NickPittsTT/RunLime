@@ -1,0 +1,2 @@
+# MR-004 vector layouts
+Simple/rich comparison at 48, 72, 96, 192 CSS pixels in both themes. Adaptive safe-zone guide: 108-unit canvas, 66-unit circle; 56-unit square mark. This is a geometry guide only, not a device test. Before raster concept is immutable on owner-inbox 4cb2ffc as accepted by MR-004. Raster comparison and device verification still required. Earlier MR-13 evidence and A/B sheets are historical.

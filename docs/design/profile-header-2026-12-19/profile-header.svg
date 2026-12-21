@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="320" height="100" viewBox="0 0 320 100" role="img" aria-labelledby="title">
+<title id="title">RunLime STRIDE shoe and wordmark</title>
+<defs>
+ <clipPath id="card"><rect width="320" height="100" rx="12"/></clipPath>
+ <clipPath id="shoeCrop"><rect x="0" y="0" width="170" height="94"/></clipPath>
+ <clipPath id="wordCrop"><rect x="160" y="32" width="155" height="31"/></clipPath>
+ <linearGradient id="fadeX">
+  <stop stop-color="#000" stop-opacity="0"/><stop offset=".12" stop-color="#fff"/><stop offset=".88" stop-color="#fff"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="fadeY" x2="0" y2="1">
+  <stop stop-color="#000" stop-opacity="0"/><stop offset=".04" stop-color="#fff"/><stop offset=".96" stop-color="#fff"/><stop offset="1" stop-color="#000" stop-opacity="0"/>
+ </linearGradient>
+ <mask id="shoeY" maskUnits="userSpaceOnUse" x="0" y="0" width="170" height="94"><rect x="0" y="0" width="170" height="94" fill="url(#fadeY)"/></mask>
+ <mask id="shoeX" maskUnits="userSpaceOnUse" x="0" y="0" width="170" height="94"><rect x="0" y="0" width="170" height="94" fill="url(#fadeX)"/></mask>
+ <mask id="wordY" maskUnits="userSpaceOnUse" x="160" y="32" width="155" height="31"><rect x="160" y="32" width="155" height="31" fill="url(#fadeY)"/></mask>
+ <mask id="wordX" maskUnits="userSpaceOnUse" x="160" y="32" width="155" height="31"><rect x="160" y="32" width="155" height="31" fill="url(#fadeX)"/></mask>
+<filter id="wordAlpha" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2 2 2 0 -1.2"/></filter>
+ <mask id="letterMask" maskUnits="userSpaceOnUse" x="160" y="32" width="155" height="31"><g clip-path="url(#wordCrop)"><image xlink:href="../interim-logo-2026-12-14/runlime-interim-logo-1254.png" x="145" y="-77" width="178" height="178" filter="url(#wordAlpha)"/></g></mask>
+</defs>
+<g clip-path="url(#card)">
+ <rect width="320" height="100" fill="#0B1210"/>
+ <g mask="url(#shoeX)"><g mask="url(#shoeY)" clip-path="url(#shoeCrop)"><image xlink:href="../interim-logo-2026-12-14/runlime-interim-logo-1254.png" x="-10" y="-15" width="180" height="180"/></g></g>
+ <g mask="url(#letterMask)"><g clip-path="url(#wordCrop)"><image xlink:href="../interim-logo-2026-12-14/runlime-interim-logo-1254.png" x="145" y="-77" width="178" height="178"/></g></g>
+</g>
+<rect x=".5" y=".5" width="319" height="99" rx="11.5" fill="none" stroke="#14532D"/>
+</svg>

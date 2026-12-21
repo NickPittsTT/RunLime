@@ -1,0 +1,2 @@
+# Historical IR-001 response — superseded working list
+The Main Reviewer has provided MR-002 and action list on PR #7, comments 7673808670 and 7673862725. These supersede IR-001 to IR-003 as the working list; see RESPONSE-MR-002.md. No designer closure of earlier findings. IR2-13 and IR2-14 closed by Main Reviewer; IR2-02–08 and IR2-17 remain open as specified. Earlier response remains available in Git history.

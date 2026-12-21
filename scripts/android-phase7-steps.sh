@@ -23,6 +23,13 @@ see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-200
 tap() { flow "- tapOn: \"$1\""; }
 open_steps() { flow "- openLink: runlime://steps" "- extendedWaitUntil:" "    visible: \"Daily steps\"" "    timeout: 30000" "- waitForAnimationToEnd"; }
 jobs() { adb shell dumpsys jobscheduler 2>/dev/null | grep -a -c "$APP/androidx.work.impl.background.systemjob.SystemJobService" || true; }
+# Maestro's sign-in (launchApp permissions: all: allow) grants every runtime permission, Health Connect's included, so
+# the refuse and allow paths could not be tested (run 50701256205). Take them back first.
+revoke_health() {
+  for k in STEPS EXERCISE DISTANCE HEART_RATE; do adb shell pm revoke $APP android.permission.health.READ_$k >/dev/null 2>&1 || true; done
+  say "INFO  hc: Health Connect read permissions still granted after revoke: $(adb shell dumpsys package $APP | grep -a -E 'android.permission.health.READ_[A-Z_]+: granted=true' | wc -l | tr -d ' ') (must be 0)"
+  return 0
+}
 night() { adb shell cmd uimode night "$1" >/dev/null; sleep 3; }
 
 say "INFO  $MODE_RUN: Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
@@ -35,7 +42,7 @@ say "INFO  $MODE_RUN: background location requested: $(adb shell dumpsys package
 night no
 if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
   say "FAIL  $MODE_RUN: sign-in stopped"; shot 00-signin-stopped; status=1
-elif ! open_steps; then
+elif ! { [ "$MODE_RUN" != hc ] || revoke_health; } || ! open_steps; then
   say "FAIL  $MODE_RUN: Daily steps screen did not open"; shot 00-open-stopped; status=1
 else
   for m in yes no; do night "$m"; open_steps; shot "01-steps-off-$([ $m = yes ] && echo dark || echo light)"; done

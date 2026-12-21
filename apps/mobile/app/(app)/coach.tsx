@@ -302,19 +302,28 @@ export default function CoachScreen() {
   const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
 
   let body;
+  // Each stage opens at the top: the plan used to keep the set-up form's scroll position and open at its bottom
+  // (emulator run 50824541482), hiding the week and today's session.
+  let stage = 'plan';
   if (coachOff(settings)) body = <Notice tone="info">Coach is switched off at the moment.</Notice>;
   else if (!data) body = <T variant="muted">Loading…</T>;
-  else if (data.caveat?.version !== w.caveatVersion)
+  else if (data.caveat?.version !== w.caveatVersion) {
+    stage = 'first';
     body = <FirstOpen onAccept={() => update({ ...data, caveat: { version: w.caveatVersion, at: new Date().toISOString() } })} />;
+  }
   else if (race) body = <><Caveat /><Notice tone="info">{w.racePriority}</Notice></>;
-  else if (!data.setup || editing || data.state?.status === 'restart')
+  else if (!data.setup || editing || data.state?.status === 'restart') {
+    stage = 'setup';
     body = <Setup initial={data.setup} units={data.units} restart={data.state?.status === 'restart'} onDone={(setup, units) => {
       setEditing(false);
       update(beginPlan({ ...data, units }, setup));
     }} />;
-  else body = <Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
-    void clearCoach(user);
-    setData(emptyCoach());
-  }} />;
-  return <Screen testID="coach"><Feature id="coach" title="Coach">{body}</Feature></Screen>;
+  } else {
+    stage = data.state?.status === 'paused' ? 'paused' : 'plan';
+    body = <Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
+      void clearCoach(user);
+      setData(emptyCoach());
+    }} />;
+  }
+  return <Screen key={stage} testID="coach"><Feature id="coach" title="Coach">{body}</Feature></Screen>;
 }

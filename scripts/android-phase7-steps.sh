@@ -145,7 +145,7 @@ if [ "$HC" = yes ]; then
     if see_id coach-plan 20000; then say "PASS  $MODE_RUN: plan shown"; else say "FAIL  $MODE_RUN: no plan after set-up"; status=1; fi
     shot 13-coach-plan-light; night yes; shot 13-coach-plan-dark; night no
     scroll_tap "I did this"
-    if see_id coach-feel-question; then say "PASS  $MODE_RUN: after an outing Coach asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt"; status=1; fi
+    if flow "- scrollUntilVisible:" "    element:" "      id: coach-feel-question" "    direction: DOWN" "    timeout: 20000"; then say "PASS  $MODE_RUN: after an outing Coach asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt"; status=1; fi
     shot 14-coach-feel
     scroll_tap "Pain or unwell"
     flow "- scrollUntilVisible:" "    element:" "      text: \"Stop and seek medical advice.*\"" "    direction: UP"

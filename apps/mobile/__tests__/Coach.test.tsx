@@ -135,8 +135,11 @@ describe('Coach screen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.queryByTestId('coach-plan')).toBeNull();
     fireEvent.press(screen.getByTestId('coach-doctor-tick'));
+    const setupScreen = screen.getByTestId('coach');
     fireEvent.press(screen.getByRole('button', { name: 'Continue' }));
     expect(await screen.findByTestId('coach-plan')).toBeTruthy();
+    // The plan opens at the top: a new screen, not the set-up form's scroll position (emulator run 50824541482).
+    expect(screen.getByTestId('coach')).not.toBe(setupScreen);
     expect(screen.getByText(coachRules.wording.everyScreen)).toBeTruthy();
     expect(screen.getByText(/Week 1 · Lose weight through activity/)).toBeTruthy();
     expect(screen.getByText(/kcal this week \(estimate\)/)).toBeTruthy();

@@ -159,3 +159,14 @@ describe('rain-day swaps (June to December)', () => {
     expect(src).not.toMatch(/react-native|expo-|Platform\.OS/);
   });
 });
+
+describe('Coach strength days use the library circuits', () => {
+  it('rotate weekly through four circuits, level follows the block, gentle start uses the chair circuit', async () => {
+    const { strengthFor } = await import('../../src/training/content/sessions');
+    expect([1, 2, 3, 4, 5].map((w) => strengthFor(w, 1).module.id)).toEqual(['whole-body', 'lower-body', 'upper-core', 'core', 'whole-body']);
+    expect(strengthFor(5, 2).level).toBe(2);
+    expect(strengthFor(20, 6).level).toBe(3);
+    expect(strengthFor(3, 1, true).module.id).toBe('chair-circuit');
+    for (const w of [1, 2, 3, 4]) expect(sessionMode(strengthFor(w, 1).module)).toBe('timer');
+  });
+});

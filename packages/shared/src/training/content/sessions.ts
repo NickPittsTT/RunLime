@@ -235,3 +235,12 @@ export function rainSwaps(target: { module: string } | { session: keyof typeof S
 
 /** Days since a date (TT), for the long-term unlock. */
 export const daysSince = (isoDate: string, today: string) => day.parse(today) - day.parse(isoDate);
+
+// ---------------------------------------------------------------- Coach strength days (21-11 §2 + §3)
+/** Circuits Coach rotates through on strength days; people who cannot yet walk 30 minutes start with the chair circuit. */
+export const STRENGTH_ROTATION = ['whole-body', 'lower-body', 'upper-core', 'core'] as const;
+/** The library circuit for a Coach strength day: one module a week in rotation, level 1 in block 1, then 2, then 3. */
+export function strengthFor(week: number, block: number, gentle = false): { module: CoachModule; level: Level } {
+  const id = gentle ? 'chair-circuit' : STRENGTH_ROTATION[(week - 1) % STRENGTH_ROTATION.length]!;
+  return { module: moduleById(id)!, level: Math.min(3, Math.max(1, block)) as Level };
+}

@@ -490,6 +490,7 @@ function GuidedProgress() {
       {step ? (
         <>
           <T style={{ fontWeight: '800' }}>{`Now: ${STEP_LABEL[step.type]} · ${stepLength(step)} (step ${i + 1} of ${g.workout.steps.length})`}</T>
+          {step.label ? <T testID="guided-step-label">{step.label}</T> : null}
           {next ? <T variant="muted">{`Next: ${STEP_LABEL[next.type]} · ${stepLength(next)}`}</T> : null}
         </>
       ) : <T style={{ fontWeight: '800' }}>Workout complete</T>}

@@ -38,6 +38,8 @@ export const coachData = z.object({
   linked: z.record(z.iso.date(), z.string()).default({}),
   /** Swaps for today: session date → what was done instead. */
   swaps: z.record(z.iso.date(), z.enum(['walk', 'walk_run'])).default({}),
+  /** Rain-day swaps (21-11 §3): session date → the indoor library module done instead. Easier: never a qualifying week. */
+  indoor: z.record(z.iso.date(), z.string().max(60)).default({}),
   notes: z.array(z.string()).default([]),
 });
 export type CoachData = z.infer<typeof coachData>;
@@ -105,7 +107,8 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
       feels: [...inWeek.map(([, f]) => f), ...(data.weekFeel[String(st.week)] ? [data.weekFeel[String(st.week)]!] : [])],
       daysOff: from + 7 - last - 1,
       weightKg: data.weights[String(st.week)],
-      easierSwaps: Object.entries(data.swaps).filter(([d, to]) => to === 'walk' && inRange(d) && doneDays.includes(d)).length,
+      easierSwaps: Object.entries(data.swaps).filter(([d, to]) => to === 'walk' && inRange(d) && doneDays.includes(d)).length
+        + Object.keys(data.indoor).filter((d) => inRange(d) && doneDays.includes(d) && !strengthDays.has(d) && data.swaps[d] !== 'walk').length,
     };
     const step = nextState(data.setup, st, log, weights(st.week));
     notes.splice(0, notes.length, ...step.notes);
@@ -155,6 +158,15 @@ export function ranOn(data: CoachData, plan: CoachWeek & { from: number }, d: nu
 /** "Ready to add some easy running?" Yes → walk-run stage 1 this week; No → ask again later. */
 export function answerOffer(data: CoachData, yes: boolean): CoachData {
   return data.state ? { ...data, state: { ...answerRunOffer(data.state, yes), previous: data.state.previous } } : data;
+}
+
+/** A library timer session (strength circuit, or an indoor session on a rainy day) finished for a Coach day. */
+export function recordTimerSession(data: CoachData, date: string, answer: Feel, indoorModule?: string): CoachData {
+  const next = indoorModule ? { ...data, indoor: { ...data.indoor, [date]: indoorModule } } : data;
+  return recordFeel(next, date, answer);
+}
+export function finishTimerSession(user: string, date: string, answer: Feel, indoorModule?: string) {
+  return loadCoach(user).then(d => d.setup ? saveCoach(user, recordTimerSession(d, date, answer, indoorModule)) : undefined);
 }
 
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */

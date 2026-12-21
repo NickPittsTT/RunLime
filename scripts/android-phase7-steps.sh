@@ -196,6 +196,30 @@ for size in "720x1520 320 360dp" "default default device" "1200x1920 320 600dp";
   fi
 done
 adb shell wm size reset; adb shell wm density reset; night no
+# ---- Message 2026-12-21-11 §3: the workout library. A circuit on the timer with spoken cues (transcript, skip, stop)
+# and a guided interval session from the library on the run screen (location is still granted from the Coach part).
+open_library() { flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: library" "    timeout: 30000"; }
+scroll_id() { flow "- scrollUntilVisible:" "    element:" "      id: $1" "    direction: DOWN" "    timeout: 30000" "- tapOn:" "    id: $1"; }
+if open_library && scroll_id library-start-whole-body && see_id timer-start; then
+  say "PASS  $MODE_RUN: library circuit opens the timer (nothing plays before Start)"; shot 31-circuit-ready
+  flow "- tapOn:" "    id: timer-start"; sleep 12
+  if see_id timer-transcript; then say "PASS  $MODE_RUN: timer running, spoken cues written in the transcript"; else say "FAIL  $MODE_RUN: no transcript on the timer"; status=1; fi
+  shot 31-circuit-timer-light; night yes; shot 31-circuit-timer-dark; night no
+  flow "- tapOn:" "    id: timer-skip"; sleep 2; shot 31-circuit-skipped
+  flow "- tapOn:" "    id: timer-stop"; flow "- tapOn: \"Stop\""
+else
+  say "FAIL  $MODE_RUN: library circuit did not open the timer"; shot 31-library-stopped; status=1
+fi
+if open_library && scroll_id library-start-timed-intervals && see "Timed intervals.*|.*intervals.*level 1" 20000; then
+  tap "Start"
+  flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
+  if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
+  sleep 8; shot 32-guided-intervals-light; night yes; shot 32-guided-intervals-dark; night no
+  tap "Stop"; tap "Stop run"; sleep 3
+  flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Discard\""; flow "- tapOn: \"Discard\""
+else
+  say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
+fi
 # ---- Owner message 2026-12-21-01 (bottom): the run tracker's location prompt on Android 16 against Android 14. RunLime
 # never asks for "all the time" (ACCESS_BACKGROUND_LOCATION is blocked; a started run uses a foreground service).
 if [ "$HC" = yes ]; then

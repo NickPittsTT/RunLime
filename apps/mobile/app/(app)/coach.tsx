@@ -4,7 +4,7 @@ import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
-  ageBands, coachRules, dateOf, needsDoctorTick, sessionWorkout, setupNotes, swapOptions,
+  ageBands, coachRules, dateOf, day, needsDoctorTick, rainSwaps, sessionWorkout, setupNotes, strengthFor, swapOptions,
   type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
@@ -194,6 +194,10 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
     });
     router.push('/run');
   };
+  // Strength days open a library circuit on the timer; rainy days (June–December) offer an indoor session (21-11 §3).
+  const strength = strengthFor(week, plan.block, setup.level === 'cant_walk_30');
+  const openTimer = (module: string, level: number, iso: string, indoor = false) =>
+    router.push({ pathname: '/session-timer', params: { module, level: String(level), coach: iso, seed: String(today), ...(indoor ? { indoor: '1' } : {}) } });
   const showKcal = setup.goal === 'lose_weight';
   const byDay = new Map(plan.sessions.map(s => [s.day, s]));
   const trend = Object.entries(data.weights).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-8);
@@ -268,8 +272,13 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
                 {s ? <T>{s.easyDay ? `${w.walkDay}: ${s.minutes} min` : s.text}</T> : answer ? null : <T variant="muted">{w.rest}</T>}
                 {swapped ? <T variant="caption">{w.swapped}</T> : null}
                 {s && showKcal ? <T variant="caption">About {s.kcal} kcal ({w.caloriesLabel})</T> : null}
+                {data.indoor[iso] ? <T variant="caption">Done indoors (rainy day)</T> : null}
                 {answer ? <T variant="caption">Done · {w.feelOptions[answer]}</T> : done ? <T variant="caption">Done · coached session saved</T> : null}
                 {s && !done && s.kind !== 'strength' ? <Button testID={`coach-start-${i}`} label={w.startSession} onPress={() => startSession(s, iso, date)} /> : null}
+                {s && !done && s.kind === 'strength' ? <Button testID={`coach-circuit-${i}`} label={`Start ${strength.module.name.toLowerCase()} circuit`} onPress={() => openTimer(strength.module.id, strength.level, iso)} /> : null}
+                {s && !done && date === today && !swapped ? rainSwaps({ session: s.kind === 'strength' ? 'strength' : s.kind === 'walk' ? 'walk' : 'run' }, iso, { coachDays: today - day.parse(data.start ?? iso) }).slice(0, 1).map((m) => (
+                  <Button key={m.id} testID="coach-rain-swap" variant="secondary" label={`Raining? Do this indoors: ${m.name}`} onPress={() => openTimer(m.id, 1, iso, true)} />
+                )) : null}
                 {swaps.map(to => (
                   <Button key={to} testID={`coach-swap-${to}`} variant="secondary" label={to === 'walk' ? w.swapWalk : w.swapWalkRun} onPress={() => update(swapToday(data, iso, to))} />
                 ))}
@@ -305,6 +314,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
           ) : null}
         </>
       )}
+      <LinkRow label="Workout library" onPress={() => router.push('/library')} />
       <LinkRow label="Change my answers" onPress={onEdit} />
       <LinkRow label="Export my Coach data (file on this phone)" onPress={() => void exportData()} />
       {exportError ? <Notice tone="danger">Could not prepare the file. Please try again.</Notice> : null}

@@ -537,6 +537,28 @@ Goal time 2:05:00: race pace about 5:55 a km. Race-pace sessions use it; easy ru
 | Maintenance · 150 days | 4 | Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes. | __________ |
 | Maintenance · 180 days | 4 | Keep favourite sessions in your week when time allows. Take a quieter stretch when life changes. | __________ |
 
+## 4d. Indoor options for rainy days and thunderstorms
+
+Indoor run content by Codex (brief 2, reviewed and passed, owner message 2026-12-21-17). On a run day the indoor option is matched by the planned minutes (never longer) and effort (never harder): easy days get only "full sentences" levels, a harder run may also take "a few words"; walk-run days use level 1 only. Never matched by distance or calories. The person always chooses; nothing is swapped automatically and rest always wins. Indoor sessions use the circuit timer and its cues; no distance is recorded indoors and nothing counts for boards or badges. Treadmill sessions are offered only to people who said they have treadmill or gym access, and never during a thunderstorm or lightning alert. The indoor walk is always offered as the shorter, low-impact choice.
+
+| Module | Level 1 | Level 2 | Level 3 | Equipment | Safety | Change to |
+|---|---|---|---|---|---|---|
+| Indoor stair intervals (indoor-run-stairs) | 20 min, full sentences | 25 min, full sentences | 30 min, full sentences | stairs | Use dry, well-lit steps and a handrail; descend slowly, one step at a time. Stop if footing is uncertain or people need to pass. | __________ |
+| On-the-spot run intervals (indoor-run-spot) | 20 min, full sentences | 25 min, full sentences | 30 min, full sentences | none | Clear a dry, non-slip space; land softly, keep knees low and switch to marching or rest if jumping is uncomfortable. | __________ |
+| Indoor treadmill run (indoor-run-treadmill) | 20 min, full sentences | 30 min, a few words | 30 min, full sentences | treadmill | Use the safety clip and start slowly from side rails. Follow the machine guide: slow then straddle safely to stop if directed; never jump off. | __________ |
+| Mixed indoor run · 20 min (indoor-run-mixed-20) | 20 min, full sentences | 20 min, full sentences | 20 min, full sentences | stairs | Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable. | __________ |
+| Mixed indoor run · 30 min (indoor-run-mixed-30) | 30 min, full sentences | 30 min, full sentences | 30 min, full sentences | stairs | Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable. | __________ |
+| Mixed indoor run · 45 min (indoor-run-mixed-45) | 45 min, full sentences | 45 min, full sentences | 45 min, full sentences | stairs | Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable. | __________ |
+
+Weather wording (content kind weather-copy; [time] is the forecast hour):
+
+| Occasion | Primary | Alternative | Change to |
+|---|---|---|---|
+| rain | Rain expected around [time]: here's an indoor option. | Rain may arrive around [time]. An indoor session is available if it suits you. | __________ |
+| morning | Rain likely this afternoon. Your indoor option is ready. | Wet weather is possible later today. Choose an indoor option or rest. | __________ |
+| thunderstorm | Lightning risk: train indoors or wait it out. | Thunderstorms possible. Stay in safe shelter; postpone if needed. | __________ |
+| lightning-safety | Use a substantial enclosed building, not an exposed stairwell, balcony or covered outdoor area. Avoid plugged-in equipment, windows, doors, plumbing and metal fixtures during lightning. Wait at least 30 minutes after the last thunder before going outside. | Forecasts can be wrong. Stay in a substantial enclosed building during lightning and wait at least 30 minutes after the last thunder before going outside. | __________ |
+
 ## 5. Everything the person reads
 
 | Where | Text | Change to |

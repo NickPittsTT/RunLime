@@ -364,7 +364,9 @@
       "name": "Indoor treadmill run",
       "summary": "Requires a suitable treadmill and familiarity with its controls. Choose an easy, interval or gentle incline version; use talk-test effort, not a speed target.",
       "library": "core",
-      "equipment": [],
+      "equipment": [
+        "treadmill"
+      ],
       "replaces": [
         "easy-run",
         "first-loop",

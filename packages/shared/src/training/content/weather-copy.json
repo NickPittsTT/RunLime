@@ -1,0 +1,26 @@
+{
+  "$schema": "./content.schema.json",
+  "kind": "weather-copy",
+  "items": [
+    {
+      "id": "rain",
+      "primary": "Rain expected around [time]: here's an indoor option.",
+      "alternative": "Rain may arrive around [time]. An indoor session is available if it suits you."
+    },
+    {
+      "id": "morning",
+      "primary": "Rain likely this afternoon. Your indoor option is ready.",
+      "alternative": "Wet weather is possible later today. Choose an indoor option or rest."
+    },
+    {
+      "id": "thunderstorm",
+      "primary": "Lightning risk: train indoors or wait it out.",
+      "alternative": "Thunderstorms possible. Stay in safe shelter; postpone if needed."
+    },
+    {
+      "id": "lightning-safety",
+      "primary": "Use a substantial enclosed building, not an exposed stairwell, balcony or covered outdoor area. Avoid plugged-in equipment, windows, doors, plumbing and metal fixtures during lightning. Wait at least 30 minutes after the last thunder before going outside.",
+      "alternative": "Forecasts can be wrong. Stay in a substantial enclosed building during lightning and wait at least 30 minutes after the last thunder before going outside."
+    }
+  ]
+}

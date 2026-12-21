@@ -233,6 +233,48 @@ export function rainSwaps(target: { module: string } | { session: keyof typeof S
     && offerable(m, { path: 'start', ...ctx }));
 }
 
+/** A Coach session as the indoor swap sees it: its kind, planned minutes and whether it is a harder run. */
+export type SwapSession = { kind: keyof typeof SESSION_MODULE; minutes: number; hard?: boolean };
+export type IndoorOption = { module: CoachModule; level: Level; minutes: number };
+const EFFORT_RANK = { 'full-sentences': 0, 'a-few-words': 1, 'hard-to-talk': 2 } as const;
+
+/**
+ * Indoor options for a Coach session (owner messages 2026-12-21-16 §2 and 21-17 disposition 3), any month (the weather
+ * check decides when to offer them; the manual "Raining?" button keeps using rainSwaps' June–December rule).
+ * - Run days (walk-run and run): Codex's indoor run modules (brief 2). Matched by planned duration (never longer than
+ *   planned) and effort (never harder: easy days only "full sentences" levels; a harder run may also take "a few words"),
+ *   never by distance or calories. Walk-run days: level 1 only. Closest duration first; within it, the level nearest to
+ *   `ctx.level` (default 1) without going above it.
+ * - Treadmill modules only with `ctx.treadmill` (the Coach question), and never with `ctx.thunder` (lightning alert).
+ * - The indoor walk is always offered last on run days (shorter, low-impact choice); walk and strength days get their
+ *   usual indoor modules. The person always chooses; nothing is swapped automatically.
+ */
+export function indoorSwaps(session: SwapSession,
+  ctx: { coachDays: number; ability?: Ability; treadmill?: boolean; thunder?: boolean; level?: Level }): IndoorOption[] {
+  const ok = (m: CoachModule) => m.type === 'rain-day' && offerable(m, { path: 'start', coachDays: ctx.coachDays, ability: ctx.ability })
+    && (!(m.equipment ?? []).includes('treadmill') || (!!ctx.treadmill && !ctx.thunder));
+  const lib = coachLibrary().modules.filter(ok);
+  const usual = (ids: string[]): IndoorOption[] => lib.filter((m) => !m.id.startsWith('indoor-run-') && (m.replaces ?? []).some((r) => ids.includes(r)))
+    .map((m) => ({ module: m, level: 1 as Level, minutes: moduleMinutes(m, 1) }));
+  if (session.kind === 'walk' || session.kind === 'strength') return usual(SESSION_MODULE[session.kind]);
+  const want = ctx.level ?? 1;
+  const maxEffort = session.hard ? 1 : 0;
+  const options: IndoorOption[] = [];
+  for (const m of lib.filter((x) => x.id.startsWith('indoor-run-'))) {
+    const levels = m.levels
+      .map((l) => ({ level: l.level as Level, minutes: moduleMinutes(m, l.level as Level), effort: EFFORT_RANK[l.effort] }))
+      .filter((l) => l.minutes <= session.minutes && l.effort <= maxEffort && (session.kind !== 'walk_run' || l.level === 1));
+    if (!levels.length) continue;
+    const best = Math.max(...levels.map((l) => l.minutes));
+    const atBest = levels.filter((l) => l.minutes === best);
+    const pick = atBest.filter((l) => l.level <= want).sort((x, y) => y.level - x.level)[0] ?? atBest.sort((x, y) => x.level - y.level)[0]!;
+    if (pick.level > want && session.kind === 'walk_run') continue;
+    options.push({ module: m, level: pick.level, minutes: pick.minutes });
+  }
+  options.sort((x, y) => y.minutes - x.minutes || x.module.id.localeCompare(y.module.id));
+  return [...options, ...usual(SESSION_MODULE.walk)];
+}
+
 /** Days since a date (TT), for the long-term unlock. */
 export const daysSince = (isoDate: string, today: string) => day.parse(today) - day.parse(isoDate);
 

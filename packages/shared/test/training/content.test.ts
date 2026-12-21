@@ -38,7 +38,7 @@ describe('Coach content files (src/training/content/*.json)', () => {
 
 describe('Coach content schema: the sample library', () => {
   it('a sample of every kind is valid', () => {
-    expect(new Set(fixtures.map((f) => (f.json as { kind: string }).kind)).size).toBe(11);
+    expect(new Set(fixtures.map((f) => (f.json as { kind: string }).kind)).size).toBe(12);
     expect(validateContent(fixtures).problems).toEqual([]);
   });
 
@@ -185,5 +185,27 @@ describe('Coach content schema: what it refuses', () => {
     const id = byName('speeches.json');
     id.items[0].id = 'first-run-talk';
     expect(problemsWith('speeches.json', id).some((p) => p.message.includes('speech-'))).toBe(true);
+  });
+});
+
+describe('21-17 dispositions: treadmill equipment and weather wording', () => {
+  it('treadmill is an equipment value; the indoor treadmill module needs it', () => {
+    const files = read(CONTENT);
+    const run = files.find((f) => f.file === 'indoor-run.json')!.json as Json;
+    expect(run.items.find((m: Json) => m.id === 'indoor-run-treadmill').equipment).toEqual(['treadmill']);
+  });
+  it('weather wording: rain has [time] once, the lock-screen morning line has no training details, no treadmill in a storm', () => {
+    const w = byName('weather-copy.json');
+    w.items[0].primary = 'Rain expected later: here is an indoor option.';
+    expect(problemsWith('weather-copy.json', w).some((p) => p.message.includes('[time] placeholder'))).toBe(true);
+    const m = byName('weather-copy.json');
+    m.items[1].primary = 'Rain later. Your 30 min indoor run is ready.';
+    expect(problemsWith('weather-copy.json', m).some((p) => p.message.includes('lock-screen'))).toBe(true);
+    const t = byName('weather-copy.json');
+    t.items.push({ id: 'thunderstorm', primary: 'Lightning risk: use the treadmill.', alternative: 'Stay inside.' });
+    expect(problemsWith('weather-copy.json', t).some((p) => p.message.includes('treadmill'))).toBe(true);
+    const x = byName('weather-copy.json');
+    x.items[1].alternative = 'Rain around [time].';
+    expect(problemsWith('weather-copy.json', x).some((p) => p.message.includes('only rain'))).toBe(true);
   });
 });

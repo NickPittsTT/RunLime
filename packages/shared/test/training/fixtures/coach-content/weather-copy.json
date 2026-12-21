@@ -1,0 +1,15 @@
+{
+  "kind": "weather-copy",
+  "items": [
+    {
+      "id": "rain",
+      "primary": "Rain expected around [time]: here's an indoor option.",
+      "alternative": "Rain may arrive around [time]."
+    },
+    {
+      "id": "morning",
+      "primary": "Rain likely this afternoon. Your indoor option is ready.",
+      "alternative": "Wet weather is possible later today."
+    }
+  ]
+}

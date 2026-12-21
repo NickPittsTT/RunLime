@@ -9,7 +9,7 @@
  */
 import { z } from 'zod';
 
-export const CONTENT_SCHEMA_VERSION = 2;
+export const CONTENT_SCHEMA_VERSION = 3;
 /** v2 (message 2026-12-21-14, review dispositions CX-32, CX-33 and MR7-07): `active-days` and return milestones with
  *  short message variants, the `motivational-speeches` kind, `hydration` lines on modules and seasons, and
  *  `eventOnly` modules (back-to-back long outings inside advanced/expert marathon plans only). */
@@ -26,7 +26,9 @@ export const level = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export const goal = z.enum(['walk_more', 'start_running', 'run_further', 'lose_weight', 'get_stronger', 'train_for_event', 'maintenance']);
 export const raceDistance = z.enum(['5k', '10k', '15k', 'half', 'marathon']);
 export const ability = z.enum(['beginner', 'novice', 'intermediate', 'advanced', 'expert']);
-export const equipment = z.enum(['none', 'stairs', 'step', 'chair', 'wall', 'mat', 'resistance-band', 'backpack', 'bicycle', 'pool']);
+/** `treadmill` (21-17 disposition 1): offered only to people who said they have treadmill or gym access, never during a
+ *  thunderstorm or lightning alert. */
+export const equipment = z.enum(['none', 'stairs', 'step', 'chair', 'wall', 'mat', 'resistance-band', 'backpack', 'bicycle', 'pool', 'treadmill']);
 export const seasonId = z.enum(['carnival-ready', 'lent-reset', 'vacation-season', 'back-to-routine', 'christmas-countdown', 'holiday-maintenance']);
 /** Compendium of Physical Activities activity code (5 digits, e.g. "17200") and its MET value. */
 export const compendiumCode = z.string().regex(/^\d{5}$/, '5-digit Compendium activity code');
@@ -237,6 +239,29 @@ export const reviewHeadings = z.strictObject({
   headings: z.array(z.strictObject({ id: contentId, title: text(60), intro: text(200).optional() })).min(2).max(12),
 });
 
+/**
+ * Weather swap wording (21-16 §2, 21-17 disposition 2). `[time]` is replaced by the forecast hour (e.g. "3 pm"); only the
+ * `rain` lines carry it. Without a reliable forecast time the app uses the `morning` wording. The `morning` lines are the
+ * notification: they show on a lock screen, so they name no session, minutes, distance or other training detail.
+ * `lightning-safety` is the visible safety note under the thunderstorm banner.
+ */
+export const WEATHER_TIME = '[time]';
+export const weatherCopy = z.strictObject({
+  id: z.enum(['rain', 'morning', 'thunderstorm', 'lightning-safety']),
+  primary: text(400),
+  alternative: text(400),
+}).superRefine((w, ctx) => {
+  for (const key of ['primary', 'alternative'] as const) {
+    const n = w[key].split(WEATHER_TIME).length - 1;
+    if (w.id === 'rain' && n !== 1) ctx.addIssue({ code: 'custom', path: [key], message: 'rain wording needs the [time] placeholder exactly once' });
+    if (w.id !== 'rain' && n) ctx.addIssue({ code: 'custom', path: [key], message: 'only rain wording may use [time]' });
+    if (w.id === 'morning' && (/\d|\bmin(ute)?s?\b|\bkm\b|\bpace\b/i.test(w[key]) || w[key].length > 90)) {
+      ctx.addIssue({ code: 'custom', path: [key], message: 'lock-screen wording: no numbers, minutes, distance or pace; at most 90 characters' });
+    }
+    if (w.id === 'thunderstorm' && /treadmill/i.test(w[key])) ctx.addIssue({ code: 'custom', path: [key], message: 'never suggest a powered treadmill during lightning' });
+  }
+});
+
 // ---------------------------------------------------------------- file envelope
 const envelope = <K extends string, T extends z.ZodType>(kind: K, item: T, extra: z.ZodRawShape = {}) =>
   z.strictObject({ $schema: z.string().optional(), kind: z.literal(kind), ...extra, items: z.array(item).min(1) });
@@ -253,6 +278,7 @@ export const contentFile = z.discriminatedUnion('kind', [
   envelope('next-paths', nextPath),
   envelope('review-headings', reviewHeadings),
   envelope('motivational-speeches', speech),
+  envelope('weather-copy', weatherCopy),
 ]);
 export type ContentFile = z.infer<typeof contentFile>;
 export type ContentKind = ContentFile['kind'];

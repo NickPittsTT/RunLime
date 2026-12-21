@@ -13,11 +13,11 @@ const outing = (startedAt: string, over: Partial<Outing> = {}): Outing => ({ id:
 const ids = (list: { id: string }[]) => list.map((x) => x.id);
 
 describe('the integrated library (Codex e11923b + v2 additions)', () => {
-  it('has the reviewed inventory plus the CX-32 additions', () => {
-    expect(lib.modules.filter((m) => m.library === 'core')).toHaveLength(35);
+  it('has the reviewed inventory plus the CX-32 additions and Codex brief 2 (fae951a)', () => {
+    expect(lib.modules.filter((m) => m.library === 'core')).toHaveLength(41); // 35 + 6 indoor run modules
     expect(lib.modules.filter((m) => m.library === 'long-term')).toHaveLength(30);
     expect(lib.exercises).toHaveLength(30);
-    expect(lib.cueScripts).toHaveLength(11);
+    expect(lib.cueScripts).toHaveLength(15); // 11 + 4 indoor cue scripts
     expect(lib.programmes).toHaveLength(10);
     expect(lib.catalogue).toHaveLength(31);
     expect(lib.seasons).toHaveLength(6);
@@ -26,6 +26,7 @@ describe('the integrated library (Codex e11923b + v2 additions)', () => {
     expect(lib.nextPaths).toHaveLength(17);
     expect(lib.reviewHeadings).toHaveLength(3);
     expect(lib.speeches).toHaveLength(16);
+    expect(lib.weatherCopy.map((w) => w.id)).toEqual(['rain', 'morning', 'thunderstorm', 'lightning-safety']);
   });
   it('MR7-07: the hydration line is on every long, hill and interval module and on the hot seasons', () => {
     const withLine = lib.modules.filter((m) => m.hydration === HYDRATION_LINE).map((m) => m.id);

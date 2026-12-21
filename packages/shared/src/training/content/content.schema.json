@@ -76,7 +76,8 @@
                     "resistance-band",
                     "backpack",
                     "bicycle",
-                    "pool"
+                    "pool",
+                    "treadmill"
                   ]
                 }
               },
@@ -996,7 +997,8 @@
                     "resistance-band",
                     "backpack",
                     "bicycle",
-                    "pool"
+                    "pool",
+                    "treadmill"
                   ]
                 }
               },
@@ -2020,7 +2022,58 @@
         "items"
       ],
       "additionalProperties": false
+    },
+    {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "const": "weather-copy"
+        },
+        "items": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "rain",
+                  "morning",
+                  "thunderstorm",
+                  "lightning-safety"
+                ]
+              },
+              "primary": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "alternative": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "id",
+              "primary",
+              "alternative"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "items"
+      ],
+      "additionalProperties": false
     }
   ],
-  "title": "RunLime Coach content file v2"
+  "title": "RunLime Coach content file v3"
 }

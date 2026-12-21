@@ -4,6 +4,8 @@ import { coachSamples } from './coachSamples';
 import { weightTarget } from './coachTargets';
 import { eventPlan, type EventInput } from './eventPlan';
 import { planCatalogue } from './planCatalogue';
+import { coachLibrary } from './content/library';
+import { moduleMinutes } from './content/sessions';
 
 /**
  * Trainer pack for Personal Coach v1 (owner message 2026-12-21-06 §6, map C-24). Built from `coach_rules` and the
@@ -223,6 +225,20 @@ export function trainerPackBlocks(activityNotice: { body: string; tick: string }
   const cat = planCatalogue(r);
   b.push({ p: `${cat.length} ready-made starting points. Each opens the event plan or the Coach set-up with the answers filled in; the person checks them before anything starts. Descriptions are from the content library (reviewed).` });
   b.push({ table: { head: ['Plan', 'Days to start', 'Description', 'Change to'], rows: cat.map((x) => [x.title, String(x.days), x.description, BLANK]) } });
+
+  b.push({ pageBreak: true });
+  b.push({ h: 2, text: '4d. Indoor options for rainy days and thunderstorms' });
+  b.push({ p: 'Indoor run content by Codex (brief 2, reviewed and passed, owner message 2026-12-21-17). On a run day the indoor option is matched by the planned minutes (never longer) and effort (never harder): easy days get only "full sentences" levels, a harder run may also take "a few words"; walk-run days use level 1 only. Never matched by distance or calories. The person always chooses; nothing is swapped automatically and rest always wins. Indoor sessions use the circuit timer and its cues; no distance is recorded indoors and nothing counts for boards or badges. Treadmill sessions are offered only to people who said they have treadmill or gym access, and never during a thunderstorm or lightning alert. The indoor walk is always offered as the shorter, low-impact choice.' });
+  const indoor = coachLibrary().modules.filter((m) => m.id.startsWith('indoor-run-'));
+  b.push({ table: { head: ['Module', 'Level 1', 'Level 2', 'Level 3', 'Equipment', 'Safety', 'Change to'], rows: indoor.map((m) => [
+    `${m.name} (${m.id})`,
+    ...m.levels.map((l) => `${moduleMinutes(m, l.level as 1 | 2 | 3)} min, ${l.effort.replace(/-/g, ' ')}`),
+    (m.equipment ?? []).join(', ') || 'none',
+    m.levels[0]!.safety ?? '',
+    BLANK,
+  ]) } });
+  b.push({ p: 'Weather wording (content kind weather-copy; [time] is the forecast hour):' });
+  b.push({ table: { head: ['Occasion', 'Primary', 'Alternative', 'Change to'], rows: coachLibrary().weatherCopy.map((w) => [w.id, w.primary, w.alternative, BLANK]) } });
 
   b.push({ pageBreak: true });
   b.push({ h: 2, text: '5. Everything the person reads' });

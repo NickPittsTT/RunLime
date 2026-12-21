@@ -31,3 +31,17 @@ Code | MET | Source | Activity and fit | Module IDs
 02101 | 2.3 | [conditioning-exercise](https://pacompendium.com/conditioning-exercise/) | Gentle stretches. Seated and mixed movements may require a different estimate. | post-run, rest-day, seated-reset, hip-release
 01015 | 4.3 | [bicycling](https://pacompendium.com/bicycling/) | Easy self-paced cycling. Flat route assumed. | easy-cycle
 01016 | 7.0 | [bicycling](https://pacompendium.com/bicycling/) | Moderate self-paced cycling. Wind and stops may change effort. | cycle-flow
+
+# Indoor run alternatives (brief 2)
+
+Rows moved unchanged from `INDOOR-RUN.md` (Codex, commit fae951a; owner message 2026-12-21-17, disposition 4). Values are references for the main activity only. Mixed activity, descents, incline, walking and rest change actual effort. Do not apply these values to total session time as an individual estimate without trainer and engine review.
+
+Code | MET | Source | Activity and fit | Module IDs
+---|---|---|---|---
+17133 | 4.5 | [Walking](https://pacompendium.com/walking/) | Slow stair ascent; does not describe the descent or recovery. | indoor-run-stairs
+12025 | 4.8 | [Running](https://pacompendium.com/running/) | Stationary jogging; low-impact marching and heel lifts can differ. | indoor-run-spot
+12020 | 7.5 | [Running](https://pacompendium.com/running/) | General self-paced jog, proxy for easy and incline treadmill work; no speed or gradient target. | indoor-run-treadmill L1/L3
+12145 | 10.5 | [Running](https://pacompendium.com/running/) | Self-paced run, proxy for the brief faster treadmill intervals only. | indoor-run-treadmill L2
+02034 | 3.5 | [Conditioning](https://pacompendium.com/conditioning-exercise/) | Light circuit proxy; separate jog, stair and rest components vary. | indoor-run-mixed-20, indoor-run-mixed-30, indoor-run-mixed-45
+
+Safety references for trainer: [National Weather Service lightning overview](https://www.weather.gov/safety/lightning-safety-overview) and [CDC lightning safety](https://www.cdc.gov/lightning/safety/); manufacturer safety instructions for the actual treadmill take precedence.

@@ -165,3 +165,12 @@ Enforced in code (`packages/shared/src/training/content/library.ts`), not by wor
 Coach, or day one for advanced and expert), `eventOnly`, no guided audio for pool modules, opt-in milestone delivery
 once per person and milestone with nothing stacked, queued or offered retroactively, and no programme counting as
 marathon readiness (CX-34).
+
+## 15. Version 3 (21 Dec 2026, message 2026-12-21-17; Main Reviewer review of Codex fae951a)
+
+| Change | Where | Rule |
+|---|---|---|
+| `treadmill` equipment | `equipment` (modules, exercises) | Set on `indoor-run-treadmill`. The app offers treadmill modules only to people who answered yes to the optional Coach question "Do you have a treadmill or gym access?" (changeable later), and never while a thunderstorm or lightning alert is active |
+| `weather-copy` kind | new file `weather-copy.json` | `{ "id": "rain" \| "morning" \| "thunderstorm" \| "lightning-safety", "primary", "alternative" }`. `rain` lines carry `[time]` exactly once (the forecast hour); no other line may. `morning` is the lock-screen notification: no numbers, minutes, distance or pace, at most 90 characters. A `thunderstorm` line never mentions a treadmill. Without a reliable forecast time the app uses the `morning` wording |
+| Indoor swaps | engine (`indoorSwaps` in `packages/shared/src/training/content/sessions.ts`) | Run days: matched by planned minutes (never longer) and effort (never harder), never by distance or calories; the person always chooses; rest always wins. Indoor sessions use the circuit timer and cues; no distance is recorded indoors and nothing counts for boards or badges |
+| Sources | `content/SOURCES.md` | The five Compendium rows from `INDOOR-RUN.md` moved to the section "Indoor run alternatives (brief 2)" |

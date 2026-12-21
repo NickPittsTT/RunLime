@@ -9,6 +9,8 @@ import challenges from './challenges.json';
 import core from './core.json';
 import cueScripts from './cue-scripts.json';
 import exercises from './exercises.json';
+import indoorRunCues from './indoor-run-cues.json';
+import indoorRun from './indoor-run.json';
 import longTerm from './long-term.json';
 import milestones from './milestones.json';
 import nextPaths from './next-paths.json';
@@ -17,6 +19,7 @@ import reviewHeadings from './review-headings.json';
 import { contentFile, type ContentFile } from './schema';
 import seasons from './seasons.json';
 import speeches from './speeches.json';
+import weatherCopy from './weather-copy.json';
 
 type Items<K extends ContentFile['kind']> = Extract<ContentFile, { kind: K }>['items'];
 export type CoachModule = Items<'modules'>[number];
@@ -25,7 +28,7 @@ export type Speech = Items<'motivational-speeches'>[number];
 export type Ability = 'beginner' | 'novice' | 'intermediate' | 'advanced' | 'expert';
 type Distance = '5k' | '10k' | '15k' | 'half' | 'marathon';
 
-const FILES: unknown[] = [core, longTerm, exercises, cueScripts, programmes, catalogue, seasons, challenges, milestones, nextPaths, reviewHeadings, speeches];
+const FILES: unknown[] = [core, longTerm, indoorRun, exercises, cueScripts, indoorRunCues, programmes, catalogue, seasons, challenges, milestones, nextPaths, reviewHeadings, speeches, weatherCopy];
 let cached: ReturnType<typeof build> | undefined;
 function build() {
   const parsed = FILES.map((f) => contentFile.parse(f));
@@ -35,7 +38,7 @@ function build() {
     modules, moduleById: new Map(modules.map((m) => [m.id, m])),
     exercises: all('exercises'), cueScripts: all('cue-scripts'), programmes: all('programmes'), catalogue: all('catalogue'),
     seasons: all('seasons'), challenges: all('challenges'), milestones: all('milestones'), nextPaths: all('next-paths'),
-    reviewHeadings: all('review-headings'), speeches: all('motivational-speeches'),
+    reviewHeadings: all('review-headings'), speeches: all('motivational-speeches'), weatherCopy: all('weather-copy'),
   };
 }
 /** The whole Coach library, parsed once (the content test guarantees it parses). */

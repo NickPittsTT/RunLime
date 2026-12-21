@@ -37,6 +37,35 @@ export async function liveAlert(message: { title:string; body:string }) {
   }
 }
 
+/**
+ * MR7-05 (owner message 2026-12-21-13): the "no signal" warning is booked with the phone's notification system for
+ * 2 minutes after the latest accepted fix, and replaced at each accepted fix. It fires even if GPS stops completely or
+ * the phone pauses RunLime. Never booked past the share's expiry. Same id each time, so there is only ever one.
+ * Works on Android and iOS (date trigger). Returns false if it could not be booked (notifications off): the app then
+ * warns itself when it next runs (checkSignal).
+ */
+export const NO_SIGNAL_ID = 'runlime-live-no-signal';
+export async function armNoSignal(lastFix: number, expires: number) {
+  try {
+    const Notifications = notifications();
+    await Notifications.cancelScheduledNotificationAsync(NO_SIGNAL_ID).catch(() => undefined);
+    const at = lastFix + NO_SIGNAL_MS;
+    if (at >= expires) return true;
+    await ensureChannel();
+    await Notifications.scheduleNotificationAsync({
+      identifier: NO_SIGNAL_ID,
+      content: { title: NO_SIGNAL.title, body: NO_SIGNAL.body },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: new Date(at), ...(Platform.OS === 'android' ? { channelId: LIVE_CHANNEL_ID } : {}) },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function disarmNoSignal() {
+  try { await notifications().cancelScheduledNotificationAsync(NO_SIGNAL_ID); } catch { /* nothing booked */ }
+}
+
 /** "Last update N min ago" in a warning style once the newest position is older than the stale time (45 s). */
 export function lastUpdate(at:string, now:number, staleSeconds:number) {
   const age = Math.max(0,Math.floor((now - Date.parse(at))/1000));

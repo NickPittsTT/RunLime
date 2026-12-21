@@ -2,14 +2,14 @@ import { z } from 'zod';
 import { getState, setState } from './runDb';
 import { supabase } from './supabase';
 import { readPublicSetting } from './settings';
-import { NO_SIGNAL, NO_SIGNAL_MS, SIGNAL_BACK, liveAlert } from './liveAlerts';
+import { NO_SIGNAL, NO_SIGNAL_MS, SIGNAL_BACK, armNoSignal, disarmNoSignal, liveAlert } from './liveAlerts';
 
 /**
  * until = when the share goes stale without a new accepted fix (shown as "no signal"; the link stays open).
  * accepted = time of the last accepted fix (or the start); noSignal = the runner was told there is no signal.
  * MR7-01: a gap never ends sharing; only the runner, the end of the run or expires does.
  */
-export interface Sharing { owner: string; id: string; run: string; expires: number; interval: number; sent: number; until: number; ttl: number; accepted?: number; noSignal?: boolean }
+export interface Sharing { owner: string; id: string; run: string; expires: number; interval: number; sent: number; until: number; ttl: number; accepted?: number; noSignal?: boolean; armed?: boolean }
 export const currentShare = () => getState<Sharing>('share');
 let opening = false;
 let generation = 0;
@@ -44,7 +44,11 @@ async function open(run: string, ids: string[], owner:string, token:number) {
     return;
   }
   const duration = Number(ttl) * 1000;
-  setState('share', { owner,run,id,expires:Date.parse(expires),interval:Number(gap)*1000,sent:0,until:Date.now()+duration,ttl:duration,accepted:Date.now() } satisfies Sharing);
+  const now = Date.now();
+  setState('share', { owner,run,id,expires:Date.parse(expires),interval:Number(gap)*1000,sent:0,until:now+duration,ttl:duration,accepted:now } satisfies Sharing);
+  const armed = await armNoSignal(now, Date.parse(expires));
+  const s = currentShare();
+  if (s?.id === id) setState('share', { ...s, armed });
   return id;
 }
 export async function stopSharing(expected?:string) {
@@ -53,17 +57,19 @@ export async function stopSharing(expected?:string) {
   generation++;
   if (!s?.id || !s.run) return true;
   setState('share', null);
+  void disarmNoSignal();
   return close(s.id);
 }
 /** True while the share has had a recent accepted fix; false means "no signal" (followers see the last position). */
 export const shareFresh = (s:Sharing, now=Date.now()) => now < s.until;
 
-/** Tells the runner once when no fix has been accepted for 2 minutes. Called on every GPS fix and by the run screen. */
+/** Marks "no signal" once no fix has been accepted for 2 minutes. The warning itself was booked in advance (MR7-05);
+ *  only if booking failed does the app post it here. Called on every GPS fix and by the run screen. */
 export async function checkSignal(now=Date.now()) {
   const s = currentShare();
   if (!s || s.noSignal || now >= s.expires || now - (s.accepted ?? now) < NO_SIGNAL_MS) return;
   setState('share',{ ...s,noSignal:true });
-  await liveAlert(NO_SIGNAL);
+  if (!s.armed) await liveAlert(NO_SIGNAL);
 }
 
 export async function sendPosition(run: string, fix: { timestamp:number; coords:{ latitude:number; longitude:number } }) {
@@ -85,6 +91,9 @@ export async function sendPosition(run: string, fix: { timestamp:number; coords:
   if (!error && data === true) {
     const now = Date.now();
     setState('share',{ ...latest,until:Math.min(now,fix.timestamp)+s.ttl,accepted:now,noSignal:false });
+    const armed = await armNoSignal(now, latest.expires);
+    const after = currentShare();
+    if (after?.id === s.id) setState('share',{ ...after,armed });
     if (latest.noSignal) await liveAlert(SIGNAL_BACK);
   }
   // Refused without an error: the link is gone (expired, closed or every chosen follower removed).

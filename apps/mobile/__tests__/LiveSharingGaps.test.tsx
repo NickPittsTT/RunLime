@@ -13,7 +13,9 @@ jest.mock('@/components/RaceMap', () => ({ RaceMap:({ label }:{ label:string }) 
 jest.mock('@/lib/supabase', () => ({ supabase:{ auth:{ getSession:async () => ({ data:{ session:{ user:{ id:'runner' } } } }) }, rpc:(...a:unknown[]) => mockRpc(...a) } }));
 jest.mock('@/lib/settings', () => ({ usePublicSettings:() => ({}), settingNumber:(_:unknown,__:string,d:number) => d, readPublicSetting:async (_:string,d:unknown) => d }));
 jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k], setState:(k:string,v:unknown) => { mockState[k]=v; } }));
-jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert:(m:unknown) => mockAlert(m) }));
+// Notifications unavailable here (booking fails), so the app's own fallback warning is tested; the booked warning
+// (MR7-05) is tested in LiveNoSignalBooked.test.ts.
+jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert:(m:unknown) => mockAlert(m), armNoSignal:async () => false, disarmNoSignal:async () => undefined }));
 
 const id = 'd62a53f8-1e52-4676-9673-c68f4f023c16';
 let clock = Date.parse('2026-12-21T10:00:00Z');

@@ -115,3 +115,14 @@ describe('a Health Connect request that never answers (emulator run 50676032513)
     expect(mockGranted).not.toHaveBeenCalled();
   });
 });
+it('MR7-06: heart rate is asked for only with the separate heart-rate option, never with daily steps or plain workouts', async () => {
+  device('android', 34);
+  await healthReader('steps', true);
+  await healthReader('workouts', true);
+  await healthReader('withHeart', true);
+  const asked = mockRequest.mock.calls.map(c => c[0] as string[]);
+  expect(asked).toEqual([['STEPS'], ['EXERCISE', 'DISTANCE'], ['EXERCISE', 'DISTANCE', 'HEART_RATE']]);
+  // The steps screen never uses the heart-rate request.
+  const steps = require('fs').readFileSync(require('path').join(__dirname, '../app/(app)/steps.tsx'), 'utf8') as string; // eslint-disable-line @typescript-eslint/no-require-imports
+  expect(steps).not.toMatch(/withHeart|HEART_RATE/);
+});

@@ -152,6 +152,21 @@ if [ "$HC" = yes ]; then
     say "FAIL  $MODE_RUN: Coach did not open"; shot 11-coach-stopped; status=1
   fi
 fi
+# ---- Owner message 2026-12-21-01 (bottom): the run tracker's location prompt on Android 16 against Android 14. RunLime
+# never asks for "all the time" (ACCESS_BACKGROUND_LOCATION is blocked; a started run uses a foreground service).
+if [ "$HC" = yes ]; then
+  for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm revoke $APP android.permission.$p >/dev/null 2>&1 || true; done
+  if flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000"; then
+    tap "Start"; sleep 5; shot 20-location-prompt
+    if grep -a -q -i 'while using the app' "/tmp/ui/$MODE_RUN-20-location-prompt.txt" 2>/dev/null; then say "PASS  $MODE_RUN: system location prompt shown on Start (while using the app)"; else say "FAIL  $MODE_RUN: no system location prompt"; status=1; fi
+    if grep -a -q -i 'all the time' "/tmp/ui/$MODE_RUN-20-location-prompt.txt" 2>/dev/null; then say "FAIL  $MODE_RUN: prompt offers 'all the time'"; status=1; else say "PASS  $MODE_RUN: no 'all the time' option"; fi
+    flow "- tapOn: \"Don.t allow\""
+    if see "Run tracking needs your location.*"; then say "PASS  $MODE_RUN: refusing location shows a plain message and starts nothing"; else say "FAIL  $MODE_RUN: no message after refusing location"; status=1; fi
+    shot 21-location-refused
+  else
+    say "FAIL  $MODE_RUN: run screen did not open"; status=1
+  fi
+fi
 echo "--- RunLimeHealth log"; adb logcat -d 2>/dev/null | grep -a -E 'RunLimeHealth|StepSampleWorker|AndroidRuntime' | tail -30 || true
 for f in /tmp/ui/$MODE_RUN-*.png; do
   [ -e "$f" ] || continue

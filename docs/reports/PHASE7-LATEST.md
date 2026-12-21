@@ -122,7 +122,20 @@ Messages 21-07, 21-11 §7, §9 and §10, 21-12, 21-15 item 9, 21-18 and 21-19. M
 
 **D-13: yes, run now** (21 Dec 2026): staging only, synthetic data, no real emails or notifications, delete afterwards. Results:
 
-Running (run 50910402191). A 5-runner trial passed its data checks, deleted everything (0 left, checked in the database) and found the C-82 bug.
+Run 50910402191, on the staging database as it is today (without this branch's migrations). The run is marked failed because of the one known error below.
+
+| Check (200 synthetic runners, 345 requests in 108 s, 50 of them arriving in the same second) | Result |
+|---|---|
+| One check-in per runner | **Pass:** 200 rows for 200 runners, no duplicates, none lost |
+| Repeats told "already checked in" | **Pass:** 50 of 50 later repeats |
+| Two taps at the same instant (75 pairs) | **Known bug:** 51 second taps were told "already"; 24 got a raw database error. No wrong data. Fixed by C-82; staging gets the fix with the approved deploy |
+| "Too far" tries recorded | **Pass:** 20 of 20 |
+| Response time | median 114 ms, 95% within 690 ms, slowest 927 ms |
+| Notifications created | 0. No emails: accounts were made and signed in without sending any |
+| Left after deletion, counted in the database | **0** accounts, profiles, races, check-ins, tries and sessions |
+| Stays | Audit log lines (append-only by design; no names or emails), including 4 for the two test races |
+
+Limits: all requests came from one computer, so this tests the database and server, not 200 phones on a weak mobile network at one place. 200 runners is the largest number tested.
 
 **For the Main Reviewer:** `event_emergency_today` can be read without signing in (needed by the public race page, race day only). The legal drafts have new sections on the emergency button, race contacts and the website (`docs/legal/drafts/phase-7/`).
 

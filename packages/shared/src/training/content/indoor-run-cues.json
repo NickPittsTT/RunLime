@@ -1,0 +1,217 @@
+{
+  "kind": "cue-scripts",
+  "items": [
+    {
+      "id": "indoor-stair-cues",
+      "for": "hills",
+      "cues": {
+        "halfway": [
+          "Halfway. Check how you feel.",
+          "Midpoint. Rest if useful."
+        ],
+        "last-interval": [
+          "Last interval. Stay comfortable.",
+          "One more, only if comfortable."
+        ],
+        "cool-down": [
+          "Ease into your cool-down.",
+          "Slow down at your pace."
+        ],
+        "finish": [
+          "Session finished. Take your time.",
+          "Done for now. Rest if needed."
+        ],
+        "rest": [
+          "Pause and breathe easily.",
+          "Take the rest you need."
+        ],
+        "start": [
+          "Walk gently before using stairs.",
+          "Start on level ground."
+        ],
+        "walk": [
+          "Walk carefully. Follow the step.",
+          "Keep the rail within reach."
+        ],
+        "hill-up": [
+          "Walk up slowly, rail beside you.",
+          "Climb steadily, one step at a time."
+        ],
+        "hill-down": [
+          "Walk down gently using the rail.",
+          "Take each step down carefully."
+        ],
+        "ease-off": [
+          "Ease back on level ground.",
+          "Pause when you need to."
+        ]
+      }
+    },
+    {
+      "id": "indoor-spot-cues",
+      "for": "intervals",
+      "cues": {
+        "halfway": [
+          "Halfway. Check how you feel.",
+          "Midpoint. Rest if useful."
+        ],
+        "last-interval": [
+          "Last interval. Stay comfortable.",
+          "One more, only if comfortable."
+        ],
+        "cool-down": [
+          "Ease into your cool-down.",
+          "Slow down at your pace."
+        ],
+        "finish": [
+          "Session finished. Take your time.",
+          "Done for now. Rest if needed."
+        ],
+        "rest": [
+          "Pause and breathe easily.",
+          "Take the rest you need."
+        ],
+        "start": [
+          "March gently in your clear space.",
+          "Start with easy steps."
+        ],
+        "run": [
+          "Jog softly or keep marching.",
+          "Easy jogging on the spot."
+        ],
+        "walk": [
+          "March gently to recover.",
+          "Walk in place or pause."
+        ],
+        "exercise": [
+          "Try {exercise} gently.",
+          "Next, {exercise} at your pace."
+        ],
+        "ten-seconds": [
+          "Ten seconds left here.",
+          "Ten seconds, or pause now."
+        ],
+        "ease-off": [
+          "Return to gentle marching.",
+          "Soften your steps."
+        ]
+      }
+    },
+    {
+      "id": "indoor-treadmill-cues",
+      "for": "intervals",
+      "cues": {
+        "halfway": [
+          "Halfway. Check how you feel.",
+          "Midpoint. Rest if useful."
+        ],
+        "last-interval": [
+          "Last interval. Stay comfortable.",
+          "One more, only if comfortable."
+        ],
+        "cool-down": [
+          "Ease into your cool-down.",
+          "Slow down at your pace."
+        ],
+        "finish": [
+          "Session finished. Take your time.",
+          "Done for now. Rest if needed."
+        ],
+        "rest": [
+          "Pause and breathe easily.",
+          "Take the rest you need."
+        ],
+        "start": [
+          "Check your clip before starting.",
+          "Begin at the lowest speed."
+        ],
+        "run": [
+          "Jog at a comfortable effort.",
+          "Keep control of the belt speed."
+        ],
+        "walk": [
+          "Reduce speed gently to walk.",
+          "Walk easily until ready."
+        ],
+        "hill-up": [
+          "Small incline, only if comfortable.",
+          "Keep the incline gentle."
+        ],
+        "hill-down": [
+          "Return to a flat belt.",
+          "Lower the incline gradually."
+        ],
+        "ease-off": [
+          "Slow the belt gradually.",
+          "Choose comfortable walking speed."
+        ],
+        "pick-up": [
+          "Increase gently if comfortable.",
+          "Small pace changes only."
+        ]
+      }
+    },
+    {
+      "id": "indoor-mixed-cues",
+      "for": "circuit",
+      "cues": {
+        "halfway": [
+          "Halfway. Check how you feel.",
+          "Midpoint. Rest if useful."
+        ],
+        "last-interval": [
+          "Last interval. Stay comfortable.",
+          "One more, only if comfortable."
+        ],
+        "cool-down": [
+          "Ease into your cool-down.",
+          "Slow down at your pace."
+        ],
+        "finish": [
+          "Session finished. Take your time.",
+          "Done for now. Rest if needed."
+        ],
+        "rest": [
+          "Pause and breathe easily.",
+          "Take the rest you need."
+        ],
+        "start": [
+          "Clear your space and march.",
+          "Begin with gentle marching."
+        ],
+        "run": [
+          "Jog softly or march instead.",
+          "Stay light on your feet."
+        ],
+        "walk": [
+          "Walk gently to recover.",
+          "Take easy steps or pause."
+        ],
+        "hill-up": [
+          "Walk up, holding the rail.",
+          "Climb slowly, one step at a time."
+        ],
+        "hill-down": [
+          "Take the descent slowly.",
+          "Use the rail on the way down."
+        ],
+        "exercise": [
+          "Try {exercise} with control.",
+          "Move gently through {exercise}."
+        ],
+        "next-up": [
+          "Next movement: {exercise}.",
+          "Prepare for {exercise}, if comfortable."
+        ],
+        "ten-seconds": [
+          "Ten seconds left here.",
+          "Ten seconds, or rest now."
+        ],
+        "last-round": [
+          "Last round, keep it easy.",
+          "Final round if you feel ready."
+        ]
+      }
+    }
+  ]
+}

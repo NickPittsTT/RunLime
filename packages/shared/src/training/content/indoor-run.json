@@ -1,0 +1,1162 @@
+{
+  "kind": "modules",
+  "compendiumEdition": "2024",
+  "items": [
+    {
+      "id": "indoor-run-stairs",
+      "type": "rain-day",
+      "name": "Indoor stair intervals",
+      "summary": "An indoor alternative to an easy run, using familiar stairs at home, in an apartment stairwell or mall where permitted and clear. Walk down for recovery.",
+      "library": "core",
+      "equipment": [
+        "stairs"
+      ],
+      "replaces": [
+        "easy-run",
+        "first-loop"
+      ],
+      "cueScript": "indoor-stair-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 5,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up at a steady pace, holding the rail. At the landing pause or march gently until the interval ends.",
+                  "durationS": 30,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly using the rail; recover on level ground for any remaining time.",
+                  "durationS": 90,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, well-lit steps and a handrail; descend slowly, one step at a time. Stop if footing is uncertain or people need to pass.",
+          "met": 4.5,
+          "compendiumCode": "17133"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 6,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up at a steady pace, holding the rail. At the landing pause or march gently until the interval ends.",
+                  "durationS": 40,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly using the rail; recover on level ground for any remaining time.",
+                  "durationS": 110,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, well-lit steps and a handrail; descend slowly, one step at a time. Stop if footing is uncertain or people need to pass.",
+          "met": 4.5,
+          "compendiumCode": "17133"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 8,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up at a steady pace, holding the rail. At the landing pause or march gently until the interval ends.",
+                  "durationS": 45,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly using the rail; recover on level ground for any remaining time.",
+                  "durationS": 105,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, well-lit steps and a handrail; descend slowly, one step at a time. Stop if footing is uncertain or people need to pass.",
+          "met": 4.5,
+          "compendiumCode": "17133"
+        }
+      ]
+    },
+    {
+      "id": "indoor-run-spot",
+      "type": "rain-day",
+      "name": "On-the-spot run intervals",
+      "summary": "Switch between gentle on-the-spot jogging, low high-knee marches, heel lifts and recovery. March instead of jogging whenever you prefer.",
+      "library": "core",
+      "equipment": [
+        "none"
+      ],
+      "replaces": [
+        "easy-run",
+        "walk-run",
+        "first-loop",
+        "recovery-run"
+      ],
+      "cueScript": "indoor-spot-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 5,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog softly on the spot, or march without jumping.",
+                  "durationS": 30,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "March with a comfortable knee lift, keeping one foot grounded.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "high-knees"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Lift alternate heels towards your seat without forcing the range.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "butt-kicks"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March slowly or stand and rest.",
+                  "durationS": 50,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Clear a dry, non-slip space; land softly, keep knees low and switch to marching or rest if jumping is uncomfortable.",
+          "met": 4.8,
+          "compendiumCode": "12025"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 6,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog softly on the spot, or march without jumping.",
+                  "durationS": 40,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "March with a comfortable knee lift, keeping one foot grounded.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "high-knees"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Lift alternate heels towards your seat without forcing the range.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "butt-kicks"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March slowly or stand and rest.",
+                  "durationS": 70,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Clear a dry, non-slip space; land softly, keep knees low and switch to marching or rest if jumping is uncomfortable.",
+          "met": 4.8,
+          "compendiumCode": "12025"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 8,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog softly on the spot, or march without jumping.",
+                  "durationS": 50,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "March with a comfortable knee lift, keeping one foot grounded.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "high-knees"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Lift alternate heels towards your seat without forcing the range.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "butt-kicks"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March slowly or stand and rest.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Clear a dry, non-slip space; land softly, keep knees low and switch to marching or rest if jumping is uncomfortable.",
+          "met": 4.8,
+          "compendiumCode": "12025"
+        }
+      ]
+    },
+    {
+      "id": "indoor-run-treadmill",
+      "type": "rain-day",
+      "name": "Indoor treadmill run",
+      "summary": "Requires a suitable treadmill and familiarity with its controls. Choose an easy, interval or gentle incline version; use talk-test effort, not a speed target.",
+      "library": "core",
+      "equipment": [],
+      "replaces": [
+        "easy-run",
+        "first-loop",
+        "timed-intervals",
+        "hill-repeats"
+      ],
+      "cueScript": "indoor-treadmill-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Clip the safety key to clothing. Start from the side rails at the slowest setting and step on as instructed by the machine guide.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "kind": "easy-run",
+              "text": "Jog comfortably on a flat belt; walk instead whenever needed.",
+              "durationS": 600,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Set the incline flat; ease to a walk, slow the belt, then stop it. Step off only once the belt stops.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use the safety clip and start slowly from side rails. Follow the machine guide: slow then straddle safely to stop if directed; never jump off.",
+          "met": 7.5,
+          "compendiumCode": "12020"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Clip the safety key to clothing. Start from the side rails at the slowest setting and step on as instructed by the machine guide.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 5,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "run",
+                  "text": "Lift pace gently, keeping control. A few words should still be possible.",
+                  "durationS": 60,
+                  "effort": "a-few-words"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Reduce speed gradually to a comfortable walk.",
+                  "durationS": 180,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Set the incline flat; ease to a walk, slow the belt, then stop it. Step off only once the belt stops.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "a-few-words",
+          "effortText": "During brief work, a few words should still be possible; recover until full sentences feel comfortable.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use the safety clip and start slowly from side rails. Follow the machine guide: slow then straddle safely to stop if directed; never jump off.",
+          "met": 10.5,
+          "compendiumCode": "12145"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "Clip the safety key to clothing. Start from the side rails at the slowest setting and step on as instructed by the machine guide.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 5,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "At a familiar easy pace, add a small incline only if steady. Keep full sentences possible.",
+                  "durationS": 90,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Return to flat and walk comfortably.",
+                  "durationS": 150,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Set the incline flat; ease to a walk, slow the belt, then stop it. Step off only once the belt stops.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use the safety clip and start slowly from side rails. Follow the machine guide: slow then straddle safely to stop if directed; never jump off.",
+          "met": 7.5,
+          "compendiumCode": "12020"
+        }
+      ]
+    },
+    {
+      "id": "indoor-run-mixed-20",
+      "type": "rain-day",
+      "name": "Mixed indoor run · 20 min",
+      "summary": "A timed indoor alternative for a 20-minute easy run. Use spot jogging, rail-supported stairs and a short bodyweight round; march any section instead.",
+      "library": "core",
+      "equipment": [
+        "stairs"
+      ],
+      "replaces": [
+        "easy-run",
+        "first-loop",
+        "long-run"
+      ],
+      "cueScript": "indoor-mixed-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 2,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 45,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 20,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 155,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 2,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 30,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 30,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 120,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 2,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 75,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 40,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 40,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 85,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        }
+      ]
+    },
+    {
+      "id": "indoor-run-mixed-30",
+      "type": "rain-day",
+      "name": "Mixed indoor run · 30 min",
+      "summary": "A timed indoor alternative for a 30-minute easy run. Use spot jogging, rail-supported stairs and a short bodyweight round; march any section instead.",
+      "library": "core",
+      "equipment": [
+        "stairs"
+      ],
+      "replaces": [
+        "easy-run",
+        "first-loop",
+        "long-run"
+      ],
+      "cueScript": "indoor-mixed-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 4,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 45,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 20,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 155,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 4,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 30,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 30,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 120,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 4,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 75,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 40,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 40,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 85,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        }
+      ]
+    },
+    {
+      "id": "indoor-run-mixed-45",
+      "type": "rain-day",
+      "name": "Mixed indoor run · 45 min",
+      "summary": "A timed indoor alternative for a 45-minute easy run. Use spot jogging, rail-supported stairs and a short bodyweight round; march any section instead.",
+      "library": "core",
+      "equipment": [
+        "stairs"
+      ],
+      "replaces": [
+        "easy-run",
+        "first-loop",
+        "long-run"
+      ],
+      "cueScript": "indoor-mixed-cues",
+      "hydration": "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat.",
+      "levels": [
+        {
+          "level": 1,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 7,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 45,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 20,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 20,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 155,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        },
+        {
+          "level": 2,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 7,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 30,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 30,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 120,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        },
+        {
+          "level": 3,
+          "steps": [
+            {
+              "part": "warm-up",
+              "kind": "walk",
+              "text": "March gently on a dry, level floor.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            },
+            {
+              "part": "main",
+              "repeat": 7,
+              "steps": [
+                {
+                  "part": "main",
+                  "kind": "easy-run",
+                  "text": "Jog in place with soft steps or march without jumping.",
+                  "durationS": 75,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "stairs",
+                  "text": "Walk up dry steps with the rail, turning calmly at the landing.",
+                  "durationS": 40,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "Walk down slowly with the rail; pause on level ground as needed.",
+                  "durationS": 60,
+                  "effort": "full-sentences"
+                },
+                {
+                  "part": "main",
+                  "kind": "exercise",
+                  "text": "Bend knees and sit hips back slightly; stand tall. Use a stable chair for support if already available.",
+                  "durationS": 40,
+                  "effort": "full-sentences",
+                  "exercise": "squat"
+                },
+                {
+                  "part": "main",
+                  "kind": "recover",
+                  "text": "March easily or stand and rest. Move to the next station only when steady.",
+                  "durationS": 85,
+                  "effort": "full-sentences"
+                }
+              ]
+            },
+            {
+              "part": "cool-down",
+              "kind": "walk",
+              "text": "Walk gently on level ground, slowing to a stop.",
+              "durationS": 300,
+              "effort": "full-sentences"
+            }
+          ],
+          "effort": "full-sentences",
+          "effortText": "Keep enough breath for full sentences. Slow or rest whenever needed.",
+          "stopIf": "RunLime is not a doctor. Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath.",
+          "safety": "Use dry, clear floor space and dry steps with a rail. Walk all descents; pause transitions and skip any movement that feels unsuitable.",
+          "met": 3.5,
+          "compendiumCode": "02034"
+        }
+      ]
+    }
+  ]
+}

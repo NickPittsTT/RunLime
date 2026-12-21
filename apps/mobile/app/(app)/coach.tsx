@@ -239,7 +239,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
                 {s && !answer && date <= today && asking !== iso ? <Button label="I did this" variant="secondary" onPress={() => setAsking(iso)} /> : null}
                 {asking === iso ? (
                   <View style={{ gap: 6 }}>
-                    <T style={{ fontWeight: '700' }}>{w.feelQuestion}</T>
+                    <T testID="coach-feel-question" style={{ fontWeight: '700' }}>{w.feelQuestion}</T>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                       {feels.map(([f, text]) => <Chip key={f} label={text} selected={false} onPress={() => { setAsking(null); update(recordFeel(data, iso, f)); }} />)}
                     </View>

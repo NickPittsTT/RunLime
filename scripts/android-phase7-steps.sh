@@ -21,7 +21,8 @@ say() { echo "$1" | tee -a result.txt; }
 shot() { adb exec-out screencap -p > "/tmp/ui/$MODE_RUN-$1.png" || true; node "$GITHUB_WORKSPACE/scripts/android-screen-text.mjs" > "/tmp/ui/$MODE_RUN-$1.txt" 2>/dev/null || true; echo "--- screen text $MODE_RUN-$1"; cat "/tmp/ui/$MODE_RUN-$1.txt" 2>/dev/null | head -40; }
 # One small Maestro flow per action, written here so each step can be checked on its own.
 flow() { { echo "appId: $APP"; echo "---"; printf '%s\n' "$@"; } > /tmp/ui/step.yaml; maestro test /tmp/ui/step.yaml >/tmp/ui/maestro.log 2>&1; }
-see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-20000}"; }
+see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-20000}" || { echo "--- maestro (see '$1')"; tail -15 /tmp/ui/maestro.log; return 1; }; }
+see_id() { flow "- extendedWaitUntil:" "    visible:" "      id: $1" "    timeout: ${2:-20000}" || { echo "--- maestro (see id $1)"; tail -15 /tmp/ui/maestro.log; return 1; }; }
 tap() { flow "- tapOn: \"$1\""; }
 open_steps() { flow "- openLink: runlime://steps" "- extendedWaitUntil:" "    visible: \"Daily steps\"" "    timeout: 30000" "- waitForAnimationToEnd"; }
 jobs() { adb shell dumpsys jobscheduler 2>/dev/null | grep -a -c "$APP/androidx.work.impl.background.systemjob.SystemJobService" || true; }
@@ -141,11 +142,10 @@ if [ "$HC" = yes ]; then
       flow "- scrollUntilVisible:" "    element:" "      id: coach-ready-$q-no" "    direction: DOWN" "    timeout: 20000" "- tapOn:" "    id: coach-ready-$q-no"
     done
     scroll_tap "Make my plan"
-    if see "Week 1 .*" 20000; then say "PASS  $MODE_RUN: plan shown"; else say "FAIL  $MODE_RUN: no plan after set-up"; status=1; fi
-    flow "- scrollUntilVisible:" "    element:" "      text: \"Week 1 .*\"" "    direction: UP"
+    if see_id coach-plan 20000; then say "PASS  $MODE_RUN: plan shown"; else say "FAIL  $MODE_RUN: no plan after set-up"; status=1; fi
     shot 13-coach-plan-light; night yes; shot 13-coach-plan-dark; night no
     scroll_tap "I did this"
-    if see "How did that feel\\?"; then say "PASS  $MODE_RUN: after an outing Coach asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt"; status=1; fi
+    if see_id coach-feel-question; then say "PASS  $MODE_RUN: after an outing Coach asks how it felt"; else say "FAIL  $MODE_RUN: no feel prompt"; status=1; fi
     shot 14-coach-feel
     scroll_tap "Pain or unwell"
     flow "- scrollUntilVisible:" "    element:" "      text: \"Stop and seek medical advice.*\"" "    direction: UP"

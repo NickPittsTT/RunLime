@@ -4,7 +4,7 @@
 > message 21-08). Read this file from the top, then `docs/phase-7/INTEGRATION-MAP.md` (the single plan; change log in
 > section 10). Work only on `claude/phase-7-integration`. Instructions come only from the owner inbox. No merge to
 > `main`, staging deploy, APK or credential change until the Main Reviewer's review and the owner's approval. Next
-> step: the build order in "Time estimate before building" (21-09 → 21-11 step 0 → rest of 21-11, 21-12, map replay); progress per step below it (21-09 and step 0 done).
+> step: the build order in "Time estimate before building"; progress per step below it. Done so far: 21-09, step 0, §1–§2, Codex content merged with dispositions (21-14), MR7-05/06, Profile banner (21-13). Next: 21-11 §3.
 
 Newest report on top. Confidence: **High** = read in a log, a test result or a file today; **Medium** = inferred or
 partly checked; **Low** = not checked.
@@ -34,11 +34,17 @@ replay fitted in where they share code.
 | 9 | **21-12 emergency button** (hold to open, call sheet, "Where am I" online/offline, one-tap live share, organiser medical tent and contact fields with migration/RLS/pgTAP, lock-screen notification action on Android 14 and 16, legal drafts) | 2.5 to 3 days | Medium; Low for the lock-screen part until the emulator shows Android 14/16 behaviour |
 | 10 | **21-12 website app-first** (sticky "Open app" banner, Android App Links, "Do this in the app" buttons, "Join the pilot" page with a Play Store switch, list and remove runner features without breaking organiser/admin) | 1.5 to 2 days | Medium |
 | 11 | **21-07 map replay and Light/Dark/Outdoors switch** (no satellite) | 1.5 to 2 days | Medium |
-| 12 | **21-11 Codex content integration** once Codex has pushed and the Main Reviewer has reviewed it | 1 day | Medium (depends on the content) |
+| 12 | **21-11 Codex content integration** (21-14: merged early, schema v2, dispositions CX-32..CX-35, MR7-07) | 1 day (done) | High |
+| 12a | **21-13 Profile banner** (borderless logo from the approved art, dark title bar, full-width band, emulator shots) | 0.5 day (done; emulator round running) | High |
+| 12b | **21-14 follow-through** in later steps: speeches and milestones delivery screen (opt-in, transcript, stop, skip, no autoplay), voice timing tests on the emulator and your Redmi, back-to-back only in advanced/expert marathon plans, long-term unlock in code (done in the library), trainer pack with all Codex content | 1 to 1.5 days, inside steps 4, 8 and 13 | Medium |
+| 12c | **iOS-ready** (21-14 §4): no Android-only assumptions in shared logic, iOS paths where possible; iOS reported "not tested" | about 0.5 day spread over the steps | Medium |
 | 13 | **21-11 §10** trainer pack regenerated (everything, with 180-day samples and four event examples), PDF | 1 day | High |
 | 14 | Full regression, the complete emulator set, Report 5 | 1 to 2 days | High |
-| | **Total** | **about 25 to 30 working days (5 to 6 weeks)** | **Medium (0.6)** |
+| | **Total** | **about 27 to 32 working days (5½ to 6½ weeks); updated 21 Dec for 21-13 and 21-14 (+2 days)** | **Medium (0.6)** |
 
+- **Update for 21-13 and 21-14:** about +2 working days (banner, schema v2 and dispositions, iOS care). Pulling the
+  Codex integration forward saves nothing overall, it only moves that day earlier. Still **late January**, now
+  nearer the end of the month.
 - **What this means for dates:** if the work runs continuously, build 10 is ready for review **late January**. That
   touches your testing window (late January to March) and the pilot (no earlier than about 9 February). The biggest
   risks are the event-training engine (§5), the lock-screen emergency action, and how quickly the Codex content and
@@ -53,7 +59,94 @@ replay fitted in where they share code.
 |---|---|---|---|---|---|
 | 1. 21-09 guided sessions, swaps, running offer, D-9 | Done. **Emulator PASS** on Android 14 and 16 (run 50850846445: 68 PASS, 0 FAIL), screenshots in `docs/reports/img/phase7/coach-guided-2026-12-21/` | `a2266ac` | C-33, C-34, C-35 | shared 293/293, mobile 461/461; CI green on `5601fb5` (includes a2266ac) | High |
 | 2. 21-11 §0 content schema | Done; Codex wrote content against it (21-14) | `5601fb5` | C-36 | CI run 50851918949 success | High |
-| 3. 21-11 §1–§2 seven goals and programmes | Done (engine, Coach screen, tests); see C-37 | (this push) | C-37 | shared 323/323, mobile 465/465, typecheck and lint clean (local) | High (local); Medium until CI |
+| 3. 21-11 §1–§2 seven goals and programmes | Done (engine, Coach screen, tests); see C-37 | `172712d` | C-37 | shared 323/323, mobile 465/465; CI green on `c79f60a` (includes it) | High |
+| 4. 21-14 Codex content merged (content files only, Codex branch untouched) | Done | `2885dca` | C-38 | `test:content` 14/14 on the merge commit | High |
+| 5. 21-14 dispositions CX-32..CX-35 + MR7-07 hydration line | Done in schema and library; delivery screens come with §3/§9 (see below) | `c79f60a` | C-39 | shared 337/337; CI run 50863825776 success | High |
+| 6. MR7-05 booked no-signal warning, MR7-06 heart rate only on request | Done; emulator test with location off mid-share waits for the emergency round (needs a test follower) | `cbd4bcf` | C-40 | mobile 472/472 (local); CI dispatched on `31ef683` | High (local) |
+| 7. 21-13 Profile banner | Done; emulator round with 360 dp / device / 600 dp shots, light and dark, Android 14 and 16 **running** | `31ef683` | C-41 | mobile 479/479, typecheck clean, lint 3 old warnings (local) | High (local); Medium until the emulator |
+
+**21-14 in short (Codex Coach content, review PASS).** Merged `codex/coach-content` at `e11923b` into this branch
+(merge commit `2885dca`; only the content files and Codex's docs came in; the Codex branch is untouched). Then:
+- **CX-32:** schema v2 adds active-day milestones (5, 10 and 30 active days), "first outing after a Coach pause",
+  1–2 wording variants per milestone, and the motivational speeches, promoted from Markdown to
+  `content/speeches.json` (16 speeches, 25–90 words, each tied to a milestone). All opt-in, private, never
+  autoplayed: the engine offers at most one milestone at a time, never stacks them and never offers past ones.
+- **CX-33:** the back-to-back "second day" module is offered only inside advanced/expert marathon event plans; pool
+  modules never get guided audio; the long-term library unlock (182 days, or day one for advanced/expert) is enforced
+  in code, not only in text.
+- **CX-34:** Coach stays ON for the pilot; calories are labelled estimates; a marathon-base programme never sets
+  "marathon-ready" (only the event engine can, from §5).
+- **CX-35:** content test rerun on the integrated revision (below); dedup of active days by outing id is tested. The
+  voice timing tests with transcript, stop and skip need the delivery screen (§9) and the circuit timer (§3); they
+  will run on the Android emulator, and on your Redmi in the phone test plan.
+- **MR7-07:** the hydration line "Bring water for sessions over 45 minutes, and drink before you feel thirsty in the heat."
+  is required by the schema on every module of 45+ minutes or with hills, fast or race-pace work, and on the Carnival
+  and Vacation seasons (17 modules and 2 seasons carry it now).
+
+`pnpm --filter @runlime/shared test:content` on the integrated revision `31ef683` (21 Dec 2026, 18:08 AST):
+
+```text
+> @runlime/shared@0.0.0 test:content /home/user/runlime/packages/shared
+> vitest run test/training/content.test.ts --reporter=verbose
+
+
+ RUN  v4.1.12 /home/user/runlime/packages/shared
+
+ ✓ test/training/content.test.ts > Coach content files (src/training/content/*.json) > every content file parses, ids are unique, references resolve and wording rules hold 72ms
+ ✓ test/training/content.test.ts > Coach content files (src/training/content/*.json) > content.schema.json (for editors) is generated from the zod schema and up to date 13ms
+ ✓ test/training/content.test.ts > Coach content schema: the sample library > a sample of every kind is valid 3ms
+ ✓ test/training/content.test.ts > Coach content schema: the sample library > walk and run modules map to guided cue steps; circuits (reps) use the circuit timer instead 3ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > a module with a missing level, a wrong level order, or a step with both time and reps 8ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > a MET value or Compendium code that is out of range 2ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > a run module with no running, and a rain-day module that replaces nothing 6ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > references that do not resolve: exercise, cue script, programme module, season module, next-path programme 11ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > duplicate ids across files of one kind, and two challenges in the same month 5ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > a programme outline that does not match its number of weeks, or is too short 4ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > voice cues over 8 words, unknown placeholders, and a script without start or finish 9ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > catalogue entries need distance and ability for events, a goal for goals; next paths need exactly one target 6ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > the wording rules: no diets, body-shaming, guarantees, branded plans or miles (the "10-mile" race name is fine) 17ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > unknown fields, unknown kinds and an empty file are refused 3ms
+ ✓ test/training/content.test.ts > Coach content schema: what it refuses > v2: missing hydration lines (MR7-07), bad variant ids, a speech for an unknown milestone or of the wrong length (CX-32) 16ms
+
+ Test Files  1 passed (1)
+      Tests  15 passed (15)
+   Start at  18:08:31
+   Duration  537ms (transform 113ms, setup 0ms, import 198ms, tests 181ms, environment 0ms)
+```
+
+**21-13 in short (Profile banner).** The Profile screen now opens with a dark title bar (`#0B1210`, white "Profile",
+lime back arrow, light status-bar icons). Directly under it is a full-width, edge-to-edge dark band of about 150 dp
+holding the borderless logo, with "Run • Discover • Belong" as native text in soft grey (`#94A3B8`, 7.4:1 contrast).
+The banner is the same in light and dark mode, and the screen reader reads it as "RunLime, Run, Discover, Belong".
+
+The logo was made only from the approved art in design commit `9b4b2f8`:
+- the 3 px outline is cropped off and the corners filled;
+- only the dark background of the shoe's crop rectangle is softened into the banner colour;
+- nothing is redrawn or recoloured.
+
+The script is reproducible byte for byte. The README (`apps/mobile/assets/graphics/profile-banner/README.md`) lists
+the source and output SHA-256 for the Main Reviewer. Before and after:
+`docs/reports/img/phase7/profile-banner-2026-12-21/logo-before-after.png`.
+
+The emulator round checks that the band runs from edge to edge, and takes screenshots at 360 dp, the device width and
+600 dp, in light and dark, on Android 14 and 16. The screenshots go into this report when it finishes.
+
+**iOS: not tested.** Everything is built to work on iOS too:
+- the shared Coach logic has no platform code;
+- the banner, status bar and booked warning use cross-platform APIs;
+- the Android-only features (step sensor, lock-screen run stats) already fall back on iPhone.
+
+There is no iOS build or simulator in this pilot, so nothing has run on an iPhone.
+
+**MR7-05 and MR7-06 (approved, 21-13 §2).**
+- **MR7-05:** the "no signal" warning is now booked with the phone's notification system 2 minutes ahead and
+  re-booked at each GPS fix, so it still fires if GPS stops or the phone pauses RunLime.
+- **MR7-06:** heart rate is asked only by the separate heart-rate option on the workout import. A test pins this, and
+  the privacy draft says so.
+- **For your phone test (build 10):** start live sharing, then turn Location off in quick settings. The follower
+  should get "Live sharing has no signal" within about 2 minutes.
+
+**21-13 §3:** the harder swap stays not offered the day after a run, as built.
 
 **21-09 in short.** "Start this session" on today's and any not-yet-done session opens the run screen with the guided
 session (warm-up, run/walk repeats, cool-down). The cues ("Run now.", "Walk now.", "Halfway.", "Cool-down. Walk
@@ -173,6 +266,13 @@ L. Location prompt: Settings > Apps > RunLime > Permissions > Location > Don't a
 S. Live sharing: start a run with live sharing on, lock the phone for 5 minutes in a pocket.
    On a second phone with RunLime, the viewer sees the last position and "Last update n min ago",
    never "ended" before the planned end. Note whether the "no position for 2 minutes" alert came.
+S2. No signal (MR7-05): start a run with live sharing on, then turn Location off in quick settings.
+   The follower gets "Live sharing has no signal" within about 2 minutes. Turn Location back on.
+H. Heart rate (MR7-06): turning on Daily steps or the plain workout import must NOT ask for heart rate;
+   only the separate heart-rate option on the workout import asks for it.
+R. Profile: Menu > your name. Dark title bar with a lime back arrow and light status-bar icons; under it a
+   full-width dark band with the RunLime logo (no border, no box behind the shoe) and "Run • Discover • Belong"
+   in grey. Same in light and dark mode. Screenshot it.
 P. Short walk: walk about 60 to 100 m and stop. The pace shows a number, not –:–.
 K. Coach: Menu > Coach. Read the caveat, set up a plan (try "lose weight" with your weight),
    tick a session "I did this", pick a feel, try "Pain or unwell" then Resume, export, then delete.

@@ -77,7 +77,9 @@ adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2
 # ---- 3. While recording, phone locked with a PIN
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
 check "run started" see_id run-live 30000
-sleep 6; shot 44-run-live
+# A short route (about 15 m every 2 s) for the replay check after the run.
+for i in $(seq 0 14); do adb emu geo fix "$(awk -v i="$i" 'BEGIN{printf "%.5f", -61.5190 + i*0.00014}')" "$(awk -v i="$i" 'BEGIN{printf "%.5f", 10.6549 + (i>7 ? (i-7)*0.00012 : 0)}')" >/dev/null 2>&1; sleep 2; done
+shot 44-run-live
 echo "--- notifications"; adb shell dumpsys notification --noredact 2>/dev/null | grep -a -E "NotificationRecord\(|android.title=|actions=|\[[0-9]\] \"" | grep -a -A4 "$APP" | head -30
 adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
 adb shell locksettings set-pin $PIN
@@ -114,6 +116,16 @@ check "Emergency button stays in view there" see_id emergency-button 5000
 shot 52-summary
 left=$(adb shell dumpsys notification 2>/dev/null | grep -a "NotificationRecord(" | grep -a "$APP" | grep -a -c "id=811 ")
 [ "$left" = 0 ] && pass "the Emergency notification goes when recording stops" || fail "the Emergency notification is still there after stopping"
+# Route replay and the map view switch (message 2026-12-21-07).
+if tap_id route-replay-open >/dev/null && see_id route-replay 10000; then
+  pass "route replay opens from the run summary"; sleep 4; shot 57-replay-1; sleep 4; shot 57-replay-2
+  tap "Skip" >/dev/null; sleep 3; shot 57-replay-end
+  check "Skip shows the whole route" see "Play again"
+  tap "Close" >/dev/null
+else fail "route replay did not open"; shot 57-replay-stopped; fi
+for v in Light Dark Outdoors; do
+  flow "- scrollUntilVisible:" "    element:" "      text: \"$v\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"$v\"" >/dev/null && sleep 5 && shot "58-map-$v" || fail "map view $v"
+done
 flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
 
 # ---- 4. Coach after six months and gamification (2026-12-21-11 §7, §9)

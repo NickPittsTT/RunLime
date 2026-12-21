@@ -2,13 +2,14 @@ import { takeWorkout } from '@/lib/guided';
 import { EmergencyButton } from '@/components/EmergencyButton';
 import { LiveSharing } from '@/components/LiveSharing';
 import { Music } from '@/components/Music';
-import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
+import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, replayPlan, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
+import { RouteReplay } from '@/components/RouteReplay';
 import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { coachRules, type Feel } from '@runlime/shared/training';
 import { loadRaceEmergency } from '@/lib/emergency';
@@ -73,6 +74,7 @@ export default function RunScreen() {
   const [finished, setFinished] = useState<Omit<LocalRun, 'synced'> | null>(null);
   // Personal Coach: the session this outing was started from, and the optional "How did that feel?" answer.
   const { session } = useSession();
+  const [replay, setReplay] = useState(false);
   const [coachDate, setCoachDate] = useState<string | null>(null);
   const [feel, setFeel] = useState<Feel | undefined>();
   const linkCoach = (kept: { coachDate?: string } | undefined, runId: string) => {
@@ -276,6 +278,8 @@ export default function RunScreen() {
   if (launch === null && activeRun()) return <Screen>{null}</Screen>;
 
   if (finished) {
+    const finishedLine = decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number]);
+    if (replay) return <RouteReplay route={finishedLine} breaks={finished.route_breaks} run={finished} onClose={() => setReplay(false)} />;
     return (
       <Screen footer={<EmergencyButton />}>
         <Stack.Screen options={{ title: 'Run finished', headerBackVisible: false }} />
@@ -306,8 +310,9 @@ export default function RunScreen() {
           </View>
         ) : null}
         {finished.point_count > 1 ? (
-          <RaceMap label="Your route" height={240} route={decodePolyline(finished.route_polyline).map((p) => [p.lng, p.lat] as [number, number])} breaks={finished.route_breaks} showLabels={false} />
+          <RaceMap label="Your route" height={240} route={finishedLine} breaks={finished.route_breaks} showLabels={false} mapSwitch />
         ) : null}
+        {replayPlan(finishedLine, finished.route_breaks) ? <Button label="Replay my route" variant="secondary" testID="route-replay-open" onPress={() => setReplay(true)} /> : null}
         <Button label={finished.activity_type === 'walk' ? 'Save walk' : 'Save run'} onPress={onSave} />
         <Button
           label="Discard"
@@ -345,7 +350,7 @@ export default function RunScreen() {
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
-        <RaceMap label="Your route so far" height={260} route={route.route} breaks={route.breaks} showLabels={false} refitEvery={100} />
+        <RaceMap label="Your route so far" height={260} route={route.route} breaks={route.breaks} showLabels={false} refitEvery={100} mapSwitch />
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
           <Switch

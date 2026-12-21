@@ -1,5 +1,5 @@
 import { formatEventDate } from '@runlime/shared/events';
-import { decodePolyline, speedStatusLabel, toGpx, withTimes } from '@runlime/shared/runs';
+import { decodePolyline, replayPlan, speedStatusLabel, toGpx, withTimes } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { File, Paths } from 'expo-file-system';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { FinisherCard } from '@/components/FinisherCard';
 import { RaceMap } from '@/components/RaceMap';
+import { RouteReplay } from '@/components/RouteReplay';
 import { RunShoePicker } from '@/components/RunShoePicker';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { useLeaderboardPrompt } from '@/lib/leaderboardPrompt';
@@ -27,6 +28,7 @@ export default function RunDetail() {
     return local ? { ...local, raceName: null } : undefined;
   });
   const [message, setMessage] = useState<string>();
+  const [replay, setReplay] = useState(false);
   useLeaderboardPrompt(saved === '1');
 
   // While this run is still waiting to upload, try again every RETRY_MS (a slow reply can time out on the phone after
@@ -71,6 +73,10 @@ export default function RunDetail() {
     }
   };
 
+  const line = points.map((p) => [p.lng, p.lat] as [number, number]);
+  const canReplay = replayPlan(line, run.route_breaks) !== null;
+  if (replay) return <RouteReplay route={line} breaks={run.route_breaks} run={run} onClose={() => setReplay(false)} />;
+
   return (
     <Screen>
       <Stack.Screen options={{ title: run.activity_type === 'walk' ? 'Walk' : 'Run' }} />
@@ -99,7 +105,8 @@ export default function RunDetail() {
       {speedStatusLabel(run.speedStatus) ? <T variant="muted" testID="run-speed-status">{speedStatusLabel(run.speedStatus)}</T> : null}
       <RunStats run={run} />
       {run.steps !== null ? <T variant="muted">{`${run.steps} steps`}</T> : null}
-      {points.length > 1 ? <RaceMap label="Run route" height={260} route={points.map((p) => [p.lng, p.lat] as [number, number])} breaks={run.route_breaks} showLabels={false} /> : null}
+      {points.length > 1 ? <RaceMap label="Run route" height={260} route={line} breaks={run.route_breaks} showLabels={false} mapSwitch /> : null}
+      {canReplay ? <Button label="Replay my route" variant="secondary" testID="route-replay-open" onPress={() => setReplay(true)} /> : null}
       <T variant="caption">Only you can see this route.</T>
       {run.synced ? <RunShoePicker key={`${run.id}-${run.shoeId ?? ''}`} runId={run.id} shoeId={run.shoeId} /> : null}
       {run.raceName && run.synced && (run.speedStatus === 'counted' || run.speedStatus === 'approved') ? (

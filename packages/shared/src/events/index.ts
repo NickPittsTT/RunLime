@@ -326,6 +326,13 @@ export const STATUS_LABEL: Record<string, string> = {
 
 /** OpenFreeMap vector style (free, no key). Used by MapLibre on web and mobile. */
 export const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
+/** Owner message 2026-12-21-07: the map view switch in the app. All free OpenFreeMap styles; no satellite (cost). */
+export const MAP_STYLES = {
+  outdoors: { label: 'Outdoors', url: MAP_STYLE_URL, line: '#3F7D0F' },
+  light: { label: 'Light', url: 'https://tiles.openfreemap.org/styles/positron', line: '#3F7D0F' },
+  dark: { label: 'Dark', url: 'https://tiles.openfreemap.org/styles/dark', line: '#A3E635' },
+} as const;
+export type MapStyleId = keyof typeof MAP_STYLES;
 /**
  * Map credit required by the OpenStreetMap licence (ODbL) and OpenFreeMap / OpenMapTiles.
  * Shown as visible text on every map, web and app (not hidden behind an "i" button).

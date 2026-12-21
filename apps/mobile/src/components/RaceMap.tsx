@@ -1,8 +1,10 @@
 import { splitRoute } from '@runlime/shared/runs';
 import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef, type InitialViewState } from '@maplibre/maplibre-react-native';
 import { useEffect, useRef } from 'react';
-import { MAP_ATTRIBUTION_LINKS, MAP_STYLE_URL, TT_CENTER } from '@runlime/shared/events';
+import { MAP_ATTRIBUTION_LINKS, MAP_STYLES, TT_CENTER, type MapStyleId } from '@runlime/shared/events';
 import { Linking, Pressable, Text, View } from 'react-native';
+import { Segmented } from '@/components/ui';
+import { useMapStyle } from '@/lib/mapStyle';
 import { useTheme } from '@/lib/theme';
 
 export interface MapPin {
@@ -33,6 +35,7 @@ export function RaceMap({
   followPin,
   refitEvery,
   breaks,
+  mapSwitch,
 }: {
   pins?: MapPin[];
   route?: [number, number][] | null;
@@ -51,8 +54,12 @@ export function RaceMap({
    */
   followPin?: boolean;
   refitEvery?: number;
+  /** 21-07: Outdoors / Light / Dark under the map (run screen and run detail). Other maps stay on Outdoors. */
+  mapSwitch?: boolean;
 }) {
   const { c, radius } = useTheme();
+  const [chosen, choose] = useMapStyle();
+  const style = MAP_STYLES[mapSwitch ? chosen : 'outdoors'];
   const points: [number, number][] = [...pins.map((p) => [p.lng, p.lat] as [number, number]), ...(route ?? [])];
   const camera = useRef<CameraRef>(null);
   const lat = pins[0]?.lat;
@@ -66,11 +73,11 @@ export function RaceMap({
     const view = viewFor(route);
     if ('bounds' in view && view.bounds) camera.current?.fitBounds(view.bounds, { padding: view.padding, duration: 0 });
   }, [refitStep]); // eslint-disable-line react-hooks/exhaustive-deps -- only when the route has grown by refitEvery points
-  return (
+  const map = (
     <View accessible={false} accessibilityLabel={label} style={[{ overflow: 'hidden', borderRadius: radius.md, borderWidth: 1, borderColor: c.border }, height ? { height } : { flex: 1 }]}>
       <Map
         style={{ flex: 1 }}
-        mapStyle={MAP_STYLE_URL}
+        mapStyle={style.url}
         logo={false}
         attribution={false}
         compass={false}
@@ -83,7 +90,7 @@ export function RaceMap({
         <Camera ref={camera} initialViewState={viewFor(points)} />
         {route && route.length > 1 ? (
           <GeoJSONSource id="route" data={{ type: 'Feature', properties: {}, geometry: { type: 'MultiLineString', coordinates: splitRoute(route, breaks).filter((l) => l.length > 1) } }}>
-            <Layer id="route-line" type="line" paint={{ 'line-color': '#3F7D0F', 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
+            <Layer id="route-line" type="line" paint={{ 'line-color': style.line, 'line-width': 4 }} layout={{ 'line-cap': 'round', 'line-join': 'round' }} />
           </GeoJSONSource>
         ) : null}
         {pins.map((p) => (
@@ -101,19 +108,32 @@ export function RaceMap({
           </Marker>
         ))}
       </Map>
-      {/* Map credit (OSM licence): always-visible text with links, replacing the native "i" button. */}
-      <View testID="map-attribution" style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 6, paddingVertical: 2, borderTopLeftRadius: 6 }}>
-        <Text style={{ fontSize: 11, color: '#0F172A' }}>
-          {MAP_ATTRIBUTION_LINKS.map((l, i) => (
-            <Text key={l.url}>
-              {i > 0 ? ' · ' : ''}
-              <Text accessibilityRole="link" onPress={() => void Linking.openURL(l.url)} style={{ textDecorationLine: 'underline' }}>
-                {l.label}
-              </Text>
+      <MapCredit />
+    </View>
+  );
+  if (!mapSwitch) return map;
+  return (
+    <View style={{ gap: 6 }}>
+      {map}
+      <Segmented label="Map view" stretch value={chosen} onChange={choose} options={(Object.keys(MAP_STYLES) as MapStyleId[]).map((value) => ({ value, label: MAP_STYLES[value].label }))} />
+    </View>
+  );
+}
+
+/** Map credit (OSM licence): always-visible text with links, replacing the native "i" button. */
+export function MapCredit() {
+  return (
+    <View testID="map-attribution" style={{ position: 'absolute', right: 0, bottom: 0, backgroundColor: 'rgba(255,255,255,0.9)', paddingHorizontal: 6, paddingVertical: 2, borderTopLeftRadius: 6 }}>
+      <Text style={{ fontSize: 11, color: '#0F172A' }}>
+        {MAP_ATTRIBUTION_LINKS.map((l, i) => (
+          <Text key={l.url}>
+            {i > 0 ? ' · ' : ''}
+            <Text accessibilityRole="link" onPress={() => void Linking.openURL(l.url)} style={{ textDecorationLine: 'underline' }}>
+              {l.label}
             </Text>
-          ))}
-        </Text>
-      </View>
+          </Text>
+        ))}
+      </Text>
     </View>
   );
 }

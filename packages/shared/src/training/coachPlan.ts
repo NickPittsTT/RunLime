@@ -387,12 +387,8 @@ export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coac
   const turn = r.journey.maintenanceMixes;
   const mix = s.goal === 'maintenance' ? (lighter ? 'standard' : turn[(st.week - 1) % p.lighterEvery % turn.length]!) : p.mixes[st.mix ?? 0] ?? 'standard';
   const shorter = (m: number) => lighter ? Math.max(Math.min(m, p.minSessionMinutes), Math.round(m * p.lighterShare)) : m;
-  // Plateau mix "longer": one session 10 % longer (never past the person's chosen length).
-  const longerAt = mix === 'longer' ? (longIndex >= 0 ? longIndex : n - 1) : -1;
-  out.sessions = days.map((day, i) => {
-    const len = i === longerAt ? Math.min(s.sessionMinutes, Math.max(lengths[i]! + 1, Math.round(lengths[i]! * 1.1))) : lengths[i]!;
-    return buildSession(day, shorter(len), running[i] ? baseKind : 'walk', st.stage, kg, r, { long: i === longIndex, easyDay: baseKind !== 'walk' && !running[i] });
-  });
+  const build = (i: number, len: number) => buildSession(days[i]!, shorter(len), running[i] ? baseKind : 'walk', st.stage, kg, r, { long: i === longIndex, easyDay: baseKind !== 'walk' && !running[i] });
+  out.sessions = days.map((_, i) => build(i, lengths[i]!));
   // Hard runs (21-11 §2): on running days that are not the long run and not the day before it; never in a lighter week.
   const longDay = longIndex >= 0 ? days[longIndex]! : -9;
   let hard = lighter ? 0 : Math.min(st.hard ?? 0, hardMax(s, st.week, r));
@@ -411,7 +407,7 @@ export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coac
   }
   // Strength (21-11 §2): on free days, keeping at least one full rest day and never the day before a hard run or the
   // long run; if there is no such day, it replaces an easy walk (or the last ordinary session).
-  const want = (st.strength ?? 0) + (mix === 'extra-strength' ? 1 : 0);
+  const want = Math.min(p.strengthMaxPerWeek, (st.strength ?? 0) + (mix === 'extra-strength' ? 1 : 0));
   const busy = new Set(out.sessions.map((x) => x.day));
   const avoid = new Set(out.sessions.filter((x) => x.hard || x.long).map((x) => x.day - 1));
   const strengthMinutes = shorter(p.strengthMinutes);
@@ -429,6 +425,16 @@ export function planWeek(input: CoachSetup, st: CoachState, r: CoachRules = coac
     out.sessions[j] = strengthSession(out.sessions[j]!.day, strengthMinutes, kg, r);
   }
   out.sessions.sort((a, b) => a.day - b.day);
+  // Mix "longer": one session 10 % longer (never past the person's chosen length). After the strength sessions are
+  // placed, because on a full week they take the place of a walk.
+  if (mix === 'longer') {
+    const plain = out.sessions.filter((x) => x.kind !== 'strength' && !x.hard);
+    const x = plain.find((v) => v.long) ?? plain.at(-1);
+    if (x) {
+      const i = days.indexOf(x.day);
+      out.sessions[out.sessions.indexOf(x)] = build(i, Math.min(s.sessionMinutes, Math.max(lengths[i]! + 1, Math.round(lengths[i]! * 1.1))));
+    }
+  }
   out.weeklyMinutes = out.sessions.filter((x) => x.kind !== 'strength').reduce((t, x) => t + x.minutes, 0);
   out.strengthMinutes = out.sessions.filter((x) => x.kind === 'strength').reduce((t, x) => t + x.minutes, 0);
   out.kcal = out.sessions.reduce((t, x) => t + x.kcal, 0);
@@ -485,7 +491,12 @@ export function nextState(
   if (s.goal === 'lose_weight' && recent.length === p.plateauWeeks + 1 && recent.every((w) => w !== undefined) &&
       Math.max(...(recent as number[])) - Math.min(...(recent as number[])) <= p.flatKg &&
       (st.plateauWeek === undefined || next.week - st.plateauWeek > p.plateauWeeks)) {
-    const mix = ((st.mix ?? 0) % (p.mixes.length - 1)) + 1;
+    // The next mix that really changes this person's week: no third strength session, no longer walk when every session
+    // is already as long as they chose. When only the current one is left, go back to the standard week.
+    const from = st.mix ?? 0;
+    const works = (i: number) => i !== from && (p.mixes[i] === 'extra-strength' ? (st.strength ?? 0) < p.strengthMaxPerWeek : p.mixes[i] === 'longer' ? st.length < s.sessionMinutes : true);
+    const order = p.mixes.map((_, i) => i).slice(1);
+    const mix = [...order.filter((i) => i > from), ...order.filter((i) => i < from)].find(works) ?? 0;
     return { state: { ...next, mix, plateauWeek: next.week, lastChange: 'mix' }, notes: ['plateau'] };
   }
 
@@ -508,7 +519,11 @@ export function nextState(
   const canMinutes = r.goals[s.goal].grows && after > before && after <= cap && after <= limit;
   // Layering, one change at a time (21-11 §2): a new block's strength session first, then a hard run for continuous
   // runners, then the walk-run stage or the minutes.
-  if (strengthTarget(s, next.week, r) > (st.strength ?? 0)) {
+  if (strengthTarget(s, next.week, r) > (st.strength ?? 0) && p.mixes[st.mix ?? 0] === 'extra-strength') {
+    // The plateau mix already added it: it becomes the regular one, and the week's one change can be something else.
+    next.strength = (st.strength ?? 0) + 1;
+    next.mix = 0;
+  } else if (strengthTarget(s, next.week, r) > (st.strength ?? 0)) {
     return { state: { ...next, strength: (st.strength ?? 0) + 1, lastChange: 'strength' }, notes: ['strengthAdded'] };
   }
   const runner = st.stage === r.stages.length - 1;

@@ -104,7 +104,7 @@ describe('§2 rules for every goal, level, number of days and session length (26
     for (const { s, weeks } of runs) for (const w of weeks) {
       if (w.plan.status !== 'active') continue;
       const n = w.plan.sessions.filter((x) => x.kind === 'strength').length;
-      expect(n).toBeLessThanOrEqual(3); // 2 + one extra only after a weight plateau
+      expect(n).toBeLessThanOrEqual(2);
       const per = coachRules.goals[s.goal].strength as readonly number[];
       expect(n).toBeLessThanOrEqual(per[Math.min(w.plan.block, per.length) - 1]! + (w.plan.notes.includes('plateau') || weeks.slice(0, w.plan.week).some((x) => x.notes.includes('plateau')) ? 1 : 0));
     }
@@ -144,6 +144,22 @@ describe('§2 weight-loss plateau', () => {
     expect(next.notes).toContain('plateau');
     expect(next.sessions.some((x) => x.variant === 'power-intervals')).toBe(true);
     expect(weeks.slice(at + 1, at + 4).some((w) => w.notes.includes('plateau'))).toBe(false);
+  });
+  it('weight flat for a whole programme: the mix keeps changing, never above 2 strength sessions a week', () => {
+    for (const days of [3, 4, 5, 6]) {
+      const all = Object.fromEntries(Array.from({ length: 26 }, (_, i) => [i + 1, { weightKg: 90 }]));
+      const weeks = simulate({ ...s, days }, 26, all);
+      const plateaus = weeks.filter((w) => w.plan.notes.includes('plateau'));
+      expect(plateaus.length).toBeGreaterThanOrEqual(4);
+      for (const w of weeks) {
+        expect(w.plan.sessions.filter((x) => x.kind === 'strength').length, `${days} days, week ${w.plan.week}`).toBeLessThanOrEqual(2);
+      }
+      for (const w of plateaus) {
+        const before = weeks[w.plan.week - 2]!.plan;
+        const kinds = (x: typeof before) => JSON.stringify(x.sessions.map((y) => [y.kind, y.variant ?? '', y.long ?? false, y.minutes]));
+        expect(kinds(w.plan)).not.toBe(kinds(before));
+      }
+    }
   });
   it('a falling weight is not a plateau; other goals never get the plateau change', () => {
     expect(simulate(s, 6, { 1: { weightKg: 90 }, 2: { weightKg: 89.5 }, 3: { weightKg: 89 }, 4: { weightKg: 88.6 } }).some((w) => w.notes.includes('plateau'))).toBe(false);

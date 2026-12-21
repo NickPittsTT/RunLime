@@ -244,6 +244,8 @@ export const coachRules = {
     /** Strength session length (minutes) and MET for the calorie estimate (Compendium 02054, light-moderate circuit). */
     strengthMinutes: 20,
     strengthMet: 3.5,
+    /** Never more strength sessions a week than this, whatever the block or the plateau mix adds (21-11 §2). */
+    strengthMaxPerWeek: 2,
     /** Hard runs: only for continuous runners (the last stage), after this many qualifying weeks there; at most one a
      *  week (Run further: two from week `runFurtherSecondFromWeek`). Never the day after a running day (no two hard days). */
     hardFromQualifyingWeeks: 2,

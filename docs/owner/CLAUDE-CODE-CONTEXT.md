@@ -20,6 +20,8 @@ Read this first in any new Claude Code chat. Then CLAUDE.md on main (it wins on 
 main (Phases 1 to 6 and fixes, stable), phase-6, codex/phase-7-logic (Phase 7), design/in-app-graphics (PR #7), owner-inbox (this branch: read only for Claude Code), claude/phase-7-paused (any earlier Claude Phase 7 work), chatgpt/owner-week-2026-12-14 (ChatGPT assistant docs).
 
 ## Where things stand (20 Dec)
+- UPDATE 21 Dec: Phase 6 SIGNED OFF on build 9 (b5fe22be). The Phase 6 chat is closed; there is now ONE Claude Code chat, on claude/phase-7-integration, which also carries the Phase 6 carry-overs (inbox 21-08).
+
 - Phases 1 to 5: approved by the owner (13 Dec).
 - Phase 6: built, on staging, test APK 611ab294 (built from main 1840d04). Owner tested 18 to 20 Dec: 28 of 33 passed. Open fixes are in inbox 2026-12-18-01, 12-19-01, 12-19-02, 12-20-01. HIGH: the timer does not start when a run starts with Auto-pause ON (C5 and C1 failed). No new APK until that is fixed and tested.
 - Phase 7: Codex says it is more or less complete; latest commit 1245f18 (20 Dec 04:15), 119 files changed against main, main already merged in. It includes "Personal Coach", which was NOT in the brief: list it separately for the owner.

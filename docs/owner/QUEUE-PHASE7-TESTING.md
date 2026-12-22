@@ -6,3 +6,19 @@ NOT instructions for Claude Code yet. The Main Reviewer collects these and sends
 |---|---|---|---|
 | Q1 | 21 Dec | Run screen map: a clear "you are here" location dot with a faint accuracy ring (none shows today); follow-me on by default (centred, street-level zoom while moving); recentre button after the person drags or pinches away; free pinch zoom pauses follow-me until recentre. Also on the live-sharing viewer map. | Owner on a walk, build 9 screenshot |
 | Q2 | 21 Dec | Lock screen: during a walk on build 9 (Redmi, HyperOS 3.0) with MapMyRun also recording, RunLime's run notification did not show on the lock screen (MapMyRun's cards did). Lock-screen stats passed on build 8. Test with and without another tracking app; consider Android's live progress-style notification; confirm recording continues. Independent reviewer also asked to look. | Owner on a walk, build 9 screenshot |
+
+## Added 22 Dec 2026 (owner asked for these to follow the build 10 test)
+
+Q1 is built and is in build 10 (C-88). Q2 is IR-09 below. Assessment: `docs/independent-review/responses/2026-12-22-01-claude-01.md` on `review/independent-inbox`.
+
+| # | Item | Priority |
+|---|---|---|
+| Q2 / IR-09 | Run notification: detect when the card is missing, recover or warn; refresh on pause and resume; assess Expo change 52051. Checklist A3 and C1 give the Redmi evidence | High |
+| Q3 / IR-10 | Stop sharing must stay stopped, even when the close request fails | High (privacy) |
+| Q4 / IR-11 | Emergency address must match the current position, in the app and on the lock-screen sheet | High (safety) |
+| Q5 / IR-12 | Activity and pilot notices tracked per account and version | Medium, before outside testers |
+| Q6 / IR-13 | A batch of old positions must not add distance or route before Start | Medium |
+| Q7 / IR-07 | Pace calculator finish row and total agree for tiny fractions | Low |
+| Q8 | Steps: a reading that finishes during opt-out must not be saved (check and test) | To check |
+| Q9 | Emulator: nothing to fix. Run 50968873617 passed 81 of 81 on Android 14 and 16. "Continue recording" after a force stop is untested there; owner checks it (D4) | Info |
+| Q10 | SIGNING-KEY-PLAN step 11 (old public key, old Google client) once build 10 passes, before outside testers | Required |

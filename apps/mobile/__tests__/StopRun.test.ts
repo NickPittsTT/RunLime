@@ -38,6 +38,8 @@ jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { curr
 // eslint-disable-next-line import/first
 import { lastPosition, keepFinishedRun, appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
+// Read before beforeEach clears the mocks: the task the tracker registered with Android.
+const onLocations = (jest.requireMock('expo-task-manager') as { defineTask: jest.Mock }).defineTask.mock.calls[0]![1] as (d: unknown) => Promise<void>;
 const run = () => ({ id: 'r1', startedAt: 0, pauses: [], pausedSince: null, autoPause: false });
 beforeEach(() => {
   jest.useRealTimers();
@@ -162,6 +164,23 @@ describe('Stop always finishes', () => {
     setAutoPause(false, 310_000); // no change: not stored twice
     setAutoPause(true, 500_000);
     expect(mockState).toMatchObject({ autoPause: true, autoPauseAtStart: true, autoPauseChanges: [[300_000, false], [500_000, true]] });
+  });
+  it('a position from before Start is not part of the run; a phone clock that differs from GPS still records', async () => {
+    const db = jest.requireMock('@/lib/runDb') as { appendPoints: jest.Mock };
+    const send = (t: number) => onLocations({ data: { locations: [{ timestamp: t, coords: { latitude: 10, longitude: -61, accuracy: 5 } }] } });
+    mockState = { ...run(), startedAt: 1_000_000, lockScreen: false };
+    await send(640_000); // the phone's last known position, 6 minutes old
+    await send(640_000); // the same one again
+    expect(db.appendPoints).not.toHaveBeenCalled();
+    await send(998_000); // normal first fix, just before the tap
+    await send(1_002_000);
+    expect(db.appendPoints).toHaveBeenCalledTimes(2);
+    db.appendPoints.mockClear();
+    mockState = { ...run(), startedAt: 1_000_000, lockScreen: false };
+    await send(880_000); // clock 2 minutes ahead of GPS: only the first position is lost
+    await send(882_000);
+    await send(884_000);
+    expect(db.appendPoints).toHaveBeenCalledTimes(2);
   });
   it('Q1: the map dot is the newest point; grey after 30 s without one; none without a run', () => {
     expect(lastPosition(302_000)).toEqual({ lat: 10.6635, lng: -61.5, accuracyM: 5, stale: false });

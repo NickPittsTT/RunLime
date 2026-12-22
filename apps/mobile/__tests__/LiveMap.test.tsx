@@ -58,6 +58,15 @@ it('a drag or pinch stops following until Recentre; the app’s own moves do not
   expect(screen.queryByLabelText('Recentre the map and follow')).toBeNull();
 });
 
+it('a drag still stops following when its first event was lost (the app was moving the map)', () => {
+  const view = render(at(10));
+  act(() => mockMap.onRegionIsChanging!({ nativeEvent: { userInteraction: true, zoom: 14 } }));
+  view.rerender(at(11));
+  expect(mockCamera.easeTo).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('Recentre the map and follow')).toBeTruthy();
+  expect(mockMap.onRegionIsChanging).toBeUndefined(); // no per-frame events once it stopped following
+});
+
 it('the zoom buttons zoom within limits, and following keeps the chosen zoom', () => {
   const view = render(at(10));
   fireEvent.press(screen.getByLabelText('Zoom in'));

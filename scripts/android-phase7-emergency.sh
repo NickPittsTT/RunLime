@@ -34,6 +34,18 @@ tap_text() {
   set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3
 }
 
+# Scrolls with a finger beside the map (a drag on the map moves the map, not the page), then taps the text.
+edge_tap() {
+  local i b
+  for i in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml
+    b=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    if [ -n "$b" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
+    adb shell input swipe 22 1500 22 900 400; sleep 2
+  done
+  return 1
+}
+
 adb install -r /tmp/app.apk
 sleep 15
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
@@ -89,13 +101,15 @@ flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\""
 if see "Recording continues with the screen locked.*" 60000; then pass "run started"; else fail "run started"; shot 43b-not-started; fi
 walk 0 14 # for the replay after the run
 shot 44-run-live
+# A real phone keeps getting positions while locked; without them the run counts as stopped after 30 s.
+(while :; do for j in 15 16; do at 10.6557 "$(awk -v i=$j 'BEGIN{printf "%.5f", -61.5190 + i*0.00009}')"; sleep 4; done; done) & feed=$!
 # Owner queue Q1: the dot, follow-me, a drag that stops following, Recentre and the zoom buttons.
 flow "- scrollUntilVisible:" "    element:" "      text: \"Zoom out\"" "    direction: DOWN" "    timeout: 15000" "- waitForAnimationToEnd" >/dev/null
 sleep 3; shot 44b-map-following
 grep -a -q 'Recentre the map and follow' u.xml && fail "the map stopped following by itself" || pass "the map follows the runner"
 b=$(tr '>' '\n' < u.xml | grep -a 'content-desc="Zoom out"' | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
 if [ -n "$b" ]; then
-  set -- $b; adb shell input swipe $(( $1 - 100 )) $(( $2 + 100 )) $(( $1 - 500 )) $(( $2 + 200 )) 500; sleep 2; at 10.65562 -61.51770; sleep 4
+  set -- $b; adb shell input swipe $(( $1 - 100 )) $(( $2 + 100 )) $(( $1 - 500 )) $(( $2 + 200 )) 500; sleep 3
   shot 44c-map-dragged; check "a drag stops following and shows Recentre" see "Recentre the map and follow" 5000
   tap "Recentre the map and follow" >/dev/null; sleep 3; shot 44d-map-recentred
   grep -a -q 'Recentre the map and follow' u.xml && fail "Recentre did not follow again" || pass "Recentre follows again"
@@ -103,8 +117,6 @@ if [ -n "$b" ]; then
 else fail "no zoom buttons on the run map"; fi
 echo "--- notifications"; adb shell dumpsys notification --noredact 2>/dev/null | grep -a -E "NotificationRecord\(|android.title=|actions=|\[[0-9]\] \"" | grep -a -A4 "$APP" | head -30
 say "INFO  $M: silent notifications on the lock screen: $(adb shell settings get secure lock_screen_show_silent_notifications | tr -d '\r') (null = the phone's default: hidden)"
-# A real phone keeps getting positions while locked; without them the run counts as stopped after 30 s.
-(while :; do for j in 15 16; do at 10.6557 "$(awk -v i=$j 'BEGIN{printf "%.5f", -61.5190 + i*0.00009}')"; sleep 4; done; done) & feed=$!
 adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
 adb shell locksettings set-pin $PIN
 adb shell input keyevent KEYCODE_SLEEP; sleep 4; adb shell input keyevent KEYCODE_WAKEUP; sleep 4
@@ -160,7 +172,7 @@ else fail "route replay did not open"; shot 57-replay-stopped; fi
 for v in Light Dark Outdoors; do
   flow "- scrollUntilVisible:" "    element:" "      text: \"$v\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"$v\"" >/dev/null && sleep 5 && shot "58-map-$v" || fail "map view $v"
 done
-flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
+edge_tap Discard || fail "Discard not found"; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
 
 # ---- 3b. Scenario S02 (message 2026-12-21-15): force stop while recording, then reopen
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
@@ -173,7 +185,7 @@ if see "Recording continues with the screen locked.*" 60000; then
   flow "- openLink: runlime://run" >/dev/null
   check "after a force stop the unfinished run is offered" see "You have an unfinished run" 40000
   shot 59-after-force-stop
-  flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"Discard\"" >/dev/null; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
+  edge_tap Discard || fail "Discard not found"; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
 else fail "second run did not start"; shot 59-second-run-stopped; fi
 
 # ---- 4. Coach after six months and gamification (2026-12-21-11 §7, §9)
@@ -197,7 +209,9 @@ if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Bef
     adb logcat -d -s RunLimeVoice:* 2>/dev/null | tail -8
     grep -a -q 'requestAudioFocus.*req=3' focus.txt && pass "a spoken cue only lowers other audio (may duck)" || fail "no 'may duck' audio focus request seen"
     flow "- tapOn:" "    id: timer-stop" "- tapOn: \"Stop\"" >/dev/null; sleep 6
-    adb shell dumpsys audio 2>/dev/null | grep -a -i "$APP" | grep -a -q -i 'abandonAudioFocus' && pass "the audio goes back to music afterwards" || fail "audio focus was not given back"
+    # Who holds the audio now (Android 14 does not log the hand-back, so the log cannot be used).
+    adb shell dumpsys audio 2>/dev/null | tr -d '\r' | sed -n '/Audio Focus stack entries/,/^ *$/p' > stack.txt; echo "--- focus holders"; head -12 stack.txt
+    [ -s stack.txt ] && ! grep -a -q "$APP" stack.txt && pass "the audio goes back to music afterwards" || fail "audio focus was not given back"
   else fail "circuit timer did not start"; shot 60-timer-stopped; fi
 else
   fail "Coach did not open"; shot 53-coach-stopped

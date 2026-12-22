@@ -23,16 +23,31 @@ partly checked; **Low** = not checked.
 
 The live-sharing map shows no accuracy ring, because the runner's accuracy isn't stored on the server. Waiting runs now also upload as soon as you sign in; before, you had to open a run screen.
 
-**Emulator checks: not passed yet.** The first emergency check (run 50908326032, Android 14 and 16) found two real bugs. Both are fixed; the new run must confirm it:
+### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)
 
-1. **Google's "turn on Location Accuracy" box covered 811, 999 and 990** on phones with that setting off (C-90).
-2. **The Emergency notification was not on the lock screen.** Android hides "silent" notifications there by default. It now has its own channel that shows but makes no sound (C-91).
+**MR7-16 is proven on stock Android 14 and 16** (run 50924398092, commit `1f826d8`), with the phone's default settings. Pictures: `docs/phase-7/screens/mr7-16-lock-screen.jpg`.
 
-**Part 4b:** MR7-17 is C-90. MR7-16 is done for both notifications: Emergency in C-91, and the run notification in C-93 after your approval for build 10. MR7-18 (check script) is C-94. The empty notification panel on the Redmi is a separate problem and stays for after your tests.
+| Check | 14 | 16 |
+|---|---|---|
+| Run notification on the locked screen, with time, distance and pace | Pass | Pass |
+| Emergency notification on the locked screen | Pass | Pass |
+| Both channels: no sound, no vibration | Pass | Pass |
+| Stats text changes while locked | Pass | Pass |
+| Tapping Emergency opens the sheet without unlocking; the phone stays locked | Pass | Pass |
+| Google's location box no longer covers the numbers (MR7-17) | Pass | Pass |
+| Emergency notification goes at Stop; run summary; route replay; map views | Pass | Pass |
+| Map dot and follow-me; Recentre after a drag | Follow passes, **drag failed** | Pass |
+| Spoken cue only lowers music | Pass | Pass |
+| Status bar on the dark Profile, Rainy days (run 50919774289; status bar also on Android 11) | Pass | Pass |
 
-The other failures in that run came from the check script (C-92). What did pass on Android 14: race link opens the app, medical tent on the race page, hold to open, 811 opens the dialler, no call placed.
+Both runs are marked failed because of other checks. **App problems found and fixed:**
 
-The steps check was cut off at its 25-minute limit on Android 14 and 16 (the script had grown). The limit is now 50 (C-89). Both checks run again on this code.
+1. **Old first position (C-95).** Android 14 handed over a position from 6 minutes before Start. The run showed "Unfinished run" at once and a total time of 0:00, and distance from the old place could have counted. Such a position is now left out and never shared.
+2. **Pause and Stop below the screen in a Coach session (C-96).** My map switch had pushed them down. They now sit side by side right under the map.
+3. **Slow pace on two lines (C-96).** 10:00 /km or slower now stays on one line.
+4. **A drag on Android 14 did not stop follow-me (C-96).** The likely cause, a lost first event, is handled. The next run must confirm it.
+
+The remaining failures were script faults (C-97). **Not proven yet:** reopening after a force stop (S02), the feel question and pain stop after a Coach session, the library interval session, the event-plan check and the location prompt. A new run on the fixed code covers all of them.
 
 **Added to the Redmi checklist:** 12. During a run, lock the phone. Look for the **run** notification and the **Emergency** notification, on the lock screen and in the notification panel. Do it once with RunLime alone and once with MapMyRun also recording. Check each time that distance keeps counting.
 

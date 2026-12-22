@@ -347,7 +347,7 @@ export default function RunScreen() {
           ].map(([k, v]) => (
             <View key={k} style={{ alignItems: 'center', flex: 1 }}>
               <T variant="caption">{k}</T>
-              <T style={{ fontSize: fontSize.headline, fontWeight: '800', color: c.ink }}>{v}</T>
+              <T numberOfLines={1} adjustsFontSizeToFit style={{ fontSize: fontSize.headline, fontWeight: '800', color: c.ink }}>{v}</T>
             </View>
           ))}
         </View>
@@ -356,7 +356,25 @@ export default function RunScreen() {
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
-        <RaceMap label="Your route so far" height={260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
+        <RaceMap label="Your route so far" height={activeRun()?.guided ? 200 : 260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
+        {/* Pause and Stop right under the map: in a Coach session they were below the screen (emulator, 22 Dec 2026). */}
+        {confirmStop ? (
+          <View testID="stop-confirm" accessibilityLiveRegion="polite" style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: c.danger }}>
+            <T style={{ fontWeight: '800' }}>Stop this run?</T>
+            <T variant="muted">You can save it or discard it next.</T>
+            <Button label="Stop run" variant="danger" onPress={onConfirmStop} />
+            <Button label="Keep running" variant="secondary" onPress={() => setConfirmStop(false)} />
+          </View>
+        ) : (
+          <View style={{ flexDirection: 'row', gap: 12 }}>
+            <View style={{ flex: 1 }}>
+              {live.paused ? <Button label="Resume" onPress={() => (resumeRun(), setLive(liveSummary()))} /> : <Button label="Pause" variant="secondary" onPress={() => (pauseRun(), setLive(liveSummary()))} />}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button label="Stop" variant="danger" onPress={() => setConfirmStop(true)} />
+            </View>
+          </View>
+        )}
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <T>Auto-pause</T>
           <Switch
@@ -369,19 +387,6 @@ export default function RunScreen() {
             }}
           />
         </View>
-        {confirmStop ? (
-          <View testID="stop-confirm" accessibilityLiveRegion="polite" style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: c.danger }}>
-            <T style={{ fontWeight: '800' }}>Stop this run?</T>
-            <T variant="muted">You can save it or discard it next.</T>
-            <Button label="Stop run" variant="danger" onPress={onConfirmStop} />
-            <Button label="Keep running" variant="secondary" onPress={() => setConfirmStop(false)} />
-          </View>
-        ) : (
-          <>
-            {live.paused ? <Button label="Resume" onPress={() => (resumeRun(), setLive(liveSummary()))} /> : <Button label="Pause" variant="secondary" onPress={() => (pauseRun(), setLive(liveSummary()))} />}
-            <Button label="Stop" variant="danger" onPress={() => setConfirmStop(true)} />
-          </>
-        )}
         <Music />
       </Screen>
     );

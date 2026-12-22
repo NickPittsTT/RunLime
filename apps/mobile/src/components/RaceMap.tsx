@@ -110,8 +110,14 @@ export function RaceMap({
         touchPitch={false}
         {...(me === undefined ? {} : {
           // A drag or pinch stops following; moves made by the app itself do not.
+          // All three events: the first one can be lost when the app was moving the map at that moment.
           onRegionWillChange: (e) => { if (e.nativeEvent.userInteraction) setFollowing(false); },
-          onRegionDidChange: (e) => { if (e.nativeEvent.userInteraction) zoom.current = e.nativeEvent.zoom; },
+          ...(following ? { onRegionIsChanging: (e) => { if (e.nativeEvent.userInteraction) setFollowing(false); } } : {}),
+          onRegionDidChange: (e) => {
+            if (!e.nativeEvent.userInteraction) return;
+            zoom.current = e.nativeEvent.zoom;
+            setFollowing(false);
+          },
         })}
       >
         <Camera ref={camera} initialViewState={me ? { center: [me.lng, me.lat], zoom: FOLLOW_ZOOM } : viewFor(points)} />

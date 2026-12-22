@@ -24,6 +24,17 @@ flow() { { echo "appId: $APP"; echo "---"; printf '%s\n' "$@"; } > /tmp/ui/step.
 see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-20000}" || { echo "--- maestro (see '$1')"; tail -15 /tmp/ui/maestro.log; return 1; }; }
 see_id() { flow "- extendedWaitUntil:" "    visible:" "      id: $1" "    timeout: ${2:-20000}" || { echo "--- maestro (see id $1)"; tail -15 /tmp/ui/maestro.log; return 1; }; }
 tap() { flow "- tapOn: \"$1\""; }
+# Scrolls with a finger beside the map (a drag on the map moves the map, not the page), then taps the text.
+edge_tap() {
+  local i b
+  for i in 1 2 3 4 5 6; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml
+    b=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    if [ -n "$b" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
+    adb shell input swipe 22 1500 22 900 400; sleep 2
+  done
+  return 1
+}
 open_steps() { flow "- openLink: runlime://steps" "- extendedWaitUntil:" "    visible: \"Daily steps\"" "    timeout: 30000" "- waitForAnimationToEnd"; }
 jobs() { adb shell dumpsys jobscheduler 2>/dev/null | grep -a -c "$APP/androidx.work.impl.background.systemjob.SystemJobService" || true; }
 # Maestro's sign-in (launchApp permissions: all: allow) grants every runtime permission, Health Connect's included, so
@@ -162,7 +173,7 @@ if [ "$HC" = yes ]; then
     flow "- tapOn:" "    text: \"Pain or unwell\""
     if see "Stop and seek medical advice.*811 .or 990..*"; then say "PASS  $MODE_RUN: pain answer shows the stop message with 811 (or 990)"; else say "FAIL  $MODE_RUN: no stop message on the summary"; status=1; fi
     shot 18-coach-summary-pain
-    flow "- scrollUntilVisible:" "    element:" "      text: \"Save (run|walk)\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Save (run|walk)\""
+    edge_tap "Save (run|walk)"
     sleep 4
     flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000"
     if see "Coach is paused.*"; then say "PASS  $MODE_RUN: the saved coached outing is linked and pain pauses Coach"; else say "FAIL  $MODE_RUN: Coach not paused after the linked outing"; status=1; fi
@@ -209,8 +220,19 @@ adb shell wm size reset; adb shell wm density reset; night no
 # ---- Message 2026-12-21-11 §3: the workout library. A circuit on the timer with spoken cues (transcript, skip, stop)
 # and a guided interval session from the library on the run screen (location is still granted from the Coach part).
 open_library() { flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: library" "    timeout: 30000"; }
-scroll_id() { flow "- scrollUntilVisible:" "    element:" "      id: $1" "    direction: DOWN" "    timeout: 30000" "- tapOn:" "    id: $1"; }
-if open_library && scroll_id library-start-whole-body && see_id timer-start; then
+scroll_id() { flow "- scrollUntilVisible:" "    element:" "      id: $1" "    direction: DOWN" "    speed: ${2:-40}" "    timeout: 120000" "- tapOn:" "    id: $1"; }
+# The library keeps its scroll position, so the checks go in page order: runs first, then circuits.
+if open_library && scroll_id library-start-timed-intervals 60 && see "Timed intervals.*|.*intervals.*level 1" 20000; then
+  tap "Start"
+  flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
+  if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
+  sleep 8; shot 32-guided-intervals-light; night yes; shot 32-guided-intervals-dark; night no
+  tap "Stop"; tap "Stop run"; sleep 3
+  edge_tap Discard; flow "- tapOn: \"Discard\""
+else
+  say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
+fi
+if open_library && scroll_id library-start-whole-body 60 && see_id timer-start; then
   say "PASS  $MODE_RUN: library circuit opens the timer (nothing plays before Start)"; shot 31-circuit-ready
   flow "- tapOn:" "    id: timer-start"; sleep 12
   if see_id timer-transcript; then say "PASS  $MODE_RUN: timer running, spoken cues written in the transcript"; else say "FAIL  $MODE_RUN: no transcript on the timer"; status=1; fi
@@ -219,16 +241,6 @@ if open_library && scroll_id library-start-whole-body && see_id timer-start; the
   flow "- tapOn:" "    id: timer-stop"; flow "- tapOn: \"Stop\""
 else
   say "FAIL  $MODE_RUN: library circuit did not open the timer"; shot 31-library-stopped; status=1
-fi
-if open_library && scroll_id library-start-timed-intervals && see "Timed intervals.*|.*intervals.*level 1" 20000; then
-  tap "Start"
-  flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
-  if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
-  sleep 8; shot 32-guided-intervals-light; night yes; shot 32-guided-intervals-dark; night no
-  tap "Stop"; tap "Stop run"; sleep 3
-  flow "- scrollUntilVisible:" "    element:" "      text: \"Discard\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Discard\""; flow "- tapOn: \"Discard\""
-else
-  say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
 fi
 # ---- Message 2026-12-21-11 §5, §6, §8 and §4: an event plan, the plan catalogue, the current season (joined) and the
 # 30-day view of a weight goal. Screens only; every rule behind them is in the unit tests.
@@ -239,7 +251,7 @@ if [ "$HC" = yes ]; then
     scroll_id event-distance-10k; scroll_id event-ability-novice; scroll_id event-days-4
     flow "- scrollUntilVisible:" "    element:" "      id: event-goal" "    direction: DOWN" "- tapOn:" "    id: event-goal" "- inputText: \"1:05:00\"" "- hideKeyboard"
     scroll_id event-create
-    if see_id event-week 20000; then say "PASS  $MODE_RUN: event plan made for a 10 km on $race_day (week, phase and sessions shown)"; else say "FAIL  $MODE_RUN: no event plan after set-up"; status=1; fi
+    if see "About .* minutes this week" 20000; then say "PASS  $MODE_RUN: event plan made for a 10 km on $race_day (week, phase and sessions shown)"; else say "FAIL  $MODE_RUN: no event plan after set-up"; status=1; fi
     shot 33-event-plan-light; night yes; shot 33-event-plan-dark; night no
   else
     say "FAIL  $MODE_RUN: Train for an event did not open"; shot 33-event-stopped; status=1

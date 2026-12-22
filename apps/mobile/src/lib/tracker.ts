@@ -45,17 +45,37 @@ interface ActiveRun {
   /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
    *  app start stops the location service again if stopping it failed or hung this time. */
   stopRequestedAt?: number;
+  /** Time of an old position dropped at Start (see `isOldPosition`). */
+  oldFix?: number;
   /** When "Continue recording" was last tapped (external review T1): the stall watchdog measures from here too. */
   continuedAt?: number;
+}
+
+/** Older than Start by more than this = where the phone was before the run. */
+export const OLD_FIX_MS = 5_000;
+/**
+ * Android can hand over its last known position first, minutes old and perhaps kilometres away (Android 14 emulator,
+ * 22 Dec 2026: "Unfinished run" right after Start, total time 0:00). It is not part of the run and is never shared.
+ * A second, newer position that is still before Start means the phone's clock differs from GPS time: those are kept.
+ */
+export function isOldPosition(a: { startedAt: number; oldFix?: number }, t: number): 'old' | 'keep' {
+  if (t >= a.startedAt - OLD_FIX_MS) return 'keep';
+  return a.oldFix !== undefined && t > a.oldFix ? 'keep' : 'old';
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
   // After Stop (or with no run at all) late fixes are dropped, even if the location service hasn't stopped yet.
-  const a = activeRun();
+  let a = activeRun();
   if (!a || a.stopRequestedAt) return;
-  appendPoints(data.locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
-  const fix = data.locations.at(-1);
+  const locations: Location.LocationObject[] = [];
+  for (const l of data.locations) {
+    if (isOldPosition(a, l.timestamp) === 'keep') locations.push(l);
+    else if (a.oldFix !== l.timestamp) setState('active', (a = { ...a, oldFix: l.timestamp }) satisfies ActiveRun);
+  }
+  if (!locations.length) return;
+  appendPoints(locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
+  const fix = locations.at(-1);
   if (fix) void sendPosition(a.id, fix).catch(() => undefined);
   if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
   const current = activeRun();

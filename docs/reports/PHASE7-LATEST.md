@@ -68,8 +68,12 @@ this week, before any pilot runner's data goes in.
 | 2 | The same 22 changes pass on the throwaway copy of staging, row counts checked | **Pass** (run 50945142009, commit `fcb8567`): 101 tables and 2,568 rows restored and matching; 22 of 22 applied; no table lost a row; nothing kept |
 | 3 | A failed database change stops the website and the APK | Built (C-100), first real use is this merge. The APK is started by hand only after both deploys pass |
 
-**For the Main Reviewer:** review C-93 to C-103 at the commit named in the owner's chat message (the last one with code
-tonight; the commit after it changes only this report). `fcb8567`, named earlier, is **replaced**: its CI failed, see C-102.
+**For the Main Reviewer:** review C-93 to C-103 at this commit. Commits after it tonight change only this report. It replaces
+`fcb8567`, whose CI failed once (C-102). CI run on this commit: 50950800060. Emulator run: 50950802622.
+
+```
+f081a73
+```
 
 **Added for this:** the website deploy fails unless the live `assetlinks.json` has exactly our keys and `/live/` answers
 (C-99); it waits for the database deploy and stops if that failed (C-100); the 22 changes can be rehearsed on a throwaway

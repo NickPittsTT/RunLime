@@ -23,3 +23,11 @@ Q1 is built and is in build 10 (C-88). Q2 is IR-09 below. Assessment: `docs/inde
 | Q9 | Emulator: nothing to fix. Run 50968873617 passed 81 of 81 on Android 14 and 16. "Continue recording" after a force stop is untested there; owner checks it (D4) | Info |
 | Q10 | SIGNING-KEY-PLAN step 11 (old public key, old Google client) once build 10 passes, before outside testers | Required |
 | Q11 | The saved emergency contact is not used on the Emergency screen: "Send my location by message" opens the general share window, so the person must find the contact. Under discussion | High (safety) |
+
+### Q4 and Q11 design notes (emergency location; not an instruction yet)
+
+- Owner decided 22 Dec 06:37 TT: emergency-only link that opens without RunLime; lasts 6 hours or until the user stops it.
+- Address first everywhere; coordinates only inside the map link; an old address is labelled with its age; no address means "say the street, junction or landmark".
+- "Tell [name] where I am" opens WhatsApp or SMS to the saved contact with the address and link already typed.
+- To design: sharing must work without a run and must not end when a run is stopped (today it belongs to a run and stops at 240 minutes); hard-to-guess link, not indexed, dead after stop or expiry; last position and its time stay visible if the phone dies; battery use over 6 hours; visible "you are sharing" notice; IR-10 fixed first; privacy draft and lawyer question.
+- To confirm: up to three contacts; the person presses send.

@@ -44,6 +44,27 @@ jobs:
             echo "::error::CI has not passed for $SHA. Push to the phase branch, wait for CI to pass, then fast-forward main (or run this workflow manually once it has)."
             exit 1
           fi
+      # Owner, 21 Dec 2026: if a database change fails, no website deploy. Both deploys start together on a push to main,
+      # so this one waits for the database deploy of the same commit (none starts when the commit has no database change).
+      - name: Database deploy of this commit passed?
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          for i in $(seq 1 90); do
+            r=$(curl -sS -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}/actions/workflows/deploy-database.yml/runs?head_sha=$SHA&event=push&per_page=1" \
+              | jq -r 'if .total_count == null then "unreadable" elif .total_count == 0 then "none" else (.workflow_runs[0] | if .status == "completed" then .conclusion else "running" end) end' 2>/dev/null) || r=unreadable
+            case "$r" in
+              success) echo "Database deploy passed."; exit 0 ;;
+              running|unreadable) ;;
+              none) if [ "$i" -ge 12 ]; then echo "No database deploy for this commit."; exit 0; fi ;;
+              *) echo "::error::The database deploy ended as '$r'; the website is not deployed."; exit 1 ;;
+            esac
+            sleep 10
+          done
+          echo "::error::The database deploy did not finish in 15 minutes; the website is not deployed."; exit 1
       # Guard: until the owner has added the Cloudflare settings, skip cleanly instead of failing.
       - name: Check deploy settings (names only, never values)
         id: check

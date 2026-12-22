@@ -55,6 +55,24 @@ else
   head -40 /tmp/counts.diff | tee -a /tmp/restore-result.txt
   status=1
 fi
+# Rehearsal (owner, 21 Dec 2026): apply the waiting changes to this throwaway copy, one transaction each, as the deploy
+# would. No existing table may lose rows. Scheduled jobs stay off in the copy, so it never calls anything.
+if [ "$status" = 0 ] && [ -s /tmp/pending.txt ]; then
+  psql "postgresql://supabase_admin:postgres@127.0.0.1:54322/postgres" -X -q -v ON_ERROR_STOP=1 \
+    -c "alter system set cron.launch_active_jobs = 'off'" -c "select pg_reload_conf()" > /dev/null
+  n=0
+  while read -r m; do
+    if psql "$DB_URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -f "supabase/migrations/$m" > /tmp/rehearse.log 2>&1 < /dev/null; then n=$((n + 1)); else
+      { echo "FAIL  rehearsal stopped at $m (after $n)"; grep -m3 'ERROR' /tmp/rehearse.log; } | tee -a /tmp/restore-result.txt; status=1; break
+    fi
+  done < /tmp/pending.txt
+  if [ "$status" = 0 ]; then
+    node scripts/backup-row-counts.mjs local > /tmp/counts-after.txt
+    lost=$(awk 'NR==FNR {a[$1]=$2; next} ($1 in a) {if ($2 < a[$1]) print $1 " " a[$1] " -> " $2; delete a[$1]} END {for (t in a) print t " table gone"}' /tmp/counts-restored.txt /tmp/counts-after.txt)
+    if [ -z "$lost" ]; then echo "PASS  rehearsal: $n of $(wc -l < /tmp/pending.txt) waiting database changes applied to the copy; no table lost a row" | tee -a /tmp/restore-result.txt
+    else { echo "FAIL  rehearsal: rows lost"; echo "$lost"; } | tee -a /tmp/restore-result.txt; status=1; fi
+  fi
+fi
 (cd "$work/project" && supabase stop --no-backup > /dev/null) || true
 rm -rf "$work"
 exit $status

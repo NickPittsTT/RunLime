@@ -48,12 +48,19 @@ Only if the Main Reviewer's row in `docs/owner/INBOX.md` says **PASS**: merge to
 `assetlinks.json`, then one EAS build (staging profile). The link is sent only if the signing check passes. STOP, or no
 row by 02:00 Trinidad time: nothing happens.
 
-**What the merge starts by itself** (`deploy-database.yml`): 22 new Phase 7 database changes on staging, the Edge
-Functions again, and the legal texts published to staging. Build 10 and the new website need them. They can't be undone
-with a click; the latest nightly backup is from 21 Dec, 12:51 Trinidad time. The owner was asked to confirm this part.
+**What the merge starts by itself** (`deploy-database.yml`): 22 new Phase 7 database changes on staging. The Edge
+Functions are deployed again without changes, and the published legal texts are synced without wording changes. The
+Phase 7 legal drafts are **not** published. The owner approved the database part, only after the PASS row, and if any
+database change fails: no website deploy, no APK, report here.
 
-**Added for this (C-99):** the website deploy now fails unless the live `assetlinks.json` has exactly our keys and the
-`/live/` page answers.
+**There is no staging backup.** Correction: Claude first told the owner that a nightly backup from 21 Dec, 12:51, existed.
+That job was a self-test. Real backups have been on hold since 10 Dec, until the owner confirms the redone keys
+(SECURITY-PLAN §7.1), and nothing was kept. Claude also has no staging access outside GitHub, so it can't make a private
+copy. The owner's approval relied on that backup, so **the merge waits for a new answer from the owner.**
+
+**Added for this:** the website deploy fails unless the live `assetlinks.json` has exactly our keys and `/live/` answers
+(C-99); it waits for the database deploy and stops if that failed (C-100); the 22 changes can be rehearsed on a throwaway
+copy of staging (C-101).
 
 ### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)
 

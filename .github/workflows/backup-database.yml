@@ -17,6 +17,10 @@ on:
         description: Also restore it into a fresh database and compare row counts
         type: boolean
         default: true
+      rehearse:
+        description: Also apply this branch's waiting database changes to the restored throwaway copy (staging is only read)
+        type: boolean
+        default: false
       tools_only:
         description: Only install age and prove it handles post-quantum (age1pq1) keys with a throwaway key; no dump, nothing kept
         type: boolean
@@ -138,7 +142,18 @@ jobs:
           compression-level: 0
       - name: Restore test — decrypt into a fresh local database and compare row counts
         if: ${{ !inputs.tools_only && (env.RESTORE_TEST == 'true' || steps.keys.outputs.mode == 'self-test') }}
-        run: bash scripts/backup-restore-test.sh "/tmp/runlime-staging-$STAMP.tar.gz.age"
+        env:
+          REHEARSE: ${{ github.event_name == 'workflow_dispatch' && inputs.rehearse }}
+        run: |
+          set -euo pipefail
+          : > /tmp/pending.txt
+          if [ "$REHEARSE" = "true" ]; then
+            # The exact list the deploy would apply (dry run: nothing is changed on staging).
+            supabase db push --linked --dry-run > /tmp/dry-run.txt 2>&1 || { grep -iE 'error|mismatch|remote' /tmp/dry-run.txt | head -5; exit 1; }
+            grep -oE '[0-9]{14}_[a-z0-9_]+\.sql' /tmp/dry-run.txt | sort -u > /tmp/pending.txt || true
+            [ -s /tmp/pending.txt ] || { echo "::error::No waiting database changes found to rehearse"; exit 1; }
+          fi
+          bash scripts/backup-restore-test.sh "/tmp/runlime-staging-$STAMP.tar.gz.age"
       - name: Summary
         if: ${{ always() && !inputs.tools_only }}
         run: |

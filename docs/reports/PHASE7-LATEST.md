@@ -56,7 +56,25 @@ database change fails: no website deploy, no APK, report here.
 **There is no staging backup.** Correction: Claude first told the owner that a nightly backup from 21 Dec, 12:51, existed.
 That job was a self-test. Real backups have been on hold since 10 Dec, until the owner confirms the redone keys
 (SECURITY-PLAN §7.1), and nothing was kept. Claude also has no staging access outside GitHub, so it can't make a private
-copy. The owner's approval relied on that backup, so **the merge waits for a new answer from the owner.**
+copy. The owner then approved going
+ahead without a backup (option A): staging holds only test data. Backups stay as they are; the owner confirms the keys
+this week, before any pilot runner's data goes in.
+
+**The owner's conditions for the merge:**
+
+| # | Condition | State |
+|---|---|---|
+| 1 | Main Reviewer's PASS row in `docs/owner/INBOX.md` | Waiting |
+| 2 | The same 22 changes pass on the throwaway copy of staging, row counts checked | **Pass** (run 50945142009, commit `fcb8567`): 101 tables and 2,568 rows restored and matching; 22 of 22 applied; no table lost a row; nothing kept |
+| 3 | A failed database change stops the website and the APK | Built (C-100), first real use is this merge. The APK is started by hand only after both deploys pass |
+
+**For the Main Reviewer:** review C-93 to C-101 at this commit. Later commits on the branch tonight change only this report,
+unless listed here.
+
+```
+fcb8567
+```
+
 
 **Added for this:** the website deploy fails unless the live `assetlinks.json` has exactly our keys and `/live/` answers
 (C-99); it waits for the database deploy and stops if that failed (C-100); the 22 changes can be rehearsed on a throwaway

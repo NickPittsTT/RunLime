@@ -26,12 +26,13 @@ see_id() { flow "- extendedWaitUntil:" "    visible:" "      id: $1" "    timeou
 tap() { flow "- tapOn: \"$1\""; }
 # Scrolls with a finger beside the map (a drag on the map moves the map, not the page), then taps the text.
 edge_tap() {
-  local i b
+  local i b bar
   for i in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml
     b=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
     # Only above the fixed Emergency bar: a button behind it is in the list too, and the tap would hit the bar.
-    if [ -n "$b" ] && [ "$(echo "$b" | awk '{print int(($2 + $4) / 2)}')" -lt "$(adb shell wm size | tail -1 | tr -d '\r' | awk -Fx '{print int($2 * 0.8)}')" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
+    bar=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E 'content-desc="Emergency"' | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | sed -n 2p)
+    if [ -n "$b" ] && [ "$(echo "$b" | awk '{print $4}')" -le "${bar:-99999}" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
     adb shell input swipe 22 1500 22 900 400; sleep 2
   done
   return 1

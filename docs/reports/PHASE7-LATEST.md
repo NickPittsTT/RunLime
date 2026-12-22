@@ -11,6 +11,17 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Message 2026-12-22-02: knowing there is an emergency when the runner cannot act (22 Dec 2026)
+
+**Proposal ready for the Main Reviewer.** Nothing built, no code, no deploy, no spending. Nine decisions (E1 to E9) for the owner
+at the end of the file.
+
+```
+docs/phase-7/EMERGENCY-DETECTION.md
+```
+
+Next: the Main Reviewer checks it, the owner decides. The build 10 fix list waits for the owner's one message.
+
 ## Owner message of 21 Dec 2026 (evening): D-14, MR7-15, Q1, Q2
 
 | Item | Result | Tests | Confidence |

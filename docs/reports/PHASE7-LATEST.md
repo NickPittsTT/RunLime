@@ -63,12 +63,18 @@ https://expo.dev/artifacts/eas/nXH-9SE3Pp-EYfjhiwaf0uigkTbRgVFcS86JUaOrXnE.apk
 **Emulator run 50950802622 (`f081a73`), Android 14 and 16:** the signing check refused a real APK signed with the public key
 (**pass**). Every emergency, lock-screen, race-link and live-link check passed again. Three failures on both versions, one cause, in
 the test script and not the app: it skipped the Discard button because it sat lower than the script allowed, so the "Discard
-this run?" box stayed open and blocked the rest (C-104, fixed). **S02 (reopen after a force stop) is still not proven.** The
+this run?" box stayed open and blocked the rest (C-104, fixed). S02 was not reached in this run. The
 Coach, journey and voice checks after it did not run this time; they passed in run 50936284021 on `255e845`.
 
 **Re-run 50960470222 (same app code), Android 14:** the Coach, journey and voice checks pass. Four failures, two causes, both in
 the script: the test race fell after midnight in Trinidad (three race-day checks; the app was right not to show it), and the
 tap for Discard hit the Emergency bar again. Both fixed (C-104). Stopped before Android 16 to run the fixed script.
+
+**Final run 50968873617 (`b545cef`, same app code as `f081a73`), Android 14 and 16: all 81 checks pass, no failures.**
+**S02 is proven on both:** after a force stop during a run, the app offers "You have an unfinished run" with the route, distance
+and time up to that point, and Discard works. Picture: `docs/phase-7/screens/s02-after-force-stop.jpg`. Not tested on an emulator:
+"Continue recording" after a force stop, and the Redmi (HyperOS). The same Discard fix in the daily-steps script has not been run
+on an emulator yet; that flow passed before the change.
 Next key step: 11, remove the old public key from the website and the old Google client, before any tester installs.
 
 ### Conditional approval for the night of 21/22 Dec 2026 (owner)
@@ -123,7 +129,7 @@ passed, so it was tracked down instead of ignored.
 
 All app checks pass on both, including the four fixes (C-95, C-96): the run starts normally, a drag stops follow-me on Android
 14 too, and the audio goes back to music. **One failure, a script fault (C-103):** the second run never started, so reopening
-after a force stop (S02) is still not proven. A new run covers it.
+after a force stop (S02) was not proven here; run 50968873617 above proves it.
 
 ### Second emulator run, daily steps and Coach (run 50936287262, commit `255e845`, Android 14, 16 and 11): **all pass**
 
@@ -132,7 +138,7 @@ The whole run is green, no failures. Newly proven on Android 14 and 16: the pain
 session and the circuit timer. Pause and Stop are in view in a Coach session on all three versions:
 `docs/phase-7/screens/c96-pause-stop-in-view.jpg`.
 
-**Still open:** S02 (reopen after a force stop) and the signing check on a real APK, both in run 50950802622. A pace of 10:00
+**Later:** S02 and the signing check on a real APK both passed (see above). **Still open:** a pace of 10:00
 or slower on one line is fixed in code but not pictured.
 
 ### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)

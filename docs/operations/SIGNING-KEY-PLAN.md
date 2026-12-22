@@ -1,9 +1,8 @@
 # Signing key plan (MR7-14)
 
-**Status, 22 Dec 2026: steps 1 to 7 are done** (option A). The code and the website list are ready on
-`claude/phase-7-integration`. Nothing is deployed or built: steps 8 on wait for the Main Reviewer's pass and the owner's
-approval. The Firebase key was never restricted (owner, 22 Dec 2026), so nothing needs
-adding there for build 10.
+**Status, 22 Dec 2026: steps 1 to 9 are done** (option A). The website lists both keys, and APK 10 (EAS 39d233db) is signed
+with the new key. Next: step 10 (owner: uninstall build 9, install APK 10, check), then step 11 before any tester installs. The
+Firebase key was never restricted (owner), so nothing needed adding there.
 
 New key, public fingerprints (Expo, staging profile, build credentials `runlime-staging-2`, the default; the older empty
 `runlime-staging` entry stays untouched):

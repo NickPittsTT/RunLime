@@ -52,7 +52,16 @@ The Main Reviewer's row 52 says **PASS** at `f081a73`. Done in the approved orde
 | Database (run 50953379911) | **Pass:** 22 of 22 changes applied; Security Advisor shows no ERROR. Published legal texts are the same versions as before |
 | Website (run 50953379864) | **Pass:** it waited for the database first (C-100 worked on its first real use) |
 | `assetlinks.json` | **Live** with exactly the two expected SHA-256s; the `/live/` page answers |
-| APK 10 (run 50953960020) | Started once, staging profile. Result below when it finishes |
+| APK 10 (EAS 39d233db, commit `f081a73`) | **Pass** (check run 50957502558): signed with the new key (both fingerprints match), no secrets, no background location, all three native patches present, Firebase config present. One build used |
+
+Install link for APK 10 (**uninstall build 9 first**; SIGNING-KEY-PLAN step 10):
+
+```
+https://expo.dev/artifacts/eas/nXH-9SE3Pp-EYfjhiwaf0uigkTbRgVFcS86JUaOrXnE.apk
+```
+
+**Open:** the Android 14 part of emulator run 50950802622 (`f081a73`) is marked failed; the cause is read when the run ends.
+Next key step: 11, remove the old public key from the website and the old Google client, before any tester installs.
 
 ### Conditional approval for the night of 21/22 Dec 2026 (owner)
 

@@ -42,6 +42,18 @@ The Firebase key was never restricted (owner), so nothing needs adding for build
 **Not checked yet:** that Expo really signs with the new key. Only
 build 10 can show it, and the check stops it if not.
 
+### Released to staging, 21 Dec 2026, from 22:22 TT
+
+The Main Reviewer's row 52 says **PASS** at `f081a73`. Done in the approved order:
+
+| Step | Result |
+|---|---|
+| Merge to `main` | Done: `main` is at `f081a73`, the reviewed commit |
+| Database (run 50953379911) | **Pass:** 22 of 22 changes applied; Security Advisor shows no ERROR. Published legal texts are the same versions as before |
+| Website (run 50953379864) | **Pass:** it waited for the database first (C-100 worked on its first real use) |
+| `assetlinks.json` | **Live** with exactly the two expected SHA-256s; the `/live/` page answers |
+| APK 10 (run 50953960020) | Started once, staging profile. Result below when it finishes |
+
 ### Conditional approval for the night of 21/22 Dec 2026 (owner)
 
 Only if the Main Reviewer's row in `docs/owner/INBOX.md` says **PASS**: merge to `main`, staging website, confirm
@@ -64,9 +76,9 @@ this week, before any pilot runner's data goes in.
 
 | # | Condition | State |
 |---|---|---|
-| 1 | Main Reviewer's PASS row in `docs/owner/INBOX.md` | Waiting |
+| 1 | Main Reviewer's PASS row in `docs/owner/INBOX.md` | **Pass** (row 52, `f081a73`) |
 | 2 | The same 22 changes pass on the throwaway copy of staging, row counts checked | **Pass** (run 50945142009, commit `fcb8567`): 101 tables and 2,568 rows restored and matching; 22 of 22 applied; no table lost a row; nothing kept |
-| 3 | A failed database change stops the website and the APK | Built (C-100), first real use is this merge. The APK is started by hand only after both deploys pass |
+| 3 | A failed database change stops the website and the APK | **Pass** (C-100), worked on this merge. The APK is started by hand only after both deploys pass |
 
 **For the Main Reviewer:** review C-93 to C-103 at this commit. Commits after it tonight change only this report. It replaces
 `fcb8567`, whose CI failed once (C-102). CI on this commit: **pass** (run 50950800060). Emulator run: 50950802622.

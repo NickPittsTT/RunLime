@@ -56,5 +56,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 48 | [2026-12-21-17](history/2026-12-21-17.md) | FOR CLAUDE CODE: integrate Codex indoor run content fae951a (passed); treadmill equipment and access question, no treadmill in lightning, weather-copy kind, duration-matched swaps | Open |
 | 49 | [2026-12-21-18](history/2026-12-21-18.md) | FOR CLAUDE CODE: W-1 wait for counsel, W-2 yes weather messages on event-plan days; carry on with §7/§9, 21-12, map replay, scenarios, trainer pack, regression | Open |
 | 50 | [2026-12-21-19](history/2026-12-21-19.md) | FOR CLAUDE CODE: Main Reviewer Part 3 passes; small items MR7-08 (has_profile in my_run_stats), MR7-09 (morning rain notice via background reading), MR7-10 (keep on phone only for refused runs) | Open |
+| 51 | [2026-12-21-21](history/2026-12-21-21.md) | OWNER LOG (no new instruction): signing key steps 2-5 and 7 done (runlime-staging-2, first key replaced), Firebase key never restricted, Google client added; conditional overnight approval and staging database approval as given in the Code chat; Main Reviewer PASS/STOP row to follow | Info |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

@@ -134,6 +134,26 @@ jobs:
             [ "$code" = "200" ] || exit 1
           done
 
+      # D-14: the live file must name exactly the signing keys in appLinks.ts, or race and live links open the browser
+      # instead of the app. The live-link page must answer too (MR7-12).
+      - name: App links are live (assetlinks.json has every signing key; the live-link page answers)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          URL: ${{ steps.deploy.outputs.url }}
+        run: |
+          fp='([0-9A-F]{2}:){31}[0-9A-F]{2}'
+          want=$(grep -oE "$fp" packages/shared/src/community/appLinks.ts | sort)
+          [ -n "$want" ] || { echo "::error::No signing keys in appLinks.ts"; exit 1; }
+          for i in $(seq 1 18); do
+            got=$(curl -s "$URL/.well-known/assetlinks.json" | grep -oE "$fp" | sort)
+            live=$(curl -s -o /dev/null -w '%{http_code}' "$URL/live/00000000-0000-4000-8000-000000000000")
+            [ "$got" = "$want" ] && [ "$live" = "200" ] && break
+            sleep 10
+          done
+          printf 'Live signing keys:\n%s\nLive-link page: HTTP %s\n' "$got" "$live" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$got" = "$want" ] || { echo "::error::assetlinks.json does not match appLinks.ts"; exit 1; }
+          [ "$live" = "200" ] || { echo "::error::The live-link page did not answer"; exit 1; }
+
       # Edge Functions only answer browser calls from allowed origins (CORS). Point them at the deployed site.
       - if: steps.check.outputs.ready == 'true' && env.SUPABASE_ACCESS_TOKEN != ''
         uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3

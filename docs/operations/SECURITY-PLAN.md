@@ -227,7 +227,7 @@ Revisit this plan at every phase gate and after any incident (`INCIDENT-RESPONSE
 0. ~~Replace `SUPABASE_ACCESS_TOKEN`~~ **done 2026-10-30** (staging-only token). **Current token: replaced by the owner 2026-12-11, staging project only, expires about 2027-01-10; renewal reminder Sun 2027-01-03** (PROGRESS "Waiting on the owner" item 8). Earlier tokens: 2026-10-30 (90 days) and 2026-12-04 (stopped working 2026-12-11). Deploy database #64 applied the hardening migration.
 1. **Turn on Dependabot alerts and security updates:** GitHub → RunLime → Settings → Advanced Security (or "Code security") → **Dependency graph: On**, **Dependabot alerts: Enable**, **Dependabot security updates: Enable**. (GitHub refused these API calls from this session.)
 2. Confirm 2-Step Verification and recovery codes on runlimett@gmail.com (R11).
-3. Restrict the Firebase Android API key (R17), free. **First look at step 2: if a restriction is already set, add the new SHA-1 before build 10 or notifications stop; keep the old one until build 9 is gone:**
+3. Restrict the Firebase Android API key (R17), free. **Not done yet (owner, 22 Dec 2026); do it before the pilot, after build 9 is gone:**
    1. console.cloud.google.com → choose project **runlime-a3849** → **APIs & Services → Credentials**.
    2. Under **API keys**, open the key named like "Android key (auto created by Firebase)".
    3. **Application restrictions → Android apps → Add**: package name `tt.runlime.app.dev`, SHA-1 fingerprint `C7:5B:1D:28:5D:56:68:25:E2:30:2E:2F:13:42:D1:71:84:4D:03:F1` (the pilot key from build 10; Mobile build logs prints it for every build).

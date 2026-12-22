@@ -2,7 +2,8 @@
 
 **Status, 22 Dec 2026: steps 1 to 7 are done** (option A). The code and the website list are ready on
 `claude/phase-7-integration`. Nothing is deployed or built: steps 8 on wait for the Main Reviewer's pass and the owner's
-approval. Still open in step 7: whether the Firebase key is restricted.
+approval. The Firebase key was never restricted (owner, 22 Dec 2026), so nothing needs
+adding there for build 10.
 
 New key, public fingerprints (Expo, staging profile, build credentials `runlime-staging-2`, the default; the older empty
 `runlime-staging` entry stays untouched):
@@ -76,7 +77,7 @@ switched back (the build check then has to be changed too, on purpose).
   registered developer, with the package name tied to its key. It began in four countries (Brazil, Indonesia, Singapore,
   Thailand) in September 2026; the wider rollout is planned for 2027 and beyond. A private key is needed to register.
   Trinidad and Tobago's date was not found. Confidence 0.7.
-- **Not checked:** whether the Firebase API key is restricted today. The owner looks in Google Cloud (steps in SECURITY-PLAN §9, item 3).
+- **Firebase API key:** not restricted (owner, 22 Dec 2026). Restricting it is R17, still to do before the pilot.
 
 Sources, 21 Dec 2026: [Expo app credentials](https://docs.expo.dev/app-signing/app-credentials/),
 [Expo managed credentials](https://docs.expo.dev/app-signing/managed-credentials/),

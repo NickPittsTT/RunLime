@@ -38,9 +38,22 @@ New SHA-1, for Google Cloud and the Firebase key:
 C7:5B:1D:28:5D:56:68:25:E2:30:2E:2F:13:42:D1:71:84:4D:03:F1
 ```
 
-**Open:** is the Firebase Android key restricted? The owner looks (SECURITY-PLAN §9, item 3). If it is, the new SHA-1 must
-be added before build 10, or phone notifications stop. **Not checked yet:** that Expo really signs with the new key. Only
+The Firebase key was never restricted (owner), so nothing needs adding for build 10. R17 stays a before-pilot item.
+**Not checked yet:** that Expo really signs with the new key. Only
 build 10 can show it, and the check stops it if not.
+
+### Conditional approval for the night of 21/22 Dec 2026 (owner)
+
+Only if the Main Reviewer's row in `docs/owner/INBOX.md` says **PASS**: merge to `main`, staging website, confirm
+`assetlinks.json`, then one EAS build (staging profile). The link is sent only if the signing check passes. STOP, or no
+row by 02:00 Trinidad time: nothing happens.
+
+**What the merge starts by itself** (`deploy-database.yml`): 22 new Phase 7 database changes on staging, the Edge
+Functions again, and the legal texts published to staging. Build 10 and the new website need them. They can't be undone
+with a click; the latest nightly backup is from 21 Dec, 12:51 Trinidad time. The owner was asked to confirm this part.
+
+**Added for this (C-99):** the website deploy now fails unless the live `assetlinks.json` has exactly our keys and the
+`/live/` page answers.
 
 ### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)
 

@@ -94,7 +94,17 @@ passed, so it was tracked down instead of ignored.
 
 All app checks pass on both, including the four fixes (C-95, C-96): the run starts normally, a drag stops follow-me on Android
 14 too, and the audio goes back to music. **One failure, a script fault (C-103):** the second run never started, so reopening
-after a force stop (S02) is still not proven. A new run covers it. The daily-steps run is still going.
+after a force stop (S02) is still not proven. A new run covers it.
+
+### Second emulator run, daily steps and Coach (run 50936287262, commit `255e845`, Android 14, 16 and 11): **all pass**
+
+The whole run is green, no failures. Newly proven on Android 14 and 16: the pain answer shows the stop message with 811 (or
+990) and pauses Coach; the event plan; the location prompt, and refusing it starts nothing. On all three: the library interval
+session and the circuit timer. Pause and Stop are in view in a Coach session on all three versions:
+`docs/phase-7/screens/c96-pause-stop-in-view.jpg`.
+
+**Still open:** S02 (reopen after a force stop) and the signing check on a real APK, both in run 50950802622. A pace of 10:00
+or slower on one line is fixed in code but not pictured.
 
 ### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)
 
@@ -120,7 +130,7 @@ Both runs are marked failed because of other checks. **App problems found and fi
 3. **Slow pace on two lines (C-96).** 10:00 /km or slower now stays on one line.
 4. **A drag on Android 14 did not stop follow-me (C-96).** The likely cause, a lost first event, is handled. Confirmed on Android 14 and 16 (run 50936284021).
 
-The remaining failures were script faults (C-97). **Not proven yet:** reopening after a force stop (S02), the feel question and pain stop after a Coach session, the library interval session, the event-plan check and the location prompt. A new run on the fixed code covers all of them.
+The remaining failures were script faults (C-97). The later runs above cover what was missing here.
 
 **Added to the Redmi checklist:** 12. During a run, lock the phone. Look for the **run** notification and the **Emergency** notification, on the lock screen and in the notification panel. Do it once with RunLime alone and once with MapMyRun also recording. Check each time that distance keeps counting.
 

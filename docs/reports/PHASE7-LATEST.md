@@ -65,6 +65,10 @@ https://expo.dev/artifacts/eas/nXH-9SE3Pp-EYfjhiwaf0uigkTbRgVFcS86JUaOrXnE.apk
 the test script and not the app: it skipped the Discard button because it sat lower than the script allowed, so the "Discard
 this run?" box stayed open and blocked the rest (C-104, fixed). **S02 (reopen after a force stop) is still not proven.** The
 Coach, journey and voice checks after it did not run this time; they passed in run 50936284021 on `255e845`.
+
+**Re-run 50960470222 (same app code), Android 14:** the Coach, journey and voice checks pass. Four failures, two causes, both in
+the script: the test race fell after midnight in Trinidad (three race-day checks; the app was right not to show it), and the
+tap for Discard hit the Emergency bar again. Both fixed (C-104). Stopped before Android 16 to run the fixed script.
 Next key step: 11, remove the old public key from the website and the old Google client, before any tester installs.
 
 ### Conditional approval for the night of 21/22 Dec 2026 (owner)

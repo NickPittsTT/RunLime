@@ -30,10 +30,21 @@ edge_tap() {
   for i in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml
     b=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
-    # Only above the fixed Emergency bar: a button behind it is in the list too, and the tap would hit the bar.
+    # Only when the whole button is above the fixed Emergency bar. Android lists a half-hidden button with just its
+    # visible sliver, so the height counts too.
     bar=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E 'content-desc="Emergency"' | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | sed -n 2p)
-    if [ -n "$b" ] && [ "$(echo "$b" | awk '{print $4}')" -le "${bar:-99999}" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
+    if [ -n "$b" ] && echo "$b" | awk -v bar="${bar:-99999}" '{exit !($4 <= bar && $4 - $2 >= 90)}'; then echo "    tap $1 at $b(bar ${bar:-none})"; set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
     adb shell input swipe 22 1500 22 900 400; sleep 2
+  done
+  return 1
+}
+# Discards the run on screen and proves it: the question must open and then be answered.
+discard_run() {
+  local i
+  for i in 1 2 3; do
+    edge_tap Discard || continue
+    if flow "- extendedWaitUntil:" "    visible: \"Discard this run.*\"" "    timeout: 8000" && edge_tap "(Discard|DISCARD)" \
+      && flow "- extendedWaitUntil:" "    notVisible: \"Discard this run.*\"" "    timeout: 8000"; then return 0; fi
   done
   return 1
 }
@@ -230,7 +241,7 @@ if open_library && scroll_id library-start-timed-intervals 60 && see "Timed inte
   if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
   sleep 8; shot 32-guided-intervals-light; night yes; shot 32-guided-intervals-dark; night no
   tap "Stop"; tap "Stop run"; sleep 3
-  edge_tap Discard; flow "- tapOn: \"Discard\""
+  discard_run || { say "FAIL  $MODE_RUN: the run was not discarded"; status=1; }
 else
   say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
 fi

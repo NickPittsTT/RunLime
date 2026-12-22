@@ -40,10 +40,21 @@ edge_tap() {
   for i in 1 2 3 4 5 6; do
     adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml
     b=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E "(text|content-desc)=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
-    # Only above the fixed Emergency bar: a button behind it is in the list too, and the tap would hit the bar.
+    # Only when the whole button is above the fixed Emergency bar. Android lists a half-hidden button with just its
+    # visible sliver, so the height counts too.
     bar=$(tr '>' '\n' < /tmp/ui/u.xml | grep -a -E 'content-desc="Emergency"' | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | sed -n 2p)
-    if [ -n "$b" ] && [ "$(echo "$b" | awk '{print $4}')" -le "${bar:-99999}" ]; then set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
+    if [ -n "$b" ] && echo "$b" | awk -v bar="${bar:-99999}" '{exit !($4 <= bar && $4 - $2 >= 90)}'; then echo "    tap $1 at $b(bar ${bar:-none})"; set -- $b; adb shell input tap $(( ($1 + $3) / 2 )) $(( ($2 + $4) / 2 )); sleep 3; return 0; fi
     adb shell input swipe 22 1500 22 900 400; sleep 2
+  done
+  return 1
+}
+# Discards the run on screen and proves it: the question must open and then be answered.
+discard_run() {
+  local i
+  for i in 1 2 3; do
+    edge_tap Discard || continue
+    if flow "- extendedWaitUntil:" "    visible: \"Discard this run.*\"" "    timeout: 8000" && edge_tap "(Discard|DISCARD)" \
+      && flow "- extendedWaitUntil:" "    notVisible: \"Discard this run.*\"" "    timeout: 8000"; then return 0; fi
   done
   return 1
 }
@@ -65,7 +76,10 @@ API=http://127.0.0.1:54321/rest/v1; K="$LOCAL_SERVICE_ROLE_KEY"
 rest() { curl -sS -X "$1" "$API/$2" -H "apikey: $K" -H "authorization: Bearer $K" -H 'content-type: application/json' -H 'prefer: return=representation' ${3:+-d "$3"}; }
 area=$(rest GET 'regions?kind=eq.area&select=id&limit=1' | grep -oE '[0-9a-f-]{36}' | head -1)
 SLUG="emergency-check-$M-$(date +%s)"
-ev=$(rest POST 'events?select=id' "{\"listing_source\":\"runlime\",\"slug\":\"$SLUG\",\"name\":\"Emergency Check 5K\",\"starts_at\":\"$(date -u -d '+1 hour' +%FT%TZ)\",\"region_id\":\"$area\",\"venue_name\":\"Sample venue\",\"start_lat\":10.67,\"start_lng\":-61.51,\"registration_url\":\"https://example.org/register\",\"status\":\"published\",\"published_at\":\"$(date -u +%FT%TZ)\"}" | grep -oE '[0-9a-f-]{36}' | head -1)
+# In an hour, but never past midnight in Trinidad: race-day details show on the race's own day.
+RACE_AT=$(( $(date +%s) + 3600 )); END=$(TZ=America/Port_of_Spain date -d 'today 23:59' +%s); [ "$RACE_AT" -gt "$END" ] && RACE_AT=$END
+RACE_AT=$(date -u -d "@$RACE_AT" +%FT%TZ)
+ev=$(rest POST 'events?select=id' "{\"listing_source\":\"runlime\",\"slug\":\"$SLUG\",\"name\":\"Emergency Check 5K\",\"starts_at\":\"$RACE_AT\",\"region_id\":\"$area\",\"venue_name\":\"Sample venue\",\"start_lat\":10.67,\"start_lng\":-61.51,\"registration_url\":\"https://example.org/register\",\"status\":\"published\",\"published_at\":\"$(date -u +%FT%TZ)\"}" | grep -oE '[0-9a-f-]{36}' | head -1)
 rest POST event_emergency "{\"event_id\":\"$ev\",\"medical_tent\":\"Beside the finish arch\",\"contact_name\":\"Race doctor\",\"contact_phone\":\"868 555 0100\"}" | head -c 300; echo
 
 night no
@@ -174,7 +188,7 @@ else fail "route replay did not open"; shot 57-replay-stopped; fi
 for v in Light Dark Outdoors; do
   flow "- scrollUntilVisible:" "    element:" "      text: \"$v\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"$v\"" >/dev/null && sleep 5 && shot "58-map-$v" || fail "map view $v"
 done
-edge_tap Discard || fail "Discard not found"; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
+check "the finished run is discarded" discard_run
 
 # ---- 3b. Scenario S02 (message 2026-12-21-15): force stop while recording, then reopen
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
@@ -187,7 +201,7 @@ if see "Recording continues with the screen locked.*" 60000; then
   flow "- openLink: runlime://run" >/dev/null
   check "after a force stop the unfinished run is offered" see "You have an unfinished run" 40000
   shot 59-after-force-stop
-  edge_tap Discard || fail "Discard not found"; flow "- tapOn:" "    text: \"Discard|DISCARD\"" "    index: 0" >/dev/null || true
+  check "the unfinished run is discarded" discard_run
 else fail "second run did not start"; shot 59-second-run-stopped; fi
 
 # ---- 4. Coach after six months and gamification (2026-12-21-11 §7, §9)

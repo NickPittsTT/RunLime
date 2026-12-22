@@ -15,10 +15,11 @@ Q1 is built and is in build 10 (C-88). Q2 is IR-09 below. Assessment: `docs/inde
 |---|---|---|
 | Q2 / IR-09 | Run notification: detect when the card is missing, recover or warn; refresh on pause and resume; assess Expo change 52051. Checklist A3 and C1 give the Redmi evidence | High |
 | Q3 / IR-10 | Stop sharing must stay stopped, even when the close request fails | High (privacy) |
-| Q4 / IR-11 | Emergency address must match the current position, in the app and on the lock-screen sheet | High (safety) |
+| Q4 / IR-11 | **Address first (owner, 22 Dec 06:29 TT):** coordinates are not used by people or dispatchers in Trinidad, so the street or address leads everywhere: Emergency screen, lock-screen sheet, and the message to emergency contacts. It must match the current position. Design still under discussion with the owner | **Highest (safety)** |
 | Q5 / IR-12 | Activity and pilot notices tracked per account and version | Medium, before outside testers |
 | Q6 / IR-13 | A batch of old positions must not add distance or route before Start | Medium |
 | Q7 / IR-07 | Pace calculator finish row and total agree for tiny fractions | Low |
 | Q8 | Steps: a reading that finishes during opt-out must not be saved (check and test) | To check |
 | Q9 | Emulator: nothing to fix. Run 50968873617 passed 81 of 81 on Android 14 and 16. "Continue recording" after a force stop is untested there; owner checks it (D4) | Info |
 | Q10 | SIGNING-KEY-PLAN step 11 (old public key, old Google client) once build 10 passes, before outside testers | Required |
+| Q11 | The saved emergency contact is not used on the Emergency screen: "Send my location by message" opens the general share window, so the person must find the contact. Under discussion | High (safety) |

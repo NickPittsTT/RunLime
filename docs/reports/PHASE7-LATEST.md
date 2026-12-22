@@ -69,7 +69,7 @@ this week, before any pilot runner's data goes in.
 | 3 | A failed database change stops the website and the APK | Built (C-100), first real use is this merge. The APK is started by hand only after both deploys pass |
 
 **For the Main Reviewer:** review C-93 to C-103 at this commit. Commits after it tonight change only this report. It replaces
-`fcb8567`, whose CI failed once (C-102). CI run on this commit: 50950800060. Emulator run: 50950802622.
+`fcb8567`, whose CI failed once (C-102). CI on this commit: **pass** (run 50950800060). Emulator run: 50950802622.
 
 ```
 f081a73

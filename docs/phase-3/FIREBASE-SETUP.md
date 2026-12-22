@@ -17,6 +17,9 @@ Until this is done, everything still works: notifications appear in the **bell i
 7. Click **Download google-services.json**. Keep the file; you'll upload it in step 15. Click **Next** → **Next** → **Continue to console** (skip the code steps; I've done them).
 
 ## C. Give Expo the Firebase sender key (server side), through GitHub
+
+> **Changed 22 Dec 2026 (D-14):** the pilot app now has its own private signing key on Expo, so the notes below about the debug keystore describe builds up to 9. See `docs/operations/SIGNING-KEY-PLAN.md`.
+
 Nothing to install, no keystore involved. The key goes into a GitHub secret for a few minutes, a workflow hands it to Expo, then you delete the secret.
 
 **Does this affect Google sign-in? No.** The key is attached only to the FCM V1 slot of Expo's credentials for `tt.runlime.app.dev`. The app signing key (whose SHA-1 the Google sign-in Android client is tied to) isn't created, read or changed, and the workflow checks that after the upload.

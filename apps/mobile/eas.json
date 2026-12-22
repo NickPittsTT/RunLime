@@ -17,8 +17,7 @@
         "APP_ENV": "development"
       },
       "android": {
-        "buildType": "apk",
-        "withoutCredentials": true
+        "buildType": "apk"
       },
       "ios": {
         "simulator": true
@@ -32,8 +31,7 @@
         "APP_ENV": "staging"
       },
       "android": {
-        "buildType": "apk",
-        "withoutCredentials": true
+        "buildType": "apk"
       }
     },
     "production": {

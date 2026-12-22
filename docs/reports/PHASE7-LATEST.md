@@ -18,10 +18,29 @@ partly checked; **Low** = not checked.
 | **MR7-15** (IR-01) | Fixed (C-87). The upload queue stops when the account changes. Each upload carries its own account's sign-in, so a run can't be filed under another account even if the change happens in the same instant | Two accounts with a delayed reply: A, signed out, B with its own run, then A again; expired sign-in; signed out | High in tests; the independent retest stays open |
 | MR7-15, found while fixing | A run finished after the sign-in expired could have gone to the next account. Now it is saved for whoever pressed Start | `StopRun.test.ts`, `RunDbAccounts.test.ts`, `SessionRuns.test.tsx` | High |
 | **Q1** map | Done (C-88): dot with accuracy ring, follow-me, Recentre, pinch and zoom buttons, on the run map and the live-sharing map | `LiveMap.test.tsx` (5) | High in tests; Medium until seen on an emulator and your phone |
-| **D-14 = A** | Approved. Guided step by step in chat; nothing changed yet | | |
+| **D-14 = A** | Steps 1 to 7 done, 22 Dec 2026 (see "Signing key" below). Not deployed, not built | `ApkSigner.test.ts`, `appLinks.test.ts` | High in tests; Medium until build 10 is checked |
 | **Q2** run notification missing on the Redmi | **Lock screen: in build 10** (MR7-16, approved). **Empty notification panel: not in build 10**, after your Phase 7 tests and before other testers join. Checklist item 12 added | `Emergency.test.tsx` | Medium until the emulator screenshots |
 
 The live-sharing map shows no accuracy ring, because the runner's accuracy isn't stored on the server. Waiting runs now also upload as soon as you sign in; before, you had to open a run screen.
+
+### Signing key (MR7-14, D-14), 22 Dec 2026
+
+| Part | Result |
+|---|---|
+| Website list (`assetlinks.json`) | New key first, old public key second. The old one goes at step 11, before any tester installs |
+| `eas.json` | No build profile uses the public key any more (staging and development) |
+| Build check | Accepts only the new key. The public key, any other key, two signers or an unreadable APK all fail, and the download link is shown only after the check passes |
+| Build 9 | Now fails this check too, on purpose |
+
+New SHA-1, for Google Cloud and the Firebase key:
+
+```
+C7:5B:1D:28:5D:56:68:25:E2:30:2E:2F:13:42:D1:71:84:4D:03:F1
+```
+
+**Open:** is the Firebase Android key restricted? The owner looks (SECURITY-PLAN §9, item 3). If it is, the new SHA-1 must
+be added before build 10, or phone notifications stop. **Not checked yet:** that Expo really signs with the new key. Only
+build 10 can show it, and the check stops it if not.
 
 ### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)
 

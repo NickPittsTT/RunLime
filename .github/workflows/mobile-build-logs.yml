@@ -42,10 +42,12 @@ jobs:
           url=$(node -e "const b=require('/tmp/build.json');process.stdout.write((b.artifacts&&b.artifacts.buildUrl)||'')")
           if [ -n "$url" ]; then
             curl -fsSL "$url" -o /tmp/app.apk
-            signer=$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)
-            raw=$("$signer" verify --print-certs /tmp/app.apk | grep -m1 'certificate SHA-1 digest' | sed 's/.*digest: *//')
-            sha1=$(echo "$raw" | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
-            printf '### Android build %s: FINISHED\n\n- APK (open on your phone): %s\n- Signing SHA-1: `%s`\n' "$BUILD_ID" "$url" "$sha1" | tee -a "$GITHUB_STEP_SUMMARY"
+            # D-14: RunLime's own key only; the public debug key fails here, before the link is shown (builds up to 9 fail too).
+            printf '### Android build %s: FINISHED\n\n' "$BUILD_ID" | tee -a "$GITHUB_STEP_SUMMARY"
+            sign=$(bash ../../scripts/check-apk-signer.sh /tmp/app.apk); code=$?
+            echo "$sign" | sed 's/^/- /' | tee -a "$GITHUB_STEP_SUMMARY"
+            [ "$code" = 0 ] || { echo "::error::Wrong signing key: do not install this APK"; exit 1; }
+            printf -- '- APK (open on your phone): %s\n' "$url" | tee -a "$GITHUB_STEP_SUMMARY"
             # Push readiness: google-services.json becomes string resources; print only the (public) project ID.
             aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
             project=$("$aapt2" dump resources /tmp/app.apk 2>/dev/null | grep -A1 'string/project_id' | grep -o '"[^"]*"' | tr -d '"' | head -1)

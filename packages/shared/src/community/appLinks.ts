@@ -2,16 +2,23 @@
 // fingerprint are in every APK.
 
 /** Apps allowed to open this website's race links (served at /.well-known/assetlinks.json). The first is the pilot app.
- *  tt.runlime.app.dev is signed with Expo's standard development certificate (builds up to 10 use "withoutCredentials").
- *  Phase 8: add the store app's package with the Play App Signing fingerprint, then remove this one. */
+ *  tt.runlime.app.dev: first RunLime's own pilot key (build 10 on, D-14), then the public debug key of builds up to 9.
+ *  Remove the public one once the owner's phone has build 10, before any tester installs (SIGNING-KEY-PLAN step 11).
+ *  Phase 8: add the store app's package with the Play App Signing fingerprint, then remove this app. */
 export const ANDROID_APPS = [
-  { package: 'tt.runlime.app.dev', sha256: 'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C' },
+  {
+    package: 'tt.runlime.app.dev',
+    sha256: [
+      '95:E3:92:6F:FE:F4:2A:58:99:B8:9B:15:D9:C4:92:DB:85:02:97:67:57:FE:25:F6:36:17:D9:81:5C:7D:CD:7A',
+      'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C',
+    ],
+  },
 ] as const;
 
 export const assetLinks = () =>
   ANDROID_APPS.map((a) => ({
     relation: ['delegate_permission/common.handle_all_urls'],
-    target: { namespace: 'android_app', package_name: a.package, sha256_cert_fingerprints: [a.sha256] },
+    target: { namespace: 'android_app', package_name: a.package, sha256_cert_fingerprints: [...a.sha256] },
   }));
 
 /** Where someone without the app goes: the Play Store once app.store_url is set, otherwise "Join the pilot". */

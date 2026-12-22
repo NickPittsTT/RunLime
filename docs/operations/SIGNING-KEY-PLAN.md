@@ -1,8 +1,14 @@
 # Signing key plan (MR7-14)
 
-**Status: approved 21 Dec 2026, option A (before build 10). Nothing has been changed yet.** The owner does the key and
-Google steps, one at a time, guided in chat. Keys and passwords never go into chat. The website deploy and build 10 still
-need the Main Reviewer's review and the owner's approval.
+**Status, 22 Dec 2026: steps 1 to 7 are done** (option A). The code and the website list are ready on
+`claude/phase-7-integration`. Nothing is deployed or built: steps 8 on wait for the Main Reviewer's pass and the owner's
+approval. Still open in step 7: whether the Firebase key is restricted.
+
+New key, public fingerprints (Expo, staging profile, build credentials `runlime-staging-2`, the default; the older empty
+`runlime-staging` entry stays untouched):
+
+- SHA-1 `C7:5B:1D:28:5D:56:68:25:E2:30:2E:2F:13:42:D1:71:84:4D:03:F1`
+- SHA-256 `95:E3:92:6F:FE:F4:2A:58:99:B8:9B:15:D9:C4:92:DB:85:02:97:67:57:FE:25:F6:36:17:D9:81:5C:7D:CD:7A`
 
 ## The problem in one paragraph
 
@@ -59,7 +65,7 @@ runs, races, clubs, chats, photos. **Before uninstalling:** open the app online 
 | 11 | Claude, Owner | Remove the public key from the link file (deploy) and delete the old Google client, **before any tester installs** | 5 min |
 
 **Going back:** until step 11, nothing old has been removed. If build 10 fails, build 9 still works and `eas.json` can be
-switched back.
+switched back (the build check then has to be changed too, on purpose).
 
 **Cost:** none. Expo key storage and Google clients are free.
 
@@ -70,7 +76,7 @@ switched back.
   registered developer, with the package name tied to its key. It began in four countries (Brazil, Indonesia, Singapore,
   Thailand) in September 2026; the wider rollout is planned for 2027 and beyond. A private key is needed to register.
   Trinidad and Tobago's date was not found. Confidence 0.7.
-- **Not checked:** whether the Firebase API key is restricted today. The owner can see it in Google Cloud, or Claude asks at step 7.
+- **Not checked:** whether the Firebase API key is restricted today. The owner looks in Google Cloud (steps in SECURITY-PLAN §9, item 3).
 
 Sources, 21 Dec 2026: [Expo app credentials](https://docs.expo.dev/app-signing/app-credentials/),
 [Expo managed credentials](https://docs.expo.dev/app-signing/managed-credentials/),

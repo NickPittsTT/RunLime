@@ -55,7 +55,8 @@ test('app first (21-12): Android App Links file; one setting switches the join p
   expect(res.headers()['content-type']).toContain('application/json');
   const [link] = (await res.json()) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
   expect(link!.target.package_name).toBe('tt.runlime.app.dev');
-  expect(link!.target.sha256_cert_fingerprints[0]).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  expect(link!.target.sha256_cert_fingerprints).toHaveLength(2); // own key + the old public one (one after SIGNING-KEY-PLAN step 11)
+  for (const f of link!.target.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
 
   const db = admin();
   const store = 'https://play.google.com/store/apps/details?id=tt.runlime.app';

@@ -65,7 +65,7 @@ Likelihood (L/M/H) · Impact (Low/Med/High/Critical) · **Owner** = who acts · 
 | R9 | XSS on the website (no Content-Security-Policy yet) | L | High | React escaping; no `dangerouslySetInnerHTML` of user text; CSP §7.3 | Claude | Before launch |
 | R10 | Staging maintenance workflow run against production | L (no prod yet) | High | §7.4 guards | Claude | Before launch |
 | R11 | runlimett@gmail.com compromised (sign-in codes, alerts, recovery) | L | High | 2-Step Verification on; app passwords only for SMTP; recovery codes offline | Nicholas | Before pilot |
-| R12 | Staging APK signed with the public debug keystore (anyone can sign a look-alike update) | M (sideload) | Med | Pilot users install only from the link we send; production key + new Google client in Phase 8 (STORE-REQUIREMENTS #18) | Claude / Nicholas | Phase 8 |
+| R12 | Staging APK signed with the public debug keystore (anyone can sign a look-alike update) | M (sideload) | Med | Pilot users install only from the link we send; own private pilot key from build 10 and a build check that refuses the public key (D-14, SIGNING-KEY-PLAN); production key in Phase 8 (STORE-REQUIREMENTS #18) | Claude / Nicholas | Phase 8 |
 | R13 | Expo push without an access token: anyone holding a device token can send it notifications | L | Low–Med | Enable Expo "enhanced push security" (free) and give push-dispatch the token | Claude / Nicholas | Before launch |
 | R14 | Child-safety report missed or slow | L | Critical | Urgent bell + phone alerts (done), email at once (needs owner setup), 48 h policy; CSAM route (attorney) | Nicholas | Before pilot (email setup) |
 | R15 | Personal data or secrets in public CI logs | M | Med | Masking, name-only printing, gitleaks; repo private §7.2 | Claude | Ongoing |
@@ -227,10 +227,10 @@ Revisit this plan at every phase gate and after any incident (`INCIDENT-RESPONSE
 0. ~~Replace `SUPABASE_ACCESS_TOKEN`~~ **done 2026-10-30** (staging-only token). **Current token: replaced by the owner 2026-12-11, staging project only, expires about 2027-01-10; renewal reminder Sun 2027-01-03** (PROGRESS "Waiting on the owner" item 8). Earlier tokens: 2026-10-30 (90 days) and 2026-12-04 (stopped working 2026-12-11). Deploy database #64 applied the hardening migration.
 1. **Turn on Dependabot alerts and security updates:** GitHub → RunLime → Settings → Advanced Security (or "Code security") → **Dependency graph: On**, **Dependabot alerts: Enable**, **Dependabot security updates: Enable**. (GitHub refused these API calls from this session.)
 2. Confirm 2-Step Verification and recovery codes on runlimett@gmail.com (R11).
-3. Restrict the Firebase Android API key (R17), free:
+3. Restrict the Firebase Android API key (R17), free. **First look at step 2: if a restriction is already set, add the new SHA-1 before build 10 or notifications stop; keep the old one until build 9 is gone:**
    1. console.cloud.google.com → choose project **runlime-a3849** → **APIs & Services → Credentials**.
    2. Under **API keys**, open the key named like "Android key (auto created by Firebase)".
-   3. **Application restrictions → Android apps → Add**: package name `tt.runlime.app.dev`, SHA-1 fingerprint `5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25` (the staging APK signing key; Mobile build logs prints it for every build).
+   3. **Application restrictions → Android apps → Add**: package name `tt.runlime.app.dev`, SHA-1 fingerprint `C7:5B:1D:28:5D:56:68:25:E2:30:2E:2F:13:42:D1:71:84:4D:03:F1` (the pilot key from build 10; Mobile build logs prints it for every build).
    4. **API restrictions → Restrict key**: tick **Firebase Installations API** and **FCM Registration API** (add **Firebase Cloud Messaging API** if it is listed). Leave others unticked.
    5. **Save**, wait 5 minutes, open the app once while signed in, then send yourself a race update: it must still arrive. If it doesn't, set API restrictions back to "Don't restrict key" and tell Claude.
    A Phase 8 production key gets the production package and signing SHA-1.

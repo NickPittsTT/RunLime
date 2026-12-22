@@ -102,7 +102,7 @@ const expected = process.env.EXPECTED_FIREBASE_PROJECT;
 if (expected && key.project_id !== expected) fail(`the key is for Firebase project ${key.project_id}, expected ${expected}; nothing was changed`);
 
 const before = await state('reading Expo credentials');
-// No record yet is normal for staging: its APKs are built withoutCredentials (debug keystore, outside Expo).
+// Since D-14 (22 Dec 2026) the pilot key is on Expo; this upload must leave it unchanged (checked below).
 const signingBefore = before.creds ? signing(before.creds) : '[]';
 
 let keyId;
@@ -152,6 +152,6 @@ console.log(`FCM V1 key attached to ${APP_ID} (Firebase project ${attached.proje
 if (signing(after.creds) !== signingBefore) fail('build signing credentials changed — stop and tell Claude');
 console.log(
   signingBefore === '[]'
-    ? 'Build signing unchanged: no signing keys on Expo (staging APKs keep the debug keystore, SHA-1 5E:8F:16:06:2E:A3:CD:2C:4A:0D:54:78:76:BA:A6:F3:8C:AB:F6:25)'
+    ? 'Build signing unchanged: no signing keys on Expo (a staging build cannot start until there is one; see docs/operations/SIGNING-KEY-PLAN.md)'
     : `Build signing unchanged (default keystore SHA-1 ${defaultSha1(after.creds)})`,
 );

@@ -1,4 +1,5 @@
 'use client';
+import 'maplibre-gl/dist/maplibre-gl.css'; // here, not in MapView: see the note there
 import { courseInfo } from '@runlime/shared/events';
 import dynamic from 'next/dynamic';
 

@@ -164,3 +164,31 @@ for (const viewer of ['admin', 'organiser'] as const) {
     });
   }
 }
+
+// C-102 (CI, 21 Dec 2026): while the map's stylesheet was still loading, React held back every edit to the form: the box
+// went back to the old pin, and Save sent the old one with "Saved." on screen. The map is slow here, as on a slow phone.
+test('a pin typed while the map is still loading is kept and saved', async ({ browser }) => {
+  const db = admin();
+  const { data: area } = await db.from('regions').select('id').eq('kind', 'area').limit(1).single();
+  const { data: ev } = await db
+    .from('events')
+    .insert({ listing_source: 'runlime', slug: `e2e-slowmap-${Date.now()}`, name: `E2E Slow Map 5K ${Date.now()}`, starts_at: new Date(Date.now() + 3 * 86_400_000).toISOString(), region_id: area!.id, venue_name: 'Savannah', start_lat: 10.67, start_lng: -61.51, registration_url: 'https://example.org/r', status: 'published', published_at: new Date().toISOString() })
+    .select('id')
+    .single();
+  await db.from('event_distances').insert({ event_id: ev!.id, distance_km: 5, label: '5K' });
+  const { ctx, page } = await signInAdmin(browser);
+  await page.route('**/_next/static/**', async (r) => {
+    const res = await r.fetch();
+    if ((await res.text()).includes('maplibregl-')) await new Promise((done) => setTimeout(done, 3000));
+    await r.fulfill({ response: res });
+  });
+  await page.goto(`/admin/events/${ev!.id}`, { waitUntil: 'commit' });
+  const lat = page.getByLabel('Start latitude');
+  await lat.fill('10.688');
+  await expect(lat).toHaveValue('10.688', { timeout: 1000 });
+  await page.getByRole('button', { name: 'Save changes' }).click();
+  await expect(page.getByText('Saved.', { exact: true })).toBeVisible();
+  const { data: held } = await db.from('events').select('start_lat, pending_start_lat').eq('id', ev!.id).single();
+  expect(held).toEqual({ start_lat: 10.67, pending_start_lat: 10.688 });
+  await ctx.close();
+});

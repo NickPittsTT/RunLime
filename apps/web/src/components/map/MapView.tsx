@@ -1,5 +1,4 @@
 'use client';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAP_ATTRIBUTION_LINKS, MAP_STYLE_URL, TT_CENTER } from '@runlime/shared/events';
 import * as maplibregl from 'maplibre-gl';
 import type { GeoJSONSource, Map as MlMap, MapMouseEvent, Marker } from 'maplibre-gl';
@@ -31,7 +30,9 @@ interface Props {
   dashedLink?: [[number, number], [number, number]] | null;
 }
 
-/** MapLibre + OpenFreeMap tiles (free, no key). Client-only; load with next/dynamic(ssr: false). */
+/** MapLibre + OpenFreeMap tiles (free, no key). Client-only; load with next/dynamic(ssr: false). The file that loads it
+ *  also imports maplibre-gl.css, so the styles come with the page: a stylesheet that arrives late with the map makes React
+ *  hold back every edit around it until then (C-102: a moved start pin was typed and the old one saved). */
 export default function MapView({ pins: pinsProp, route, onMapClick, fit = true, height = 320, label, dashedLink = null }: Props) {
   // B11 (message 2026-12-12-03 §2f): callers often pass a new pins array on every render (and the default [] was new
   // each time), which rebuilt every marker on each keystroke. Markers are rebuilt only when the pins' content changes.

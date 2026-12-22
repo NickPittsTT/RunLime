@@ -68,17 +68,29 @@ this week, before any pilot runner's data goes in.
 | 2 | The same 22 changes pass on the throwaway copy of staging, row counts checked | **Pass** (run 50945142009, commit `fcb8567`): 101 tables and 2,568 rows restored and matching; 22 of 22 applied; no table lost a row; nothing kept |
 | 3 | A failed database change stops the website and the APK | Built (C-100), first real use is this merge. The APK is started by hand only after both deploys pass |
 
-**For the Main Reviewer:** review C-93 to C-101 at this commit. Later commits on the branch tonight change only this report,
-unless listed here.
-
-```
-fcb8567
-```
-
+**For the Main Reviewer:** review C-93 to C-103 at the commit named in the owner's chat message (the last one with code
+tonight; the commit after it changes only this report). `fcb8567`, named earlier, is **replaced**: its CI failed, see C-102.
 
 **Added for this:** the website deploy fails unless the live `assetlinks.json` has exactly our keys and `/live/` answers
 (C-99); it waits for the database deploy and stops if that failed (C-100); the 22 changes can be rehearsed on a throwaway
 copy of staging (C-101).
+
+### Website bug found tonight (C-102)
+
+CI failed once on `fcb8567`: an organiser moved a start pin, the website said "Saved.", but the old pin was stored. A re-run
+passed, so it was tracked down instead of ignored.
+
+- **Cause:** the map's stylesheet loaded late. Until it arrived, the form showed what was typed for a moment, went back to the
+  old value, and Save sent the old value. On a slow phone this could last seconds. It affected any field of the race form.
+- **Fix:** the stylesheet now comes with the page.
+- **Proof:** a new test with a slow map failed every time before the fix and passes after it.
+- **Older than Phase 7:** the same symptom was seen earlier and only partly fixed then.
+
+### Second emulator run, emergency flow (run 50936284021, commit `255e845`, Android 14 and 16)
+
+All app checks pass on both, including the four fixes (C-95, C-96): the run starts normally, a drag stops follow-me on Android
+14 too, and the audio goes back to music. **One failure, a script fault (C-103):** the second run never started, so reopening
+after a force stop (S02) is still not proven. A new run covers it. The daily-steps run is still going.
 
 ### Emulator results, 22 Dec 2026 (Android 14, 16 and 11)
 
@@ -102,7 +114,7 @@ Both runs are marked failed because of other checks. **App problems found and fi
 1. **Old first position (C-95).** Android 14 handed over a position from 6 minutes before Start. The run showed "Unfinished run" at once and a total time of 0:00, and distance from the old place could have counted. Such a position is now left out and never shared.
 2. **Pause and Stop below the screen in a Coach session (C-96).** My map switch had pushed them down. They now sit side by side right under the map.
 3. **Slow pace on two lines (C-96).** 10:00 /km or slower now stays on one line.
-4. **A drag on Android 14 did not stop follow-me (C-96).** The likely cause, a lost first event, is handled. The next run must confirm it.
+4. **A drag on Android 14 did not stop follow-me (C-96).** The likely cause, a lost first event, is handled. Confirmed on Android 14 and 16 (run 50936284021).
 
 The remaining failures were script faults (C-97). **Not proven yet:** reopening after a force stop (S02), the feel question and pain stop after a Coach session, the library interval session, the event-plan check and the location prompt. A new run on the fixed code covers all of them.
 

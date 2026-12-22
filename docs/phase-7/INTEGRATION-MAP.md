@@ -294,6 +294,8 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-99 | `deploy-web.yml` | The website deploy checks the live `assetlinks.json` against the keys in `appLinks.ts` and that the `/live/` page answers; it fails otherwise | Runs at the next deploy | Workflow only, no app or website code |
 | C-100 | `deploy-web.yml` | On a merge the website deploy waits for the database deploy of the same commit and stops if it failed (owner's condition). Before, both ran at the same time | Runs at the next merge | Workflow only |
 | C-101 | `backup-database.yml`, `backup-restore-test.sh` | New "rehearse" option: applies the waiting database changes to the throwaway restored copy of staging and checks no table lost a row. Staging is only read; nothing is kept | Run before the merge | Workflow only |
+| C-102 | web `MapView.tsx`, `EventForm.tsx`, `EventMap.tsx` | Website bug found by CI: while the map's stylesheet was still loading, the race form took typing but went back to the old value, and Save stored the old one with "Saved." on screen (seen on a moved start pin). The stylesheet now comes with the page | `checkins.spec.ts` "a pin typed while the map is still loading": failed every time before, passes now | Website only. Older than Phase 7 |
+| C-103 | `scripts/android-phase7-*.sh` | Script fix: "Discard" was behind the fixed Emergency bar, so the tap hit the bar and the second run never started | Emulator | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

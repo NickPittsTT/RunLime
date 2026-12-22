@@ -31,3 +31,5 @@ Q1 is built and is in build 10 (C-88). Q2 is IR-09 below. Assessment: `docs/inde
 - "Tell [name] where I am" opens WhatsApp or SMS to the saved contact with the address and link already typed.
 - To design: sharing must work without a run and must not end when a run is stopped (today it belongs to a run and stops at 240 minutes); hard-to-guess link, not indexed, dead after stop or expiry; last position and its time stay visible if the phone dies; battery use over 6 hours; visible "you are sharing" notice; IR-10 fixed first; privacy draft and lawyer question.
 - To confirm: up to three contacts; the person presses send.
+- Owner decided 22 Dec 06:38 TT: after 3 hours a notification asks "Still need to share your location?".
+- Proposed by the planning assistant, not yet confirmed: no answer never stops sharing (the person may be unable to answer); "Yes" restarts the 6 hours; "I'm safe, stop" ends it and offers a message to the contacts; a second reminder shortly before the end; after the end, contacts still see the last known street and time for 24 hours unless the person stopped it.

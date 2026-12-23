@@ -1,0 +1,146 @@
+Path at f081a73,Document group,Inspection,Version field,Contains draft (keyword only),Review status
+docs/legal/README.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/REVIEW-PACK.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/STORE-REQUIREMENTS.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/account-deletion.md,Policy input,Markdown,2026-12-14-draft2,Yes,DRAFT audit only
+docs/legal/child-safety-policy.md,Policy input,Markdown,2026-12-14-draft2,Yes,DRAFT audit only
+docs/legal/community-times-notice.md,Policy input,Markdown,2026-10-11-draft,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/README.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/chat-phase-6.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/community-guidelines.md,Legal,Markdown,2026-12-11-draft1,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/moderation-policy-phase-6.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/pilot-notice.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/privacy-phase-6.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/terms-phase-6.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-6/upload-disclaimer.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-7/PRIVACY.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/drafts/phase-7/TERMS.md,Legal,Markdown,,Yes,DRAFT audit only
+docs/legal/health-disclaimer.md,Policy input,Markdown,2026-12-14-draft2,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/00-READ-ME-FIRST.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/00-READ-ME-FIRST.md,Review pack,Markdown,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/RunLime-legal-pack-2026-12-14.pdf,Review pack,PDF text,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/RunLime-legal-pack-2026-12-14.zip,Review pack,"Archive, see constituent files",,Check contents,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/00-READ-ME-FIRST.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/01-FEATURE-SUMMARY.md,Review pack,Markdown,pack-2026-12-14,No,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D01-terms-of-use.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D02-privacy-policy.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D03-community-guidelines.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D04-moderation-policy.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D05-child-safety-policy.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D06-health-disclaimer.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D07-pilot-notice.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D08-photo-upload-statement.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D09-community-times-notice.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D10-refund-policy.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D11-account-deletion.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/source/D12-support.md,Review pack,Markdown,pack-2026-12-14,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/00-READ-ME-FIRST.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/01-FEATURE-SUMMARY.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D01-terms-of-use.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D02-privacy-policy.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D03-community-guidelines.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D04-moderation-policy.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D05-child-safety-policy.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D06-health-disclaimer.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D07-pilot-notice.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D08-photo-upload-statement.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D09-community-times-notice.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D10-refund-policy.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D11-account-deletion.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/lawyer-pack-2026-12/word/D12-support.docx,Review pack,Word XML,,Yes,DRAFT audit only
+docs/legal/moderation-policy.md,Policy input,Markdown,2026-12-11-draft4,Yes,DRAFT audit only
+docs/legal/privacy-policy.md,Policy input,Markdown,2026-12-14-draft8,Yes,DRAFT audit only
+docs/legal/refund-policy.md,Policy input,Markdown,2026-10-17-draft2,Yes,DRAFT audit only
+docs/legal/support.md,Policy input,Markdown,2026-12-14-draft2,Yes,DRAFT audit only
+docs/legal/terms-of-use.md,Policy input,Markdown,2026-10-18-draft5,Yes,DRAFT audit only
+docs/operations/EMERGENCY-CONTACT-KEY.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/HARDENING-6.25.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/INCIDENT-RESPONSE.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/SECURITY-AND-ACTIONS-AUDIT.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/SECURITY-PLAN.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/SIGNING-KEY-PLAN.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/SOCIAL-MEDIA.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/THIRD-PARTY-SERVICES.md,Other project document,Markdown,,No,DRAFT audit only
+docs/operations/incidents/2026-10-31-secret-key-in-test-apk.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-0/00-OVERVIEW.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-0/01-ARCHITECTURE.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-0/02-DATA-MODEL.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-0/03-SCREENS.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-0/04-BRAND.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-0/05-COSTS.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-1/REVIEW.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-2/PLAN.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-2/RETEST.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-2/REVIEW.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-3/ADMIN-ALERTS-SETUP.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-3/FIREBASE-SETUP.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-3/PLAN.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-3/POLICY-CHECK.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-3/RETEST.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-4-5/LOCK-SCREEN-STATS-PLAN.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-4-5/NOTIFICATION-STOP-PLAN.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-4-5/RETEST.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-4-5/SIGN-OFF.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-4-5/TEST-SCRIPT.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-5/CALORIES.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-5/DISTANCE.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-5/RETEST.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-6/IMAGE-SAFETY-SCANNING.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-6/OFFICIAL-RESULTS.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-6/PHOTOS-DISTINCTIVENESS.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-6/PILOT-READINESS.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-6/PLAN.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-6/RETEST.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-6/SENTRY.md,Other project document,Markdown,,No,DRAFT audit only
+docs/phase-6/VOICE-LINES.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-7/DIRECTION.md,Phase 7,Markdown,,No,DRAFT audit only
+docs/phase-7/IDEAS.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/INTEGRATION-CHECKLIST.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/INTEGRATION-MAP.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/CONTENT-SCHEMA.md,Phase 7,Markdown,,No,DRAFT audit only
+docs/phase-7/coach/TRAINER-PACK.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/TRAINER-PACK.pdf,Phase 7,PDF text,,Yes,DRAFT audit only
+docs/phase-7/coach/content/CORE.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/INDOOR-RUN.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/LONG-TERM.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/MOVEMENT.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/PERSONAL.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/PROGRAMMES.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/README.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/SOURCES.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/coach/content/SPEECHES.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/COACH-REVIEW.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/DATA-INVENTORY.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/FIRST-5K.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/INTEGRATION.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/PARITY.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/PERSONAL-COACH.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/PLAY-HEALTH.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/PREMIUM-AND-GOALS.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/PRIVACY-REVIEW.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/README.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-7/codex/RESPONSE-CX.md,Phase 7,Markdown,,Yes,DRAFT audit only
+docs/phase-8/PLAY-ORG-ACCOUNT.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/phase-8/PLAY-USER-TO-USER.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/plans/C4-RACE-PHOTOS.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/plans/IPHONE-PLAN.md,Other project document,Markdown,,No,DRAFT audit only
+docs/reports/2026-10-30-1810-retest-round3-fixes.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-10-30-2230-r2-r9-photos-backups-incident.md,Other project document,Markdown,,No,DRAFT audit only
+docs/reports/2026-10-30-2245-update-backup-proven.md,Other project document,Markdown,,No,DRAFT audit only
+docs/reports/2026-10-31-0732-incident-correction-audit.md,Other project document,Markdown,,No,DRAFT audit only
+docs/reports/2026-10-31-1245-phase-4-5-built.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-10-31-1630-owner-decisions-applied.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-10-31-2130-round4-apk.md,Other project document,Markdown,,No,DRAFT audit only
+docs/reports/2026-11-01-0500-phase-4-5-apk.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-11-25-0815-health-check.md,Other project document,Markdown,,No,DRAFT audit only
+docs/reports/2026-12-10-0955-fresh-apk-and-maintenance.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-11-2215-inbox-01-07.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-13-0545-inbox-12-03-apk-0ecc6915.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-13-2300-inbox-13-01-to-13-05-chat.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-14-0930-inbox-13-06-and-14-01.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-14-1400-answers-6.29-storage-warning.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-14-1600-inbox-14-02-14-03-phase6-apk.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/2026-12-20-2100-inbox-20-01-timer-profile-menu-options.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/INDEX.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/LATEST.md,Other project document,Markdown,,Yes,DRAFT audit only
+docs/reports/PHASE7-LATEST.md,Other project document,Markdown,,Yes,DRAFT audit only

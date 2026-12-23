@@ -1,0 +1,65 @@
+# Main Reviewer: build 11, first review (23 Dec 2026)
+
+Reviewed: `48603b9..198af66` on `claude/phase-7-integration` (last code commit `ea919ad`).
+
+**Result: HOLD. Not approved for merge, deploy or build yet.** The audit fixes are sound in the code. Three things are open: T-4, BR-1 and the emulator checks.
+
+**Methods.** "Ran" = my own check, not Claude Code's test. "Read" = I followed the changed code. Nothing was seen on a phone except the owner's own report (T-4).
+
+## Audit findings
+
+| ID | Fixed in the code? | How checked |
+|---|---|---|
+| IR-07 pace table finish | Yes | Read |
+| IR-09 run notification | **Partly. See T-4** | Read, owner's phone |
+| IR-10 sharing after Stop | Yes | Read |
+| IR-11 / FA-04 street first, own position | Yes. No written coordinates left in the app | Read, searched |
+| IR-12 / FA-08 notices per account | Yes | Read |
+| IR-13 old positions | Yes. Real distance still needs C3 | Read |
+| FA-01 pain pauses plans | **Yes for every plan. Library sessions still start: BR-1** | Read |
+| FA-02 recovery walk says run | Yes. 190 recovery walks played through, 0 with a run cue | Ran |
+| FA-03 plan minutes | Yes. 6,000 plans, 100,800 weeks: 0 over the allowed minutes, 0 with a wrong total, 0 with extra running days | Ran |
+| FA-05 stop is retried | Yes | Read |
+| FA-06 names before sharing | Yes | Read |
+| FA-07 Terms and Privacy versions | Yes, checked by the server | Read |
+| FA-09 shared phone | Yes | Read |
+| FA-10 steps off | Yes | Read |
+| FA-11 leaving a challenge | Yes | Read |
+| FA-12 shared files deleted | Yes. No other place in the app shares a file directly | Read, searched |
+| FA-13 file deletion | Yes | Read |
+| FA-14 race contact | Yes | Read |
+| FA-15 save cut short | Yes. Cut at every step, 480 cases: 0 lost, 0 mixed | Ran |
+| FA-16 privacy draft | Yes, in the drafts. Waits for the lawyer | Read |
+| FA-17 weight | Yes | Read |
+| FA-21 usage counts | Counts part: yes. The rest still needs evidence | Read |
+| FA-18, FA-20, FA-22 | **Not fixed, by decision:** after the pilot, or before iPhone | |
+| FA-19 | Intentional, no change | |
+
+"Fixed in the code" is not "closed". The author of a fix cannot close it: an independent retest and the phone tests come after the build.
+
+## Open
+
+| ID | Level | What | Needed |
+|---|---|---|---|
+| **T-4** | High | Owner, Redmi, build 10, 12:46 to 12:49 TT: he cleared all apps during a walk. Recording went on (time and route still there at 54:31), but the run card left the lock screen and did not return when he opened RunLime and locked again. The Emergency card stayed | See message 2026-12-23-05 |
+| **BR-1** | Medium | After "Pain or unwell", Workout library sessions still start, with no pause notice. Seen in `library.tsx`, which never checks `painPaused` | Same pause and Resume as elsewhere |
+| **BR-2** | Low | A new emergency link started within 24 hours of one that ended by itself: the phone forgets the old one, so "Remove it now" is gone while its last street stays readable | Delete the old one when a new one starts |
+| **EM-1** | Gate | Run 51365934947 failed (Android 14, 16 and 11): library circuit, event plan, 30-day view | Green run |
+| **EM-2** | Gate | Run 51372469522 (emergency link, one-tap Emergency) still running at this review | Green run |
+
+**EM-1, likely cause (Medium):** the test reports pain earlier and never taps Resume, so the event plan and the 30-day view are now correctly paused. That is FA-01 working. The library circuit failure is separate and unexplained.
+
+## Other checks
+
+| Check | Result |
+|---|---|
+| App tests, run by me at 198af66 | 747 of 747 |
+| Shared tests, run by me | 485 of 485 |
+| CI on ea919ad, with database tests | Passed (51370433977) |
+| Seven migrations | Read. No fault found. They do not delete runs or accounts. The new hourly job deletes race contacts 2 days after a race, as decided |
+| Emergency link | Read. Only a hash is stored, the secret is not sent to the website, wrong and stopped links look the same, only the owner can write. No fault found except BR-2 |
+| Legal pack 0610a83 | Passed. Given to the owner to send |
+
+## Not checked
+
+The emergency link on a real phone, a real follower, account switching on a phone, iPhone, hosted settings.

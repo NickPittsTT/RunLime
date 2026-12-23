@@ -116,7 +116,7 @@ describe('Stop always finishes', () => {
     expect(appSession()).toBe(s2);
     // T-4: stopped 10 minutes ago → it goes on by itself; stopped more than an hour ago → the runner is asked.
     await expect(checkRunOnLaunch(900_000)).resolves.toBe('live');
-    expect((mockState as { continuedAt?: number }).continuedAt).toEqual(expect.any(Number));
+    expect((mockState as { broughtBackAt?: number }).broughtBackAt).toEqual(expect.any(Number)); // not the runner's tap (BR-7)
     mockState = run();
     newAppSession();
     await expect(checkRunOnLaunch(301_000 + GOES_ON_MS + 1)).resolves.toBe('unfinished');

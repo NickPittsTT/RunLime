@@ -10,7 +10,13 @@ jest.mock('@/lib/config', () => ({ config: { webUrl: '' } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_: string, d: unknown) => d }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));
-jest.mock('expo-task-manager', () => ({ defineTask: jest.fn(), isTaskRegisteredAsync: async () => true }));
+jest.mock('expo-task-manager', () => ({ defineTask: (_: string, f: unknown) => void (mockTask = f as typeof mockTask), isTaskRegisteredAsync: async () => true }));
+let mockTask: (e: { data: { locations: unknown[] } }) => Promise<void>;
+let mockLink: { expires: number } | null = null;
+const mockSent = jest.fn(async (_: unknown) => undefined);
+jest.mock('@/lib/emergencyLink', () => ({ linkOn: () => mockLink, linkNeedsLocation: (f: () => Promise<void>) => void (mockFollow = f), sendLinkFix: (l: unknown) => mockSent(l) }));
+let mockFollow: () => Promise<void>;
+jest.mock('@/lib/linkNotices', () => ({ showLinkCard: async () => undefined }));
 let mockService = false;
 const mockStart = jest.fn(async (_: string, _o: unknown) => void (mockService = true));
 const mockStop = jest.fn(async () => void (mockService = false));
@@ -21,17 +27,18 @@ jest.mock('expo-location', () => ({
 const mockCard = jest.fn(async (_: string) => mockService);
 jest.mock('expo-location/build/ExpoLocation', () => ({ __esModule: true, default: { runLimeUpdateNotificationAsync: (b: string) => mockCard(b), runLimeServiceRunningAsync: async () => mockService } }));
 let mockState: Record<string, unknown> | null = null;
+const mockAppend = jest.fn();
 const T0 = 1_800_000_000_000;
 const mockLast = T0 + 300_000;
 const mockPoint = (t: number) => ({ t, lat: 10.65 + (t - 1_800_000_000_000) / 1e8, lng: -61.5, acc: 5 });
 jest.mock('@/lib/runDb', () => ({
   getState: () => mockState, setState: (_: string, v: Record<string, unknown>) => void (mockState = v), getKept: () => null, setKept: jest.fn(),
-  activePoints: () => [mockPoint(mockLast - 2_000), mockPoint(mockLast)], lastPoint: () => mockPoint(mockLast), appendPoints: jest.fn(), clearActive: jest.fn(), saveRun: jest.fn(), runOwner: () => 'me', NOT_LINKED: 'none',
+  activePoints: () => [mockPoint(mockLast - 2_000), mockPoint(mockLast)], lastPoint: () => mockPoint(mockLast), appendPoints: (p: unknown) => mockAppend(p), clearActive: jest.fn(), saveRun: jest.fn(), runOwner: () => 'me', NOT_LINKED: 'none',
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { bringBackService, checkRunOnLaunch, GOES_ON_MS, newAppSession, recordingCardMissing, runLooksStalled, stopRun } from '@/lib/tracker';
+import { bringBackService, checkRunOnLaunch, continueRun, GOES_ON_MS, newAppSession, recordingCardMissing, runLooksStalled, stopRun } from '@/lib/tracker';
 
 const run = () => ({ id: 'r', startedAt: T0, pauses: [], pausedSince: null, autoPause: false });
 const min = 60_000;
@@ -41,6 +48,7 @@ beforeEach(() => {
   mockStart.mockImplementation(async () => void (mockService = true));
   mockService = false;
   mockState = run();
+  mockLink = null;
 });
 
 describe('the run goes on by itself when RunLime comes to the front', () => {
@@ -92,15 +100,82 @@ describe('the run goes on by itself when RunLime comes to the front', () => {
   });
 });
 
+describe('BR-7: the question after an hour always comes, and never costs the emergency link its service', () => {
+  const LINK = { foregroundService: { notificationTitle: 'You are sharing where you are' } };
+  it('the service cannot start: opening RunLime every 20 minutes does not move the hour on', async () => {
+    mockStart.mockRejectedValue(new Error('not allowed'));
+    for (const m of [20, 40, 59]) await bringBackService(mockLast + m * min);
+    expect(mockStart).toHaveBeenCalledTimes(3);
+    await bringBackService(mockLast + 61 * min);
+    expect(mockStart).toHaveBeenCalledTimes(3); // left alone now
+    newAppSession();
+    await expect(checkRunOnLaunch(mockLast + 61 * min)).resolves.toBe('unfinished');
+  });
+  it('nor when it starts but no position ever comes', async () => {
+    for (const m of [20, 40, 59]) { mockService = false; await bringBackService(mockLast + m * min); }
+    newAppSession();
+    await expect(checkRunOnLaunch(mockLast + 61 * min)).resolves.toBe('unfinished');
+  }, 20_000);
+  it("a Continue that fails does not count as the runner's tap", async () => {
+    mockStart.mockRejectedValue(new Error('not allowed'));
+    await expect(continueRun()).resolves.toBe(false);
+    expect(mockState!.continuedAt).toBeUndefined();
+  });
+  it('a run left for more than an hour with a link on: the link gets its service back, the run still asks', async () => {
+    mockLink = { expires: Number.MAX_SAFE_INTEGER };
+    await expect(bringBackService(mockLast + GOES_ON_MS + 1)).resolves.toBe(true);
+    expect(mockStart).toHaveBeenCalledTimes(1);
+    expect(mockStart.mock.calls[0]![1]).toMatchObject(LINK);
+    // Its positions go to the link only: the run does not grow or come alive by them.
+    const l = { timestamp: mockLast + GOES_ON_MS, coords: { latitude: 10.7, longitude: -61.5, accuracy: 5 } };
+    await mockTask({ data: { locations: [l] } });
+    expect(mockSent).toHaveBeenCalledTimes(1);
+    expect(mockAppend).not.toHaveBeenCalled();
+    newAppSession();
+    await expect(checkRunOnLaunch(mockLast + GOES_ON_MS + 2)).resolves.toBe('unfinished');
+    // Continue: the run has the service again, and its positions count.
+    await expect(continueRun()).resolves.toBe(true);
+    expect(mockStart.mock.calls.at(-1)![1]).toMatchObject({ foregroundService: { notificationTitle: 'RunLime is recording your run' } });
+    await mockTask({ data: { locations: [{ ...l, timestamp: l.timestamp + 5_000 }] } });
+    expect(mockAppend).toHaveBeenCalledTimes(1);
+  });
+  it('a link started while the run waits for an answer gets the service', async () => {
+    newAppSession();
+    await checkRunOnLaunch(mockLast + GOES_ON_MS + 1);
+    mockStart.mockClear();
+    mockLink = { expires: Number.MAX_SAFE_INTEGER };
+    await mockFollow();
+    expect(mockStart.mock.calls[0]![1]).toMatchObject(LINK);
+  });
+});
+
 describe('the phone part (Kotlin, proved on the emulator: scripts/android-phase7-restart.sh)', () => {
   const patch = readFileSync(join(__dirname, '../../../patches/expo-location@57.0.21.patch'), 'utf8').split('\n').filter((l) => l.startsWith('+')).join('\n');
-  it('the run card is ongoing like the Emergency card, and the Emergency card never outlives its service for long', () => {
+  it('the run card is ongoing like the Emergency card, and Android starts it again by itself', () => {
     expect(patch.match(/\.setOngoing\(true\)/g)).toHaveLength(2);
-    expect(patch).toMatch(/setTimeoutAfter\(RUNLIME_ALONE_MS\)/);
     expect(patch).toMatch(/START_FLAG_REDELIVERY/);
     // Android 14 starts the service again by itself: it is taken over, and Stop ends it (emulator run 51392541375).
     expect(patch).toMatch(/\(mService \?: LocationTaskService\.runLimeLive\)\?\.stop\(\)/);
     expect(patch).toMatch(/AsyncFunction\("runLimeServiceRunningAsync"\)/);
+  });
+  const ms = (name: string) => {
+    const [, a, b] = patch.match(new RegExp(`const val ${name} = (\\d[\\d_]*)(?: \\* (\\d[\\d_]*)L)?L?`))!;
+    return Number(a!.replaceAll('_', '')) * Number((b ?? '1').replaceAll('_', ''));
+  };
+  it('BR-5: the Emergency card stays while the phone sleeps: renewed by an alarm that wakes it and by every position', () => {
+    // A timer (postDelayed) stands still in deep sleep; the card's own limit does not.
+    expect(patch).toMatch(/setAndAllowWhileIdle\(AlarmManager\.ELAPSED_REALTIME_WAKEUP/);
+    expect(patch).toMatch(/android:name="\.services\.RunLimeCardAlarm"\n\+ +android:exported="false"/);
+    expect(patch).toMatch(/runLimeLive\?\.runLimeKeepCard\(false\)/);
+    // Android may ring 75% late; the limit outlasts two such alarms in a row, and the half hour in which the 7 an hour are used up.
+    expect(ms('RUNLIME_ALONE_MS')).toBeGreaterThan(2 * 1.75 * ms('RUNLIME_ALARM_AGAIN_MS'));
+    expect(ms('RUNLIME_ALARM_AGAIN_MS')).toBeGreaterThanOrEqual(9 * min); // Android allows about one in 9 minutes in deep sleep
+    expect(ms('RUNLIME_ALONE_MS')).toBeLessThanOrEqual(60 * min); // T-4: a lone card still goes
+  });
+  it('T-4 with BR-5: with nothing left the alarm puts the notice there, under its own number so no old limit takes it away', () => {
+    expect(patch).toMatch(/runLimeKeepCard\(true\) != true\) LocationTaskService\.runLimeServiceGone/);
+    expect(patch).toMatch(/RUNLIME_GONE_ID, \/\/ its own number/);
+    expect(ms('RUNLIME_GONE_ID')).not.toBe(ms('RUNLIME_EMERGENCY_ID'));
   });
   it('every screen asks for it, at the start and each time RunLime comes to the front', () => {
     const layout = readFileSync(join(__dirname, '../app/(app)/_layout.tsx'), 'utf8');

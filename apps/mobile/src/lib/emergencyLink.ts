@@ -1,6 +1,7 @@
 import { distanceM, emergencyLink, SAME_STREET_M, type FoundAddress, type WherePlace } from '@runlime/shared/location';
 import { z } from 'zod';
 import { config } from './config';
+import { deadline } from './deadline';
 import { ASK_AFTER_MS, bookLinkNotices, dropLinkNotices, ENDING_BEFORE_MS } from './linkNotices';
 import { nearbyAddress } from './nearbyAddress';
 import { getKept, runOwner, setKept } from './runDb';
@@ -131,20 +132,20 @@ async function close(item: Closing) {
   return !pending().some((x) => x.id === item.id);
 }
 async function ask(item: Closing) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let done: (() => void) | undefined;
   try {
     if ((await signedIn()) !== item.owner) return false; // the server ignores anybody else without an error
     const answer = await Promise.race([
       supabase.rpc('close_emergency_link', { p_id: item.id }),
       new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), CLOSE_TIMEOUT_MS);
+        done = deadline(CLOSE_TIMEOUT_MS, () => resolve(null));
       }),
     ]);
     return !!answer && !answer.error && (await signedIn()) === item.owner;
   } catch {
     return false;
   } finally {
-    clearTimeout(timer);
+    done?.();
   }
 }
 /** Tries every link not yet confirmed closed; one attempt at a time. */

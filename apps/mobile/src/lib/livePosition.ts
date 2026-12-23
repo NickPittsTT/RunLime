@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { deadline } from './deadline';
 import { getKept, getState, runOwner, setKept, setState } from './runDb';
 import { supabase } from './supabase';
 import { readPublicSetting } from './settings';
@@ -42,16 +43,16 @@ async function tryClose(item:Closing) {
   return await askToClose(item) || Date.now() >= item.expires; // the server shows nothing after that time
 }
 async function askToClose(item:Closing) {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let done: (() => void) | undefined;
   try {
     if (await currentOwner() !== item.owner) return false;
     const answer = await Promise.race([
       supabase.rpc('close_live',{ p_id:item.id }),
-      new Promise<null>(resolve => { timer = setTimeout(() => resolve(null),CLOSE_TIMEOUT_MS); }),
+      new Promise<null>(resolve => { done = deadline(CLOSE_TIMEOUT_MS,() => resolve(null)); }),
     ]);
     return !!answer && !answer.error && await currentOwner() === item.owner;
   } catch { return false; }
-  finally { clearTimeout(timer); }
+  finally { done?.(); }
 }
 /** Tries every link still open; one attempt at a time. */
 export function retryClosing():Promise<void> {

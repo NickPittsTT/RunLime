@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accuracyRing, acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, missingTimeText, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { accuracyRing, acsmVo2, AUTO_PAUSE, FIRST_FIX_MS, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, missingTimeText, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -143,11 +143,14 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     // manual pause: no time while paused
     expect(summarise(walk, { startedAt: 0, now: last + 60_000, pauses: [[last, last + 60_000]], autoPause: false, live: true }).movingS).toBe(at(0));
   });
-  it('R3 saved run: time after the last fix counts only up to GAP_MS (recording stopped)', () => {
+  it('R3 and BR-6 saved run: up to GAP_MS after the last fix is moving time; longer is missing, whole', () => {
     const walk = straightRun(20, 1.4);
     const last = walk[walk.length - 1]!.t;
     const s = summarise(walk, { startedAt: 0, now: last + 120_000, autoPause: false });
-    expect(s.movingS).toBe(Math.round((last + 30_000) / 1000));
+    expect(s.movingS).toBe(Math.round(last / 1000));
+    expect(s.missingS).toBe(120);
+    const short = summarise(walk, { startedAt: 0, now: last + 30_000, autoPause: false });
+    expect([short.movingS, short.missingS]).toEqual([Math.round((last + 30_000) / 1000), 0]);
   });
   it('auto-pause on: standing still is still auto-paused (no moving time)', () => {
     const run = straightRun(400, 3);
@@ -211,6 +214,35 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     expect(missingTimeText(1440, true)).toMatch(/counts in Total time, but not in Moving time or pace/);
     expect(missingTimeText(0)).toBeNull();
     expect(missingTimeText(null)).toBeNull();
+  });
+  it('BR-6: missing time and moving time never share a second: at the end, at the start, around a pause, with no position at all', () => {
+    const from = (startS: number, endS: number) => straightRun((endS - startS) * 1.4, 1.4, { startT: startS * 1000 });
+    const min30 = 1_800_000;
+    for (const autoPause of [true, false]) {
+      // 30 minutes, the last 10 without a position.
+      const pts = from(0, 1200);
+      const lastS = Math.round(pts[pts.length - 1]!.t / 1000);
+      const end = summarise(pts, { startedAt: 0, now: min30, autoPause });
+      expect(end.missingS).toBe(1800 - lastS);
+      expect(end.movingS + end.missingS).toBe(1800);
+      // 30 minutes, the first position after 20.
+      const start = summarise(from(1200, 1800), { startedAt: 0, now: min30, autoPause });
+      expect(start.missingS).toBe(1200);
+      expect(start.movingS + start.missingS).toBe(1800);
+      expect(Math.abs(start.avgPaceSPerKm! - 1000 / 1.4)).toBeLessThan(12);
+      // Stopped while paused, with 5 minutes missing before the pause.
+      const paused = summarise(pts, { startedAt: 0, now: min30, pauses: [[1500_000, min30]], autoPause });
+      expect(paused.missingS).toBe(1500 - lastS);
+      expect(paused.movingS + paused.missingS).toBe(1500);
+      // Nothing at all.
+      expect(summarise([], { startedAt: 0, now: min30, autoPause })).toMatchObject({ missingS: 1800, movingS: 0, elapsedS: 1800 });
+    }
+    // The first kilometre does not get the minutes before the first position.
+    expect(summarise(from(1200, 2400), { startedAt: 0, now: 2_400_000, autoPause: false }).splits[0]).toBeLessThan(740);
+    // A slow GPS start (up to 3 minutes) stays as it was; a pause at the start is not missing time.
+    expect(summarise(from(170, 600), { startedAt: 0, now: 600_000, autoPause: false }).missingS).toBe(0);
+    expect(summarise(from(400, 600), { startedAt: 0, now: 600_000, pauses: [[10_000, 390_000]], autoPause: false }).missingS).toBe(0);
+    expect(FIRST_FIX_MS).toBe(180_000);
   });
   it('a recovered run ends at its last fix: distance and time up to the last point', () => {
     const run = straightRun(600, 3);
@@ -477,7 +509,7 @@ describe('C1b: auto-pause on from Start (owner Phase 6 test, messages 2026-12-19
     expect(Math.abs(saved.distanceM - 540)).toBeLessThan(10); // 180 s at 3 m/s
   });
 
-  it('moving, then standing with no new fixes at all: auto-paused 10 s after the last route point, saved = screen', () => {
+  it('moving, then standing with no new fixes at all: auto-paused 10 s after the last route point; saved, the whole stretch is missing', () => {
     // Emulator part D (20 Dec): a phone standing still may send few or no new fixes. The timer must not keep running.
     const pts = track(0, 60); // moving 0–60 s, then nothing
     for (const s of [65, 69]) expect(live(pts, s * 1000).movingS).toBe(s);
@@ -486,7 +518,9 @@ describe('C1b: auto-pause on from Start (owner Phase 6 test, messages 2026-12-19
       expect(l.movingS).toBe(70);
       expect(l.autoPaused).toBe(true);
     }
-    expect(summarise(pts, { startedAt: 0, now: 150_000, autoPause: true }).movingS).toBe(70);
+    // BR-6: 90 s without a position are said as missing, so none of them is in Moving time.
+    expect(summarise(pts, { startedAt: 0, now: 150_000, autoPause: true })).toMatchObject({ movingS: 60, missingS: 90 });
+    expect(summarise(pts, { startedAt: 0, now: 85_000, autoPause: true })).toMatchObject({ movingS: 70, missingS: 0 }); // up to 30 s: as on the screen
     // A late batch that shows the runner kept moving counts that time after all.
     const late = [...pts, { t: 100_000, lat: pts[pts.length - 1]!.lat + 120 / M_PER_DEG, lng: -61.5, acc: 5 }];
     expect(live(late, 100_000).movingS).toBe(100);

@@ -1,4 +1,5 @@
 import { fetch as xhrFetch } from 'whatwg-fetch';
+import { deadline } from './deadline';
 
 /**
  * The fetch every Supabase call uses (message 2026-12-12-03 §3.5, "Saved." stayed on "Saved on this phone" on Expo
@@ -24,6 +25,6 @@ export function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
     if (outer.aborted) ctrl.abort();
     else outer.addEventListener('abort', () => ctrl.abort());
   }
-  const timer = setTimeout(() => ctrl.abort(), ms);
-  return xhrFetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer));
+  const done = deadline(ms, () => ctrl.abort());
+  return xhrFetch(input, { ...init, signal: ctrl.signal }).finally(done);
 }

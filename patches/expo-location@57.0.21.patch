@@ -1,3 +1,17 @@
+diff --git a/android/src/main/AndroidManifest.xml b/android/src/main/AndroidManifest.xml
+index 2b645520b22c11a055f17ed4e7562cb4603d9296..484288170cce8588e16be033e2a8fcabe104e070 100644
+--- a/android/src/main/AndroidManifest.xml
++++ b/android/src/main/AndroidManifest.xml
+@@ -7,5 +7,9 @@
+       android:name=".services.LocationTaskService"
+       android:exported="false"
+       android:foregroundServiceType="location" />
++    <!-- RunLime patch (BR-5): keeps the Emergency card while the phone sleeps; only RunLime itself can call it. -->
++    <receiver
++      android:name=".services.RunLimeCardAlarm"
++      android:exported="false" />
+   </application>
+ </manifest>
 diff --git a/android/src/main/java/expo/modules/location/LocationModule.kt b/android/src/main/java/expo/modules/location/LocationModule.kt
 index b286ea277f3658b62ab9fd9ed1df67359cea46fc..fff650eb0a2d555a39b3a6860cee526acc6eb142 100644
 --- a/android/src/main/java/expo/modules/location/LocationModule.kt
@@ -22,10 +36,38 @@ index b286ea277f3658b62ab9fd9ed1df67359cea46fc..fff650eb0a2d555a39b3a6860cee526a
        mTaskManager.unregisterTask(taskName, LocationTaskConsumer::class.java)
        return@AsyncFunction
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95cb1d36380 100644
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a7141e778 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-@@ -17,7 +17,20 @@ import android.os.IBinder
+@@ -1,11 +1,13 @@
+ package expo.modules.location.services
+ 
+ import android.annotation.TargetApi
++import android.app.AlarmManager
+ import android.app.Notification
+ import android.app.NotificationChannel
+ import android.app.NotificationManager
+ import android.app.PendingIntent
+ import android.app.Service
++import android.content.BroadcastReceiver
+ import android.content.Context
+ import android.content.Intent
+ import android.content.pm.PackageManager
+@@ -14,10 +16,34 @@ import android.os.Binder
+ import android.os.Build
+ import android.os.Bundle
+ import android.os.IBinder
++import android.os.SystemClock
++
++/**
++ * RunLime patch (BR-5): Android's own clock wakes this, also in deep sleep and also after RunLime's process was ended. While the
++ * run or link has its service the Emergency card is renewed; when nothing is left, the notice takes the place of the card.
++ */
++class RunLimeCardAlarm : BroadcastReceiver() {
++  override fun onReceive(context: Context, intent: Intent) {
++    if (LocationTaskService.runLimeLive?.runLimeKeepCard(true) != true) LocationTaskService.runLimeServiceGone(context.applicationContext)
++  }
++}
  
  class LocationTaskService : Service() {
    private var mChannelId: String? = null
@@ -35,18 +77,18 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
 +  @Volatile var runLimeInFront = false
 +    private set
 +  private var runLimeCard: Bundle? = null
++  private var runLimeKeptAt = 0L
 +  private val runLimeTimer = android.os.Handler(android.os.Looper.getMainLooper())
 +  private val runLimeRefresh = object : Runnable {
 +    override fun run() {
-+      if (!runLimeInFront) return
-+      runLimeEmergencyNotice(true)
++      if (!runLimeKeepCard(false)) return
 +      runLimeTimer.postDelayed(this, RUNLIME_REFRESH_MS)
 +    }
 +  }
    private lateinit var mParentContext: Context
    private val mServiceId = sServiceId++
    private val mBinder: IBinder = ServiceBinder()
-@@ -35,9 +48,23 @@ class LocationTaskService : Service() {
+@@ -35,9 +61,23 @@ class LocationTaskService : Service() {
    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
      val extras = intent.extras
      if (extras != null) {
@@ -71,17 +113,18 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
      return START_REDELIVER_INTENT
    }
  
-@@ -48,6 +75,9 @@ class LocationTaskService : Service() {
+@@ -48,6 +88,10 @@ class LocationTaskService : Service() {
    }
  
    fun stop() {
 +    runLimeInFront = false
 +    runLimeTimer.removeCallbacks(runLimeRefresh)
++    runLimeAlarm(this, null)
 +    runLimeEmergencyNotice(false)
      stopForeground(true)
      stopSelf()
    }
-@@ -62,6 +92,104 @@ class LocationTaskService : Service() {
+@@ -62,6 +106,126 @@ class LocationTaskService : Service() {
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
      startForeground(mServiceId, notification)
@@ -89,6 +132,8 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
 +    runLimeInFront = true
 +    runLimeLive = this
 +    runLimeTimer.removeCallbacks(runLimeRefresh)
++    (getSystemService(NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(RUNLIME_GONE_ID)
++    runLimeKeptAt = 0L
 +    runLimeRefresh.run() // shows the Emergency card and keeps it as long as this service lives
 +    // The silent channel earlier versions used: not needed any more. Android refuses while something still uses it.
 +    if (Build.VERSION.SDK_INT >= 26) try { (getSystemService(NOTIFICATION_SERVICE) as? NotificationManager)?.deleteNotificationChannel(runLimeOldChannel) } catch (e: Exception) { }
@@ -97,9 +142,28 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
 +  override fun onDestroy() {
 +    runLimeInFront = false
 +    runLimeTimer.removeCallbacks(runLimeRefresh)
-+    if (runLimeLive === this || runLimeLive == null) runLimeEmergencyNotice(false)
++    if (runLimeLive === this || runLimeLive == null) {
++      runLimeAlarm(this, null)
++      runLimeEmergencyNotice(false)
++    }
 +    if (runLimeLive === this) runLimeLive = null
 +    super.onDestroy()
++  }
++
++  /**
++   * RunLime patch (BR-5): the Emergency card stays as long as this service is in front. Three things renew it: a timer while the
++   * phone is awake (it stands still in deep sleep), every position, and Android's alarm clock when neither came for a while.
++   * Each renewal puts the alarm off, so it rings only in sleep or when nothing is left. false = the service is not in front.
++   */
++  fun runLimeKeepCard(byAlarm: Boolean): Boolean {
++    if (!runLimeInFront) return false
++    val now = SystemClock.elapsedRealtime() // runs on in deep sleep
++    if (!byAlarm && runLimeKeptAt != 0L && now - runLimeKeptAt < RUNLIME_REFRESH_MS - 1_000L) return true
++    runLimeKeptAt = now
++    runLimeEmergencyNotice(true)
++    runLimeAlarm(this, if (byAlarm) RUNLIME_ALARM_AGAIN_MS else RUNLIME_ALARM_MS)
++    if (byAlarm) android.util.Log.i("RunLimeEmergency", "emergency notice kept by the alarm")
++    return true
 +  }
 +
 +  // RunLime patch (emergency, message 2026-12-21-12): opens the app's own emergency sheet over the lock screen. It never
@@ -113,7 +177,8 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
 +
 +  // Android asks to unlock before a notification BUTTON opens a screen, but not when the notification itself is tapped.
 +  // So a second quiet notification stands beside the run's while it records, and goes when recording ends. Android keeps an
-+  // ordinary notification when the app's process is ended, so it also goes by itself unless this service renews it (T-4).
++  // ordinary notification when the app's process is ended: the alarm then puts the notice in its place, and the card has a time
++  // limit of its own for a phone that also stops the alarm (T-4, BR-5).
 +  private fun runLimeEmergencyNotice(show: Boolean) {
 +    try {
 +      val manager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
@@ -186,7 +251,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
    }
  
    //region private
-@@ -106,6 +234,11 @@ class LocationTaskService : Service() {
+@@ -106,6 +270,11 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
@@ -198,7 +263,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
        .setSmallIcon(iconsResId)
        .build()
    }
-@@ -114,11 +247,16 @@ class LocationTaskService : Service() {
+@@ -114,11 +283,16 @@ class LocationTaskService : Service() {
    private fun prepareChannel(id: String?) {
      val notificationManager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager
        ?: return
@@ -218,31 +283,49 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
        notificationManager.createNotificationChannel(channel)
      }
    }
-@@ -143,6 +281,49 @@ class LocationTaskService : Service() {
+@@ -143,6 +317,71 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
 +    private const val RUNLIME_REFRESH_MS = 20_000L
-+    private const val RUNLIME_ALONE_MS = 60_000L
++    // Android may ring up to 75% later than asked, and in deep sleep only about 7 times an hour: hence 10 minutes once asleep.
++    private const val RUNLIME_ALARM_MS = 5 * 60_000L
++    private const val RUNLIME_ALARM_AGAIN_MS = 10 * 60_000L
++    // Longer than two late alarms in a row: a card missing during a run is worse than one that stays some minutes too long.
++    private const val RUNLIME_ALONE_MS = 45 * 60_000L
 +
 +    /** The service of the run or link being recorded, also when Android started it again without the app. */
 +    @Volatile var runLimeLive: LocationTaskService? = null
 +      private set
 +
++    /** Sets the one alarm, or takes it away (null). No exact alarm, so no extra permission. */
++    private fun runLimeAlarm(context: Context, inMs: Long?) {
++      try {
++        val alarms = context.getSystemService(ALARM_SERVICE) as? AlarmManager ?: return
++        val ring = PendingIntent.getBroadcast(context, RUNLIME_EMERGENCY_ID, Intent(context, RunLimeCardAlarm::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
++        if (inMs == null) alarms.cancel(ring) else alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + inMs, ring)
++      } catch (e: Exception) {
++        // The timer, the positions and the long limit are still there.
++        android.util.Log.w("RunLimeEmergency", "alarm failed: ${e.javaClass.simpleName}")
++      }
++    }
++
 +    /** The place of the Emergency card when nothing records or shares any more: what happened and what to do. */
 +    fun runLimeServiceGone(context: Context) {
-+      if (Build.VERSION.SDK_INT < 26) return
 +      try {
 +        val manager = context.getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
++        manager.cancel(RUNLIME_EMERGENCY_ID)
++        runLimeAlarm(context, null)
++        if (Build.VERSION.SDK_INT < 26) return
 +        if (manager.getNotificationChannel(RUNLIME_EMERGENCY_CHANNEL) == null) return // no run or link was ever shown
 +        val open = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return
 +        val icon = context.resources.getIdentifier("notification_icon", "drawable", context.packageName).takeIf { it != 0 } ?: context.applicationInfo.icon
 +        manager.notify(
-+          RUNLIME_EMERGENCY_ID,
++          RUNLIME_GONE_ID, // its own number: Android 14 took it away with the time limit of the card it replaced
 +          Notification.Builder(context, RUNLIME_EMERGENCY_CHANNEL)
 +            .setContentTitle("Your phone closed RunLime")
 +            .setContentText("Open RunLime to go on recording or sharing.")
-+            .setContentIntent(PendingIntent.getActivity(context, RUNLIME_EMERGENCY_ID + 1, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
++            .setContentIntent(PendingIntent.getActivity(context, RUNLIME_GONE_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 +            .setGroup(RUNLIME_EMERGENCY_CHANNEL)
 +            .setOnlyAlertOnce(true)
 +            .setAutoCancel(true)
@@ -259,17 +342,21 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..cd6292f02c6649b3f8e5c5e143def95c
 +
 +    /** Recording and sharing have ended, also when no service was left to take its cards along. */
 +    fun runLimeClearNotice(context: Context) {
-+      (context.getSystemService(NOTIFICATION_SERVICE) as? NotificationManager)?.cancel(RUNLIME_EMERGENCY_ID)
++      runLimeAlarm(context, null)
++      val manager = context.getSystemService(NOTIFICATION_SERVICE) as? NotificationManager ?: return
++      manager.cancel(RUNLIME_EMERGENCY_ID)
++      manager.cancel(RUNLIME_GONE_ID)
 +    }
 +
 +    private const val RUNLIME_EMERGENCY_ID = 811 // RunLime patch (emergency)
++    private const val RUNLIME_GONE_ID = 812
 +    private const val RUNLIME_RUN_CHANNEL = "runlime-recording"
 +    private const val RUNLIME_EMERGENCY_CHANNEL = "runlime-emergency"
      private var sServiceId = 481756
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
        "expo.modules.location.foreground_service_icon"
 diff --git a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..cdf6e3d72e5e5f350396d3247b63a6bf690a4336 100644
+index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..789cb11cc6f93011b2e53b256710c9c59cc5580f 100644
 --- a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -55,13 +55,16 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
@@ -289,7 +376,15 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..cdf6e3d72e5e5f350396d3247b63a6bf
      mTask = null
      mPendingIntent = null
      mLocationRequest = null
-@@ -178,7 +181,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -100,6 +103,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+    */
+   private fun handleLocationUpdate(locations: List<Location>) {
+     if (locations.isEmpty()) return
++    LocationTaskService.runLimeLive?.runLimeKeepCard(false) // RunLime patch (BR-5): a position wakes the phone, a timer does not
+ 
+     // Foreground: report immediately for responsive UI (matches iOS behavior)
+     if (!mIsHostPaused) {
+@@ -178,7 +182,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
@@ -301,7 +396,7 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..cdf6e3d72e5e5f350396d3247b63a6bf
        Log.w(TAG, "Foreground location task cannot be started while the app is in the background!")
        return
      }
-@@ -210,6 +217,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -210,6 +218,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
        extras.putString("appId", task.appScopeKey)
        extras.putString("taskName", task.name)
        extras.putBoolean("killService", serviceOptions.getBoolean("killServiceOnDestroy", false))
@@ -309,7 +404,7 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..cdf6e3d72e5e5f350396d3247b63a6bf
        serviceIntent.putExtras(extras)
        context.startForegroundService(serviceIntent)
        context.bindService(
-@@ -237,9 +245,12 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -237,9 +246,12 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    }
  
    private fun stopForegroundService() {
@@ -323,7 +418,7 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..cdf6e3d72e5e5f350396d3247b63a6bf
    /**
     * Reports locations immediately without deferred batching.
     * Used in foreground mode to provide responsive location updates (matches iOS behavior).
-@@ -352,6 +363,24 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -352,6 +364,24 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    companion object {
      private const val TAG = "LocationTaskConsumer"
      private const val FOREGROUND_SERVICE_KEY = "foregroundService"

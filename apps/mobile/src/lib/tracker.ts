@@ -1,10 +1,11 @@
 import { linkRun } from './planStore';
 import { coachRules, nextCue } from '@runlime/shared/training';
 import type { Guided } from './guided';
+import { stopOverdue } from './deadline';
 import { linkNeedsLocation, linkOn, sendLinkFix } from './emergencyLink';
 import { showLinkCard } from './linkNotices';
 import { sendPosition, stopSharing } from './livePosition';
-import { GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
+import { FIRST_FIX_MS, GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -53,6 +54,10 @@ interface ActiveRun {
   clockAheadMs?: number;
   /** When "Continue recording" was last tapped (external review T1): the stall watchdog measures from here too. */
   continuedAt?: number;
+  /** When RunLime itself last put the service back (BR-7): time for the first position, but it never puts the question off. */
+  broughtBackAt?: number;
+  /** The run is left alone until the runner answers Continue, Save or Discard; an emergency link's positions are not its own. */
+  askedAt?: number;
 }
 
 /** A position up to this much older than Start still counts as Start (the two clocks are never exactly equal). */
@@ -75,11 +80,12 @@ export function placeFix(a: { startedAt: number; oldFix?: { t: number; at: numbe
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
+  stopOverdue(); // BR-5: a request that hung while the phone slept makes room for this position
   // The emergency link uses the same positions, with or without a run (it returns at once when there is none).
   void sendLinkFix(data.locations.at(-1)!).catch(() => undefined);
   // After Stop (or with no run at all) late fixes are dropped, even if the location service hasn't stopped yet.
   let a = activeRun();
-  if (!a || a.stopRequestedAt) return;
+  if (!a || a.stopRequestedAt || a.askedAt) return;
   const locations: Location.LocationObject[] = [];
   const now = Date.now();
   for (const l of data.locations) {
@@ -221,7 +227,7 @@ export async function restoreRecordingCard(): Promise<boolean> {
  */
 export const GOES_ON_MS = 3600_000;
 function goesOn(a: ActiveRun | null, now: number): boolean {
-  if (!a || a.stopRequestedAt) return false;
+  if (!a || a.stopRequestedAt || a.askedAt) return false;
   const resumedAt = a.pauses.at(-1)?.[1] ?? 0;
   return a.pausedSince !== null || now - Math.max(lastPoint()?.t ?? a.startedAt, resumedAt, a.continuedAt ?? 0) <= GOES_ON_MS;
 }
@@ -241,9 +247,8 @@ export function bringBackService(now = Date.now()): Promise<boolean> {
 }
 async function putBack(now: number): Promise<boolean> {
   const wanted = () => {
-    const a = activeRun();
-    if (a) return goesOn(a, now) ? 'run' : null; // a run that is over or being asked about is left alone
-    return linkOn() ? 'link' : null;
+    if (goesOn(activeRun(), now)) return 'run';
+    return linkOn() ? 'link' : null; // a run that is over or being asked about is left alone, the link never is (BR-7)
   };
   if (Platform.OS !== 'android' || !wanted()) return true;
   const there = async () => (await lockScreenNative()?.runLimeServiceRunningAsync?.()) ?? true; // a build without the patch can't tell
@@ -257,10 +262,7 @@ async function putBack(now: number): Promise<boolean> {
     const what = wanted(); // it may have been stopped meanwhile
     if (!what) return true;
     console.warn(`run tracker: the phone ended the service of the ${what}; it is started again`);
-    const a = activeRun();
-    // As after "Continue recording": time for the first new position before the run counts as stopped.
-    if (a && !a.pausedSince) setState('active', { ...a, continuedAt: now } satisfies ActiveRun);
-    if (what === 'run') await startUpdates();
+    if (what === 'run') await startAgain('broughtBackAt', now);
     else await startLinkUpdates();
     await settle();
     if (!wanted()) {
@@ -300,6 +302,8 @@ const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
 });
 async function startUpdates() {
   serviceAskedAt = Date.now();
+  const a = activeRun();
+  if (a?.askedAt) setState('active', { ...a, askedAt: undefined } satisfies ActiveRun);
   await Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
   const link = linkOn();
   if (link) void linkCard(link.expires);
@@ -325,14 +329,20 @@ const LINK_OPTIONS: Location.LocationTaskOptions = {
 };
 async function startLinkUpdates() {
   serviceAskedAt = Date.now();
+  leaveForQuestion();
   await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
 }
 /** Shown, and taken away again if the link was stopped meanwhile. */
 const linkCard = (expires: number) => showLinkCard(true, expires).then(() => (linkOn() ? undefined : showLinkCard(false)));
 const recording = () => {
   const a = activeRun();
-  return !!a && !a.stopRequestedAt;
+  return !!a && !a.stopRequestedAt && !a.askedAt;
 };
+/** From here the run in progress waits for its runner's answer. */
+function leaveForQuestion() {
+  const a = activeRun();
+  if (a && !a.stopRequestedAt && !a.askedAt) setState('active', { ...a, askedAt: Date.now() } satisfies ActiveRun);
+}
 linkNeedsLocation(async () => {
   const link = linkOn();
   if (recording()) return link ? linkCard(link.expires) : showLinkCard(false);
@@ -462,7 +472,7 @@ export function lastPosition(now = Date.now()): { lat: number; lng: number; accu
  * no fix for STALE_AFTER_MS (STALE_FIRST_FIX_MS before the first fix, for a slow GPS start). A tunnel can also cause
  * this: the prompt then offers "Continue recording" and goes away by itself when fixes come back.
  */
-export const STALE_FIRST_FIX_MS = 180_000;
+export const STALE_FIRST_FIX_MS = FIRST_FIX_MS;
 export function runLooksStalled(now = Date.now()): boolean {
   const a = activeRun();
   // B2 (message 2026-12-12-03 §2f): never while paused (standing indoors with no fix is fine) or while stopping.
@@ -471,7 +481,8 @@ export function runLooksStalled(now = Date.now()): boolean {
   const last = lastFixAt() ?? now;
   // After "Continue recording" (external review T1, message 2026-12-12-03 §2e): measure from the tap, with the
   // first-fix allowance, until a new fix arrives; otherwise the prompt came straight back.
-  if (a.continuedAt && a.continuedAt > last) return now - a.continuedAt > STALE_FIRST_FIX_MS;
+  const startedAgain = Math.max(a.continuedAt ?? 0, a.broughtBackAt ?? 0);
+  if (startedAgain > last) return now - startedAgain > STALE_FIRST_FIX_MS;
   // After Resume, measure from the Resume tap: a pause with no fixes is not a stall.
   const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
   return now - Math.max(last, resumedAt) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
@@ -481,12 +492,29 @@ export function runLooksStalled(now = Date.now()): boolean {
 export async function continueRun(): Promise<boolean> {
   const a = activeRun();
   if (!a) return false;
-  setState('active', { ...a, stopRequestedAt: undefined, continuedAt: Date.now() } satisfies ActiveRun);
+  if (a.stopRequestedAt) setState('active', { ...a, stopRequestedAt: undefined } satisfies ActiveRun);
   try {
-    await startUpdates();
+    await startAgain('continuedAt', Date.now());
     return true;
   } catch {
     return false;
+  }
+}
+/**
+ * Starts the service again for the run. Like after Start there is time for the first position; `continuedAt` (the runner's own
+ * tap) also moves the hour after which RunLime asks, `broughtBackAt` does not. BR-7: a start that fails changes neither, or
+ * the question would never come.
+ */
+async function startAgain(what: 'continuedAt' | 'broughtBackAt', at: number) {
+  const before = activeRun();
+  // Set first: the run screen must not show "Recording stopped" while Android is starting the service.
+  if (before && !(what === 'broughtBackAt' && before.pausedSince)) setState('active', { ...before, [what]: at } satisfies ActiveRun);
+  try {
+    await startUpdates();
+  } catch (e) {
+    const a = activeRun();
+    if (a && a.id === before?.id) setState('active', { ...a, [what]: before[what] } satisfies ActiveRun);
+    throw e;
   }
 }
 
@@ -541,14 +569,15 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     }
     const running = await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false);
     // B2: a paused run whose recording service is still on is live, however long ago the last fix was.
-    if (running && a.pausedSince) return 'live';
+    if (running && a.pausedSince && !a.askedAt) return 'live';
     const points = activePoints();
     const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
-    const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0);
-    if (running && now - lastFix <= LAUNCH_STALE_MS) return 'live';
-    if (goesOn(a, now) && (await continueRun())) return 'live';
+    const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0, a.broughtBackAt ?? 0);
+    if (running && !a.askedAt && now - lastFix <= LAUNCH_STALE_MS) return 'live';
+    if (goesOn(a, now) && (await startAgain('broughtBackAt', now).then(() => true, () => false))) return 'live';
     // Device log only (no personal data): why a run in progress was judged stopped.
     console.warn(`run tracker: launch check says unfinished (recording service on: ${running}, seconds since last fix: ${Math.round((now - lastFix) / 1000)})`);
+    if (!goesOn(a, now)) leaveForQuestion();
     await stopLocationUpdatesSafely();
     return 'unfinished';
   })();

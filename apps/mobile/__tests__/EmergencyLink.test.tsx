@@ -320,6 +320,19 @@ describe('stop', () => {
 });
 
 describe('gaps', () => {
+  it('BR-5: a request that hangs while the phone sleeps (timers stand still) does not hold up the next positions', async () => {
+    await act(async () => void (await startLink(null, null)));
+    lookUp.mockImplementation((_, init) => new Promise((_r, no) => init!.signal!.addEventListener('abort', () => no(new Error('aborted')))));
+    clock += 1_000;
+    await gps(0);
+    expect(fixes()).toHaveLength(0); // waiting for the street
+    clock += 20_000; // no timer has run
+    await gps(0);
+    expect(fixes()).toHaveLength(1);
+    clock += SEND_EVERY_MS;
+    await gps(0);
+    expect(fixes()).toHaveLength(2);
+  });
   it('no connection never ends it; the runner sees since when, and it goes on by itself', async () => {
     await startLink(null, null);
     await gps();

@@ -36,6 +36,11 @@ jest.mock('@/lib/config', () => ({ config: { webUrl: 'https://runlime.example' }
 jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert: jest.fn(), armNoSignal: async () => true, disarmNoSignal: async () => undefined }));
 let mockFollowers: { id: string; display_name: string }[] = [];
 jest.mock('@/lib/social', () => ({ fetchConnections: async () => ({ followers: mockFollowers, requests: [] }) }));
+let mockSlowMs = 0;
+jest.mock('@/lib/emergency', () => {
+  const real = jest.requireActual('@/lib/emergency');
+  return { ...real, shareWithFollowers: async (shown: unknown) => { if (mockSlowMs) await new Promise((r) => setTimeout(r, mockSlowMs)); return real.shareWithFollowers(shown); } };
+});
 const mockNativeRace = jest.fn(async (_: string | null) => undefined);
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeModule: () => ({ setEmergencyRace: (j: string | null) => mockNativeRace(j) }) }));
 const mockLocation = {
@@ -88,6 +93,7 @@ beforeEach(async () => {
   for (const k of Object.keys(mockKept)) delete mockKept[k];
   mockParams = {};
   mockFollowers = [];
+  mockSlowMs = 0;
   mockSaved = [];
   mockSecure.clear();
   mockLocation.permission = 'granted';
@@ -346,16 +352,26 @@ describe('the screen', () => {
     render(<EmergencyScreen />);
     await screen.findByText(SAY);
     expect(await screen.findByText(/works while a run is being recorded/)).toBeTruthy(); // said before the tap
-    const tap = () => fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
-    tap();
+    // A tap while the last one is still being answered does nothing: the button is off and shows that it is busy. The words from
+    // before that tap can still be on the screen, so each tap waits for the button, not for the words (CI run 51426112711).
+    const button = () => screen.getByRole('button', { name: 'Share my location with followers' });
+    const tap = async () => {
+      fireEvent.press(button());
+      await waitFor(() => expect(button()).toBeEnabled());
+    };
+    mockSlowMs = 80; // a slow phone or connection
+    fireEvent.press(button());
+    expect(button()).toBeDisabled();
+    expect(button()).toBeBusy();
+    await waitFor(() => expect(button()).toBeEnabled());
     expect(await screen.findByText(/works while a run is being recorded/)).toBeTruthy();
     mockState.active = { id: 'run1' };
-    tap();
+    await tap();
     expect(await screen.findByText(/no approved followers/)).toBeTruthy();
     expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
     mockFollowers = [{ id: 'f1', display_name: 'Runner 1' }];
     mockRpc.mockImplementation(async (fn: string) => (fn === 'open_live' ? { data: null, error: { message: 'offline' } } : raceAnswer));
-    tap();
+    await tap();
     expect(await screen.findByText(/could not start/)).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Send my location by message' }));
     expect(shareSheet).toHaveBeenLastCalledWith({ message: expect.stringContaining('query=10.65000%2C-61.50000') });

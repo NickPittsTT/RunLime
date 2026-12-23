@@ -25,6 +25,8 @@ export const MIN_STEP_M = 5;
  * no distance (no straight line across it) and no time.
  */
 export const GAP_MS = 30_000;
+/** No position at all from Start for longer than this is missing time too (BR-6); below it is a slow GPS start. */
+export const FIRST_FIX_MS = 180_000;
 /** Average pace shows from this distance (owner, Phase 6 carry-over: short walks from 0.05 km). Below it a few metres of
  * GPS drift would swing the figure wildly, so the app shows –:– until then. */
 export const PACE_FROM_M = 50;
@@ -51,7 +53,8 @@ export interface RunSummary {
   movingS: number;
   /** T-5: real time from Start to Stop (or now), pauses and recording gaps included. */
   elapsedS: number;
-  /** T-5: seconds without any position (recording gaps, and the time since the last fix once it is a gap); no pauses. */
+  /** T-5: seconds without any position (recording gaps, a long wait for the first one, and the time since the last fix once it is a gap);
+   *  no pauses. In a saved run none of it is in `movingS` (BR-6). */
   missingS: number;
   /** null until 100 m have been covered */
   avgPaceSPerKm: number | null;
@@ -116,6 +119,9 @@ export function summarise(
     const b = fixes[i]!.t;
     if (b - a - pausedWithin(a, b) > GAP_MS) gaps.push([a, b]);
   }
+  // BR-6: no position for a long time from Start is missing time too, up to the first fix or, with none at all, until now.
+  const firstFixAt = fixes[0]?.t ?? opts.now;
+  const missing: [number, number][] = firstFixAt - opts.startedAt - pausedWithin(opts.startedAt, firstFixAt) > FIRST_FIX_MS ? [[opts.startedAt, firstFixAt], ...gaps] : gaps;
   const spansGap = (a: number, b: number) => gaps.some(([g0, g1]) => g0 >= a && g1 <= b);
 
   // Route: good fixes at least MIN_STEP_M apart; a gap always starts a new stretch (the first fix after it is kept).
@@ -230,7 +236,7 @@ export function summarise(
     while (distance >= nextKm) {
       // the km boundary was crossed inside this segment: interpolate the time
       const over = (distance - nextKm) / d;
-      const at = countedUpTo(b.t - over * (b.t - a.t), [...pauses, ...autoPausedRaw, ...gaps]) / 1000;
+      const at = countedUpTo(b.t - over * (b.t - a.t), [...pauses, ...autoPausedRaw, ...missing]) / 1000;
       splits.push(Math.round(at - movingAtLastSplit));
       movingAtLastSplit = at;
       nextKm += 1000;
@@ -283,16 +289,15 @@ export function summarise(
     }
   }
   const last = fixes[fixes.length - 1] ?? null;
-  const gapMs = gaps.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);
+  const gapMs = missing.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);
   const sinceLastMs = last ? Math.max(0, opts.now - last.t - pausedWithin(last.t, opts.now)) : 0;
   // Owner 2026-12-12-03 (§2c R3): the live timer is refreshed every second whatever the GPS does (late or batched
-  // fixes can't freeze it). The saved run also drops recording gaps (GAP_MS rule) and anything after the last fix
-  // beyond GAP_MS.
+  // fixes can't freeze it). The saved run also drops every stretch that `missingS` counts, whole (BR-6): no
+  // second is ever in both Moving time and the missing time.
   const out: [number, number][] = [...pauses, ...autoPausedOut];
   if (!opts.live) {
-    out.push(...gaps);
-    const tailFrom = last ? last.t + GAP_MS : Infinity;
-    if (!inPause(opts.now) && tailFrom < opts.now) out.push([tailFrom, opts.now]);
+    out.push(...missing);
+    if (last && sinceLastMs > GAP_MS) out.push([last.t, opts.now]);
   }
   const moving = countedUpTo(opts.now, out) / 1000;
   return {

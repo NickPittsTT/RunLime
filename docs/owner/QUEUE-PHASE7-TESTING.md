@@ -56,3 +56,7 @@ Assessment and order: [PHASE7-FINAL-AUDIT-RESPONSE.md](reviews/PHASE7-FINAL-AUDI
 ## Q16 (after the pilot): export a run for a spreadsheet
 
 Owner, 23 Dec 14:08 TT: exporting GPX was hard, could it be Excel. Not in build 11 (feature freeze). GPX stays, because other running apps read it. Idea: a CSV beside it, which Excel opens. If the difficulty turns out to be a fault in the export itself, that part is a bug and comes sooner.
+
+## Q12, real result (owner's C6 test, build 10, 23 Dec 13:24 to 13:36 TT)
+
+Counted 6.95 km in 12 min 46 s, about 1:50 per km, as a normal outing, with no question. 5.3 km of it is three straight lines (44, 166 and 234 s) where the car was faster than 43 km/h: positions are dropped until the average falls to that limit, then the whole stretch is added. This matches the simulation. The boards are safe (the server refuses under 2:35 per km); personal totals and Coach are not. Not a build 11 fault: known limit. Recommended first on the after-pilot list. No location is stored here.

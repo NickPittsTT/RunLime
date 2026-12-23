@@ -28,7 +28,7 @@ Replaces the earlier "Personal Coach · proposed only" draft. Personal Coach is 
 
 **Check with a doctor.** Check with a doctor before you start or increase activity, especially if you have a health condition, are pregnant, take medication for blood pressure or your heart, or have not been active for a long time. Coach asks a few readiness questions. If you answer yes to any of them, Coach asks you to check with a doctor first; you can continue only by confirming that you have checked or that you accept the risk.
 
-**Stop if something feels wrong.** Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. In an emergency in Trinidad and Tobago call 811 for an ambulance (or 990 for the fire service; 999 for the police). When you tell Coach that an outing caused pain or made you unwell, Coach pauses your plan.
+**Stop if something feels wrong.** Stop and seek medical help if you feel pain, dizziness, chest discomfort or shortness of breath. In an emergency in Trinidad and Tobago call 811 for an ambulance (or 990 for the Trinidad and Tobago Fire Service (TTFS); 999 for the Trinidad and Tobago Police Service (TTPS)). When you tell Coach that an outing caused pain or made you unwell, Coach pauses your plan.
 
 **Your choice and your risk.** Taking part in any activity is your own choice and at your own risk. You decide whether, when and how hard to exercise, and you are responsible for your route, the weather, traffic and your surroundings. Suggestions, calorie figures and weight guidance are estimates and can be wrong. RunLime does not promise any fitness, weight or health result.
 
@@ -42,7 +42,7 @@ Questions for counsel: (1) Is the limitation wording enforceable as drafted unde
 
 ## Emergency button and race-day contacts · DRAFT for counsel review (Claude Code, 21 Dec 2026, owner message 2026-12-21-12)
 
-**RunLime is not an emergency service.** The Emergency screen shows public emergency numbers for Trinidad and Tobago (ambulance 811, police 999, fire and backup ambulance 990) and, on race day, the medical tent and emergency contact the race's organiser entered. A number opens your phone's dialler; you make the call. RunLime never calls anyone, does not monitor you, does not detect falls or illness, and does not send help.
+**RunLime is not an emergency service.** The Emergency screen shows public emergency numbers for Trinidad and Tobago (ambulance 811, TTPS 999, TTFS and backup ambulance 990) and, on race day, the medical tent and emergency contact the race's organiser entered. A number opens your phone's dialler; you make the call. RunLime never calls anyone, does not monitor you, does not detect falls or illness, and does not send help.
 
 **It may not work.** It depends on your phone, battery, signal, location settings and permissions. The position and address shown are estimates and can be wrong. Numbers can change. Always tell the dispatcher what you see around you, such as a street name or landmark.
 

@@ -1,11 +1,11 @@
 ---
 slug: health
 title: Health Disclaimer
-version: 2026-12-22-draft3
+version: 2026-12-23-draft4
 ---
 # Health Disclaimer
 
-**DRAFT, pending legal review.** Last updated: 22 December 2026
+**DRAFT, pending legal review.** Last updated: 23 December 2026
 
 **RunLime is not a doctor, a medical service or a medical device. It does not give medical advice.**
 
@@ -14,8 +14,8 @@ version: 2026-12-22-draft3
 
 In an emergency in Trinidad and Tobago, call:
 - **811** for an ambulance
-- **999** for the police
-- **990** for the fire service, or as a backup for an ambulance
+- **999** for the police, the Trinidad and Tobago Police Service (TTPS)
+- **990** for the fire service, the Trinidad and Tobago Fire Service (TTFS), or as a backup for an ambulance
 
 RunLime does not detect emergencies and does not call anyone for you.
 
@@ -43,4 +43,4 @@ Coach asks a few health questions. If you answer yes to any, it asks you to chec
 ## Look after yourself
 - Trinidad and Tobago is hot and humid. Drink water, protect yourself from the sun, and avoid hard exercise in extreme heat, storms and lightning.
 - Watch for traffic. Don't look at your phone while you cross a road. Keep the volume low enough to hear what is around you.
-- Follow the law and the marshals.
+- Follow the law, and the instructions of the organiser's team, the police (TTPS) and the fire service (TTFS).

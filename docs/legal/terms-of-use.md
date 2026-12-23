@@ -1,7 +1,7 @@
 ---
 slug: terms
 title: Terms of Use
-version: 2026-12-23-draft7
+version: 2026-12-23-draft8
 ---
 # RunLime Terms of Use
 
@@ -20,7 +20,7 @@ These terms are an agreement between you and RunLime, operated by {{operator_nam
 ## 2. What RunLime is, and isn't
 - RunLime is an independent race calendar, run and walk tracker and runners' community. **We don't organise races**, and we don't handle race registration, entry fees or official timing.
 - Organisers or our team supply event details. They can be wrong or change. Always check with the organiser.
-- Taking part in an event is between you and the organiser. Follow the organiser's rules, the law and the marshals.
+- Taking part in an event is between you and the organiser. Follow the organiser's rules and the law. On the day, follow the instructions of the organiser's team, the Trinidad and Tobago Police Service (TTPS) and the Trinidad and Tobago Fire Service (TTFS).
 - Runner features are in the app. The website is for organisers, administrators and public race pages. You can also use it to download your data or delete your account.
 
 ## 3. Your content
@@ -69,7 +69,7 @@ You choose who follows your live position. The Privacy Policy explains who can s
 - An emergency message goes only when **you press send**. We can't promise that it arrives, that anyone reads it, or that help comes.
 - The **emergency link** opens without RunLime. **Anyone who has it can see your location** until you stop it or 6 hours pass. To share for longer, start a new link. If nobody stops it, your last known street and time stay visible for another 24 hours. Use it only in an emergency, and stop it when you are safe.
 - All of this depends on your phone, battery, signal, location settings and other companies' services. The street or address shown can be wrong. Tell the person who answers what you can see around you: the street, junction or landmark.
-- **In an emergency, call first:** 811 for an ambulance, 999 for the police, 990 for the fire service or a backup ambulance.
+- **In an emergency, call first:** 811 for an ambulance, 999 for the police (TTPS), 990 for the fire service (TTFS) or a backup ambulance.
 - **Before you save someone as an emergency contact, tell them and get their agreement.** Remove them if they ask.
 
 ## 5. Premium subscription

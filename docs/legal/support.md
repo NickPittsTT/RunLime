@@ -1,13 +1,13 @@
 ---
 slug: support
 title: Support
-version: 2026-12-23-draft4
+version: 2026-12-23-draft5
 ---
 # RunLime Support
 
 **DRAFT, pending legal review.** Last updated: 23 December 2026
 
-**In an emergency, don't write to us. Call 811 (ambulance), 999 (police) or 990 (fire, or backup ambulance).** Nobody at RunLime watches this mailbox around the clock.
+**In an emergency, don't write to us. Call 811 for an ambulance, 999 for the Trinidad and Tobago Police Service (TTPS), or 990 for the Trinidad and Tobago Fire Service (TTFS) or a backup ambulance.** Nobody at RunLime watches this mailbox around the clock.
 
 - **Email:** {{support_email}}. We aim to reply within 2 working days.
 - **In the app:** Menu → Help & legal → Contact support.

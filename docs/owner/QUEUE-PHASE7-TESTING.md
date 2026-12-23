@@ -46,3 +46,7 @@ Assessment and order: [PHASE7-FINAL-AUDIT-RESPONSE.md](reviews/PHASE7-FINAL-AUDI
 - **Group B, before the wider pilot:** FA-03, 13, 15 (size), 17, 21.
 - **Group C, before public launch or iOS:** FA-18, 19, 20, 22.
 - **Owner decided, 22 Dec 21:43 TT:** the emergency link stays in build 11. Build it only after FA-04, FA-05 and FA-06 are fixed and tested.
+
+## After the pilot starts (new ideas held by the feature freeze)
+
+- **Q14 (owner, 23 Dec 08:58 TT, while testing build 10):** he likes Coach. The Workout library is one long list and is hard to scroll. Make each group (Walks, Runs, Strength circuits, Mobility and so on) fold open and closed, one at a time, like the app menu already does. Layout only, no change to content. He also could not find strength training: Coach > Workout library > Strength circuits. The Main Reviewer suggested holding it under the freeze; the owner may make an exception.

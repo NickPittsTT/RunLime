@@ -64,14 +64,25 @@ select tests.clear_authentication();
 select public.tidy_emergency_links();
 select ok((select lat is null and lng is null and fixed_at is null and street is not null from public.emergency_links where id = :'id'), 'the stored position is removed');
 select tests.authenticate_as(:'runner');
-select public.open_emergency_link() as second \gset
-select tests.authenticate_anon();
-select is(public.read_emergency_link(:'token') ->> 'state', 'ended', 'a new link leaves the last street of the ended one readable');
 select tests.clear_authentication();
 update public.emergency_links set expires_at = now() - interval '24 hours 1 second' where id = :'id';
 select is(public.read_emergency_link(:'token'), null, 'after 24 hours nothing is given');
 select public.tidy_emergency_links();
 select is((select count(*)::int from public.emergency_links where id = :'id'), 0, 'and nothing is stored');
+
+-- BR-2: a new link closes the one that ended by itself; its owner's phone keeps only the new one.
+select tests.authenticate_as(:'runner');
+select public.open_emergency_link() as early \gset
+select public.emergency_link_fix((:'early'::jsonb ->> 'id')::uuid, 10.66, -61.51, 5, 0, 'Maraval Road');
+select tests.clear_authentication();
+update public.emergency_links set expires_at = now() - interval '1 second' where id = (:'early'::jsonb ->> 'id')::uuid;
+select is(public.read_emergency_link(:'early'::jsonb ->> 'token') ->> 'street', 'Maraval Road', 'ended: its last street is readable');
+select tests.authenticate_as(:'runner');
+select public.open_emergency_link() as second \gset
+select tests.authenticate_anon();
+select is(public.read_emergency_link(:'early'::jsonb ->> 'token'), null, 'a new link closes the ended one, last street included');
+select tests.clear_authentication();
+select is((select count(*)::int from public.emergency_links where id = (:'early'::jsonb ->> 'id')::uuid), 0, 'and nothing of it is stored');
 
 -- A link that ended without any street leaves nothing.
 update public.emergency_links set expires_at = now() - interval '1 second', lat = 10, lng = -61, fixed_at = now() where id = (:'second'::jsonb ->> 'id')::uuid;

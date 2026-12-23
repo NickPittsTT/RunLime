@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import { coachLibrary, coachRules, day, moduleWorkout, type CoachSetup } from '@runlime/shared/training';
 import CoachScreen from '../app/(app)/coach';
 import LibraryScreen from '../app/(app)/library';
@@ -141,6 +142,25 @@ describe('workout library screen (21-11 §3)', () => {
     await openGroup(/^Strength circuits, /);
     fireEvent.press(screen.getByTestId('library-start-whole-body'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session-timer', params: expect.objectContaining({ module: 'whole-body', level: '1' }) });
+  });
+  it('BR-1: after "Pain or unwell" the same pause and Resume show here and nothing guided starts until Resume', async () => {
+    fakeNow('2027-01-04T15:00:00Z');
+    const plan = beginPlan(accepted(), setup(), day.parse('2027-01-04'));
+    await saveCoach('alice', recordTimerSession(plan, '2027-01-04', 'pain'));
+    render(<LibraryScreen />);
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('library-open-strength'));
+    fireEvent.press(screen.getByTestId('library-start-whole-body'));
+    fireEvent.press(screen.getByTestId('library-open-run'));
+    for (const b of screen.getAllByText('Start guided session')) fireEvent.press(b);
+    expect(mockPush).not.toHaveBeenCalled();
+    expect(takeWorkout()).toBeUndefined();
+    const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    fireEvent.press(screen.getByText('Resume Coach'));
+    act(() => ask.mock.calls[0]![2]!.find((b) => b.text === 'Resume')!.onPress!());
+    expect(screen.queryByTestId('pain-pause')).toBeNull();
+    fireEvent.press(screen.getAllByText('Start guided session')[0]!);
+    expect(mockPush).toHaveBeenCalledWith('/run');
   });
   it('after 6 months on Coach the long-term sessions appear; pool sessions say there is no spoken guidance', async () => {
     fakeNow('2027-07-05T15:00:00Z');

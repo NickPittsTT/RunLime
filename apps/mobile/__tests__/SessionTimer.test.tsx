@@ -15,7 +15,10 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, push: jest.fn() }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
 const mockFinish = jest.fn(async (..._a: unknown[]) => undefined);
-jest.mock('@/lib/coachStore', () => ({ finishTimerSession: (...a: unknown[]) => mockFinish(...a) }));
+jest.mock('@/lib/coachStore', () => ({ finishTimerSession: (...a: unknown[]) => mockFinish(...a), painPaused: (d: { painAt?: number }) => d.painAt !== undefined, resumeCoach: () => ({}) }));
+let mockCoach: { painAt?: number } = {};
+const mockUpdate = jest.fn();
+jest.mock('@/lib/useCoach', () => ({ useCoach: () => ({ data: mockCoach, update: mockUpdate }) }));
 
 const plan = timerPlan(moduleById('whole-body')!, 1, 3);
 const seconds = (s: number) => act(() => { jest.advanceTimersByTime(s * 1000); });
@@ -23,6 +26,7 @@ const seconds = (s: number) => act(() => { jest.advanceTimersByTime(s * 1000); }
 beforeEach(() => {
   jest.useFakeTimers({ now: new Date('2027-07-05T15:00:00Z') });
   jest.clearAllMocks();
+  mockCoach = {};
   mockParams = { module: 'whole-body', level: '1', seed: '3', coach: '2027-07-05' };
 });
 afterEach(() => jest.useRealTimers());
@@ -34,6 +38,14 @@ describe('circuit timer', () => {
     seconds(30);
     expect(mockSpeak).not.toHaveBeenCalled();
     expect(mockAwake).not.toHaveBeenCalled();
+  });
+
+  it('BR-1: after "Pain or unwell" the timer waits, whatever opened it; Resume is offered', () => {
+    mockCoach = { painAt: 1 };
+    render(<SessionTimer />);
+    expect(screen.getByTestId('pain-pause')).toBeTruthy();
+    expect(screen.queryByTestId('timer-start')).toBeNull();
+    expect(screen.getByText('Resume Coach')).toBeTruthy();
   });
 
   it('speaks each cue at its second, once, writes it in the transcript, and keeps the screen on while running', () => {

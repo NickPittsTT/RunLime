@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { coachRules, day } from '@runlime/shared/training';
+import { coachRules, dateOf, day, seasonOn } from '@runlime/shared/training';
 import CoachScreen from '../app/(app)/coach';
-import { beginPlan, emptyCoach, loadCoach, saveCoach, type CoachData } from '@/lib/coachStore';
+import { SeasonCard } from '@/components/SeasonCard';
+import { beginPlan, emptyCoach, joinSeason, loadCoach, saveCoach, type CoachData } from '@/lib/coachStore';
 
 // Seasons (message 2026-12-21-11 §8, map C-47): join from Coach, the season's focus, hydration and example weeks; an
 // admin override from settings moves the dates. Personal and on this phone only.
@@ -59,6 +60,15 @@ describe('seasons on Coach', () => {
     fireEvent.press(screen.getByTestId('coach-season-leave'));
     expect(await screen.findByTestId('coach-season-join')).toBeTruthy();
     await waitFor(async () => expect((await loadCoach('alice')).seasons).toEqual({}));
+  });
+  it('BR-1: after "Pain or unwell" its sessions wait until Resume', async () => {
+    const d = joinSeason(planned(), seasonOn(dateOf(day.parse('2028-02-28')))!);
+    const { rerender } = render(<SeasonCard data={{ ...d, painAt: '2028-02-28' as never }} update={jest.fn()} overrides={undefined} />);
+    fireEvent.press(screen.getByTestId('coach-season-start-0-0'));
+    expect(mockPush).not.toHaveBeenCalled();
+    rerender(<SeasonCard data={d} update={jest.fn()} overrides={undefined} />);
+    fireEvent.press(screen.getByTestId('coach-season-start-0-0'));
+    expect(mockPush).toHaveBeenCalledWith('/run');
   });
   it('an admin override from settings moves the season (here: Carnival Ready ended early, so no season today)', async () => {
     mockSettings = { 'coach.season_overrides': [{ season: 'carnival-ready', year: 2028, starts_on: '2028-01-02', ends_on: '2028-02-20' }] };

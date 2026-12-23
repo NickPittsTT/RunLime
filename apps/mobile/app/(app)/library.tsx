@@ -6,9 +6,10 @@ import {
 } from '@runlime/shared/training';
 import { FoldHeader } from '@/components/FoldHeader';
 import { FocusProgrammes } from '@/components/Journey';
+import { PainPause } from '@/components/PainPause';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
 import { checkJourney } from '@/lib/coachJourney';
-import { coachDays, logSession, newLogId, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
+import { coachDays, logSession, newLogId, painPaused, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
 import { openModule } from '@/lib/openModule';
 import { useTheme } from '@/lib/theme';
 import { useCoach } from '@/lib/useCoach';
@@ -84,6 +85,8 @@ export default function Library() {
   const shown = all.filter((m) => offerable(m, { path: 'browse', coachDays: data ? coachDays(data) : 0, ability: data?.ability }));
   const locked = all.filter((m) => m.library === 'long-term' && !m.eventOnly && !shown.includes(m)).length;
   const seed = todayTT();
+  // BR-1: after "Pain or unwell" nothing guided starts here either, until Resume. A free run or walk stays possible.
+  const paused = !!data && painPaused(data);
 
   const save = (log: SessionLog, feel: Feel) => {
     if (data) update(checkJourney(logSession(data, newLogId(), dateOf(seed), log, feel), runs));
@@ -93,6 +96,7 @@ export default function Library() {
   return (
     <Screen testID="library">
       <T variant="caption" testID="coach-caveat-line">{coachRules.wording.everyScreen}</T>
+      {paused ? <PainPause data={data} update={update} /> : null}
       {locked ? <Notice tone="info">{`${locked} more sessions unlock after 6 months on Coach.`}</Notice> : null}
       {TYPES.map(([type, heading]) => {
         const list = shown.filter((m) => m.type === type);
@@ -119,7 +123,7 @@ export default function Library() {
                   {m.hydration ? <T variant="caption">{m.hydration}</T> : null}
                   {mode === 'log'
                     ? <T variant="caption">No spoken guidance in the pool. Do it at your own pace, then log the time and how it felt.</T>
-                    : <Button testID={`library-start-${m.id}`} label={mode === 'route' ? 'Start guided session' : 'Start timer'} onPress={() => open(m)} />}
+                    : <Button testID={`library-start-${m.id}`} label={mode === 'route' ? 'Start guided session' : 'Start timer'} disabled={!data || paused} onPress={() => open(m)} />}
                   {m.type === 'cross-training' && data ? (logging === m.id
                     ? <LogForm start={moduleMinutes(m, lv)} onSave={(minutes, feel) => { save({ module: m.id, kind: kindOfModule(m.type), minutes }, feel); setLogging(undefined); }} onCancel={() => setLogging(undefined)} />
                     : <Button testID={`library-log-${m.id}`} variant="secondary" label="Log it (time and feel)" onPress={() => setLogging(m.id)} />) : null}

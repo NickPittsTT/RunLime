@@ -6,7 +6,7 @@ import { useTheme } from '@/lib/theme';
 import { Avatar } from './Avatar';
 import { BRAND_PANEL, BrandLogo } from './BrandLogo';
 import { CountBadge, FoldHeader } from './FoldHeader';
-import { T } from './ui';
+import { RevealContext, T, useReveal } from './ui';
 
 export interface MenuItem {
   key: string;
@@ -62,6 +62,7 @@ export function SideMenu({
 }) {
   const { c, minTouchTarget, spacing } = useTheme();
   const insets = useSafeAreaInsets();
+  const { reveal, contentRef, scrollProps } = useReveal();
   const openedAt = useRef(0);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
   useEffect(() => {
@@ -144,26 +145,30 @@ export function SideMenu({
           >
             <T style={{ color: c.leaf, fontWeight: '800', textDecorationLine: 'underline' }}>View profile</T>
           </Pressable>
-          <ScrollView>
-            {items.map((it) => row(it))}
-            {groups.map((g) => {
-              const expanded = openGroup === g.key;
-              return (
-                <View key={g.key} testID={`menu-group-${g.key}`} style={{ borderTopWidth: 1, borderColor: c.border }}>
-                  <FoldHeader
-                    title={g.title}
-                    icon={g.icon}
-                    expanded={expanded}
-                    onPress={() => settled() && setOpenGroup(expanded ? null : g.key)}
-                    badge={g.badge}
-                    badgeTestID={`menu-badge-${g.key}`}
-                    inset={spacing.lg}
-                  />
-                  {expanded ? g.items.map((it) => row(it, true)) : null}
-                </View>
-              );
-            })}
-          </ScrollView>
+          <RevealContext.Provider value={reveal}>
+            <ScrollView {...scrollProps} testID="menu-list">
+              <View ref={contentRef} collapsable={false}>
+                {items.map((it) => row(it))}
+                {groups.map((g) => {
+                  const expanded = openGroup === g.key;
+                  return (
+                    <View key={g.key} testID={`menu-group-${g.key}`} style={{ borderTopWidth: 1, borderColor: c.border }}>
+                      <FoldHeader
+                        title={g.title}
+                        icon={g.icon}
+                        expanded={expanded}
+                        onPress={() => settled() && setOpenGroup(expanded ? null : g.key)}
+                        badge={g.badge}
+                        badgeTestID={`menu-badge-${g.key}`}
+                        inset={spacing.lg}
+                      />
+                      {expanded ? g.items.map((it) => row(it, true)) : null}
+                    </View>
+                  );
+                })}
+              </View>
+            </ScrollView>
+          </RevealContext.Provider>
         </View>
         <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={close} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' }} />
       </View>

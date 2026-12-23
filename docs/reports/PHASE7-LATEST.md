@@ -113,14 +113,30 @@ and "is cancelled". Then once more with **Going**: expect "is postponed to", "is
 
 | Check | Result |
 |---|---|
-| App tests | 747 pass |
+| App tests | 750 pass |
 | Shared tests | 485 pass |
 | Lint, types, secret scan | 0 errors |
 | CI on `ea919ad` (database tests on all new migrations, website in a real browser) | Passed, run 51370433977 |
 | CI on `d58903d` | Failed on one website test that still expected the old public key (Q10). Test corrected in `1bc1baf` |
-| Emulator: daily steps and library groups, on `d58903d` | Running, run 51365934947 |
-| Emulator: one-tap Emergency, lock screen and the emergency link, on `ea919ad` | Queued, run 51372469522. **Until it passes, the link's Android service is proved only in tests with a stand-in for Android** |
+| Emulator: daily steps and library groups, run 51365934947 on `d58903d` | **Failed**, 7 checks: 1 app bug (3 checks, fixed in C-136) and 2 outdated script checks. Repeated on the fixed commit, see below |
+| Emulator: one-tap Emergency, lock screen and the emergency link, run 51372469522 on `ea919ad` | **Failed**, 14 checks; causes below, no app bug found so far. Repeated on the fixed commit |
 | iPhone | Not tested |
+
+**What the two emulator runs showed (23 Dec)**
+
+| Failed check | Cause | What changed |
+|---|---|---|
+| Library circuit did not open (Android 11, 14, 16) | **App bug, mine (Part 3).** With one group open, opening a lower one closed it and moved the page, so the first workouts were off the top | Fixed, also in the side menu. `FoldReveal.test.tsx`: 2 of 3 fail on the old code, 3 of 3 pass now |
+| No event plan | Script: the line now also names the strength circuit. The screenshot shows the plan | Script |
+| No 30-day view | Script: since FA-01 the pain pause ends only with Resume, not by answering again | Script presses Resume first |
+| Race contact, on the Emergency screen and the lock screen | Script: since FA-14 only a race you are going to shows without asking; the sample user had not answered | Script answers Going |
+| Street line | Script: the test position was 4 minutes old, and the screen correctly said "Last known place, 4 min ago" (FA-04) | Script sends a fresh position |
+| Link on without a run | Script: the notice with Stop sharing was above the part on screen | Script scrolls up |
+| Sharing notification missing (Android 14; during a run on 14 and 16) | **Probably the script** (0.8): the check can miss a notification that is there. Android 16 did show it before and after the run. The same fault means "goes with Stop" was not proved either | Script now prints the notifications. **Open until the repeat run** |
+| Coach plan made | Script: the "link is closed" notice pushed the answers down | Script presses OK first |
+
+These parts of the link did pass on Android 14 and 16: positions reached the server, went on with the app away and the screen off,
+and after the run ended; Stop removed everything from the server.
 
 ---
 

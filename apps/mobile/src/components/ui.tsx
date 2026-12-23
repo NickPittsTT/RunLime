@@ -13,6 +13,9 @@ import {
   type RefreshControlProps,
   type TextInputProps,
   type TextProps,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
@@ -44,18 +47,11 @@ export function keyboardOverlap(screen: { y: number; height: number }, keyboardT
 type Reveal = (node: View | TextInput | null) => void;
 export const RevealContext = createContext<Reveal | null>(null);
 
-/** `footer` stays on screen under the scrolling part (the Emergency button on the run screen, 21-12). */
-/** Shown at the top of every screen (T-2: the live link that is still closing). Set once, in app/(app)/_layout.tsx. */
-export const TopNotice = createContext<ReactNode>(null);
-/** `ownNotice`: the screen shows the notice itself, lower down (the live run: Pause and Stop stay in reach). */
-export function Screen({ children, scroll = true, refreshControl, testID, footer, ownNotice }: { ownNotice?: boolean; children: ReactNode; scroll?: boolean; refreshControl?: ReactElement<RefreshControlProps>; testID?: string; footer?: ReactNode }) {
-  const { c, spacing } = useTheme();
-  const topNotice = useContext(TopNotice);
+/** A scroll view that can bring one of its parts into view. Used by every screen and by the side menu. */
+export function useReveal() {
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
   const view = useRef({ offset: 0, height: 0 });
-  const frameRef = useRef<View>(null);
-  const [keyboard, setKeyboard] = useState(0);
   // Keep the focused field fully above the keyboard: on focus, once the keyboard has opened (the view shrinks), and
   // whenever a multi-line box grows (owner retest B2: the report box's lower lines hid behind the keyboard).
   const reveal = useCallback<Reveal>((node) => {
@@ -72,6 +68,25 @@ export function Screen({ children, scroll = true, refreshControl, testID, footer
       );
     }, 150);
   }, []);
+  const scrollProps = {
+    ref: scrollRef,
+    scrollEventThrottle: 32,
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => void (view.current.offset = e.nativeEvent.contentOffset.y),
+    onLayout: (e: LayoutChangeEvent) => void (view.current.height = e.nativeEvent.layout.height),
+  };
+  return { reveal, contentRef, scrollProps };
+}
+
+/** `footer` stays on screen under the scrolling part (the Emergency button on the run screen, 21-12). */
+/** Shown at the top of every screen (T-2: the live link that is still closing). Set once, in app/(app)/_layout.tsx. */
+export const TopNotice = createContext<ReactNode>(null);
+/** `ownNotice`: the screen shows the notice itself, lower down (the live run: Pause and Stop stay in reach). */
+export function Screen({ children, scroll = true, refreshControl, testID, footer, ownNotice }: { ownNotice?: boolean; children: ReactNode; scroll?: boolean; refreshControl?: ReactElement<RefreshControlProps>; testID?: string; footer?: ReactNode }) {
+  const { c, spacing } = useTheme();
+  const topNotice = useContext(TopNotice);
+  const { reveal, contentRef, scrollProps } = useReveal();
+  const frameRef = useRef<View>(null);
+  const [keyboard, setKeyboard] = useState(0);
   // Leave room for the keyboard: the screen keeps its full size and its content area stops at the keyboard's top, so
   // every field and the button under it can be scrolled into view while typing.
   useEffect(() => {
@@ -103,13 +118,10 @@ export function Screen({ children, scroll = true, refreshControl, testID, footer
         {scroll ? (
           <RevealContext.Provider value={reveal}>
             <ScrollView
-              ref={scrollRef}
+              {...scrollProps}
               testID={testID}
               keyboardShouldPersistTaps="handled"
               refreshControl={refreshControl}
-              scrollEventThrottle={32}
-              onScroll={(e) => (view.current.offset = e.nativeEvent.contentOffset.y)}
-              onLayout={(e) => (view.current.height = e.nativeEvent.layout.height)}
             >
               {body}
             </ScrollView>

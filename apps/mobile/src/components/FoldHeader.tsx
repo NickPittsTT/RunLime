@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps } from 'react';
+import { useContext, useEffect, useRef, type ComponentProps } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
-import { T } from './ui';
+import { RevealContext, T } from './ui';
 
 /** The small green number next to a menu row or a closed group (unread chats). */
 export function CountBadge({ count, testID }: { count: number; testID?: string }) {
@@ -30,8 +30,16 @@ export function FoldHeader({ title, icon, expanded, onPress, badge = 0, badgeTes
 }) {
   const { c, minTouchTarget, spacing } = useTheme();
   const count = expanded ? 0 : badge;
+  // Opening a group closes the open one. When that one is above, everything moves up and the new group's first rows
+  // would be off the top of the screen (emulator run 51365934947), so its heading is brought back into view.
+  const reveal = useContext(RevealContext);
+  const head = useRef<View>(null);
+  useEffect(() => {
+    if (expanded) reveal?.(head.current);
+  }, [expanded, reveal]);
   return (
     <Pressable
+      ref={head}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={[title, detail, count ? `${count} unread` : ''].filter(Boolean).join(', ')}

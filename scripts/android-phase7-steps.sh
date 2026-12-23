@@ -266,7 +266,7 @@ if [ "$HC" = yes ]; then
     scroll_id event-distance-10k; scroll_id event-ability-novice; scroll_id event-days-4
     flow "- scrollUntilVisible:" "    element:" "      id: event-goal" "    direction: DOWN" "- tapOn:" "    id: event-goal" "- inputText: \"1:05:00\"" "- hideKeyboard"
     scroll_id event-create
-    if see "About .* minutes this week" 20000; then say "PASS  $MODE_RUN: event plan made for a 10 km on $race_day (week, phase and sessions shown)"; else say "FAIL  $MODE_RUN: no event plan after set-up"; status=1; fi
+    if see "About .* minutes this week.*" 20000; then say "PASS  $MODE_RUN: event plan made for a 10 km on $race_day (week, phase and sessions shown)"; else say "FAIL  $MODE_RUN: no event plan after set-up"; status=1; fi
     shot 33-event-plan-light; night yes; shot 33-event-plan-dark; night no
   else
     say "FAIL  $MODE_RUN: Train for an event did not open"; shot 33-event-stopped; status=1
@@ -284,6 +284,10 @@ if [ "$HC" = yes ]; then
   else
     say "FAIL  $MODE_RUN: no season card on Coach"; shot 34-season-stopped; status=1
   fi
+  # The pain answer above paused Coach, and only Resume ends that (FA-01: answering again does not).
+  flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000" \
+    "- scrollUntilVisible:" "    element:" "      text: \"Resume Coach\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Resume Coach\"" "- tapOn: \"(Resume|RESUME)\"" \
+    && say "PASS  $MODE_RUN: Resume ends the pain pause" || { say "FAIL  $MODE_RUN: Coach could not be resumed"; status=1; }
   # Weight goal: change the Coach answers to "Lose weight through activity" (other answers kept) for the 30-day view.
   if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000" \
      "- scrollUntilVisible:" "    element:" "      text: \"Change my answers\"" "    direction: DOWN" "    timeout: 30000" "- tapOn: \"Change my answers\""; then

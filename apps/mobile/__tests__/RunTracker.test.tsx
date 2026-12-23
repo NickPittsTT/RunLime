@@ -86,7 +86,8 @@ jest.mock('@/lib/entitlements', () => ({ useEntitlement: () => mockAllowed }));
 const mockReplace = jest.fn();
 let mockTitle: string | undefined;
 jest.mock('expo-router', () => ({ Stack: { Screen: (p: { options?: { title?: string } }) => ((mockTitle = p.options?.title), null) }, useRouter: () => ({ replace: mockReplace, back: jest.fn(), push: jest.fn() }) }));
-jest.mock('@/components/RaceMap', () => ({ RaceMap: () => null }));
+const mockMap = jest.fn();
+jest.mock('@/components/RaceMap', () => ({ RaceMap: (p: { height?: number }) => (mockMap(p), null) }));
 
 // eslint-disable-next-line import/first
 import RunScreen from '../app/(app)/run';
@@ -416,7 +417,15 @@ describe('run tracker (Phase 5)', () => {
     mockLive = { distanceM: 1234, movingS: 400, elapsedS: 1860, missingS: 1440, avgPaceSPerKm: 324, splits: [], route: [], autoPaused: false, paused: false };
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     render(<RunScreen />);
-    expect(await screen.findByTestId('missing-time')).toHaveTextContent(/^No position for 24 min\. Distance may be too short\. .*No restrictions.*Autostart/);
+    expect(await screen.findByTestId('missing-time')).toHaveTextContent('No position for 24 min. Distance may be too short.');
+    expect(screen.getByTestId('missing-help')).toHaveTextContent(/No restrictions.*Autostart/);
+    // Emulator run 51411382205: with the help above the map, Stop slid under the Emergency bar and "Stop run" out of view.
+    const order = () => JSON.stringify(screen.toJSON());
+    expect(order().indexOf('missing-help')).toBeGreaterThan(order().indexOf('"Stop"'));
+    const tall = (mockMap.mock.calls.at(-1)![0] as { height: number }).height;
+    fireEvent.press(screen.getByRole('button', { name: 'Stop' }));
+    expect(screen.getByRole('button', { name: 'Stop run' })).toBeTruthy();
+    expect((mockMap.mock.calls.at(-1)![0] as { height: number }).height).toBeLessThanOrEqual(tall - 100);
     os.restore();
   });
 

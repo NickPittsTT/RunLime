@@ -44,6 +44,16 @@ git diff ee288ae..origin/claude/phase-7-integration
 | 7. Daily steps run | Script. The library checks ran while the pain pause held the library; they now run after Resume. The Coach and library checks now scroll to the notice (on Coach it stands below the season card) |
 | 8. **BR-4** | Each held Start button in the library and in the season card now says why: "Paused because you felt pain or unwell. To start again, press Resume Coach ...", and where to find it. The two tests failed on the old source |
 
+### Run 51411382205 (`7ce77b2`): the HyperOS case passes, and one real fault found
+
+| Finding | App or script | What was done |
+|---|---|---|
+| HyperOS case, run and link, Android 14 and 16: "Your phone closed RunLime" shows, also on the lock screen; no lone Emergency card; opening RunLime brings the service and both cards back | All passed (High) | Nothing |
+| **After a gap, "Stop shows the summary" failed on both versions.** The notice about the gap, with the Xiaomi help in it, pushed Stop half under the Emergency bar and "Stop run" out of view. A runner had to scroll to stop | **App, from my T-5 change** (High for Stop, seen on the screenshots; Medium for "Stop run") | The Xiaomi help now stands below Pause and Stop, and the map is lower while Stop asks. Test failed on the old source |
+| Sign-in "stopped" on Android 14; everything after it worked | Script | The activity notice came later than the 8 seconds the script waited; now 30 |
+
+Seen, not changed: the timer on the run screen goes on during a gap (your rule of 12 December, R3); the summary takes the gap out and says so.
+
 ### The one failed T-4 check in run 51400668869: script fault, on Android 14 and 16. Confidence: High
 
 "A minute is gone without a word" failed on both versions, because the script judged an **empty** screen text. It read the screen while
@@ -114,10 +124,12 @@ A different, real fault in these notifications was found with T-4: they stayed a
 | CI on `5167046` and on `f13e167` (database tests, website) | Passed, runs 51394567329 and 51400736054 |
 | Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Failed, as it must: cause above |
 | Emulator, T-4 on the fixed app (`3c4b5c2`), run 51400668869 | One check failed on both versions: script fault, explained above |
+| Emulator, T-4 and the HyperOS case (`7ce77b2`), run 51411382205 | HyperOS case passed; Stop fault above |
 | Emulator, T-4 and the HyperOS case, newest commit | Running |
 | Emulator, emergency link and one-tap Emergency, newest commit | Running |
 | Emulator, daily steps, plans paused after pain, library, newest commit | Running. The earlier run 51394579686 had five script faults (item 7); I stopped it |
-| CI with the new test 071, newest commit | Running |
+| CI with the new test 071 (`7ce77b2`), run 51411377078 | Passed: test 071 and all 1328 database checks |
+| CI, newest commit | Running |
 | iPhone | Not tested |
 
 ---

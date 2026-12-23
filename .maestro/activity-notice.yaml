@@ -7,10 +7,11 @@ appId: tt.runlime.app.dev
     visible: "Start run|Training plans and Coach"
     timeout: 60000
 # Home can show for a moment before the notice check answers (Android 14 run 50865688064: "Start run" matched, then
-# the notice covered Home). Give the notice up to 8 seconds to appear before going on without it.
+# the notice covered Home). Give the notice up to 30 seconds to appear before going on without it (8 was too
+# short on a slow runner, Android 14 run 51411382205).
 - extendedWaitUntil:
     visible: "Training plans and Coach"
-    timeout: 8000
+    timeout: 30000
     optional: true
 - runFlow:
     when:

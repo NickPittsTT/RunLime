@@ -379,7 +379,7 @@ export default function RunScreen() {
         {/* What to do now and next sits right under the numbers, visible without scrolling (emulator check, map C-37). */}
         {activeRun()?.guided && <GuidedProgress />}
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
-        {missingTimeText(live.missingS) ? <Notice tone="info" testID="missing-time">{`${missingTimeText(live.missingS)}${Platform.OS === 'android' ? ` ${XIAOMI_HELP}` : ''}`}</Notice> : null}
+        {missingTimeText(live.missingS) ? <Notice tone="info" testID="missing-time">{missingTimeText(live.missingS)}</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while you are recording.'}</T>
         {cardMissing ? (
           <Notice tone="danger" testID="card-missing">
@@ -389,7 +389,8 @@ export default function RunScreen() {
             </View>
           </Notice>
         ) : null}
-        <RaceMap label="Your route so far" height={activeRun()?.guided ? 200 : 260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
+        {/* Lower while Stop asks, so "Stop run" is never under the Emergency bar (emulator, 23 Dec 2026). */}
+        <RaceMap label="Your route so far" height={confirmStop ? 100 : activeRun()?.guided ? 200 : 260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
         {/* Pause and Stop right under the map: in a Coach session they were below the screen (emulator, 22 Dec 2026). */}
         {confirmStop ? (
           <View testID="stop-confirm" accessibilityLiveRegion="polite" style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: c.danger }}>
@@ -420,6 +421,8 @@ export default function RunScreen() {
             }}
           />
         </View>
+        {/* Below Pause and Stop: above the map it pushed Stop under the Emergency bar (T-5, emulator run 51411382205). */}
+        {missingTimeText(live.missingS) && Platform.OS === 'android' ? <T variant="caption" testID="missing-help">{XIAOMI_HELP}</T> : null}
         {/* T-3: below Pause and Stop, so opening the share step never pushes them away. */}
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <Music />

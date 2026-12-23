@@ -168,7 +168,10 @@ silent() { # $1 = run | link, $2 = first screenshot number, $3 = title of its ca
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 40000" "- tapOn: \"Start\"" >/dev/null
 if see "Recording continues with the screen locked.*" 60000; then
   walk 0 6; silent run 77 'RunLime is recording your run'
-  flow "- openLink: runlime://run" >/dev/null; tap "Stop" >/dev/null; tap "Stop run" >/dev/null
+  # No new positions here on purpose: the notice about the gap is on, and Stop must still be in reach.
+  flow "- openLink: runlime://run" >/dev/null; sleep 3; shot 79-run-silent-reopened
+  check "run, silent: Stop is in reach under the notice" tap "Stop"
+  shot 79-run-silent-asked; check "run, silent: and Stop run too" tap "Stop run"
   check "run, silent: Stop shows the summary" see "Run finished" 20000
   check "run, silent: discarded" discard_run
 else fail "the second run did not start"; shot 77-run-not-started; fi

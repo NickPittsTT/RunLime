@@ -45,16 +45,16 @@ describe('side menu (OBS-01, owner 11 Dec)', () => {
         onProfile={() => undefined}
         items={[]}
         groups={[
-          { key: 'community', title: 'Community', icon: 'people-outline', items: [{ key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: onClubs }] },
+          { key: 'social', title: 'Social', icon: 'people-outline', items: [{ key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: onClubs }] },
           { key: 'run', title: 'Run', icon: 'walk-outline', items: [{ key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => undefined }] },
         ]}
       />,
     );
     t += 100;
-    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Social' }));
     expect(screen.queryByRole('button', { name: 'Clubs' })).toBeNull(); // guard
     t += MENU_TAP_GUARD_MS;
-    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Social' }));
     fireEvent.press(screen.getByRole('button', { name: 'Clubs' }));
     expect(onClubs).toHaveBeenCalled();
     fireEvent.press(screen.getByRole('button', { name: 'Run' }));
@@ -65,7 +65,7 @@ describe('side menu (OBS-01, owner 11 Dec)', () => {
 });
 
 describe('chat badge (6.27)', () => {
-  it('Chat in the Community group shows its unread count', () => {
+  it('Q15: the unread count shows on the closed Social heading, then on Chat when it is open', () => {
     let t = 1_000_000;
     const now = jest.spyOn(Date, 'now').mockImplementation(() => t);
     render(
@@ -77,11 +77,13 @@ describe('chat badge (6.27)', () => {
         stat=""
         onProfile={() => undefined}
         items={[]}
-        groups={[{ key: 'community', title: 'Community', icon: 'people-outline', items: [{ key: 'chat', label: 'Chat', icon: 'chatbubbles-outline', badge: 4, onPress: () => undefined }] }]}
+        groups={[{ key: 'social', title: 'Social', icon: 'people-outline', badge: 4, items: [{ key: 'chat', label: 'Chat', icon: 'chatbubbles-outline', badge: 4, onPress: () => undefined }] }]}
       />,
     );
     t += MENU_TAP_GUARD_MS + 100;
-    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
+    expect(screen.getByTestId('menu-badge-social')).toHaveTextContent('4');
+    fireEvent.press(screen.getByRole('button', { name: 'Social, 4 unread' }));
+    expect(screen.queryByTestId('menu-badge-social')).toBeNull();
     expect(screen.getByTestId('menu-badge-chat')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Chat, 4 unread' })).toBeTruthy();
     now.mockRestore();

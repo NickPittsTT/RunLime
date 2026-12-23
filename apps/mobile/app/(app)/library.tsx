@@ -4,11 +4,13 @@ import { View } from 'react-native';
 import {
   coachLibrary, coachRules, dateOf, kindOfModule, moduleMinutes, offerable, sessionMode, type CoachModule, type Feel, type Outing,
 } from '@runlime/shared/training';
+import { FoldHeader } from '@/components/FoldHeader';
 import { FocusProgrammes } from '@/components/Journey';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
 import { checkJourney } from '@/lib/coachJourney';
 import { coachDays, logSession, newLogId, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
 import { openModule } from '@/lib/openModule';
+import { useTheme } from '@/lib/theme';
 import { useCoach } from '@/lib/useCoach';
 
 /**
@@ -19,7 +21,7 @@ import { useCoach } from '@/lib/useCoach';
  */
 const TYPES: [CoachModule['type'], string][] = [
   ['walk', 'Walks'], ['run', 'Runs'], ['strength', 'Strength circuits'], ['mobility', 'Mobility'],
-  ['recovery', 'Recovery'], ['rain-day', 'Indoor (rainy days)'], ['cross-training', 'Cross-training'],
+  ['recovery', 'Recovery'], ['rain-day', 'Indoor'], ['cross-training', 'Cross-training'],
 ];
 
 const limits = coachRules.journey.logMinutes;
@@ -72,9 +74,12 @@ function Recent({ data, update }: { data: CoachData; update: (d: CoachData) => v
 
 export default function Library() {
   const router = useRouter();
+  const { c } = useTheme();
   const { data, update, runs } = useCoach();
   const [level, setLevel] = useState<Record<string, 1 | 2 | 3>>({});
   const [logging, setLogging] = useState<string>();
+  // Q14 (owner, 23 Dec): the groups fold like the side menu; all closed at first, one open at a time.
+  const [openType, setOpenType] = useState<CoachModule['type']>();
   const all = coachLibrary().modules;
   const shown = all.filter((m) => offerable(m, { path: 'browse', coachDays: data ? coachDays(data) : 0, ability: data?.ability }));
   const locked = all.filter((m) => m.library === 'long-term' && !m.eventOnly && !shown.includes(m)).length;
@@ -93,9 +98,15 @@ export default function Library() {
         const list = shown.filter((m) => m.type === type);
         if (!list.length) return null;
         return (
-          <View key={type} style={{ gap: 10 }}>
-            <T variant="title">{heading}</T>
-            {list.map((m) => {
+          <View key={type} testID={`library-group-${type}`} style={{ gap: 10, borderTopWidth: 1, borderColor: c.border }}>
+            <FoldHeader
+              testID={`library-open-${type}`}
+              title={heading}
+              detail={`${list.length} ${list.length === 1 ? 'workout' : 'workouts'}`}
+              expanded={openType === type}
+              onPress={() => { setOpenType(openType === type ? undefined : type); setLogging(undefined); }}
+            />
+            {(openType === type ? list : []).map((m) => {
               const lv = level[m.id] ?? 1;
               const mode = sessionMode(m);
               return (

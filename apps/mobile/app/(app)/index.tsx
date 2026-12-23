@@ -200,11 +200,25 @@ export default function HomeScreen() {
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
-    { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
     // Phase 7 Coach v1 (2026-12-21-06 §7): a top item and in the Run group, while coach.enabled is on.
     ...(coachOn ? [{ key: 'coach', label: 'Coach', icon: 'barbell-outline', onPress: () => router.push('/coach') } satisfies MenuItem] : []),
   ];
   const menuGroups: MenuGroup[] = [
+    // Q15 (owner, 23 Dec): right under Coach, with Race photos; an unread chat shows on the closed heading.
+    {
+      key: 'social',
+      title: 'Social',
+      icon: 'people-outline',
+      badge: chatOn ? chatUnread : 0,
+      items: [
+        { key: 'photos', label: 'Race photos', icon: 'images-outline', onPress: () => router.push('/photos') },
+        { key: 'followers', label: 'Followers and following', icon: 'person-add-outline', onPress: () => router.push('/people') },
+        // 6.27: hidden at once when an admin turns chat off (chat.enabled).
+        ...(chatOn ? [{ key: 'chat', label: 'Chat', icon: 'chatbubbles-outline', badge: chatUnread, onPress: () => router.push('/chat') } satisfies MenuItem] : []),
+        { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
+        { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
+      ],
+    },
     {
       key: 'races',
       title: 'Races',
@@ -225,18 +239,6 @@ export default function HomeScreen() {
         { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
         { key: 'heat', label: 'Heat guide', icon: 'sunny-outline', onPress: () => router.push('/heat-guide') },
         { key: 'shoes', label: 'Shoes', icon: 'footsteps-outline', onPress: () => router.push('/shoes') },
-      ],
-    },
-    {
-      key: 'community',
-      title: 'Community',
-      icon: 'people-outline',
-      items: [
-        { key: 'leaderboards', label: 'Leaderboards', icon: 'bar-chart-outline', onPress: () => router.push('/leaderboards') }, // OBS-02 / IR-02: no prize imagery
-        { key: 'clubs', label: 'Clubs', icon: 'shield-outline', onPress: () => router.push('/clubs') },
-        { key: 'followers', label: 'Followers', icon: 'person-add-outline', onPress: () => router.push('/people') },
-        // 6.27: hidden at once when an admin turns chat off (chat.enabled).
-        ...(chatOn ? [{ key: 'chat', label: 'Chat', icon: 'chatbubbles-outline', badge: chatUnread, onPress: () => router.push('/chat') } satisfies MenuItem] : []),
       ],
     },
     {

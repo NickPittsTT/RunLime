@@ -364,6 +364,7 @@ describe('cross-training log in the library', () => {
     fakeNow('2027-07-05T15:00:00Z');
     await saveCoach('alice', { ...beginPlan(accepted(), setup(), D('2027-07-05')), firstDay: '2027-01-04' });
     render(<LibraryScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: /^Cross-training, / }));
     fireEvent.press(await screen.findByTestId('library-log-pool-lengths'));
     fireEvent.changeText(screen.getByTestId('log-minutes'), '3');
     fireEvent.press(screen.getByTestId('log-save'));

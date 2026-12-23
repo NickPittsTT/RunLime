@@ -233,9 +233,11 @@ adb shell wm size reset; adb shell wm density reset; night no
 # ---- Message 2026-12-21-11 §3: the workout library. A circuit on the timer with spoken cues (transcript, skip, stop)
 # and a guided interval session from the library on the run screen (location is still granted from the Coach part).
 open_library() { flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: library" "    timeout: 30000"; }
+# Q14: the groups are closed when the library opens; open_group taps a heading (walk, run, strength, ...).
+open_group() { scroll_id "library-open-$1" 60; }
 scroll_id() { flow "- scrollUntilVisible:" "    element:" "      id: $1" "    direction: DOWN" "    speed: ${2:-40}" "    timeout: 120000" "- tapOn:" "    id: $1"; }
 # The library keeps its scroll position, so the checks go in page order: runs first, then circuits.
-if open_library && scroll_id library-start-timed-intervals 60 && see "Timed intervals.*|.*intervals.*level 1" 20000; then
+if open_library && open_group run && scroll_id library-start-timed-intervals 60 && see "Timed intervals.*|.*intervals.*level 1" 20000; then
   tap "Start"
   flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
   if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
@@ -245,7 +247,7 @@ if open_library && scroll_id library-start-timed-intervals 60 && see "Timed inte
 else
   say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
 fi
-if open_library && scroll_id library-start-whole-body 60 && see_id timer-start; then
+if open_library && open_group strength && scroll_id library-start-whole-body 60 && see_id timer-start; then
   say "PASS  $MODE_RUN: library circuit opens the timer (nothing plays before Start)"; shot 31-circuit-ready
   flow "- tapOn:" "    id: timer-start"; sleep 12
   if see_id timer-transcript; then say "PASS  $MODE_RUN: timer running, spoken cues written in the transcript"; else say "FAIL  $MODE_RUN: no transcript on the timer"; status=1; fi

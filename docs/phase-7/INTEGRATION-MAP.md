@@ -321,6 +321,9 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-126 | `appLinks.ts` | Q10, SIGNING-KEY-PLAN step 11 (code part): the old public key is out of assetlinks.json; the deploy check compares the live file with this list, so it follows. The APK check still refuses that key by name. Live only with the approved build 11 release | Owner message 2026-12-23-02 | |
 | C-127 | `race-notice-delivery.mjs`, `staging-diagnostics.yml` | T-1: read-only check of race notices (made, sent, receipts), kinds, times and counts only | Owner message 2026-12-23-02 | |
 | C-128 | Migration 20261223000500, `push.ts` | T-1: back on and cancelled notices also reach people who checked in, or whose check-in a postponement closed, without having answered Going; the app no longer registers the phone over and over while it is open | Owner message 2026-12-23-02 | |
+| C-129 | `library.tsx`, `FoldHeader.tsx`, `android-phase7-steps.sh`, `android-phase7-emergency.sh` | Q14: the Workout library groups fold like the menu: closed at first, one open at a time, each with its number of workouts | Owner message 2026-12-23-02 | |
+| C-130 | `index.tsx`, `SideMenu.tsx` | Q15: menu group Social right under Coach (Race photos, Followers and following, Chat, Clubs, Leaderboards); unread chats show on the closed heading; same links and screens | Owner message 2026-12-23-02 | |
+| C-131 | `EmergencyButton.tsx`, `android-phase7-emergency.sh` | D1: one tap opens the Emergency screen, no holding. Opening it calls nobody and shares nothing | Owner message 2026-12-23-02 | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

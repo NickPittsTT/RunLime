@@ -11,6 +11,93 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Build 11 corrections (messages 2026-12-23-02 and -03), 23 Dec 2026
+
+**Part 1 is coded and ready for review. Part 3 and Part 2 item 7 are coded too.** Nothing merged, deployed or built. The four new
+migrations ran only on CI's throwaway database. "Fails before" = the new test was run on the old source and failed.
+
+Review from the commit before the corrections to the newest one:
+
+```
+git diff 48603b9..origin/claude/phase-7-integration
+```
+
+### Part 1
+
+| ID | What changed for the runner | Tests | Fails before | Commit | Still needs a phone |
+|---|---|---|---|---|---|
+| FA-01 | "Pain or unwell" pauses every plan until you resume | EventPlan, Journey, PlanLink | Yes | `8b6e6c0` | Report pain with a race plan on |
+| FA-02 | A recovery walk never says run (screen, voice, vibration) | RunTracker, LockScreenStats, eventPlan | Yes | `8b6e6c0` | Listen to one recovery walk |
+| FA-04 | The street leads and always belongs to the position shown; an old one shows its age; no written coordinates | Emergency, location | Yes | `1640a28` | Walk two streets with the sheet open |
+| FA-05, IR-10 | Stop is retried until the server confirms, also after a restart | LiveClosing | Yes | `1640a28` | Stop with no signal (needs a follower) |
+| FA-06 | Names of who sees the link, before the tap | Emergency | Yes | `1640a28` | Needs a follower |
+| FA-14 | A saved race contact ends with its race | Emergency, 067 | Yes | `1640a28` | No |
+| T-2, T-3 | Says when sharing has not started; Pause and Stop stay in reach | LiveClosing, Phase7 | Yes | `1640a28` | Look once |
+| FA-15 | A save cut short keeps the last good copy (Coach, plans, sign-in) | chunkedSecureStore | Yes | `bad4822` | Update over build 10: Coach and sign-in still there |
+| FA-07 | Sign-up accepts only the Terms and Privacy published now | ActivityNotice, 001, 026 | Yes (app); 001 is new | `d8efdec` | No |
+| FA-08 | Notices are remembered per account | PilotNotice, ActivityNotice | Yes | `d8efdec` | No |
+| FA-09 | An earlier account's data goes when another signs in | AccountData | Yes | `d8efdec` | Switch accounts once |
+| FA-10 | Steps off always wins | Steps | Yes | `d8efdec` | Turn steps off, wait an hour |
+| FA-11 | Leaving a challenge is retried until confirmed | Journey | Yes | `d8efdec` | No |
+| FA-12 | Files made for sharing are deleted afterwards | ExportFile | Yes | `d8efdec` | Share one GPX to WhatsApp |
+| FA-21 (counts part) | Counts turned off stay off | Usage | Yes | `d8efdec` | No |
+| IR-13 | Old stored positions are never counted | StopRun | Yes | `456d416` | Yes: distance against another tracker (C3) |
+| IR-09 | The run notification is checked every 10 s; "Show it again" if missing | LockScreenStats, RunTracker | Yes | `456d416` | Pause and resume while locked |
+| IR-07 | The pace table always ends with the total time | runs | Yes | `456d416` | No |
+| FA-03 | Plan minutes match what the week asks; the strength day is named | eventPlan | Yes | `456d416` | No |
+| FA-13 | Files that can't be deleted now are deleted later, also after the account is gone | DeleteAccount, StoredFiles, 069 | Yes (app); 069 is new | `456d416` | No |
+| FA-17 | Weight can no longer be sent to the server; the field says what stays on the phone | RunTracker | Yes | `456d416` | No |
+| **T-1** | See below | Push, 030 | See below | `61761e5` | Yes, see below |
+| Q10 (step 11, code) | Old public key out of the website list. The deploy check follows the list | appLinks, ApkSigner | Yes | `cb91c47`, `8157755` | No. Live with the build 11 release |
+
+### T-1: the race notices (cause found, Confidence: High)
+
+Read only, with existing access. No token, account or message text was printed.
+
+| Time (TT) | What happened to the race | Notice made for you |
+|---|---|---|
+| 09:48:00 | Postponed | **"Check in again"**, because your check-in was closed |
+| 09:48:39 | Back on | **None** |
+| 09:49:01 | | The server sent the one notice to **two registered phones**. Expo's receipts: one delivered, one "device not registered" |
+| 09:49:19 | Cancelled | **None** |
+
+1. **Why only one arrived:** "postponed", "back on" and "cancelled" went only to people who answered **Going** or **Maybe**. Nobody
+   had answered on that race; you had only checked in. The server holds no such notice at all for that day. What you saw
+   in the app was most likely the race page itself, which always shows the current state. (Medium)
+2. **The second phone** was an old registration, most likely build 9. The server removed it by itself at 10:05.
+3. **Fixed:** "back on" and "cancelled" now also reach people who checked in, or whose check-in a postponement closed.
+4. **Another fault found on the way, fixed:** while open, the app registered the phone again and again, at least 40 times in 7 seconds
+   (10:13). It wasted battery and data. It now registers once per phone token.
+
+The push part has a test that fails before. The database test (030, five new checks) is new and was not run on the old code; your own test
+is the "before".
+
+**Phone test for build 11:** check in without answering, then postpone, put back on and cancel. Expect "Check in again", "is back on"
+and "is cancelled". Then once more with **Going**: expect "is postponed to", "is back on" and "is cancelled".
+
+### Part 3 and Part 2
+
+| ID | Result | Tests |
+|---|---|---|
+| Q14 | Workout library groups fold like the menu, closed at first, one open at a time, each with its number of workouts | CoachLibrary |
+| Q15 | **Social** right under Coach: Race photos, Followers and following, Chat, Clubs, Leaderboards. Unread chats show on the closed heading. Same links | SideMenu, HomeScreen |
+| Item 7 (D1) | One tap opens the Emergency screen. It calls nobody and shares nothing. It stays in the bar at the bottom, apart from Pause and Stop | Emergency |
+| Item 8, three contacts (L-3) | Next | |
+| L-5, race contact deleted 2 days after the race | Next | |
+| Item 9, emergency link (L-3, L-4) | Last. One-page design first | |
+
+### Known limits
+
+- FA-14: if the app is never opened again, an expired forecast place stays on the phone until the next opening.
+- IR-09: the app can tell when Android has no recording notification, not when the phone itself hides one.
+- FA-13: the published account-deletion text says files go "immediately". It needs one more sentence, on the legal branch.
+
+### Checks
+
+Full regression on this code: 718 app and 475 shared tests pass, lint 0 errors. CI on `d8efdec` passed. CI and both emulator checks on the newest commit are running; results go here.
+
+---
+
 ## Message 2026-12-22-02: knowing there is an emergency when the runner cannot act (22 Dec 2026)
 
 **Proposal ready for the Main Reviewer.** Nothing built, no code, no deploy, no spending. Nine decisions (E1 to E9) for the owner

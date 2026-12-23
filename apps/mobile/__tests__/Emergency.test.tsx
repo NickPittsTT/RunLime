@@ -47,7 +47,7 @@ jest.mock('expo-location', () => ({
 
 /* eslint-disable import/first */
 import EmergencyScreen from '../app/(app)/emergency';
-import { EmergencyButton, HOLD_MS } from '@/components/EmergencyButton';
+import { EmergencyButton } from '@/components/EmergencyButton';
 import { forgetRaceEmergency, RACE_COPY_MS, loadRaceEmergency, tidyRaceEmergency } from '@/lib/emergency';
 
 const race = { event_id: 'e1', name: 'Savannah 5K', medical_tent: 'Beside the finish arch', contact_name: 'Race doctor', contact_phone: '868 555-0100' };
@@ -82,20 +82,21 @@ beforeEach(async () => {
 });
 
 describe('the button', () => {
-  it('a tap does nothing but explain; holding for a second opens the screen', () => {
+  it('one tap opens the screen, with no holding; it calls nobody and shares nothing', () => {
     render(<EmergencyButton />);
     const button = screen.getByTestId('emergency-button');
+    expect(button).toHaveTextContent('Emergency');
     fireEvent.press(button);
-    expect(mockPush).not.toHaveBeenCalled();
-    expect(screen.getByText('Hold the button for one second to open it.')).toBeTruthy();
-    expect(HOLD_MS).toBe(1000);
-    fireEvent(button, 'longPress');
     expect(mockPush).toHaveBeenCalledWith('/emergency');
     expect(openURL).not.toHaveBeenCalled();
+    expect(shareSheet).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
+    fireEvent.press(button); // a second, quick tap does not open it twice
+    expect(mockPush).toHaveBeenCalledTimes(1);
   });
-  it('works with a screen reader, where holding is hard', () => {
+  it('from a race page it opens on that race', () => {
     render(<EmergencyButton eventId="e1" />);
-    fireEvent(screen.getByTestId('emergency-button'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    fireEvent.press(screen.getByTestId('emergency-button'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/emergency', params: { id: 'e1' } });
   });
 });

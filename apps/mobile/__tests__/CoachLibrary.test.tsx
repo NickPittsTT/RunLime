@@ -101,10 +101,29 @@ describe('rain-day swaps, June to December (21-11 §3)', () => {
   });
 });
 
+const openGroup = async (name: RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
+
 describe('workout library screen (21-11 §3)', () => {
+  it('Q14: the groups fold like the menu: all closed at first, one open at a time, each with its number of workouts', async () => {
+    fakeNow('2027-01-04T15:00:00Z');
+    render(<LibraryScreen />);
+    await screen.findByTestId('library-group-walk');
+    const heads = screen.getAllByRole('button', { name: /, \d+ workouts?$/ });
+    expect(heads.map((h) => String(h.props.accessibilityLabel).split(',')[0])).toEqual(['Walks', 'Runs', 'Strength circuits', 'Mobility', 'Recovery', 'Indoor', 'Cross-training'].filter((n) => heads.some((h) => String(h.props.accessibilityLabel).startsWith(n))));
+    for (const h of heads) expect(h.props.accessibilityState).toMatchObject({ expanded: false });
+    expect(screen.queryAllByText('Start guided session')).toHaveLength(0);
+    for (const name of [/^Runs, /, /^Strength circuits, /]) {
+      await openGroup(name);
+      const said = Number(/(\d+) workout/.exec(String(screen.getByRole('button', { name }).props.accessibilityLabel))![1]);
+      expect(screen.getAllByText('Level 2')).toHaveLength(said); // only this group is open, and it holds what it says
+    }
+    await openGroup(/^Strength circuits, /);
+    expect(screen.queryAllByText('Level 2')).toHaveLength(0); // the same tap closes it
+  });
   it('lists core sessions by type, hides long-term and event-only ones in the first 6 months, and says how many unlock later', async () => {
     fakeNow('2027-01-04T15:00:00Z');
     render(<LibraryScreen />);
+    await openGroup(/^Runs, /);
     expect(await screen.findByTestId('library-hill-repeats')).toBeTruthy();
     expect(screen.getByText(/more sessions unlock after 6 months on Coach/)).toBeTruthy();
     expect(screen.queryByTestId('library-second-day')).toBeNull(); // event-only back-to-back (CX-33)
@@ -113,11 +132,13 @@ describe('workout library screen (21-11 §3)', () => {
   it('a run module opens the run screen as a guided session with its own cues; a circuit opens the timer; pool has no audio', async () => {
     fakeNow('2027-01-04T15:00:00Z');
     render(<LibraryScreen />);
+    await openGroup(/^Runs, /);
     fireEvent.press(await screen.findByTestId('library-start-hill-repeats'));
     expect(mockPush).toHaveBeenCalledWith('/run');
     const g = takeWorkout()!;
     expect(g.activity).toBe('run');
     expect(g.workout).toEqual(moduleWorkout(coachLibrary().moduleById.get('hill-repeats')!, 1, day.parse('2027-01-04')));
+    await openGroup(/^Strength circuits, /);
     fireEvent.press(screen.getByTestId('library-start-whole-body'));
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/session-timer', params: expect.objectContaining({ module: 'whole-body', level: '1' }) });
   });
@@ -125,8 +146,11 @@ describe('workout library screen (21-11 §3)', () => {
     fakeNow('2027-07-05T15:00:00Z');
     await saveCoach('alice', beginPlan(accepted(), setup(), day.parse('2027-01-04')));
     render(<LibraryScreen />);
+    await openGroup(/^Runs, /);
     expect(await screen.findByTestId('library-ladder')).toBeTruthy();
     expect(screen.queryByTestId('library-second-day')).toBeNull();
+    await openGroup(/^Cross-training, /);
+    expect(screen.getByTestId('library-pool-lengths')).toBeTruthy();
     expect(screen.queryByTestId('library-start-pool-lengths')).toBeNull();
     expect(screen.getAllByText(/No spoken guidance in the pool/).length).toBeGreaterThan(0);
   });

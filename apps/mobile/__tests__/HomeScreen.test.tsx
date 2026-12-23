@@ -124,8 +124,8 @@ describe('home: race calendar', () => {
     expect(await screen.findByText('1 race · 12.3 km')).toBeTruthy(); // real totals, not a placeholder (review T7)
     // 6.14: groups start closed; opening one shows its items
     expect(screen.getAllByRole('button', { name: 'Leaderboards' })).toHaveLength(1); // only the option B Home shortcut
-    fireEvent.press(screen.getByRole('button', { name: 'Community' }));
-    expect(screen.getByRole('button', { name: 'Community' }).props.accessibilityState).toMatchObject({ expanded: true });
+    fireEvent.press(screen.getByRole('button', { name: 'Social' }));
+    expect(screen.getByRole('button', { name: 'Social' }).props.accessibilityState).toMatchObject({ expanded: true });
     fireEvent.press(screen.getAllByRole('button', { name: 'Leaderboards' }).at(-1)!);
     expect(mockPush).toHaveBeenCalledWith('/leaderboards');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
@@ -144,12 +144,35 @@ describe('home: race calendar', () => {
     expect(mockPush).toHaveBeenCalledWith('/feedback');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.queryByRole('button', { name: 'Emergency contact' })).toBeNull(); // groups close again when the menu reopens
-    for (const g of ['Races', 'Run', 'Community', 'Me', 'Settings and help']) expect(screen.getByRole('button', { name: g })).toBeTruthy();
+    for (const g of ['Social', 'Races', 'Run', 'Me', 'Settings and help']) expect(screen.getByRole('button', { name: g })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.queryByRole('button', { name: /Ana Lopez, Speedy/ })).toBeNull(); // the header is not a button (OBS-01)
     expect(screen.getByLabelText(/Ana Lopez, Speedy/)).toBeTruthy();
     fireEvent.press(screen.getByRole('link', { name: 'View profile' }));
     expect(mockPush).toHaveBeenCalledWith('/profile');
+    now.mockRestore();
+  });
+
+  it('Q15: the menu order, and everything social in one group right under Coach', async () => {
+    let t = Date.now();
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => (t += 1000));
+    render(<HomeScreen />);
+    await screen.findByText('Savannah 5K');
+    fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+    const names = () => screen.getAllByRole('button').map((b) => String(b.props.accessibilityLabel ?? ''));
+    const order = names().slice(names().lastIndexOf('My races'));
+    expect(order.filter((n) => n !== 'Coach')).toEqual(['My races', 'Run history', 'Social', 'Races', 'Run', 'Me', 'Settings and help']);
+    if (order.includes('Coach')) expect(order.indexOf('Coach')).toBe(order.indexOf('Social') - 1);
+    fireEvent.press(screen.getByRole('button', { name: 'Social' }));
+    const inside = names().slice(names().lastIndexOf('Social') + 1, names().lastIndexOf('Races'));
+    expect(inside.filter((n) => n !== 'Chat')).toEqual(['Race photos', 'Followers and following', 'Clubs', 'Leaderboards']);
+    if (inside.includes('Chat')) expect(inside.indexOf('Chat')).toBe(2);
+    for (const [name, path] of [['Race photos', '/photos'], ['Followers and following', '/people'], ['Clubs', '/clubs']] as const) {
+      fireEvent.press(screen.getAllByRole('button', { name }).at(-1)!);
+      expect(mockPush).toHaveBeenLastCalledWith(path);
+      fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Social' }));
+    }
     now.mockRestore();
   });
 

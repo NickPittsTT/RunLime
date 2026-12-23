@@ -97,12 +97,11 @@ check "a shared race link opens the race in the app" see "Emergency Check 5K" 40
 check "race day: medical tent on the race page" flow "- scrollUntilVisible:" "    element:" "      id: race-day-emergency" "    direction: DOWN" "    timeout: 30000"
 both 40-race-day
 
-# ---- 2. Emergency button on the run screen: tap explains, hold opens
+# ---- 2. Emergency button on the run screen: one tap opens it, no holding (owner, 23 Dec 2026)
 flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible:" "      id: emergency-button" "    timeout: 30000" >/dev/null
-flow "- tapOn:" "    id: emergency-button" >/dev/null
-check "a tap only explains (hold for one second)" see "Hold the button for one second to open it."
 both 41-run-button
-check "holding opens the Emergency screen" flow "- longPressOn:" "    id: emergency-button" "- extendedWaitUntil:" "    visible:" "      id: emergency-screen" "    timeout: 15000"
+check "one tap opens the Emergency screen" flow "- tapOn:" "    id: emergency-button" "- extendedWaitUntil:" "    visible:" "      id: emergency-screen" "    timeout: 15000"
+check "opening it calls nobody" no_call
 check "race contact shown first" see_id race-emergency
 check "FA-04: the street, or what to say when there is none, leads" see "(Near .*|Say the street, junction or landmark you can see\.)" 30000
 grep -a -qE "[0-9]\.[0-9]{3,}° ?(North|N)|North, " u.xml && fail "FA-04: coordinates are written on the Emergency screen" || pass "FA-04: no coordinates written on the Emergency screen"
@@ -220,7 +219,7 @@ if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Bef
   # Focus programmes open after 6 months on Coach (Journey.test.tsx covers the open state); a new runner sees the lock.
   if flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible: \".*more sessions unlock after 6 months on Coach.*\"" "    timeout: 30000"; then pass "long-term sessions are locked for a new runner"; both 56-library; else fail "no 6-month lock in the library"; shot 56-stopped; fi
   # Scenario S05: spoken cues ask other audio to lower its volume (never to stop) and give the audio back afterwards.
-  if flow "- openLink: runlime://library" "- scrollUntilVisible:" "    element:" "      id: library-start-whole-body" "    direction: DOWN" "    speed: 80" "    timeout: 120000" "- tapOn:" "    id: library-start-whole-body" "- extendedWaitUntil:" "    visible:" "      id: timer-start" "    timeout: 20000" "- tapOn:" "    id: timer-start"; then
+  if flow "- openLink: runlime://library" "- scrollUntilVisible:" "    element:" "      id: library-open-strength" "    direction: DOWN" "    timeout: 60000" "- tapOn:" "    id: library-open-strength" "- scrollUntilVisible:" "    element:" "      id: library-start-whole-body" "    direction: DOWN" "    speed: 80" "    timeout: 120000" "- tapOn:" "    id: library-start-whole-body" "- extendedWaitUntil:" "    visible:" "      id: timer-start" "    timeout: 20000" "- tapOn:" "    id: timer-start"; then
     sleep 15
     adb shell dumpsys audio 2>/dev/null | grep -a -i "$APP" | grep -a -i focus | tail -12 > focus.txt; echo "--- audio focus"; cat focus.txt
     adb logcat -d -s RunLimeVoice:* 2>/dev/null | tail -8

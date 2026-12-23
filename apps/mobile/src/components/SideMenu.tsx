@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@/lib/theme';
 import { Avatar } from './Avatar';
 import { BRAND_PANEL, BrandLogo } from './BrandLogo';
+import { CountBadge, FoldHeader } from './FoldHeader';
 import { T } from './ui';
 
 export interface MenuItem {
@@ -24,6 +25,8 @@ export interface MenuGroup {
   title: string;
   icon: ComponentProps<typeof Ionicons>['name'];
   items: MenuItem[];
+  /** Q15: unread items inside, shown on the heading while the group is closed. */
+  badge?: number;
 }
 
 export { initials } from './Avatar';
@@ -95,9 +98,7 @@ export function SideMenu({
       <Ionicons name={it.icon} size={22} color={it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted} />
       <T style={{ flex: 1, color: it.danger ? c.danger : it.onPress ? c.ink : c.inkMuted, fontWeight: '600' }}>{it.label}</T>
       {it.badge ? (
-        <View testID={`menu-badge-${it.key}`} style={{ minWidth: 24, paddingHorizontal: 6, height: 24, borderRadius: 12, backgroundColor: c.leaf, alignItems: 'center', justifyContent: 'center' }}>
-          <T style={{ color: c.onLeaf, fontWeight: '800', fontSize: 13 }}>{it.badge > 99 ? '99+' : String(it.badge)}</T>
-        </View>
+        <CountBadge count={it.badge} testID={`menu-badge-${it.key}`} />
       ) : null}
       {!it.onPress ? <T variant="caption">Coming soon</T> : null}
     </Pressable>
@@ -149,17 +150,15 @@ export function SideMenu({
               const expanded = openGroup === g.key;
               return (
                 <View key={g.key} testID={`menu-group-${g.key}`} style={{ borderTopWidth: 1, borderColor: c.border }}>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={g.title}
-                    accessibilityState={{ expanded }}
+                  <FoldHeader
+                    title={g.title}
+                    icon={g.icon}
+                    expanded={expanded}
                     onPress={() => settled() && setOpenGroup(expanded ? null : g.key)}
-                    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouchTarget + 4, paddingHorizontal: spacing.lg, opacity: pressed ? 0.7 : 1 })}
-                  >
-                    <Ionicons name={g.icon} size={22} color={c.ink} />
-                    <T style={{ flex: 1, fontWeight: '800' }}>{g.title}</T>
-                    <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.inkMuted} />
-                  </Pressable>
+                    badge={g.badge}
+                    badgeTestID={`menu-badge-${g.key}`}
+                    inset={spacing.lg}
+                  />
                   {expanded ? g.items.map((it) => row(it, true)) : null}
                 </View>
               );

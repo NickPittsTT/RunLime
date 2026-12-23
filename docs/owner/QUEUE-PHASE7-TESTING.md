@@ -51,3 +51,4 @@ Assessment and order: [PHASE7-FINAL-AUDIT-RESPONSE.md](reviews/PHASE7-FINAL-AUDI
 
 - **Q14 (owner, 23 Dec 08:58 TT, while testing build 10):** he likes Coach. The Workout library is one long list and is hard to scroll. Make each group (Walks, Runs, Strength circuits, Mobility and so on) fold open and closed, one at a time, like the app menu already does. Layout only, no change to content. He also could not find strength training: Coach > Workout library > Strength circuits. The Main Reviewer suggested holding it under the freeze; the owner may make an exception.
 - **Q15 (owner, 23 Dec 10:13 TT, menu screenshot):** Followers is hard to find. His idea: a "Social" drop-down right under Coach, holding race photos, followers and following. Today Followers sits inside the Community group and Race photos is a top-level row. Layout only. Do together with Q14.
+- **Owner decided, 23 Dec 10:15 TT:** Q14 and Q15 go into build 11 as the only exception to the freeze.

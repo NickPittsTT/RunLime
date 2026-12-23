@@ -72,3 +72,19 @@ T-4, T-5, BR-1 and BR-2 are sound in the code. App tests 765 of 765 and shared t
 ## Second review, second part (bbcb1e9, 23 Dec 16:30 TT)
 
 BR-3 and BR-4 closed in the code; test 071 exists and passed in CI at 7ce77b2. HyperOS case passed on Android 14 and 16 (51411382205, as reported by Claude Code). New fault found and fixed there: after a gap, Stop sat half under the Emergency bar. App tests 765 of 765, shared 486 of 486, run by me. **Still HOLD:** CI on bbcb1e9 is red (one app test, probably timing) and three emulator runs are not finished. Message 2026-12-23-07.
+
+## Thorough review of the fixes (bbcb1e9, 23 Dec, asked for by the owner at 16:29 TT)
+
+Read whole: the patched Android service and consumer, the run recorder, every app and database change since ee288ae.
+
+| Fix | Result | How checked |
+|---|---|---|
+| T-4 run card and recording come back | Sound. New side effect: **BR-5** | Read; emulator result as reported |
+| T-5 real total, missing time said | Sound. Two small gaps: **BR-6** | Ran: 14 made and 19,975 random outings |
+| BR-1 pain pause, BR-4 reason beside the button | Sound. Every place that starts a guided session is held | Read all callers |
+| BR-2 new link closes the old one | Sound | Read, functions compared |
+| BR-3 test 071 | There, passed in CI at 7ce77b2 | Read |
+| Database functions | `upsert_run` and `open_emergency_link` differ from the old versions only in the intended lines | Compared by script |
+| Stop in reach after a gap | Sound | Read |
+
+**HOLD:** BR-5 (High), BR-6, BR-7 (Low), CI red, emulators running. Message 2026-12-23-07.

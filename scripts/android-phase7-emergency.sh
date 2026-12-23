@@ -87,7 +87,7 @@ rest POST event_emergency "{\"event_id\":\"$ev\",\"medical_tent\":\"Beside the f
 night no
 sign_in() { maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP" 2>&1 | tee signin.log; return "${PIPESTATUS[0]}"; }
 # Once more only when the emulator itself was not there (run 51439793627: "device offline"), never when the app failed.
-if ! sign_in && ! { grep -q -E "device offline|Unable to launch app" signin.log && adb wait-for-device && sleep 20 && sign_in; }; then fail "sign-in stopped"; shot 00-signin-stopped; fi
+if ! sign_in && ! { grep -q "device offline" signin.log && adb wait-for-device && sleep 20 && sign_in; }; then fail "sign-in stopped"; shot 00-signin-stopped; fi
 # The Emergency screen shows a race contact without asking only for a race this person is going to (FA-14).
 me=$(curl -sS "http://127.0.0.1:54321/auth/v1/admin/users?per_page=200" -H "apikey: $K" -H "authorization: Bearer $K" | jq -r --arg e "$UI_EMAIL" '.users[]|select(.email==$e)|.id')
 rest POST rsvps "{\"event_id\":\"$ev\",\"user_id\":\"$me\",\"status\":\"going\"}" | head -c 200; echo

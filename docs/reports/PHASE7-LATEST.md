@@ -94,7 +94,7 @@ shows it, and the test now checks that.
 | CI with database and website | `7fdfbe4` | **Passed:** 51436927093 |
 | Restart, **old app with the new checks**: must fail | `f09397a` | **Failed as it must:** 51435612868. Android 14 and 16: with RunLime asleep for 75 s the service was in front and the Emergency card was gone (BR-5). Android 14 only: "Your phone closed RunLime" gone again after a minute, for a run and for a link |
 | Restart, fixed app | `0ff01be` | Running: 51436722982 |
-| Emergency | `7fdfbe4` (same app code) | Android 14 passed, Android 16 running: 51439793627. The first try (51436726802) tested nothing: Gradle could not download a plugin |
+| Emergency | `7fdfbe4` (same app code) | Android 14: all 52 checks passed (51439793627). Android 16 tested nothing: the emulator went "device offline" while RunLime was being opened. **Repeat running**; the script now tries the sign-in once more, only for that message. The first try (51436726802) tested nothing: Gradle could not download a plugin |
 | Daily steps | `0ff01be` | Android 14 and 16 passed, Android 11 running: 51436730738 |
 
 iOS: not tested.

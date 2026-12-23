@@ -13,7 +13,8 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: coded and pushed. The checks on the newest app commit `0ff01be` are still running (table below). Not ready for the Main Reviewer yet.** Nothing merged,
+**STATUS: NOT READY.** Coded and pushed; the last emulator checks on the newest app commit `0ff01be` are still running (table below). When every
+check is green this line changes to "STATUS: READY FOR THE MAIN REVIEWER". Nothing merged,
 deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
@@ -72,7 +73,7 @@ git diff bbcb1e9..origin/claude/phase-7-integration
 4. **Found while testing BR-7:** with an emergency link on, the link's positions were stored in an old run that was still waiting for its answer. Fixed: they go to the
    link only.
 
-### Android 14 failure in run 51426116903: a real app fault, fixed. Confidence: Medium until the new run passes
+### Android 14 failure in run 51426116903: a real app fault, fixed. Cause: High (seen again on the old app)
 
 One check failed: after the phone had closed RunLime during an emergency link, "Your phone closed RunLime" was shown, but it was **gone from the lock screen** within a
 minute. That notice took the place of the Emergency card under the same number (811). The card had the 60-second limit, and Android 14 does not cancel the old limit when a
@@ -90,11 +91,11 @@ shows it, and the test now checks that.
 | Check | Commit | Result |
 |---|---|---|
 | App 773, shared 487, types, lint, secret scan | `0ff01be` | Passed here |
-| CI with database and website | newest | Running |
-| Restart, **old app with the new checks**: must fail | `f09397a` | Running: 51435612868 |
-| Restart | `0ff01be` | Waiting: 51436722982 |
-| Emergency | `0ff01be` | Running: 51436726802 |
-| Daily steps | `0ff01be` | Running: 51436730738 |
+| CI with database and website | `7fdfbe4` | **Passed:** 51436927093 |
+| Restart, **old app with the new checks**: must fail | `f09397a` | **Failed as it must:** 51435612868. Android 14 and 16: with RunLime asleep for 75 s the service was in front and the Emergency card was gone (BR-5). Android 14 only: "Your phone closed RunLime" gone again after a minute, for a run and for a link |
+| Restart, fixed app | `0ff01be` | Running: 51436722982 |
+| Emergency | `7fdfbe4` (same app code) | Android 14 passed, Android 16 running: 51439793627. The first try (51436726802) tested nothing: Gradle could not download a plugin |
+| Daily steps | `0ff01be` | Android 14 and 16 passed, Android 11 running: 51436730738 |
 
 iOS: not tested.
 

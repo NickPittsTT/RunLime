@@ -13,8 +13,8 @@ partly checked; **Low** = not checked.
 
 ## Second review of build 11: T-4, T-5, BR-1, BR-2 (message 2026-12-23-05), 23 Dec 2026
 
-**The four fixes are coded and pushed. The emulator runs on the fixed commit are not finished yet (table below), so this is not
-ready for the second review yet.** Nothing merged, deployed or built. No new features. "Fails before" = the new test was run on
+**Every open item of message 2026-12-23-06 is coded and pushed. The emulator runs on the newest commit are not finished yet (table
+below), so this is not ready for the second review yet.** Nothing merged, deployed or built. No new features. "Fails before" = the new test was run on
 the old source and failed.
 
 ```
@@ -31,6 +31,32 @@ git diff ee288ae..origin/claude/phase-7-integration
 | **T-5** | Total time is the real time from Start to Stop. The run screen and the summary say, for example, "No position for 24 min. Distance may be too short." The summary adds that this time is not in Moving time or pace. The route still breaks there | runs, RunStats, RunTracker, 071 | Yes (071 is new) |
 | **BR-1** | After "Pain or unwell" the library, the season sessions and the circuit timer show the same pause and Resume, and start nothing until Resume. A free run or walk stays possible | CoachLibrary, CoachSeasons, SessionTimer | Yes |
 | **BR-2** | A new emergency link also closes the one that ended by itself | 070 | Database test, not run on the old code |
+
+### Message 2026-12-23-06
+
+| Item | Answer |
+|---|---|
+| 1. **BR-3**, test 071 | You were right: it was never on the branch, though my report named it. A script of mine stopped halfway and I did not check. **Now added** (9 checks): saved, null from an older app, negative, too long and not a number refused, stored value unchanged, updated on resend, in the export, not readable by another runner |
+| Same cause | The emergency script's force-stop check (S02) still expected the question, though choice 2 said it was changed. **Now changed:** the run must go on by itself, then Stop, then discard |
+| 2. **EM-3** | Corrected in `35b134a` |
+| 3. T-4, old and fixed app | Old app fails: cause below. Fixed app: section below and the Checks table |
+| 5. **HyperOS case** | New part of `phase7-restart`, for a run and for an emergency link, on Android 14 and 16: process ended, service dropped, positions sent to RunLime the way Android sends them, RunLime not opened. Expected: "Your phone closed RunLime", also on the lock screen, never the Emergency card alone; opening RunLime brings the service and both cards back |
+| 7. Daily steps run | Script. The library checks ran while the pain pause held the library; they now run after Resume. The Coach and library checks now scroll to the notice (on Coach it stands below the season card) |
+| 8. **BR-4** | Each held Start button in the library and in the season card now says why: "Paused because you felt pain or unwell. To start again, press Resume Coach ...", and where to find it. The two tests failed on the old source |
+
+### The one failed T-4 check in run 51400668869: script fault, on Android 14 and 16. Confidence: High
+
+"A minute is gone without a word" failed on both versions, because the script judged an **empty** screen text. It read the screen while
+positions kept coming; Android's screen reader gives nothing while the map keeps moving. The screenshots of that moment show:
+
+| | Android 14 | Android 16 |
+|---|---|---|
+| Run screen after reopening | 0.50 km in 2:41, unbroken line: the service had restarted at once, so nothing was missing | 0.20 km and "No position for 1 min. Distance may be too short." |
+| Summary | 0.94 km, moving and total time both 4:12 | Says it again |
+
+The empty text also means that two passes in that run proved nothing: "goes on without a question" and "no missing-notification notice". The
+script now reads the screen before the positions start again, tries several times, and fails if it could not read it. It also no longer
+counts the service as running when there is no process.
 
 ### Cause of T-4, proved on the old app (run 51392541375). Confidence: High
 
@@ -87,9 +113,11 @@ A different, real fault in these notifications was found with T-4: they stayed a
 | CI on `ee288ae` | Passed, run 51391250028 |
 | CI on `5167046` and on `f13e167` (database tests, website) | Passed, runs 51394567329 and 51400736054 |
 | Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Failed, as it must: cause above |
-| Emulator, T-4 on the fixed app (`3c4b5c2`), run 51400668869 | Running |
-| Emulator, emergency link and one-tap Emergency (`35b134a`), run 51405380365 | Running |
-| Emulator, daily steps, plans paused after pain, library, run 51394579686 | Running |
+| Emulator, T-4 on the fixed app (`3c4b5c2`), run 51400668869 | One check failed on both versions: script fault, explained above |
+| Emulator, T-4 and the HyperOS case, newest commit | Running |
+| Emulator, emergency link and one-tap Emergency, newest commit | Running |
+| Emulator, daily steps, plans paused after pain, library, newest commit | Running. The earlier run 51394579686 had five script faults (item 7); I stopped it |
+| CI with the new test 071, newest commit | Running |
 | iPhone | Not tested |
 
 ---

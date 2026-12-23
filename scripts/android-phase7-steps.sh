@@ -230,33 +230,10 @@ for size in "720x1520 320 360dp" "default default device" "1200x1920 320 600dp";
   fi
 done
 adb shell wm size reset; adb shell wm density reset; night no
-# ---- Message 2026-12-21-11 §3: the workout library. A circuit on the timer with spoken cues (transcript, skip, stop)
-# and a guided interval session from the library on the run screen (location is still granted from the Coach part).
 open_library() { flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: library" "    timeout: 30000"; }
 # Q14: the groups are closed when the library opens; open_group taps a heading (walk, run, strength, ...).
 open_group() { scroll_id "library-open-$1" 60; }
 scroll_id() { flow "- scrollUntilVisible:" "    element:" "      id: $1" "    direction: DOWN" "    speed: ${2:-40}" "    timeout: 120000" "- tapOn:" "    id: $1"; }
-# The library keeps its scroll position, so the checks go in page order: runs first, then circuits.
-if open_library && open_group run && scroll_id library-start-timed-intervals 60 && see "Timed intervals.*|.*intervals.*level 1" 20000; then
-  tap "Start"
-  flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
-  if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
-  sleep 8; shot 32-guided-intervals-light; night yes; shot 32-guided-intervals-dark; night no
-  tap "Stop"; tap "Stop run"; sleep 3
-  discard_run || { say "FAIL  $MODE_RUN: the run was not discarded"; status=1; }
-else
-  say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
-fi
-if open_library && open_group strength && scroll_id library-start-whole-body 60 && see_id timer-start; then
-  say "PASS  $MODE_RUN: library circuit opens the timer (nothing plays before Start)"; shot 31-circuit-ready
-  flow "- tapOn:" "    id: timer-start"; sleep 12
-  if see_id timer-transcript; then say "PASS  $MODE_RUN: timer running, spoken cues written in the transcript"; else say "FAIL  $MODE_RUN: no transcript on the timer"; status=1; fi
-  shot 31-circuit-timer-light; night yes; shot 31-circuit-timer-dark; night no
-  flow "- tapOn:" "    id: timer-skip"; sleep 2; shot 31-circuit-skipped
-  flow "- tapOn:" "    id: timer-stop"; flow "- tapOn: \"Stop\""
-else
-  say "FAIL  $MODE_RUN: library circuit did not open the timer"; shot 31-library-stopped; status=1
-fi
 # ---- Message 2026-12-21-11 §5, §6, §8 and §4: an event plan, the plan catalogue, the current season (joined) and the
 # 30-day view of a weight goal. Screens only; every rule behind them is in the unit tests.
 if [ "$HC" = yes ]; then
@@ -284,9 +261,16 @@ if [ "$HC" = yes ]; then
   else
     say "FAIL  $MODE_RUN: no season card on Coach"; shot 34-season-stopped; status=1
   fi
+  # Screens keep their scroll position, so the notice is looked for further down, then further up.
+  pause_shown() {
+    local d
+    see_id pain-pause 8000 >/dev/null && return 0
+    for d in DOWN UP; do flow "- scrollUntilVisible:" "    element:" "      id: pain-pause" "    direction: $d" "    timeout: 30000" && return 0; done
+    return 1
+  }
   # EM-1: the pain answer above must have paused every plan and the library before anything resumes them.
   for s in event-plan coach library; do
-    if flow "- openLink: runlime://$s" "- extendedWaitUntil:" "    visible:" "      id: pain-pause" "    timeout: 30000"; then say "PASS  $MODE_RUN: $s is paused after pain"; else say "FAIL  $MODE_RUN: $s is not paused after pain"; shot "36-$s-not-paused"; status=1; fi
+    if flow "- openLink: runlime://$s" "- waitForAnimationToEnd" && sleep 3 && pause_shown; then say "PASS  $MODE_RUN: $s is paused after pain"; else say "FAIL  $MODE_RUN: $s is not paused after pain"; shot "36-$s-not-paused"; status=1; fi
   done
   # The pain answer above paused Coach, and only Resume ends that (FA-01: answering again does not).
   flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000" \
@@ -318,6 +302,30 @@ if [ "$HC" = yes ]; then
   else
     say "FAIL  $MODE_RUN: no Rainy days card"; shot 37-rainy-days-stopped; status=1
   fi
+fi
+# ---- Message 2026-12-21-11 §3: the workout library. A circuit on the timer with spoken cues (transcript, skip, stop)
+# and a guided interval session from the library on the run screen (location is still granted from the Coach part).
+# Runs after Resume: until then the pain pause holds the library too (BR-1).
+# The library keeps its scroll position, so the checks go in page order: runs first, then circuits.
+if open_library && open_group run && scroll_id library-start-timed-intervals 60 && see "Timed intervals.*|.*intervals.*level 1" 20000; then
+  tap "Start"
+  flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true
+  if see_id guided-step-label 30000; then say "PASS  $MODE_RUN: library interval session guided on the run screen (instruction shown)"; else say "FAIL  $MODE_RUN: library session not guided"; status=1; fi
+  sleep 8; shot 32-guided-intervals-light; night yes; shot 32-guided-intervals-dark; night no
+  tap "Stop"; tap "Stop run"; sleep 3
+  discard_run || { say "FAIL  $MODE_RUN: the run was not discarded"; status=1; }
+else
+  say "FAIL  $MODE_RUN: library interval session did not open"; shot 32-library-stopped; status=1
+fi
+if open_library && open_group strength && scroll_id library-start-whole-body 60 && see_id timer-start; then
+  say "PASS  $MODE_RUN: library circuit opens the timer (nothing plays before Start)"; shot 31-circuit-ready
+  flow "- tapOn:" "    id: timer-start"; sleep 12
+  if see_id timer-transcript; then say "PASS  $MODE_RUN: timer running, spoken cues written in the transcript"; else say "FAIL  $MODE_RUN: no transcript on the timer"; status=1; fi
+  shot 31-circuit-timer-light; night yes; shot 31-circuit-timer-dark; night no
+  flow "- tapOn:" "    id: timer-skip"; sleep 2; shot 31-circuit-skipped
+  flow "- tapOn:" "    id: timer-stop"; flow "- tapOn: \"Stop\""
+else
+  say "FAIL  $MODE_RUN: library circuit did not open the timer"; shot 31-library-stopped; status=1
 fi
 # ---- Owner message 2026-12-21-01 (bottom): the run tracker's location prompt on Android 16 against Android 14. RunLime
 # never asks for "all the time" (ACCESS_BACKGROUND_LOCATION is blocked; a started run uses a foreground service).

@@ -152,13 +152,17 @@ describe('workout library screen (21-11 §3)', () => {
     fireEvent.press(screen.getByTestId('library-open-strength'));
     fireEvent.press(screen.getByTestId('library-start-whole-body'));
     fireEvent.press(screen.getByTestId('library-open-run'));
-    for (const b of screen.getAllByText('Start guided session')) fireEvent.press(b);
+    const held = screen.getAllByText('Start guided session');
+    for (const b of held) fireEvent.press(b);
+    // BR-4: the notice may be out of view, so each held button says why itself.
+    expect(screen.getAllByText('Paused because you felt pain or unwell. To start again, press Resume Coach at the top of this screen.')).toHaveLength(held.length);
     expect(mockPush).not.toHaveBeenCalled();
     expect(takeWorkout()).toBeUndefined();
     const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     fireEvent.press(screen.getByText('Resume Coach'));
     act(() => ask.mock.calls[0]![2]!.find((b) => b.text === 'Resume')!.onPress!());
     expect(screen.queryByTestId('pain-pause')).toBeNull();
+    expect(screen.queryByTestId('paused-here')).toBeNull();
     fireEvent.press(screen.getAllByText('Start guided session')[0]!);
     expect(mockPush).toHaveBeenCalledWith('/run');
   });

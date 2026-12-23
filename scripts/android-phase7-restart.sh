@@ -13,7 +13,17 @@ say() { echo "$1" | tee -a result.txt; }
 pass() { say "PASS  $M: $1"; }
 fail() { say "FAIL  $M: $1"; status=1; }
 check() { if "${@:2}"; then pass "$1"; else fail "$1"; fi; }
-screen() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml; }
+# The text on the screen. uiautomator refuses while the screen keeps moving (a map that follows new positions), so: never a
+# screen from before, several tries, and an empty one is said (run 51400668869 judged an empty screen).
+screen() {
+  local i
+  for i in 1 2 3 4; do
+    adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml > dump.log 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > /tmp/ui/u.xml
+    grep -a -q '<node' u.xml && return 0
+    sleep 2
+  done
+  say "INFO  $M: the screen could not be read: $(tr -d '\r' < dump.log | tail -1)"; : > u.xml; return 1
+}
 shot() { adb exec-out screencap -p > "$M-$1.png" || true; screen; echo "--- screen text $M-$1"; grep -a -oE '(text|content-desc)="[^"]+"' u.xml | sort -u | head -45; }
 flow() { { echo "appId: $APP"; echo "---"; printf '%s\n' "$@"; } > step.yaml; maestro test step.yaml >maestro.log 2>&1 || { tail -12 maestro.log; return 1; }; }
 see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-20000}"; }
@@ -21,7 +31,8 @@ see_id() { flow "- extendedWaitUntil:" "    visible:" "      id: $1" "    timeou
 tap() { flow "- tapOn: \"$1\""; }
 notes() { adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' | sed -n '/Notification List:/,/^  [^ ]/p' > notes.txt; echo "--- RunLime notifications: $1"; grep -a -E "NotificationRecord\(.*pkg=$APP|android.title=" notes.txt | cut -c1-160; }
 shows() { grep -a -q "android.title=.*$1" notes.txt; }
-service() { adb shell dumpsys activity services $APP 2>/dev/null | tr -d '\r' | grep -a -A25 'LocationTaskService' | grep -a -q 'isForeground=true'; }
+# A process must be there too: Android lists a service it still means to restart as if it were in front.
+service() { [ -n "$(adb shell pidof $APP | tr -d '\r')" ] && adb shell dumpsys activity services $APP 2>/dev/null | tr -d '\r' | grep -a -A25 'LocationTaskService' | grep -a -q 'isForeground=true'; }
 # Notifications are recognised by their title. The Emergency card may only stand beside the card of a run that is being recorded.
 alone() { shows '(Emergency)' && ! shows 'RunLime is recording your run' && ! shows 'You are sharing where you are'; }
 state() { notes "$1"; say "INFO  $M: $1: process $(adb shell pidof $APP | tr -d '\r' | grep . || echo none), service in front: $(service && echo yes || echo no), emergency card: $(shows '(Emergency)' && echo yes || echo no)"; }
@@ -97,9 +108,11 @@ if see "Recording continues with the screen locked.*" 60000; then
   adb logcat -d 2>/dev/null | grep -a -E 'LocationTaskConsumer|RunLimeEmergency|RunLimeLock' | tail -15
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 12
   walk 31 36
+  shot 71-run-reopened
+  grep -a -q 'text="Distance"' u.xml && pass "run: the run screen was read" || fail "run: the run screen could not be read, so the checks on it mean nothing"
   # From here positions keep coming, as on a real phone; without them the run counts as stopped after 30 s.
   (while :; do for j in 37 38; do walk $j $j; done; done) & feed=$!
-  shot 71-run-reopened; state "run, opened again"
+  state "run, opened again"
   service && pass "run: the recording service is back by itself" || fail "run: the recording service did not come back"
   shows 'RunLime is recording your run' && pass "run: its card is back by itself" || fail "run: its card did not come back"
   shows '(Emergency)' && pass "run: with the Emergency card beside it" || fail "run: no Emergency card beside it"
@@ -112,7 +125,7 @@ if see "Recording continues with the screen locked.*" 60000; then
   lock run; shot 72-run-locked
   grep -a -qE 'text="[0-9:]+ · [0-9.]+ km' u.xml && pass "run: moving time and distance on the lock screen" || fail "run: no moving time on the lock screen"
   unlock; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 3; flow "- openLink: runlime://run" >/dev/null
-  shot 73-run-unlocked
+  adb exec-out screencap -p > "$M-73-run-unlocked.png" || true
   tap "Stop" >/dev/null; tap "Stop run" >/dev/null
   check "run: Stop shows the summary" see "Run finished" 20000
   kill $feed 2>/dev/null
@@ -122,6 +135,43 @@ if see "Recording continues with the screen locked.*" 60000; then
   sleep 3; state "after Stop"
   shows '(Emergency)' && fail "run: the Emergency card is still there after Stop" || pass "run: the Emergency card goes with Stop"
 else fail "the run did not start"; shot 70-run-not-started; fi
+
+# ---- 1b. The owner's phone (message 2026-12-23-06, item 5): positions still arrive, Android starts RunLime's process again for
+# them but not its service, and nobody opens RunLime. The emulator does not do this by itself, so the script does the phone's part:
+# it ends the process, drops the service Android would restart, and sends positions through the door Android uses for them.
+position() {
+  local key; key=$(adb shell "su 0 cat /data/data/$APP/shared_prefs/TaskManagerModule.xml" 2>/dev/null | tr -d '\r' | grep -a 'runlime-run-tracker' | grep -oE 'name="[^"]+"' | head -1 | cut -d'"' -f2)
+  adb shell "su 0 am broadcast -a expo.modules.taskManager.TaskBroadcastReceiver -n $APP/expo.modules.taskManager.TaskBroadcastReceiver -d '?appId=$key&taskName=runlime-run-tracker'" 2>&1 | tail -1
+}
+silent() { # $1 = run | link, $2 = first screenshot number, $3 = title of its card
+  local i p
+  adb shell input keyevent KEYCODE_HOME; sleep 2
+  for i in 1 2 3 4 5; do
+    p=$(adb shell pidof $APP | tr -d '\r'); [ -z "$p" ] && [ $i -gt 1 ] && break
+    adb shell "su 0 kill -9 $p; su 0 am stopservice -n $APP/expo.modules.location.services.LocationTaskService" >/dev/null 2>&1; sleep 3
+  done
+  state "$1, service dropped"; adb logcat -c
+  for i in 1 2 3 4; do position; sleep 4; done
+  state "$1, positions without the service"
+  adb logcat -d 2>/dev/null | grep -a -E 'TaskService|LocationTaskConsumer|RunLimeEmergency' | tail -8
+  adb logcat -d 2>/dev/null | grep -a -q "Handling intent with task name 'runlime-run-tracker'" && [ -n "$(adb shell pidof $APP | tr -d '\r')" ] && ! service \
+    && pass "$1, silent: positions started RunLime again, without its service" || fail "$1, silent: the phone's case was not reached"
+  shows 'Your phone closed RunLime' && pass "$1, silent: it says that the phone closed RunLime" || fail "$1, silent: nothing says that the phone closed RunLime"
+  alone && fail "$1, silent: the Emergency card stands alone" || pass "$1, silent: no Emergency card alone"
+  lock "$1, silent"; shot "$2-$1-silent-locked"
+  grep -a -q 'Your phone closed RunLime' u.xml && pass "$1, silent: and on the lock screen" || fail "$1, silent: not on the lock screen"
+  unlock; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 14
+  state "$1, silent, opened"
+  service && shows "$3" && shows '(Emergency)' && pass "$1, silent: opening RunLime brings the service and both cards back" || fail "$1, silent: service or card not back after opening"
+  shows 'Your phone closed RunLime' && fail "$1, silent: the notice is still there" || pass "$1, silent: and the notice goes"
+}
+flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 40000" "- tapOn: \"Start\"" >/dev/null
+if see "Recording continues with the screen locked.*" 60000; then
+  walk 0 6; silent run 77 'RunLime is recording your run'
+  flow "- openLink: runlime://run" >/dev/null; tap "Stop" >/dev/null; tap "Stop run" >/dev/null
+  check "run, silent: Stop shows the summary" see "Run finished" 20000
+  check "run, silent: discarded" discard_run
+else fail "the second run did not start"; shot 77-run-not-started; fi
 
 # ---- 2. An emergency link without a run
 flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: emergency-screen" "    timeout: 30000" >/dev/null
@@ -142,6 +192,7 @@ if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency
   lock link; shot 76-link-locked
   grep -a -q 'You are sharing where you are' u.xml && pass "link: its card is on the lock screen" || fail "link: its card is not on the lock screen"
   unlock
+  silent link 78 'You are sharing where you are'
   flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: stop-link" "    timeout: 30000" "- tapOn:" "    id: stop-link" >/dev/null
   check "link: Stop sharing closes it" see "Your emergency link is closed.*" 20000
   sleep 3; state "link stopped"

@@ -66,7 +66,9 @@ describe('seasons on Coach', () => {
     const { rerender } = render(<SeasonCard data={{ ...d, painAt: '2028-02-28' as never }} update={jest.fn()} overrides={undefined} />);
     fireEvent.press(screen.getByTestId('coach-season-start-0-0'));
     expect(mockPush).not.toHaveBeenCalled();
+    expect(screen.getAllByText(/press Resume Coach further down this screen/)).toHaveLength(screen.getAllByTestId(/^coach-season-start-/).length); // BR-4
     rerender(<SeasonCard data={d} update={jest.fn()} overrides={undefined} />);
+    expect(screen.queryByTestId('paused-here')).toBeNull();
     fireEvent.press(screen.getByTestId('coach-season-start-0-0'));
     expect(mockPush).toHaveBeenCalledWith('/run');
   });

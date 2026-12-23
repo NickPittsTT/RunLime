@@ -20,6 +20,11 @@ export function PainPause({ data, update }: { data: CoachData; update: (d: Coach
   );
 }
 
+/** BR-4: beside every start button the pause holds; the notice itself may be out of view. */
+export const PausedHere = ({ where }: { where: string }) => (
+  <T variant="caption" testID="paused-here">{`Paused because you felt pain or unwell. To start again, press Resume Coach ${where}.`}</T>
+);
+
 const feels = Object.entries(w.feelOptions) as [Feel, string][];
 /** "Mark as done" always asks how it felt, so pain can be reported from every plan. */
 export function DoneAndFeel({ testID, onDone }: { testID: string; onDone: (f: Feel) => void }) {

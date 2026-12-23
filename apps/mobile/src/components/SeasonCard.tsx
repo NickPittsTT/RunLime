@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { coachLibrary, coachRules, dateOf, parseSeasonOverrides, seasonContent, seasonOn } from '@runlime/shared/training';
 import { Button, Notice, T } from '@/components/ui';
+import { PausedHere } from '@/components/PainPause';
 import { joinSeason, leaveSeason, painPaused, seasonKey, todayTT, type CoachData } from '@/lib/coachStore';
 import { openModule } from '@/lib/openModule';
 import { useTheme } from '@/lib/theme';
@@ -39,6 +40,7 @@ export function SeasonCard({ data, update, overrides }: { data: CoachData; updat
                   <View key={j} style={{ gap: 4 }}>
                     <T>{m.name}{s.note ? ` · ${s.note}` : ''}</T>
                     <Button variant="secondary" testID={`coach-season-start-${i}-${j}`} label={`Start ${m.name.toLowerCase()}`} disabled={painPaused(data)} onPress={() => openModule(router, m, s.level, today)} />
+                    {painPaused(data) ? <PausedHere where="further down this screen" /> : null}
                   </View>
                 );
               })}

@@ -6,7 +6,7 @@ import {
 } from '@runlime/shared/training';
 import { FoldHeader } from '@/components/FoldHeader';
 import { FocusProgrammes } from '@/components/Journey';
-import { PainPause } from '@/components/PainPause';
+import { PainPause, PausedHere } from '@/components/PainPause';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
 import { checkJourney } from '@/lib/coachJourney';
 import { coachDays, logSession, newLogId, painPaused, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
@@ -124,6 +124,7 @@ export default function Library() {
                   {mode === 'log'
                     ? <T variant="caption">No spoken guidance in the pool. Do it at your own pace, then log the time and how it felt.</T>
                     : <Button testID={`library-start-${m.id}`} label={mode === 'route' ? 'Start guided session' : 'Start timer'} disabled={!data || paused} onPress={() => open(m)} />}
+                  {paused && mode !== 'log' ? <PausedHere where="at the top of this screen" /> : null}
                   {m.type === 'cross-training' && data ? (logging === m.id
                     ? <LogForm start={moduleMinutes(m, lv)} onSave={(minutes, feel) => { save({ module: m.id, kind: kindOfModule(m.type), minutes }, feel); setLogging(undefined); }} onCancel={() => setLogging(undefined)} />
                     : <Button testID={`library-log-${m.id}`} variant="secondary" label="Log it (time and feel)" onPress={() => setLogging(m.id)} />) : null}

@@ -201,13 +201,15 @@ flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\""
 if see "Recording continues with the screen locked.*" 60000; then
   walk 0 10
   adb shell am force-stop $APP; sleep 3
-  # Android may restart the location service by itself; what matters is that the run is offered again.
+  # T-4: within the hour the run goes on by itself, without a question.
   adb shell pidof $APP >/dev/null && say "INFO  $M: Android restarted the app after the force stop"
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 6
   flow "- openLink: runlime://run" >/dev/null
-  check "after a force stop the unfinished run is offered" see "You have an unfinished run" 40000
+  check "after a force stop the run goes on by itself" see "Recording continues with the screen locked.*" 40000
   shot 59-after-force-stop
-  check "the unfinished run is discarded" discard_run
+  tap "Stop" >/dev/null; tap "Stop run" >/dev/null
+  check "and Stop shows the summary" see "Run finished" 20000
+  check "that run is discarded" discard_run
 else fail "second run did not start"; shot 59-second-run-stopped; fi
 
 # ---- 3c. The emergency link (build 11, item 9): without a run, with the app away and the phone locked, through a run, Stop

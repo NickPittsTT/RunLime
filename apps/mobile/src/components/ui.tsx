@@ -45,8 +45,12 @@ type Reveal = (node: View | TextInput | null) => void;
 export const RevealContext = createContext<Reveal | null>(null);
 
 /** `footer` stays on screen under the scrolling part (the Emergency button on the run screen, 21-12). */
-export function Screen({ children, scroll = true, refreshControl, testID, footer }: { children: ReactNode; scroll?: boolean; refreshControl?: ReactElement<RefreshControlProps>; testID?: string; footer?: ReactNode }) {
+/** Shown at the top of every screen (T-2: the live link that is still closing). Set once, in app/(app)/_layout.tsx. */
+export const TopNotice = createContext<ReactNode>(null);
+/** `ownNotice`: the screen shows the notice itself, lower down (the live run: Pause and Stop stay in reach). */
+export function Screen({ children, scroll = true, refreshControl, testID, footer, ownNotice }: { ownNotice?: boolean; children: ReactNode; scroll?: boolean; refreshControl?: ReactElement<RefreshControlProps>; testID?: string; footer?: ReactNode }) {
   const { c, spacing } = useTheme();
+  const topNotice = useContext(TopNotice);
   const scrollRef = useRef<ScrollView>(null);
   const contentRef = useRef<View>(null);
   const view = useRef({ offset: 0, height: 0 });
@@ -87,6 +91,7 @@ export function Screen({ children, scroll = true, refreshControl, testID, footer
   }, [scroll, reveal]);
   const body = (
     <View ref={contentRef} collapsable={false} style={{ padding: spacing.lg, gap: spacing.lg }}>
+      {ownNotice ? null : topNotice}
       {children}
     </View>
   );
@@ -236,7 +241,8 @@ export function Notice({ tone = 'info', children, testID }: { tone?: 'info' | 'd
   const border = tone === 'danger' ? c.danger : tone === 'success' ? c.success : c.border;
   return (
     <View testID={testID} accessibilityLiveRegion="polite" accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={{ borderWidth: 1, borderColor: border, backgroundColor: c.surface, borderRadius: radius.md, padding: 14 }}>
-      {typeof children === 'string' ? <T>{children}</T> : children}
+      {/* Text in pieces ("a{b}") is text too: outside a text element a phone drops it or stops (found with T-2). */}
+      {typeof children === 'string' || (Array.isArray(children) && children.every((x) => typeof x !== 'object')) ? <T>{children}</T> : children}
     </View>
   );
 }

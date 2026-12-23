@@ -1,12 +1,14 @@
 import { liveLink } from '@runlime/shared/community';
-import { emergencyShareMessage, locationMessage, OSM_CREDIT, spokenCoordinates } from '@runlime/shared/location';
+import { describeWhere, emergencyShareMessage, locationMessage, mapLink, OSM_CREDIT } from '@runlime/shared/location';
 import { coachRules } from '@runlime/shared/training';
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, Share, Text, View } from 'react-native';
+import { SharingNotice } from '@/components/SharingNotice';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { config } from '@/lib/config';
-import { loadRaceEmergency, shareWithFollowers, useWhereAmI, type RaceEmergency, type ShareResult } from '@/lib/emergency';
+import { loadRaceEmergency, sharePlan, shareWithFollowers, useWhereAmI, type SharePlan, type ShownRace } from '@/lib/emergency';
+import { stopSharing } from '@/lib/livePosition';
 import { useTheme } from '@/lib/theme';
 
 const NUMBERS = coachRules.emergency;
@@ -19,14 +21,25 @@ const dial = (n: string) => void Linking.openURL(`tel:${n.replace(/[^\d+]/g, '')
 export default function EmergencyScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { c, radius, spacing } = useTheme();
-  const [race, setRace] = useState<RaceEmergency | null>(null);
-  const [sharing, setSharing] = useState<ShareResult | 'busy' | null>(null);
-  const { place, address, problem } = useWhereAmI();
+  const [race, setRace] = useState<ShownRace | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [plan, setPlan] = useState<SharePlan | null>(null);
+  const [failed, setFailed] = useState(false);
+  const { place, found, looking, problem, now } = useWhereAmI();
   // Starting to share takes a moment: the message uses the newest position, not the one from the tap.
-  const here = useRef<Parameters<typeof locationMessage>[0] | null>(null);
+  const here = useRef({ place, found });
   useEffect(() => {
-    here.current = place ? { ...place, address: address ?? null } : null;
-  }, [place, address]);
+    here.current = { place, found };
+  }, [place, found]);
+  const where = place ? describeWhere(place, found, now) : null;
+  // FA-06: who would get the live link is on the screen before the tap.
+  useEffect(() => {
+    let on = true;
+    void sharePlan().then((p) => on && setPlan((had) => had ?? p));
+    return () => {
+      on = false;
+    };
+  }, []);
   useEffect(() => {
     let on = true;
     void loadRaceEmergency(id).then((r) => {
@@ -51,21 +64,31 @@ export default function EmergencyScreen() {
     </Pressable>
   );
   const share = async () => {
-    setSharing('busy');
-    const r = await shareWithFollowers();
-    setSharing(r);
+    setBusy(true);
+    setFailed(false);
+    const r = await shareWithFollowers(plan);
+    setBusy(false);
+    if (r.state === 'failed') return setFailed(true);
+    setPlan(r);
     // MR7-11: the position goes in the same message, so it helps even someone who cannot open the link. Closing the
-    // share window does not stop the sharing.
-    if (r.state === 'on') await Share.share({ message: emergencyShareMessage(here.current, liveLink(config.webUrl, r.id)) }).catch(() => undefined);
+    // share window does not stop the sharing: the screen says so before the tap, and has Stop sharing.
+    if (r.state === 'on') await Share.share({ message: emergencyShareMessage(here.current.place, here.current.found, Date.now(), liveLink(config.webUrl, r.id)) }).catch(() => undefined);
   };
+  const stop = async () => {
+    void stopSharing();
+    setPlan(null);
+    setPlan(await sharePlan());
+  };
+  const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (
-    <Screen testID="emergency-screen">
+    <Screen testID="emergency-screen" ownNotice>
       {race ? (
         <View testID="race-emergency" style={{ borderWidth: 2, borderColor: c.danger, borderRadius: radius.lg, padding: spacing.md, gap: 8 }}>
           <T variant="title">{race.name}</T>
           {race.medical_tent ? <T style={{ fontSize: 20 }}>{`Medical tent: ${race.medical_tent}`}</T> : null}
           {race.contact_phone ? call(race.contact_name ? `Race contact: ${race.contact_name}` : 'Race emergency contact', race.contact_phone) : null}
+          {race.savedAt ? <T variant="caption">{`Saved on this phone at ${clock(race.savedAt)}. No connection now, so it may have changed.`}</T> : null}
         </View>
       ) : null}
 
@@ -80,44 +103,45 @@ export default function EmergencyScreen() {
         <T variant="title">Where am I</T>
         {place ? (
           <>
-            {address ? <T style={{ fontSize: 24, fontWeight: '700', lineHeight: 32 }}>{`Near ${address}`}</T> : null}
-            {address ? <T variant="caption">{`Address: ${OSM_CREDIT}`}</T> : null}
-            <T selectable style={{ fontSize: 24, fontWeight: '700', lineHeight: 32 }}>{spokenCoordinates(place.lat, place.lng)}</T>
+            <T testID="where-lead" style={{ fontSize: 24, fontWeight: '700', lineHeight: 32 }}>{where!.lead}</T>
+            {where!.last ? <T>{where!.last}</T> : null}
             <T variant="muted">
-              {[
-                place.accuracyM ? `Within about ${Math.max(5, Math.round(place.accuracyM / 5) * 5)} m` : null,
-                new Date(place.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }),
-                address === undefined ? 'looking for the nearest address…' : address === null ? 'no address found or no connection: read out the numbers above' : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              {[where!.detail, where!.street ? null : looking ? 'looking for the street name…' : 'no street name found, or no connection'].filter(Boolean).join(' · ')}
             </T>
+            {found ? <T variant="caption">{`Address: ${OSM_CREDIT}`}</T> : null}
+            <Button variant="secondary" label={where!.old ? 'Open the last known place on the map' : 'Open this place on the map'} onPress={() => void Linking.openURL(mapLink(place)).catch(() => undefined)} />
           </>
         ) : (
           <T>
             {problem === 'denied'
-              ? 'RunLime is not allowed to use your location. Tell the dispatcher the nearest street, landmark or km marker.'
+              ? 'RunLime is not allowed to use your location. Say the street, junction or landmark you can see.'
               : problem === 'none'
-                ? 'Your position is not available. Turn on location, or tell the dispatcher the nearest street or landmark.'
+                ? 'Your position is not available. Turn on location, or say the street, junction or landmark you can see.'
                 : 'Finding your position…'}
           </T>
         )}
       </View>
 
       <View style={{ gap: spacing.sm }}>
-        <Button label="Share my location with followers" busy={sharing === 'busy'} onPress={() => void share()} accessibilityHint="Starts live sharing with your approved followers" />
-        {sharing && sharing !== 'busy' ? (
-          <Notice tone={sharing.state === 'on' ? 'info' : 'danger'}>
-            {sharing.state === 'on'
-              ? `Live sharing is on${sharing.names.length ? ` with ${sharing.names.join(', ')}` : ''}. They see it when they open the link you send. The message also says where you are now.${sharing.more ? ` One link takes ${sharing.names.length} people; ${sharing.more} more can get your location by message.` : ''}`
-              : sharing.state === 'no_run'
-                ? 'Live sharing works while a run is being recorded. Send your location by message instead.'
-                : sharing.state === 'no_followers'
-                  ? 'You have no approved followers. Send your location by message instead.'
-                  : 'Live sharing could not start. Send your location by message (SMS works without data).'}
-          </Notice>
+        <Button label="Share my location with followers" busy={busy} onPress={() => void share()} accessibilityHint="Starts live sharing with your approved followers" />
+        {failed ? <Notice tone="danger">Live sharing could not start. Send your location by message (SMS works without data).</Notice> : null}
+        {plan ? (
+          <T testID="share-plan" variant="muted">
+            {plan.state === 'ready'
+              ? `One tap starts live sharing with ${plan.people.map((p) => p.display_name).join(', ')}${plan.more ? ` (one link takes ${plan.people.length} people; ${plan.more} more can get your location by message)` : ''}, then opens a message for you to send. Sharing goes on, even if you close that message, until you stop it, your run ends or ${plan.minutes % 60 ? `${plan.minutes} minutes` : plan.minutes === 60 ? '1 hour' : `${plan.minutes / 60} hours`} pass.`
+              : plan.state === 'on'
+                ? `Live sharing is on${plan.names.length ? ` with ${plan.names.join(', ')}` : ''}, until you stop it, your run ends or ${clock(plan.until)} at the latest. They see it when they open the link you send.`
+                : plan.state === 'no_run'
+                  ? 'Live sharing works while a run is being recorded. Send your location by message instead.'
+                  : plan.state === 'no_followers'
+                    ? 'You have no approved followers. Send your location by message instead.'
+                    : 'Your followers could not be loaded. Send your location by message (SMS works without data).'}
+          </T>
         ) : null}
-        {place ? <Button label="Send my location by message" variant="secondary" onPress={() => void Share.share({ message: locationMessage({ ...place, address: address ?? null }) }).catch(() => undefined)} /> : null}
+        {plan?.state === 'on' ? <Button label="Stop sharing" variant="danger" onPress={() => void stop()} /> : null}
+        <SharingNotice />
+        <T variant="caption">Anyone who gets one of these messages, or has it forwarded, can read where you are now. Only the followers named here can open the live link.</T>
+        {place ? <Button label="Send my location by message" variant="secondary" onPress={() => void Share.share({ message: locationMessage(place, found, Date.now()) }).catch(() => undefined)} /> : null}
       </View>
       <T variant="caption">
         RunLime is not an emergency service and does not contact anyone for you. To find the nearest address, your position is sent to OpenStreetMap; RunLime does not keep it.

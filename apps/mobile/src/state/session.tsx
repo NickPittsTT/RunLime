@@ -1,3 +1,4 @@
+import { forgetRaceEmergency } from '@/lib/emergency';
 import { stopSharing } from '@/lib/livePosition';
 import { forgetSteps } from '@/lib/stepPrefs';
 import { clearPlans } from '@/lib/planStore';
@@ -93,6 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         void stopSharing().catch(() => undefined);
         void forgetSteps(previous).catch(() => undefined);
         void forgetRain().catch(() => undefined);
+        void forgetRaceEmergency().catch(() => undefined);
         chooseWorkout(undefined);
       }
       previous = s?.user.id;
@@ -122,7 +124,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       refreshProfile: () => loadProfile(session),
       signOut: async () => {
         setPassedDob(null);
-        void stopSharing().catch(() => undefined);
+        // FA-05: only this account can close its live link, so give that a moment before the sign-in goes. If it does not
+        // work, the link stays on the list for this account and ends at its own time at the latest.
+        await Promise.race([stopSharing().catch(() => false), new Promise((r) => setTimeout(r, 5000))]);
         if (session?.user.id) await forgetSteps(session.user.id).catch(() => undefined);
         // This phone stops getting the account's push notifications (retried later if offline), and the next
         // Google sign-in shows the account chooser. Neither may block signing out.
@@ -143,6 +147,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // Coach v1 (2026-12-21-06 §4): Coach data is removed on sign-out, account switch and account deletion.
         if (session?.user.id) await clearCoach(session.user.id).catch(() => undefined);
         await forgetRain().catch(() => undefined); // no rain notice for a signed-out account
+        await forgetRaceEmergency().catch(() => undefined); // FA-14
         await clearRunPrefs().catch(() => undefined);
         await forgetGoogleAccount();
         await supabase.auth.signOut();

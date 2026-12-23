@@ -54,9 +54,23 @@ async function areaName(regionId: string | null | undefined): Promise<string | n
 /** The rough place used for the forecast (about 5 km), for sorting races by distance ON the phone. Never sent by callers. */
 export const roughPlace = async (homeRegionId: string | null | undefined) => forecastPlace(await currentPosition(), await areaName(homeRegionId));
 
+/** FA-14: an old forecast and its rough place are deleted after this long, not only ignored. */
+export const FORECAST_KEEP_MS = 12 * 3600_000;
+export async function tidyForecast(now = Date.now()) {
+  try {
+    const raw = await AsyncStorage.getItem(CACHE_KEY);
+    if (!raw) return;
+    const at = (JSON.parse(raw) as Cached | null)?.at;
+    if (typeof at !== 'number' || now < at || now - at >= FORECAST_KEEP_MS) await AsyncStorage.removeItem(CACHE_KEY);
+  } catch {
+    await AsyncStorage.removeItem(CACHE_KEY).catch(() => undefined);
+  }
+}
+
 /** The hourly forecast for the person's rough place (cached), or null when unavailable. */
 export async function loadForecast(homeRegionId: string | null | undefined, now = Date.now()): Promise<Hourly | null> {
   const place = forecastPlace(await currentPosition(), await areaName(homeRegionId));
+  await tidyForecast(now);
   let cached: Cached | null = null;
   try {
     cached = JSON.parse((await AsyncStorage.getItem(CACHE_KEY)) ?? 'null') as Cached | null;
@@ -76,7 +90,7 @@ export async function loadForecast(homeRegionId: string | null | undefined, now 
     return parsed.data.hourly;
   } catch {
     // Offline or the service is down: a recent forecast (up to 12 h) for the same place still helps; else nothing.
-    return cached && cached.lat === place.lat && cached.lng === place.lng && now - cached.at < 12 * 3600_000 ? cached.hourly : null;
+    return cached && cached.lat === place.lat && cached.lng === place.lng ? cached.hourly : null;
   }
 }
 
@@ -144,6 +158,8 @@ export async function setBackgroundRain(o: { homeRegionId: string | null; dates:
 /** Sign-out and "Delete my Coach data" (all Coach notices), and the rain off switch (`rainOnly`): none stays behind. */
 export async function forgetRain(rainOnly = false) {
   await setBackgroundRain(null);
+  // FA-14: the forecast and its rough place go too, except when only the notices are switched off.
+  if (!rainOnly) await AsyncStorage.removeItem(CACHE_KEY).catch(() => undefined);
   try {
     const n = notifications();
     for (const r of await n.getAllScheduledNotificationsAsync()) {

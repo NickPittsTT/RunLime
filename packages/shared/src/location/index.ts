@@ -88,22 +88,55 @@ export function parseNominatimReverse(json: unknown): string | null {
   return parts.length ? parts.slice(0, 5).join(', ').slice(0, 160) : null;
 }
 
-/** Coordinates to read out to a dispatcher: "10.65000 North, 61.50000 West". */
-export function spokenCoordinates(lat: number, lng: number): string {
-  return `${Math.abs(lat).toFixed(5)} ${lat < 0 ? 'South' : 'North'}, ${Math.abs(lng).toFixed(5)} ${lng < 0 ? 'West' : 'East'}`;
-}
-
 /** Licence credit wherever an address from OpenStreetMap is shown (also in EmergencyActivity.kt). */
 export const OSM_CREDIT = '© OpenStreetMap contributors';
 
-/** The text someone sends themselves from the Emergency screen. */
-export function locationMessage(p: { lat: number; lng: number; address: string | null }): string {
-  const c = `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`;
-  return `Emergency: this is where I am. ${p.address ? `Near ${p.address}. ` : ''}${spokenCoordinates(p.lat, p.lng)}. https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(c)}`;
+/** FA-04: a position older than this is "last known", never "I am here". */
+export const OLD_PLACE_MS = 2 * 60_000;
+/** An address belongs to the spot it was looked up for; further away than this it is only the last known street. */
+export const SAME_STREET_M = 100;
+export interface WherePlace { lat: number; lng: number; accuracyM: number | null; at: number }
+export interface FoundAddress { text: string; lat: number; lng: number; at: number }
+export const SAY_THE_STREET = 'Say the street, junction or landmark you can see.';
+
+const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+export function ago(ms: number): string {
+  const min = Math.floor(Math.max(0, ms) / 60_000);
+  return min < 1 ? 'less than a minute ago' : min < 60 ? `${min} min ago` : `${Math.floor(min / 60)} h ${min % 60} min ago`;
+}
+const within = (p: WherePlace) => (p.accuracyM ? `within about ${Math.max(5, Math.round(p.accuracyM / 5) * 5)} m` : null);
+export const mapLink = (p: { lat: number; lng: number }) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.lat.toFixed(5)},${p.lng.toFixed(5)}`)}`;
+
+/**
+ * FA-04, owner 22 and 23 Dec 2026: the street leads, and only while it belongs to this position. Coordinates are never
+ * written out (people and dispatchers here do not use them); they are only inside the map link. `lead` is the large line,
+ * `last` an older street, `detail` the time and accuracy. EmergencyActivity.kt follows the same rules.
+ */
+export function describeWhere(p: WherePlace, found: FoundAddress | null, now: number) {
+  const age = now - p.at;
+  const old = age > OLD_PLACE_MS;
+  const street = found && distanceM(found.lat, found.lng, p.lat, p.lng) <= SAME_STREET_M ? found.text : null;
+  return {
+    old,
+    street,
+    lead: !street ? SAY_THE_STREET : old ? `Last known place, ${ago(age)}: near ${street}` : `Near ${street}`,
+    last: found && !street ? `Last known street, ${ago(now - found.at)}: ${found.text}` : null,
+    detail: [old ? `Old position, from ${clock(p.at)} (${ago(age)})` : `Position at ${clock(p.at)}`, within(p)].filter(Boolean).join(' · '),
+  };
+}
+
+/** The text for a message: street, time and accuracy in words, the coordinates only inside the map link. */
+export function locationMessage(p: WherePlace, found: FoundAddress | null, now: number): string {
+  const w = describeWhere(p, found, now);
+  const when = [clock(p.at), within(p)].filter(Boolean).join(', ');
+  const words = w.street
+    ? (w.old ? `My last known place, ${ago(now - p.at)} (${when}), is near ${w.street}.` : `I am near ${w.street} (${when}).`)
+    : `I could not get the street name. The map shows ${w.old ? `my last known place, ${ago(now - p.at)}` : 'where I am'} (${when}).${w.last ? ` ${w.last}.` : ''}`;
+  return `Emergency. ${words}\nMap: ${mapLink(p)}`;
 }
 
 /** MR7-11: one message with where the person is (readable by anyone) and the live link (chosen followers only). */
-export function emergencyShareMessage(place: { lat: number; lng: number; address: string | null } | null, link: string): string {
-  const where = place ? locationMessage(place) : 'Emergency: I need help. My position is not known yet.';
+export function emergencyShareMessage(p: WherePlace | null, found: FoundAddress | null, now: number, link: string): string {
+  const where = p ? locationMessage(p, found, now) : 'Emergency. I need help. My position is not known yet.';
   return `${where}\n\nFollow my live position in RunLime (only the followers I chose can open it): ${link}`;
 }

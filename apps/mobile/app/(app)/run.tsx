@@ -348,7 +348,7 @@ export default function RunScreen() {
     const route = mapRoute;
     const walking = activeRun()?.activity === 'walk';
     return (
-      <Screen footer={<EmergencyButton />}>
+      <Screen ownNotice footer={<EmergencyButton />}>
         <Stack.Screen options={{ title: live.paused ? 'Paused' : live.autoPaused ? 'Auto-paused' : (activeRun()?.activity ?? 'run') === 'walk' ? 'Walking' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
         <View testID="run-live" style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
           {[
@@ -366,7 +366,6 @@ export default function RunScreen() {
         {activeRun()?.guided && <GuidedProgress />}
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while you are recording.'}</T>
-        {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <RaceMap label="Your route so far" height={activeRun()?.guided ? 200 : 260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
         {/* Pause and Stop right under the map: in a Coach session they were below the screen (emulator, 22 Dec 2026). */}
         {confirmStop ? (
@@ -398,6 +397,8 @@ export default function RunScreen() {
             }}
           />
         </View>
+        {/* T-3: below Pause and Stop, so opening the share step never pushes them away. */}
+        {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <Music />
       </Screen>
     );

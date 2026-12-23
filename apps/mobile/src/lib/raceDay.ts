@@ -16,15 +16,20 @@ const raceDaySchema = z.object({
 });
 export type RaceDay = z.infer<typeof raceDaySchema>;
 
-export async function loadRaceDay(): Promise<RaceDay | null> {
+/** Today's race, null when there is none, 'unknown' when it could not be checked (no connection). */
+export async function checkRaceDay(): Promise<RaceDay | null | 'unknown'> {
   try {
     const { data, error } = await supabase.rpc('my_race_day');
-    if (error || data === null) return null;
+    if (error) return 'unknown';
     const parsed = raceDaySchema.safeParse(data);
     return parsed.success ? parsed.data : null;
   } catch {
-    return null;
+    return 'unknown';
   }
+}
+export async function loadRaceDay(): Promise<RaceDay | null> {
+  const today = await checkRaceDay();
+  return today === 'unknown' ? null : today;
 }
 
 // Whether the finisher card was shared is known only on this phone (the share sheet tells us nothing more).

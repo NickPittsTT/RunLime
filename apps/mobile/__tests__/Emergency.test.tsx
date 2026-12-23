@@ -1,6 +1,7 @@
 /** Owner message 2026-12-21-12: the Emergency button and screen. */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { OLD_PLACE_MS, SAME_STREET_M } from '@runlime/shared/location';
 import { coachRules } from '@runlime/shared/training';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,14 +11,18 @@ const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams }));
 const mockState: Record<string, unknown> = {};
-jest.mock('@/lib/runDb', () => ({ getState: (k: string) => mockState[k] ?? null, setState: (k: string, v: unknown) => (mockState[k] = v) }));
+const mockKept: Record<string, unknown> = {};
+jest.mock('@/lib/runDb', () => ({
+  getState: (k: string) => mockState[k] ?? null, setState: (k: string, v: unknown) => (mockState[k] = v), runOwner: () => 'me',
+  getKept: (k: string) => mockKept[k] ?? null, setKept: (k: string, v: unknown) => (mockKept[k] = v),
+}));
 const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } } }) } } }));
 jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_: string, d: unknown) => d }));
 jest.mock('@/lib/config', () => ({ config: { webUrl: 'https://runlime.example' } }));
 jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert: jest.fn(), armNoSignal: async () => true, disarmNoSignal: async () => undefined }));
 let mockFollowers: { id: string; display_name: string }[] = [];
-jest.mock('@/lib/social', () => ({ fetchConnections: async () => ({ followers: mockFollowers }) }));
+jest.mock('@/lib/social', () => ({ fetchConnections: async () => ({ followers: mockFollowers, requests: [] }) }));
 const mockNativeRace = jest.fn(async (_: string | null) => undefined);
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeModule: () => ({ setEmergencyRace: (j: string | null) => mockNativeRace(j) }) }));
 const mockLocation = {
@@ -26,12 +31,14 @@ const mockLocation = {
 };
 const mockRemove = jest.fn();
 const mockWatch = jest.fn();
+let mockMove: (l: unknown) => void = () => undefined;
 jest.mock('expo-location', () => ({
   Accuracy: { High: 4 },
   requestForegroundPermissionsAsync: async () => ({ status: mockLocation.permission }),
   getLastKnownPositionAsync: async () => null,
   watchPositionAsync: async (options: unknown, cb: (l: unknown) => void) => {
     mockWatch(options);
+    mockMove = cb;
     if (!mockLocation.fix) throw new Error('location off');
     cb(mockLocation.fix);
     return { remove: mockRemove };
@@ -41,11 +48,13 @@ jest.mock('expo-location', () => ({
 /* eslint-disable import/first */
 import EmergencyScreen from '../app/(app)/emergency';
 import { EmergencyButton, HOLD_MS } from '@/components/EmergencyButton';
-import { RACE_COPY_MS, loadRaceEmergency } from '@/lib/emergency';
+import { forgetRaceEmergency, RACE_COPY_MS, loadRaceEmergency, tidyRaceEmergency } from '@/lib/emergency';
 
 const race = { event_id: 'e1', name: 'Savannah 5K', medical_tent: 'Beside the finish arch', contact_name: 'Race doctor', contact_phone: '868 555-0100' };
 const share = { id: 'd62a53f8-1e52-4676-9673-c68f4f023c16', expires: '2099-01-01T00:00:00Z' };
 let raceAnswer: { data: unknown; error: unknown };
+const SAY = 'Say the street, junction or landmark you can see.';
+const HERE = 'Near Whitehall, Maraval Road, Port of Spain';
 const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
 const shareSheet = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
 const fetchSpy = jest.spyOn(globalThis, 'fetch');
@@ -56,12 +65,13 @@ beforeAll(async () => {
   fetchSpy.mockRejectedValue(new Error('offline'));
   mockRpc.mockResolvedValue({ data: null, error: null });
   render(<EmergencyScreen />); // warm-up render
-  await screen.findByText('10.65000 North, 61.50000 West', {}, { timeout: 60_000 });
+  await screen.findByText(SAY, {}, { timeout: 60_000 });
 }, 60_000);
 beforeEach(async () => {
   jest.clearAllMocks();
   await AsyncStorage.clear();
   for (const k of Object.keys(mockState)) delete mockState[k];
+  for (const k of Object.keys(mockKept)) delete mockKept[k];
   mockParams = {};
   mockFollowers = [];
   mockLocation.permission = 'granted';
@@ -93,7 +103,7 @@ describe('the button', () => {
 describe('the screen', () => {
   it('never calls by itself; each number only opens the dialler', async () => {
     render(<EmergencyScreen />);
-    await screen.findByText('10.65000 North, 61.50000 West');
+    await screen.findByText(SAY);
     expect(openURL).not.toHaveBeenCalled();
     for (const [name, n] of [['Ambulance, 811', '811'], ['Police, 999', '999'], ['Fire, or backup ambulance, 990', '990']] as const) {
       fireEvent.press(screen.getByRole('button', { name }));
@@ -104,18 +114,59 @@ describe('the screen', () => {
     expect(config).not.toMatch(/CALL_PHONE|CALL_PRIVILEGED/);
   });
 
-  it('offline: coordinates only, large, and it says so; online: the nearest address too', async () => {
+  it('FA-04: offline it says what to say, never coordinates; online the street leads; the map link opens the map', async () => {
     const { unmount } = render(<EmergencyScreen />);
-    await screen.findByText('10.65000 North, 61.50000 West');
-    expect(await screen.findByText(/no address found or no connection: read out the numbers above/)).toBeTruthy();
-    expect(screen.queryByText(/^Near /)).toBeNull();
+    expect(await screen.findByText(SAY)).toBeTruthy();
+    expect(await screen.findByText(/no street name found, or no connection/)).toBeTruthy();
+    expect(screen.queryByText(/North|\d\.\d{4}/)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Open this place on the map' }));
+    expect(openURL).toHaveBeenLastCalledWith('https://www.google.com/maps/search/?api=1&query=10.65000%2C-61.50000');
     unmount();
     expect(mockRemove).toHaveBeenCalled(); // GPS stops with the screen
     online();
     render(<EmergencyScreen />);
-    expect(await screen.findByText('Near Whitehall, Maraval Road, Port of Spain')).toBeTruthy();
+    expect(await screen.findByText(HERE)).toBeTruthy();
+    expect(screen.queryByText(/North|\d\.\d{4}/)).toBeNull();
     const url = String(fetchSpy.mock.calls.at(-1)![0]);
     expect(url).toMatch(/^https:\/\/nominatim\.openstreetmap\.org\/reverse\?lat=10\.65000&lon=-61\.50000&/);
+  });
+
+  it('FA-04: moving on while the street is looked up: the answer never labels the new position', async () => {
+    let answer!: (r: Response) => void;
+    fetchSpy.mockImplementationOnce(() => new Promise((r) => (answer = r)));
+    render(<EmergencyScreen />);
+    await screen.findByText(SAY);
+    await waitFor(() => expect(answer).toBeTruthy());
+    await act(async () => mockMove({ coords: { latitude: 10.66, longitude: -61.5, accuracy: 12 }, timestamp: Date.now() })); // 1.1 km on
+    await act(async () => answer({ ok: true, json: async () => ({ display_name: 'Old Street, Port of Spain, Trinidad and Tobago' }) } as Response));
+    expect(await screen.findByText(/^Last known street, less than a minute ago: Old Street, Port of Spain$/)).toBeTruthy();
+    expect(screen.queryByText(/^Near /)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Send my location by message' }));
+    const { message } = shareSheet.mock.calls.at(-1)![0] as { message: string };
+    expect(message).not.toContain('I am near');
+    expect(message).toContain('Last known street');
+    expect(message).toContain('query=10.66000');
+    // The look-up for the new position went out by itself.
+    expect(fetchSpy.mock.calls.some((c) => String(c[0]).includes('lat=10.66000'))).toBe(true);
+  });
+
+  it('FA-04: an old position shows its age on the screen and in the message; a late, older fix never replaces a newer one', async () => {
+    online();
+    mockLocation.fix = { coords: { latitude: 10.65, longitude: -61.5, accuracy: 12 }, timestamp: Date.now() - 8 * 60_000 };
+    render(<EmergencyScreen />);
+    expect(await screen.findByText('Last known place, 8 min ago: near Whitehall, Maraval Road, Port of Spain')).toBeTruthy();
+    expect(screen.getByText(/^Old position, from .*\(8 min ago\) · within about 10 m$/)).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Send my location by message' }));
+    expect((shareSheet.mock.calls.at(-1)![0] as { message: string }).message).toContain('My last known place, 8 min ago');
+    await act(async () => mockMove({ coords: { latitude: 10.65, longitude: -61.5, accuracy: 12 }, timestamp: Date.now() }));
+    expect(await screen.findByText(HERE)).toBeTruthy();
+    await act(async () => mockMove({ coords: { latitude: 10.7, longitude: -61.5, accuracy: 12 }, timestamp: Date.now() - 60_000 }));
+    expect(screen.getByText(HERE)).toBeTruthy();
+  });
+
+  it('FA-04: someone lying still keeps getting fresh positions (no distance needed)', async () => {
+    render(<EmergencyScreen />);
+    await waitFor(() => expect(mockWatch).toHaveBeenCalledWith(expect.objectContaining({ distanceInterval: 0 })));
   });
 
   it('never opens Google’s “turn on Location Accuracy” box over the numbers (seen on the Android 16 emulator)', async () => {
@@ -134,20 +185,27 @@ describe('the screen', () => {
     expect(await screen.findByText(/Turn on location/)).toBeTruthy();
   });
 
-  it('one tap starts live sharing with approved followers and offers the link', async () => {
+  it('FA-06: says who gets the live link before the tap; one tap starts it with exactly them; Stop is on the screen', async () => {
     mockState.active = { id: 'run1' };
-    mockState.share_people = ['f7'];
+    mockKept.share_people = { owner: 'me', ids: ['f7'] };
     mockFollowers = Array.from({ length: 7 }, (_, i) => ({ id: `f${i + 1}`, display_name: `Runner ${i + 1}` }));
     online();
     render(<EmergencyScreen />);
-    await screen.findByText('Near Whitehall, Maraval Road, Port of Spain');
+    await screen.findByText(HERE);
     expect(screen.getByText('Address: © OpenStreetMap contributors')).toBeTruthy();
+    // Before anything is shared: the names, the ones left out, what closing the message does and when it ends.
+    const before = await screen.findByText(/^One tap starts live sharing with Runner 7, Runner 1, Runner 2, Runner 3, Runner 4 \(one link takes 5 people; 2 more/);
+    expect(before.props.children).toMatch(/even if you close that message, until you stop it, your run ends or 4 hours pass/);
+    expect(screen.getByText(/Anyone who gets one of these messages, or has it forwarded, can read where you are now/)).toBeTruthy();
+    expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
+    // One of them stops following (or is blocked) before the tap: only the others are asked for.
+    mockFollowers = mockFollowers.filter((f) => f.id !== 'f2');
     fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
-    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('open_live', { p_contacts: ['f7', 'f1', 'f2', 'f3', 'f4'] })); // five at most, last chosen first
-    expect(await screen.findByText(/Live sharing is on with Runner 7, .*2 more can get your location by message/)).toBeTruthy();
-    // MR7-11: address and coordinates in the same message. MR7-12: a tappable web link.
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('open_live', { p_contacts: ['f7', 'f1', 'f3', 'f4'] }));
+    expect(await screen.findByText(/^Live sharing is on with Runner 7, Runner 1, Runner 3, Runner 4, until you stop it/)).toBeTruthy();
+    // MR7-11: the street and a map link in the same message. MR7-12: a tappable web link.
     const { message } = shareSheet.mock.calls[0]![0] as { message: string };
-    expect(message).toContain('Near Whitehall, Maraval Road, Port of Spain. 10.65000 North, 61.50000 West');
+    expect(message).toContain('I am near Whitehall, Maraval Road, Port of Spain');
     expect(message).toContain(`https://runlime.example/live/${share.id}`);
     expect(message).not.toContain('runlime://');
     // Already on: no second link, the same one is offered again.
@@ -155,6 +213,9 @@ describe('the screen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
     await waitFor(() => expect(shareSheet).toHaveBeenCalledTimes(2));
     expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
+    fireEvent.press(screen.getByRole('button', { name: 'Stop sharing' }));
+    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('close_live', { p_id: share.id }));
+    expect(await screen.findByText(/Live sharing is closed/)).toBeTruthy();
   });
 
   it('position not known yet: the message says so and still has the live link (MR7-11)', async () => {
@@ -171,19 +232,21 @@ describe('the screen', () => {
 
   it('no run, no followers or no connection: says so and the location can go by message', async () => {
     render(<EmergencyScreen />);
-    await screen.findByText('10.65000 North, 61.50000 West');
+    await screen.findByText(SAY);
+    expect(await screen.findByText(/works while a run is being recorded/)).toBeTruthy(); // said before the tap
     const tap = () => fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
     tap();
     expect(await screen.findByText(/works while a run is being recorded/)).toBeTruthy();
     mockState.active = { id: 'run1' };
     tap();
     expect(await screen.findByText(/no approved followers/)).toBeTruthy();
+    expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
     mockFollowers = [{ id: 'f1', display_name: 'Runner 1' }];
     mockRpc.mockImplementation(async (fn: string) => (fn === 'open_live' ? { data: null, error: { message: 'offline' } } : raceAnswer));
     tap();
     expect(await screen.findByText(/could not start/)).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Send my location by message' }));
-    expect(shareSheet).toHaveBeenLastCalledWith({ message: expect.stringContaining('10.65000 North, 61.50000 West') });
+    expect(shareSheet).toHaveBeenLastCalledWith({ message: expect.stringContaining('query=10.65000%2C-61.50000') });
   });
 });
 
@@ -195,29 +258,63 @@ describe('race day', () => {
     expect(await screen.findByText('Medical tent: Beside the finish arch')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Race contact: Race doctor, 868 555-0100' }));
     expect(openURL).toHaveBeenLastCalledWith('tel:8685550100');
-    // The Android lock-screen sheet gets the same details, with an end time.
-    const sent = JSON.parse(mockNativeRace.mock.calls.at(-1)![0] as string) as { medical_tent: string; until: number };
-    expect(sent.medical_tent).toBe('Beside the finish arch');
-    expect(sent.until - Date.now()).toBeGreaterThan(RACE_COPY_MS - 60_000);
     unmount();
     raceAnswer = { data: null, error: { message: 'offline' } };
     render(<EmergencyScreen />);
     expect(await screen.findByText('Medical tent: Beside the finish arch')).toBeTruthy();
   });
 
-  it('the copy ends after 14 hours, belongs to its own race, and goes when the team removes the details', async () => {
-    raceAnswer = { data: race, error: null };
+  const offline = { data: null, error: { message: 'offline' } };
+  it('FA-14: the copy ends with the race’s own window (12 hours at most), is then deleted, and never stands in for another race', async () => {
     const now = Date.now();
+    raceAnswer = { data: { ...race, until: new Date(now + 3 * 3600_000).toISOString() }, error: null };
     await act(async () => void (await loadRaceEmergency('e1', now)));
-    raceAnswer = { data: null, error: { message: 'offline' } };
+    raceAnswer = offline;
     expect(await loadRaceEmergency('other', now + 1000)).toBeNull();
-    expect((await loadRaceEmergency('e1', now + RACE_COPY_MS - 1))?.name).toBe('Savannah 5K');
-    expect(await loadRaceEmergency('e1', now + RACE_COPY_MS)).toBeNull();
-    raceAnswer = { data: null, error: null };
-    expect(await loadRaceEmergency('e1', now + 1000)).toBeNull();
+    expect(await loadRaceEmergency('e1', now + 3 * 3600_000 - 1)).toMatchObject({ name: 'Savannah 5K', savedAt: now });
+    expect(await loadRaceEmergency('e1', now + 3 * 3600_000)).toBeNull();
+    expect(await AsyncStorage.getAllKeys()).toEqual([]);
     expect(mockNativeRace).toHaveBeenLastCalledWith(null);
-    raceAnswer = { data: null, error: { message: 'offline' } };
-    expect(await loadRaceEmergency('e1', now + 2000)).toBeNull();
+    // An older server sends no end: 12 hours at most.
+    expect(RACE_COPY_MS).toBe(12 * 3600_000);
+    raceAnswer = { data: race, error: null };
+    await loadRaceEmergency('e1', now);
+    raceAnswer = offline;
+    expect(await loadRaceEmergency('e1', now + RACE_COPY_MS)).toBeNull();
+  });
+  it('FA-14: a race only looked at never shows as "my race", in the app or on the lock screen', async () => {
+    const now = Date.now();
+    raceAnswer = { data: race, error: null };
+    await loadRaceEmergency('e1', now); // opened from the race page
+    expect(mockNativeRace).toHaveBeenLastCalledWith(null);
+    raceAnswer = offline;
+    mockRpc.mockImplementation(async () => offline); // no connection at all: my race today is unknown
+    expect(await loadRaceEmergency(undefined, now + 1000)).toBeNull();
+    mockState.active = { id: 'run1', link: { eventId: 'e2' } }; // running another race
+    expect(await loadRaceEmergency(undefined, now + 1000)).toBeNull();
+  });
+  it('FA-14: my own race works without a connection, says it is a saved copy, and goes when the race is off, at sign-out or at opening', async () => {
+    const now = Date.now();
+    raceAnswer = { data: race, error: null };
+    mockState.active = { id: 'run1', link: { eventId: 'e1' } };
+    await loadRaceEmergency(undefined, now);
+    expect(JSON.parse(mockNativeRace.mock.calls.at(-1)![0] as string)).toMatchObject({ name: 'Savannah 5K' });
+    raceAnswer = offline;
+    render(<EmergencyScreen />);
+    expect(await screen.findByText(/^Saved on this phone at .* it may have changed\.$/)).toBeTruthy();
+    raceAnswer = { data: null, error: null }; // cancelled, moved to another day, or details removed
+    expect(await loadRaceEmergency(undefined, now + 1000)).toBeNull();
+    expect(mockNativeRace).toHaveBeenLastCalledWith(null);
+    raceAnswer = offline;
+    expect(await loadRaceEmergency(undefined, now + 2000)).toBeNull();
+    for (const gone of [forgetRaceEmergency, () => tidyRaceEmergency(now + RACE_COPY_MS)]) {
+      raceAnswer = { data: race, error: null };
+      await loadRaceEmergency(undefined, now);
+      expect(await AsyncStorage.getAllKeys()).toHaveLength(1);
+      await gone();
+      expect(await AsyncStorage.getAllKeys()).toEqual([]);
+      expect(mockNativeRace).toHaveBeenLastCalledWith(null);
+    }
   });
 });
 
@@ -249,6 +346,15 @@ describe('the lock-screen sheet (Android)', () => {
     expect(kotlin).toContain(`listOf("Ambulance" to "${e.ambulance}", "Police" to "${e.police}", "Fire, or backup ambulance" to "${e.fire}")`);
     expect(kotlin).toContain('Intent.ACTION_DIAL');
     expect(kotlin).not.toMatch(/ACTION_CALL|CALL_PHONE/);
+  });
+  it('FA-04: follows the same rules as the app: the street leads, an old position shows its age, no written coordinates', () => {
+    expect(kotlin).toContain(`OLD_PLACE_MS = ${String(OLD_PLACE_MS).replace(/000$/, '_000')}L`);
+    expect(kotlin).toContain(`SAME_STREET_M = ${SAME_STREET_M}f`);
+    expect(kotlin).toContain(`"${SAY}"`);
+    expect(kotlin).toContain('Last known place, ${ago(age)}: near $street');
+    expect(kotlin).not.toMatch(/"North"|"South"|read out the numbers/);
+    expect(kotlin).toContain('requestLocationUpdates(p, 5_000L, 0f');
+    expect(kotlin).toContain('file(context).delete() // past');
   });
   it('credits OpenStreetMap when it shows an address', () => {
     expect(kotlin).toContain('Address: © OpenStreetMap contributors');

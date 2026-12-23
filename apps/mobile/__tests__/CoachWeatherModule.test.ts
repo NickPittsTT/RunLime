@@ -93,6 +93,14 @@ describe('loadForecast: cache and offline', () => {
     await AsyncStorage.clear();
     expect(await W.loadForecast(null, t)).toBeNull();
   });
+  it('FA-14: the rough place is deleted after 12 hours at the next opening, also when Coach is no longer used', async () => {
+    const t = Date.parse(`${DAY}T10:00:00Z`);
+    await W.loadForecast(null, t);
+    await W.tidyForecast(t + 11 * 3600_000);
+    expect(await AsyncStorage.getItem('coach.weather.v1')).not.toBeNull();
+    await W.tidyForecast(t + 12 * 3600_000);
+    expect(await AsyncStorage.getItem('coach.weather.v1')).toBeNull();
+  });
   it('a bad reply from the service is ignored', async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ nope: 1 }) });
     expect(await W.loadForecast(null, Date.parse(`${DAY}T10:00:00Z`))).toBeNull();

@@ -104,7 +104,8 @@ check "a tap only explains (hold for one second)" see "Hold the button for one s
 both 41-run-button
 check "holding opens the Emergency screen" flow "- longPressOn:" "    id: emergency-button" "- extendedWaitUntil:" "    visible:" "      id: emergency-screen" "    timeout: 15000"
 check "race contact shown first" see_id race-emergency
-check "position shown in large text" see ".*North, .*West" 30000
+check "FA-04: the street, or what to say when there is none, leads" see "(Near .*|Say the street, junction or landmark you can see\.)" 30000
+grep -a -qE "[0-9]\.[0-9]{3,}° ?(North|N)|North, " u.xml && fail "FA-04: coordinates are written on the Emergency screen" || pass "FA-04: no coordinates written on the Emergency screen"
 both 42-emergency
 flow "- tapOn: \"Ambulance, 811\"" >/dev/null; sleep 4
 if top_is "dialer\|dialtacts"; then pass "811 opens the phone's dialler"; else fail "811 did not open the dialler"; fi

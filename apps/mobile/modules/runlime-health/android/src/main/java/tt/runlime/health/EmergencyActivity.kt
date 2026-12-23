@@ -33,7 +33,6 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.concurrent.thread
-import kotlin.math.abs
 
 /** The race's medical tent and emergency contact, written by the app on race day (public details; they expire). */
 internal object EmergencyRace {
@@ -42,7 +41,11 @@ internal object EmergencyRace {
     if (json == null) file(context).delete() else file(context).writeText(JSONObject(json).toString())
   }
   @Synchronized fun load(context: Context): JSONObject? = try {
-    file(context).takeIf { it.exists() }?.readText()?.let(::JSONObject)?.takeIf { System.currentTimeMillis() < it.getLong("until") }
+    val race = file(context).takeIf { it.exists() }?.readText()?.let(::JSONObject)
+    if (race != null && System.currentTimeMillis() >= race.getLong("until")) {
+      file(context).delete() // past the race's window: gone, not only hidden (FA-14)
+      null
+    } else race
   } catch (_: Exception) {
     null
   }
@@ -63,6 +66,13 @@ class EmergencyActivity : Activity() {
   private var looking = false
   private var nextLook = 0L
   private var shown: Location? = null
+  /** An old position must show its age while the sheet stays open (FA-04). */
+  private val tick = object : Runnable {
+    override fun run() {
+      draw()
+      main.postDelayed(this, 10_000)
+    }
+  }
   private val listener = object : LocationListener {
     override fun onLocationChanged(location: Location) = show(location)
     override fun onProviderEnabled(provider: String) = Unit
@@ -88,10 +98,12 @@ class EmergencyActivity : Activity() {
   override fun onStart() {
     super.onStart()
     findMe()
+    main.postDelayed(tick, 10_000)
   }
 
   override fun onStop() {
     super.onStop()
+    main.removeCallbacks(tick)
     (getSystemService(LOCATION_SERVICE) as LocationManager).removeUpdates(listener)
   }
 
@@ -140,6 +152,7 @@ class EmergencyActivity : Activity() {
     add(where)
     detail = text("", 14f)
     add(detail)
+    add(button("Open this place on the map (unlock first)", grey) { unlocked { openMap() } }, 8)
     add(button("Share my location (unlock first)", grey) { unlocked { openApp() } }, 12)
     add(text("RunLime is not an emergency service and does not contact anyone for you. To find the nearest address, your position is sent to OpenStreetMap; RunLime does not keep it.", 13f), 8)
     add(button("Close", grey) { finish() }, 8)
@@ -196,10 +209,16 @@ class EmergencyActivity : Activity() {
     finish()
   }
 
+  /** The only place the coordinates go: inside the map link. */
+  private fun openMap() {
+    val l = shown ?: return
+    start(Intent(Intent.ACTION_VIEW, Uri.parse(String.format(Locale.ROOT, "https://www.google.com/maps/search/?api=1&query=%.5f%%2C%.5f", l.latitude, l.longitude))))
+  }
+
   // ---------- where am I ----------
   private fun findMe() {
     if (checkSelfPermissionCompat(android.Manifest.permission.ACCESS_FINE_LOCATION) || checkSelfPermissionCompat(android.Manifest.permission.ACCESS_COARSE_LOCATION)) listen()
-    else where.text = "RunLime is not allowed to use your location. Tell the dispatcher the nearest street, landmark or km marker."
+    else where.text = "RunLime is not allowed to use your location. Say the street, junction or landmark you can see."
   }
 
   private fun checkSelfPermissionCompat(p: String) = Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED
@@ -209,22 +228,23 @@ class EmergencyActivity : Activity() {
     val manager = getSystemService(LOCATION_SERVICE) as LocationManager
     val providers = manager.getProviders(true).filter { it != LocationManager.PASSIVE_PROVIDER }
     if (providers.isEmpty()) {
-      where.text = "Your position is not available. Turn on location, or tell the dispatcher the nearest street or landmark."
+      where.text = "Your position is not available. Turn on location, or say the street, junction or landmark you can see."
       return
     }
     val recent = providers.mapNotNull { try { manager.getLastKnownLocation(it) } catch (_: Exception) { null } }
       .filter { System.currentTimeMillis() - it.time < 10 * 60_000 }.maxByOrNull { it.time }
     recent?.let(::show)
-    for (p in providers) try { manager.requestLocationUpdates(p, 5_000L, 5f, listener, Looper.getMainLooper()) } catch (_: Exception) { }
+    // 0 metres: someone lying still must keep getting fresh positions, or theirs would turn "old".
+    for (p in providers) try { manager.requestLocationUpdates(p, 5_000L, 0f, listener, Looper.getMainLooper()) } catch (_: Exception) { }
   }
 
   private fun show(l: Location) {
     val before = shown
     // A rough network position never replaces a recent GPS one.
-    if (before != null && l.time - before.time < 30_000 && l.accuracy > before.accuracy * 2) return
+    if (before != null && (l.time < before.time || l.time - before.time < 30_000 && l.accuracy > before.accuracy * 2)) return
     shown = l
     draw()
-    if (looking || System.currentTimeMillis() < nextLook || looked?.let { it.distanceTo(l) < 100 } == true) return
+    if (looking || System.currentTimeMillis() < nextLook || looked?.let { it.distanceTo(l) <= SAME_STREET_M } == true) return
     looking = true
     nextLook = System.currentTimeMillis() + 15_000 // a failed look-up waits before it asks again
     thread {
@@ -237,12 +257,30 @@ class EmergencyActivity : Activity() {
     }
   }
 
+  private fun ago(ms: Long): String {
+    val min = maxOf(0L, ms) / 60_000
+    return if (min < 1) "less than a minute ago" else if (min < 60) "$min min ago" else "${min / 60} h ${min % 60} min ago"
+  }
+
+  /** FA-04: the same rules as describeWhere in the shared package. The street leads, and only while it belongs to this
+   *  position; coordinates are never written out. */
   private fun draw() {
     val l = shown ?: return
-    val spoken = String.format(Locale.ROOT, "%.5f %s, %.5f %s", abs(l.latitude), if (l.latitude < 0) "South" else "North", abs(l.longitude), if (l.longitude < 0) "West" else "East")
-    where.text = listOfNotNull(address?.let { "Near $it" }, spoken).joinToString("\n")
-    detail.text = "Within about ${maxOf(5, (l.accuracy / 5).toInt() * 5)} m · ${DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(l.time))}" +
-      if (address == null) " · without a connection there is no address: read out the numbers above" else "\nAddress: © OpenStreetMap contributors"
+    val now = System.currentTimeMillis()
+    val age = now - l.time
+    val old = age > OLD_PLACE_MS
+    val at = looked
+    val street = address?.takeIf { at != null && at.distanceTo(l) <= SAME_STREET_M }
+    where.text = if (street == null) "Say the street, junction or landmark you can see."
+    else if (old) "Last known place, ${ago(age)}: near $street"
+    else "Near $street"
+    val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(l.time))
+    detail.text = listOfNotNull(
+      address?.takeIf { street == null && at != null }?.let { "Last known street, ${ago(now - at!!.time)}: $it" },
+      (if (old) "Old position, from $time (${ago(age)})" else "Position at $time") + " · within about ${maxOf(5, Math.round(l.accuracy / 5) * 5)} m",
+      if (street == null) (if (looking) "Looking for the street name…" else "No street name found, or no connection.") else null,
+      if (address != null) "Address: © OpenStreetMap contributors" else null,
+    ).joinToString("\n")
   }
 
   private fun lookUp(l: Location): String? {
@@ -265,6 +303,9 @@ class EmergencyActivity : Activity() {
   }
 
   companion object {
+    // The same numbers as OLD_PLACE_MS and SAME_STREET_M in packages/shared/src/location.
+    private const val OLD_PLACE_MS = 120_000L
+    private const val SAME_STREET_M = 100f
     private val NUMBERS = listOf("Ambulance" to "811", "Police" to "999", "Fire, or backup ambulance" to "990")
   }
 }

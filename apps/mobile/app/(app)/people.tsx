@@ -1,4 +1,4 @@
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, View } from 'react-native';
 import { PersonRow } from '@/components/PersonRow';
@@ -11,7 +11,7 @@ type Tab = 'followers' | 'following' | 'requests';
 /** M45: followers, following, follow requests, find people, blocked people. */
 export default function PeopleScreen() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('followers');
+  const [tab, setTab] = useState<Tab>(useLocalSearchParams<{ tab?: string }>().tab === 'requests' ? 'requests' : 'followers');
   const [data, setData] = useState<Connections | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);

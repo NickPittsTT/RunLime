@@ -18,7 +18,7 @@ jest.mock('expo-router', () => ({ useRouter:() => ({ push:mockPush }), useFocusE
 jest.mock('@/state/session', () => ({ useSession:() => ({ session:{ user:{ id:mockOwner } } }) }));
 jest.mock('@/lib/supabase', () => ({ supabase:{ auth:{getSession:async () => ({data:{session:{user:{id:mockOwner}}}})}, rpc:(...a:unknown[]) => mockRpc(...a) } }));
 jest.mock('@/lib/settings', () => ({ usePublicSettings:() => mockSettings,readPublicSetting:async (_:string,d:unknown) => d }));
-jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k],setState:(k:string,v:unknown) => { mockState[k]=v; } }));
+jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k],setState:(k:string,v:unknown) => { mockState[k]=v; }, runOwner:() => mockOwner, getKept:(k:string) => mockState['kept.'+k] ?? null, setKept:(k:string,v:unknown) => { mockState['kept.'+k]=v; } }));
 beforeEach(() => {
   mockOwner='runner';
   mockRpc.mockReset().mockResolvedValue({ data:null,error:null });
@@ -52,13 +52,13 @@ it('shares a single current fix only for the right run and closes on stop', asyn
   await sendPosition('run',fix);
   expect(mockRpc).toHaveBeenCalledTimes(2);
   expect(mockRpc).toHaveBeenCalledWith('live_fix',{ p_id:id,p_lat:10.5,p_lng:-61.4,p_at:new Date(now).toISOString() });
-  stopSharing();
+  await stopSharing();
   await sendPosition('run',fix);
   expect(mockRpc).toHaveBeenLastCalledWith('close_live',{ p_id:id });
   expect(mockState.share).toBeNull();
 });
 it('expires locally without sending another position', async () => {
-  mockState.share={ run:'run',id:'old',sent:0,until:1,expires:2,interval:10 };
+  mockState.share={ owner:mockOwner,run:'run',id:'old',sent:0,until:1,expires:2,interval:10 };
   await sendPosition('run',{ timestamp:100,coords:{ latitude:1,longitude:2 } });
   expect(mockRpc).toHaveBeenCalledWith('close_live',{ p_id:'old' });
   expect(mockState.share).toBeNull();

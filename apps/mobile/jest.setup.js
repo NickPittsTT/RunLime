@@ -28,6 +28,7 @@ void globalThis.fetch;
 // 21-16 §2: the Coach weather lookup is its own module (rough location → Open-Meteo). Screens get no forecast unless a
 // test sets one (CoachWeather.test.tsx); coachWeather's own tests use jest.requireActual.
 jest.mock('@/lib/coachWeather', () => ({
+  tidyForecast: jest.fn(async () => undefined),
   loadForecast: jest.fn(async () => null),
   scheduleWeatherNotices: jest.fn(async () => []),
   setBackgroundRain: jest.fn(async () => undefined),

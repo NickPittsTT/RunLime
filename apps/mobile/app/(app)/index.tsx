@@ -12,6 +12,7 @@ import { MonthPager } from '@/components/MonthPager';
 import { RaceCard } from '@/components/RaceCard';
 import { RaceMap } from '@/components/RaceMap';
 import { SideMenu, type MenuGroup, type MenuItem } from '@/components/SideMenu';
+import { SharingNotice } from '@/components/SharingNotice';
 import { TopBar } from '@/components/TopBar';
 import { Button, Chip, LinkRow, Notice, Segmented, ShortcutChip, T, TextButton, TextField } from '@/components/ui';
 import { calendarWindow, formatUpdated, useCalendar } from '@/lib/calendar';
@@ -287,6 +288,7 @@ export default function HomeScreen() {
         contentContainerStyle={{ paddingBottom: START_RUN_SPACE }}
         refreshControl={<RefreshControl testID="races-refresh" refreshing={cal.refreshing && cal.events !== null} onRefresh={() => void cal.refresh()} />}
       >
+        <SharingNotice />
         <MonthPager firstYear={firstYear} initial={{ year: ty, month: tm }} raceDays={dayMarks} today={today} selected={day} onSelect={setDay} />
         <View style={{ padding: spacing.lg, gap: spacing.md }}>
           <RaceDayCard />

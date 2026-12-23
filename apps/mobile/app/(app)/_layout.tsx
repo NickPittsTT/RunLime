@@ -3,6 +3,8 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { refreshRainOnOpen } from '@/lib/coachRain';
+import { tidyForecast } from '@/lib/coachWeather';
+import { tidyRaceEmergency } from '@/lib/emergency';
 import { refreshNudge } from '@/lib/useCoach';
 import { coachOff } from '@/lib/coachStore';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
@@ -12,6 +14,8 @@ import { usePublicSettings } from '@/lib/settings';
 import { countScreen, startUsageCounts } from '@/lib/usage';
 import { useSession } from '@/state/session';
 import { useHeaderOptions } from '@/lib/theme';
+import { SharingNotice, useCloseLinks } from '@/components/SharingNotice';
+import { TopNotice } from '@/components/ui';
 import { profileTitleBar } from '@/components/ProfileHeader';
 
 configureForegroundNotifications();
@@ -22,6 +26,9 @@ function useKeepPhoneRegistered() {
   const uid = profile?.id;
   useEffect(() => {
     void ensurePushChannel();
+    // FA-14: a race contact or a forecast place past its time is deleted, also when Coach or the race day is over.
+    void tidyRaceEmergency();
+    void tidyForecast();
     if (!uid) return;
     void syncPushRegistration();
     return watchPushToken();
@@ -90,7 +97,9 @@ export default function AppLayout() {
   useKeepPhoneRegistered();
   useCountScreens();
   useRainNotices();
+  useCloseLinks(useSession().profile?.id);
   return (
+    <TopNotice.Provider value={<SharingNotice />}>
     <Stack screenOptions={headerOptions}>
       <Stack.Screen name="index" options={{ headerShown: false, title: 'Races' }} />
       <Stack.Screen name="onboarding" options={{ title: 'Welcome' }} />
@@ -153,5 +162,6 @@ export default function AppLayout() {
       <Stack.Screen name="notification-settings" options={{ title: 'Notification settings' }} />
       <Stack.Screen name="notifications-explainer" options={{ title: 'Notifications' }} />
     </Stack>
+    </TopNotice.Provider>
   );
 }

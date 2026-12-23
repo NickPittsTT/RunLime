@@ -12,7 +12,7 @@ jest.mock('expo-router', () => ({ useLocalSearchParams:() => ({ id:'d62a53f8-1e5
 jest.mock('@/components/RaceMap', () => ({ RaceMap:({ label }:{ label:string }) => { const { Text } = jest.requireActual('react-native'); return <Text>{'map: '+label}</Text>; } }));
 jest.mock('@/lib/supabase', () => ({ supabase:{ auth:{ getSession:async () => ({ data:{ session:{ user:{ id:'runner' } } } }) }, rpc:(...a:unknown[]) => mockRpc(...a) } }));
 jest.mock('@/lib/settings', () => ({ usePublicSettings:() => ({}), settingNumber:(_:unknown,__:string,d:number) => d, readPublicSetting:async (_:string,d:unknown) => d }));
-jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k], setState:(k:string,v:unknown) => { mockState[k]=v; } }));
+jest.mock('@/lib/runDb', () => ({ getState:(k:string) => mockState[k], setState:(k:string,v:unknown) => { mockState[k]=v; }, runOwner:() => 'runner', getKept:(k:string) => mockState['kept.'+k] ?? null, setKept:(k:string,v:unknown) => { mockState['kept.'+k]=v; } }));
 // Notifications unavailable here (booking fails), so the app's own fallback warning is tested; the booked warning
 // (MR7-05) is tested in LiveNoSignalBooked.test.ts.
 jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert:(m:unknown) => mockAlert(m), armNoSignal:async () => false, disarmNoSignal:async () => undefined }));

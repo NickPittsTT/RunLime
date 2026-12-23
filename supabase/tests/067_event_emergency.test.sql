@@ -2,7 +2,7 @@
 -- race day and only for a race that is on.
 begin;
 \ir _helpers.psql
-select plan(28);
+select plan(31);
 
 select tests.create_user('org67@runlime.test') as org_user \gset
 select tests.create_user('co67@runlime.test') as co \gset
@@ -62,7 +62,13 @@ select tests.authenticate_anon();
 select is(public.event_emergency_today(:'race') ->> 'contact_name', 'Race doctor', 'the public race page shows it too');
 select throws_ok('select * from public.event_emergency', '42501', null, 'signed-out visitors never read the table');
 select tests.clear_authentication();
+-- FA-14: the end of the window goes with it, so a phone's copy cannot outlive it.
+select is((public.event_emergency_today(:'race') ->> 'until')::timestamptz,
+  (select greatest(((starts_at at time zone timezone)::date + 1)::timestamp at time zone timezone, starts_at + interval '12 hours') from public.events where id = :'race'),
+  'the end of the window comes with the details');
+select ok((public.event_emergency_today(:'race') ->> 'until')::timestamptz >= now() + interval '12 hours', 'never before 12 hours after the start');
 update public.events set starts_at = now() - interval '11 hours' where id = :'race';
+select ok((public.event_emergency_today(:'race') ->> 'until')::timestamptz between now() + interval '1 hour' and now() + interval '24 hours', 'and it moves with the start');
 select isnt(public.event_emergency_today(:'race'), null, 'a race that started 11 hours ago still shows it, also after midnight');
 update public.events set starts_at = now() - interval '30 hours' where id = :'race';
 select is(public.event_emergency_today(:'race'), null, 'the day after, it is gone');

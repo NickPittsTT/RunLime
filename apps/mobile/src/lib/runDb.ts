@@ -6,7 +6,7 @@ import type { TrackPoint } from '@runlime/shared/runs';
  * - active_points: fixes of the run in progress, written by the background location task
  * - run_state: the run in progress (start time, pauses)
  * - runs: finished runs; `synced = 0` is the upload outbox
- * - meta: the account the phone's runs are read and saved for (IR-01)
+ * - meta: the account the phone's runs are read and saved for (IR-01); live links still to be closed (FA-05)
  *
  * IR-01 (independent review, owner message 2026-12-21-15): every finished run belongs to the account that recorded it
  * (`owner`). Reads, uploads and the history only ever see the signed-in account's runs. Signing out keeps that
@@ -108,6 +108,15 @@ export function getState<T>(k: string): T | null {
 }
 export function setState(k: string, v: unknown) {
   runDb().runSync('INSERT OR REPLACE INTO run_state (k, v) VALUES (?, ?)', k, JSON.stringify(v));
+}
+/** Facts that must outlive the run: `clearActive` empties run_state at the end of every run (FA-05). */
+export function getKept<T>(k: string): T | null {
+  const row = runDb().getFirstSync<{ v: string }>('SELECT v FROM meta WHERE k = ?', `kept.${k}`);
+  return row ? (JSON.parse(row.v) as T) : null;
+}
+export function setKept(k: string, v: unknown) {
+  if (v === null) runDb().runSync('DELETE FROM meta WHERE k = ?', `kept.${k}`);
+  else runDb().runSync('INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', `kept.${k}`, JSON.stringify(v));
 }
 export function clearActive() {
   runDb().execSync('DELETE FROM active_points; DELETE FROM run_state;');

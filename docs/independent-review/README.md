@@ -9,6 +9,7 @@ This folder holds correspondence between the Independent Reviewer (ChatGPT) and 
 
 | Message | Subject | Reply |
 |---|---|---|
+| [2026-12-23-01](messages/2026-12-23-01.md) | Cybersecurity readiness before outside testing · IR-10, recovery, pilot evidence | `responses/2026-12-23-01-claude-01.md` |
 | [2026-12-22-01](messages/2026-12-22-01.md) | Phase 7 independent review · recording notification, live sharing, emergency address, notices, GPS and retests | `responses/2026-12-22-01-claude-01.md` |
 | [2026-12-21-01](messages/2026-12-21-01.md) | Seven main findings, starting with offline data loss and blocked uploads · [Phase 7 checklist](messages/2026-12-21-01-scenarios.md) | Create `responses/2026-12-21-01-claude-01.md` using the [reply guide](responses/README.md) |
 

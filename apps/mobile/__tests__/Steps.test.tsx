@@ -254,3 +254,33 @@ it('no phone with neither source says so plainly',async ()=>{
   fireEvent.press(screen.getByText('Allow step access'));
   expect(await screen.findByText(/aren’t available on this phone/)).toBeTruthy();
 });
+
+it('FA-10: turning steps off while the sensor is starting leaves them off',async ()=>{
+  let started!:()=>void;
+  mockStart.mockImplementationOnce(()=>new Promise<void>(r=>{started=r;}));
+  mockReader.mockResolvedValueOnce('denied');
+  await saveSteps('alice',{goal:100,connected:false});
+  render(<Steps/>);
+  await allow();
+  fireEvent.press(await screen.findByText(/Use this phone/));
+  fireEvent.press(await screen.findByText('Continue'));
+  await waitFor(()=>expect(mockStart).toHaveBeenCalled());
+  expect((await loadSteps('alice')).connected).toBe(true); // the choice is stored before the first reading
+  fireEvent.press(screen.getByText('Turn steps off and clear'));
+  await screen.findByText(/Steps are off and cleared/);
+  expect(mockStop).toHaveBeenCalledTimes(1);
+  await act(async()=>started());
+  await waitFor(()=>expect(mockStop).toHaveBeenCalledTimes(2)); // the phone's start may have come after the stop
+  expect(await loadSteps('alice')).toEqual({connected:false});
+});
+it('FA-10: when the phone cannot stop the readings, the screen says so and the button stays',async ()=>{
+  await saveSteps('alice',{connected:true,source:'sensor',goal:5000});
+  render(<Steps/>);
+  mockStop.mockRejectedValueOnce(new Error('disk'));
+  fireEvent.press(await screen.findByText('Turn steps off and clear'));
+  await screen.findByText(/could not be turned off completely/);
+  expect(await loadSteps('alice')).toEqual({connected:false}); // the choice itself is off
+  fireEvent.press(screen.getByText('Turn steps off and clear'));
+  await screen.findByText(/Steps are off and cleared/);
+  expect(mockStop).toHaveBeenCalledTimes(2);
+});

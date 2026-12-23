@@ -11,7 +11,8 @@ import { confirmSignOut } from '@/lib/signOutFlow';
 /** Phase 7 Coach v1 (2026-12-21-06 §5): existing accounts tick the activity notice once, on their next app open. */
 export default function ActivityNoticeScreen() {
   const router = useRouter();
-  const { signOut } = useSession();
+  const { signOut, session } = useSession();
+  const user = session?.user.id;
   const { c, minTouchTarget } = useTheme();
   const [notice, setNotice] = useState<{ version: string; text: ActivityNotice } | null>(null);
   const [ticked, setTicked] = useState(false);
@@ -19,22 +20,28 @@ export default function ActivityNoticeScreen() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void loadActivityStatus().then((s) => {
+    void loadActivityStatus(user).then((s) => {
       if (!s.required) router.replace('/');
       else setNotice({ version: s.version, text: s.notice });
     });
-  }, [router]);
+  }, [router, user]);
 
   const accept = async () => {
     if (!notice) return;
     setBusy(true);
     setError(null);
     try {
-      await acceptActivityNotice(notice.version);
+      await acceptActivityNotice(notice.version, user);
       router.replace('/');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong. Please try again.');
       setBusy(false);
+      // FA-07: the text changed while it was on the screen: show the new one, to be ticked again.
+      const s = await loadActivityStatus(user);
+      if (s.required && s.version !== notice.version) {
+        setNotice({ version: s.version, text: s.notice });
+        setTicked(false);
+      }
     }
   };
 

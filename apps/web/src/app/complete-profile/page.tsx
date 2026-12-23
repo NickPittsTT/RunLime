@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { PageTitle } from '@/components/ui';
+import { Notice, PageTitle } from '@/components/ui';
 import { getSession } from '@/lib/auth';
 import { CompleteProfileForm } from './CompleteProfileForm';
 
@@ -23,11 +23,23 @@ export default async function CompleteProfilePage({ searchParams }: { searchPara
   const tick = (setting('activity.notice') as { tick?: unknown } | undefined)?.tick;
   const version = setting('activity.notice_version');
   const activity = typeof tick === 'string' && typeof version === 'string' ? { tick, version } : null;
-  const versionOf = (slug: string) => legal?.find((d) => d.slug === slug)?.version ?? 'unpublished';
+  // FA-07: the exact versions accepted are recorded, so nothing is guessed when they can't be loaded.
+  const versionOf = (slug: string) => legal?.find((d) => d.slug === slug)?.version;
+  const terms = versionOf('terms');
+  const privacy = versionOf('privacy');
   return (
     <div className="max-w-md">
       <PageTitle lead="A few details and you're in.">Finish setting up</PageTitle>
-      <CompleteProfileForm areas={areas ?? []} termsVersion={versionOf('terms')} privacyVersion={versionOf('privacy')} activity={activity} next={target} />
+      {terms && privacy ? (
+        <CompleteProfileForm key={`${terms} ${privacy}`} areas={areas ?? []} termsVersion={terms} privacyVersion={privacy} activity={activity} next={target} />
+      ) : (
+        <>
+          <Notice tone="danger">We could not load the Terms of Use and Privacy Policy, so your account can&apos;t be created yet.</Notice>
+          <a className="underline" href={`/complete-profile?next=${encodeURIComponent(target)}`}>
+            Try again
+          </a>
+        </>
+      )}
     </div>
   );
 }

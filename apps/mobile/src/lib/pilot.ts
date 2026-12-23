@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askedOnce } from './askedOnce';
 import { supabase } from './supabase';
 
 // Slice 6.0: pilot notice (D11). While the pilot is on, each runner ticks the current version once.
@@ -19,11 +20,11 @@ const statusSchema = z.union([
 export type PilotNotice = z.infer<typeof noticeSchema>;
 export type PilotStatus = z.infer<typeof statusSchema>;
 
-let acceptedThisSession = false;
+const asked = askedOnce();
 
 /** Whether the signed-in runner must still accept the pilot notice. Offline or on error: not blocked. */
-export async function loadPilotStatus(): Promise<PilotStatus> {
-  if (acceptedThisSession) return { required: false };
+export async function loadPilotStatus(user: string | undefined): Promise<PilotStatus> {
+  if (asked.settled(user)) return { required: false };
   let parsed;
   try {
     const { data, error } = await supabase.rpc('pilot_notice');
@@ -32,19 +33,19 @@ export async function loadPilotStatus(): Promise<PilotStatus> {
     return { required: false };
   }
   if (!parsed.success) return { required: false };
-  if (!parsed.data.required) acceptedThisSession = true;
+  if (!parsed.data.required) asked.settle(user);
   return parsed.data;
 }
 
-export async function acceptPilotNotice(version: string): Promise<void> {
+export async function acceptPilotNotice(version: string, user: string | undefined): Promise<void> {
   const { error } = await supabase.rpc('accept_pilot_notice', {
     p_version: version,
   });
   if (error) throw new Error(error.message);
-  acceptedThisSession = true;
+  asked.settle(user);
 }
 
 /** Tests only. */
 export function resetPilotCache(): void {
-  acceptedThisSession = false;
+  asked.reset();
 }

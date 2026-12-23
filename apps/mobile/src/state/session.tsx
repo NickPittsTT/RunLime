@@ -1,8 +1,7 @@
 import { forgetRaceEmergency } from '@/lib/emergency';
 import { stopSharing } from '@/lib/livePosition';
+import { accountLeaves, onlyAccount } from '@/lib/accountData';
 import { forgetSteps } from '@/lib/stepPrefs';
-import { clearPlans } from '@/lib/planStore';
-import { clearCoach } from '@/lib/coachStore';
 import { forgetRain } from '@/lib/coachWeather';
 import { chooseWorkout } from '@/lib/guided';
 import type { Session } from '@supabase/supabase-js';
@@ -53,6 +52,8 @@ function ownRuns(user: string | null) {
   } catch {
     // no local run store (web, tests)
   }
+  // FA-09: whatever another account left on this phone goes, however its session ended.
+  void onlyAccount(user).catch(() => undefined);
 }
 
 export function SessionProvider({ children }: { children: ReactNode }) {
@@ -127,7 +128,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // FA-05: only this account can close its live link, so give that a moment before the sign-in goes. If it does not
         // work, the link stays on the list for this account and ends at its own time at the latest.
         await Promise.race([stopSharing().catch(() => false), new Promise((r) => setTimeout(r, 5000))]);
-        if (session?.user.id) await forgetSteps(session.user.id).catch(() => undefined);
         // This phone stops getting the account's push notifications (retried later if offline), and the next
         // Google sign-in shows the account chooser. Neither may block signing out.
         await disablePushForThisPhone();
@@ -143,9 +143,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           // no local run store yet
         }
         chooseWorkout(undefined);
-        if (session?.user.id) await clearPlans(session.user.id).catch(() => undefined);
-        // Coach v1 (2026-12-21-06 §4): Coach data is removed on sign-out, account switch and account deletion.
-        if (session?.user.id) await clearCoach(session.user.id).catch(() => undefined);
+        // Coach v1 (2026-12-21-06 §4), FA-09: Coach, plans, weight, steps and exports of this account go. What can't be
+        // removed now is tried again at the next opening.
+        if (session?.user.id) await accountLeaves(session.user.id);
         await forgetRain().catch(() => undefined); // no rain notice for a signed-out account
         await forgetRaceEmergency().catch(() => undefined); // FA-14
         await clearRunPrefs().catch(() => undefined);

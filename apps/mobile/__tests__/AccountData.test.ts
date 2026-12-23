@@ -1,0 +1,85 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { accountLeaves, onlyAccount } from '@/lib/accountData';
+import { getWeightKg, setWeightKg } from '@/lib/runPrefs';
+
+// FA-09: a shared phone never shows one account's private data to the next, however the first one's session ended.
+const mockSecure = new Map<string, string>();
+let mockBroken: RegExp | null = null;
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (k: string) => mockSecure.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => void mockSecure.set(k, v),
+  deleteItemAsync: async (k: string) => {
+    if (mockBroken?.test(k)) throw new Error('keystore');
+    mockSecure.delete(k);
+  },
+}));
+const mockKept = new Map<string, unknown>();
+jest.mock('@/lib/runDb', () => ({
+  getKept: (k: string) => mockKept.get(k) ?? null,
+  setKept: (k: string, v: unknown) => void (v === null ? mockKept.delete(k) : mockKept.set(k, v)),
+}));
+jest.mock('expo-file-system', () => jest.requireActual('../test-utils/fakeFiles'));
+jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
+const mockStop = jest.fn(async (_o: string) => undefined);
+jest.mock('@/lib/stepSensor', () => ({ stopSensor: (o: string) => mockStop(o) }));
+const mockCoach = jest.fn(async (_u: string) => undefined);
+jest.mock('@/lib/coachStore', () => ({ clearCoach: (u: string) => mockCoach(u) }));
+const mockPlans = jest.fn(async (_u: string) => undefined);
+jest.mock('@/lib/planStore', () => ({ clearPlans: (u: string) => mockPlans(u) }));
+const mockRace = jest.fn(async () => undefined);
+jest.mock('@/lib/emergency', () => ({ forgetRaceEmergency: () => mockRace() }));
+const mockRain = jest.fn(async () => undefined);
+jest.mock('@/lib/coachWeather', () => ({ forgetRain: () => mockRain() }));
+
+const OLD = 'runlime.weightKg.v1';
+beforeEach(async () => {
+  mockSecure.clear();
+  mockKept.clear();
+  mockBroken = null;
+  jest.clearAllMocks();
+  await AsyncStorage.clear();
+});
+
+it('another account signing in after an expired sign-in removes the first one’s data', async () => {
+  await onlyAccount('alice');
+  await setWeightKg('alice', 80);
+  await onlyAccount(null); // expired: kept for the same person
+  expect(mockCoach).not.toHaveBeenCalled();
+  expect(await getWeightKg('alice')).toBe(80);
+  await onlyAccount('alice');
+  expect(mockCoach).not.toHaveBeenCalled();
+  await onlyAccount('bob');
+  for (const clear of [mockCoach, mockPlans, mockStop]) expect(clear.mock.calls).toEqual([['alice']]);
+  expect(mockRace).toHaveBeenCalled();
+  expect(mockRain).toHaveBeenCalled();
+  expect(await getWeightKg('alice')).toBeNull();
+  expect(await getWeightKg('bob')).toBeNull();
+  expect(mockKept.get('accounts')).toEqual({ bob: 'here' });
+});
+
+it('a removal that fails is remembered and finished at the next opening; the rest is removed at once', async () => {
+  await onlyAccount('alice');
+  mockCoach.mockRejectedValueOnce(new Error('keystore'));
+  expect(await accountLeaves('alice')).toBe(false);
+  expect(mockPlans).toHaveBeenCalledWith('alice');
+  expect(mockKept.get('accounts')).toEqual({ alice: 'gone' });
+  await onlyAccount(null);
+  expect(mockCoach).toHaveBeenCalledTimes(2);
+  expect(mockKept.has('accounts')).toBe(false);
+  await onlyAccount('alice');
+  expect(mockCoach).toHaveBeenCalledTimes(2);
+});
+
+it('a weight typed before this version belongs to who is signed in at the update, and to nobody otherwise', async () => {
+  await AsyncStorage.setItem(OLD, '70');
+  await onlyAccount('alice');
+  expect(await getWeightKg('alice')).toBe(70);
+  expect(await AsyncStorage.getItem(OLD)).toBeNull();
+  await onlyAccount('bob');
+  expect(await getWeightKg('bob')).toBeNull();
+  mockKept.clear();
+  await AsyncStorage.setItem(OLD, '70');
+  await onlyAccount(null);
+  await onlyAccount('bob');
+  expect(await getWeightKg('bob')).toBeNull();
+});

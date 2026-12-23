@@ -35,16 +35,9 @@ const mockShare = jest.fn(async () => undefined);
 const mockDownload = jest.fn(async (_url: string, f: { uri: string }) => f);
 jest.mock('expo-sharing', () => ({ shareAsync: (...a: unknown[]) => mockShare(...(a as [])) }));
 jest.mock('expo-file-system', () => {
-  class File {
-    uri: string;
-    exists = false;
-    constructor(_dir: unknown, name: string) {
-      this.uri = `file:///cache/${name}`;
-    }
-    delete() {}
-    static downloadFileAsync = (url: string, f: { uri: string }) => mockDownload(url, f);
-  }
-  return { File, Paths: { cache: '/cache' } };
+  const fake = jest.requireActual('../test-utils/fakeFiles');
+  fake.File.downloadFileAsync = (url: string, f: { uri: string }) => mockDownload(url, f);
+  return fake;
 });
 jest.mock('@/lib/social', () => ({ blockUser: jest.fn(async () => undefined) }));
 jest.mock('@/components/Avatar', () => ({ Avatar: () => null }));
@@ -144,7 +137,7 @@ describe('photos (6.7)', () => {
     mockRpc.mockResolvedValue({ data: { ...card({ is_mine: true }), comments: [] }, error: null });
     const { unmount } = render(<PhotoScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Share photo' }));
-    await waitFor(() => expect(mockShare).toHaveBeenCalledWith('file:///cache/runlime-photo-p1.jpg', expect.objectContaining({ mimeType: 'image/jpeg' })));
+    await waitFor(() => expect(mockShare).toHaveBeenCalledWith('file:///cache/runlime-share/runlime-photo-p1.jpg', expect.objectContaining({ mimeType: 'image/jpeg' })));
     expect(mockDownload).toHaveBeenCalledWith('https://signed/u2/p1.jpg', expect.anything());
     unmount();
     mockRpc.mockResolvedValue({ data: { ...card(), comments: [] }, error: null });

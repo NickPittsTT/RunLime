@@ -9,7 +9,7 @@ jest.mock('expo-router', () => ({
   useRouter: () => ({ replace: mockReplace, push: jest.fn(), back: jest.fn() }),
   Stack: { Screen: () => null },
 }));
-jest.mock('@/state/session', () => ({ useSession: () => ({ signOut: mockSignOut }) }));
+jest.mock('@/state/session', () => ({ useSession: () => ({ signOut: mockSignOut, session: { user: { id: 'me' } } }) }));
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 
 const notice = {
@@ -48,6 +48,12 @@ describe('pilot notice (6.0, D11)', () => {
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith('/'));
   });
 
+  it('FA-08: one account accepting never answers for another', async () => {
+    mockRpc.mockResolvedValue({ data: { required: false }, error: null });
+    await loadPilotStatus('a');
+    mockRpc.mockResolvedValue({ data: { required: true, version: 'pilot-v2', notice }, error: null });
+    expect(await loadPilotStatus('b')).toMatchObject({ required: true, version: 'pilot-v2' });
+  });
   it('offers Sign out instead of accepting', async () => {
     mockRpc.mockResolvedValue({ data: { required: true, version: 'pilot-v1', notice }, error: null });
     render(<PilotNoticeScreen />);
@@ -58,6 +64,6 @@ describe('pilot notice (6.0, D11)', () => {
 
   it('never blocks the app when the check fails (offline)', async () => {
     mockRpc.mockRejectedValue(new Error('offline'));
-    await expect(loadPilotStatus()).resolves.toEqual({ required: false });
+    await expect(loadPilotStatus("a")).resolves.toEqual({ required: false });
   });
 });

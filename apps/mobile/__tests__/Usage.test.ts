@@ -55,4 +55,20 @@ describe('6.29 usage counts', () => {
     await flushUsage();
     expect(mockRpc).toHaveBeenCalledTimes(1);
   });
+
+  it('FA-21: a send that fails after counts were turned off does not bring them back', async () => {
+    let fail!: (v: unknown) => void;
+    mockRpc.mockImplementationOnce(() => new Promise((r) => { fail = r; }));
+    countUsage('chat.send');
+    const sending = flushUsage();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+    await setUsageCountsOn(false);
+    fail({ data: null, error: { message: 'offline' } });
+    await sending;
+    expect(_pendingUsage()).toEqual({});
+    await setUsageCountsOn(true);
+    await flushUsage();
+    expect(mockRpc).toHaveBeenCalledTimes(1);
+  });
 });

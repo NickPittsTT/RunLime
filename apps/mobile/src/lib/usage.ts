@@ -15,6 +15,7 @@ export const FEATURE_KEY = /^[a-z0-9_.:/[\]-]{1,64}$/;
 
 let counts: Record<string, number> = {};
 let enabled: boolean | null = null; // null until read from the phone
+let choice = 0; // goes up every time someone turns counts off
 let lastFlush = Date.now();
 let current: string | null = null;
 let previous: string | null = null;
@@ -26,7 +27,10 @@ export async function usageCountsOn(): Promise<boolean> {
 
 export async function setUsageCountsOn(on: boolean): Promise<void> {
   enabled = on;
-  if (!on) counts = {};
+  if (!on) {
+    counts = {};
+    choice++; // FA-21: a send under way must not bring its counts back
+  }
   await AsyncStorage.setItem(PREF, on ? 'on' : 'off').catch(() => undefined);
 }
 
@@ -62,14 +66,16 @@ export async function flushUsage(): Promise<void> {
   lastFlush = Date.now();
   if (enabled === null) await usageCountsOn();
   const batch = counts;
+  const during = choice;
   counts = {};
   if (!enabled || Object.keys(batch).length === 0) return;
   try {
     const { data } = await supabase.auth.getSession();
-    if (!data.session) return; // counts are dropped when signed out
+    if (!data.session || during !== choice) return; // counts are dropped when signed out or turned off meanwhile
     const { error } = await supabase.rpc('record_usage', { p_counts: batch });
     if (error) throw error;
   } catch {
+    if (during !== choice) return;
     // Put them back for the next try (bounded: at most 100 features are kept).
     for (const [k, n] of Object.entries(batch)) {
       if (k in counts || Object.keys(counts).length < 100) counts[k] = (counts[k] ?? 0) + n;

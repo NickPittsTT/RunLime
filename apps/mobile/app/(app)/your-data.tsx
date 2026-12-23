@@ -1,8 +1,7 @@
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { callFunction } from '@/lib/edgeFunctions';
+import { exportFile, shareAndDrop } from '@/lib/exportFile';
 
 /** M46: download all personal data as a JSON file. */
 export default function YourDataScreen() {
@@ -22,11 +21,10 @@ export default function YourDataScreen() {
           try {
             const res = await callFunction('export-user-data', { method: 'POST' });
             if (!res.ok) throw new Error();
-            const file = new File(Paths.cache, 'runlime-my-data.json');
-            if (file.exists) file.delete();
-            file.create();
-            file.write(await res.text());
-            await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your RunLime data' });
+            const text = await res.text();
+            const file = exportFile('runlime-my-data.json');
+            file.write(text);
+            await shareAndDrop(file, { mimeType: 'application/json', dialogTitle: 'Save your RunLime data' });
           } catch {
             setError('We could not prepare your download. Please try again.');
           } finally {

@@ -6,7 +6,7 @@ import { Feature } from '@/components/Feature';
 import { MilestoneOffer } from '@/components/Journey';
 import { PersonRow } from '@/components/PersonRow';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
-import { challengeFriends, shareChallenge, type ChallengeFriends } from '@/lib/challengeFriends';
+import { challengeFriends, onUnshareChange, retryUnshare, shareChallenge, unshareWaiting, type ChallengeFriends } from '@/lib/challengeFriends';
 import { currentChallenge, joinChallenge, leaveChallenge, setMilestones } from '@/lib/coachJourney';
 import { todayTT, type CoachData } from '@/lib/coachStore';
 import { useCoach } from '@/lib/useCoach';
@@ -61,6 +61,29 @@ function Friends() {
   );
 }
 
+/** FA-11: friends may still see "I joined" until RunLime confirms. Shown also after leaving the challenge. */
+function StillShown() {
+  const [waiting, setWaiting] = useState(unshareWaiting);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => onUnshareChange(() => setWaiting(unshareWaiting())), []);
+  const again = () => {
+    setBusy(true);
+    void retryUnshare().finally(() => setBusy(false));
+  };
+  useEffect(() => {
+    void retryUnshare();
+  }, []);
+  if (!waiting) return null;
+  return (
+    <Notice tone="danger" testID="challenge-still-shown">
+      <View style={{ gap: 8 }}>
+        <T>Your friends may still see that you joined. RunLime has not been able to take it back yet, and tries again each time you open the app.</T>
+        <Button variant="secondary" label="Try again" busy={busy} onPress={again} />
+      </View>
+    </Notice>
+  );
+}
+
 function Milestones({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
   const list = coachLibrary().milestones;
   const reached = list.filter((m) => m.id in data.milestones.reached);
@@ -102,6 +125,7 @@ export default function Journey() {
           <T style={{ fontWeight: '800' }}>{MONTHS[Number(c.month.slice(5)) - 1]}: {c.challenge.name}</T>
           <T>{c.challenge.description}</T>
           <T variant="caption">{c.challenge.safety}</T>
+          <StillShown />
           {c.joined ? (
             <>
               <T testID="challenge-progress" style={{ fontWeight: '700' }}>{challengeText(c.challenge, c.value)}</T>

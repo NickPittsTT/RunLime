@@ -1,6 +1,4 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import {
@@ -20,6 +18,7 @@ import {
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
 import { forgetRain } from '@/lib/coachWeather';
+import { exportFile, shareAndDrop } from '@/lib/exportFile';
 import { chooseWorkout } from '@/lib/guided';
 import { checkJourney, nudgeDue } from '@/lib/coachJourney';
 import { takeNext, takePlan, type NextStart } from '@/lib/planPreset';
@@ -263,12 +262,9 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
     setExportError(false);
     try {
       // Cache folder: never part of the phone's backup. The person chooses where to save it.
-      const file = new File(Paths.cache, 'runlime-coach.json');
-      if (file.exists) file.delete();
-      file.create();
+      const file = exportFile('runlime-coach.json');
       file.write(exportText(data));
-      await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Save your Coach data' });
-      file.delete();
+      await shareAndDrop(file, { mimeType: 'application/json', dialogTitle: 'Save your Coach data' });
     } catch {
       setExportError(true);
     }
@@ -404,6 +400,7 @@ export default function CoachScreen() {
   const user = session?.user.id ?? '';
   const settings = usePublicSettings(true);
   const [data, setData] = useState<CoachData | null>(null);
+  const [notDeleted, setNotDeleted] = useState(false);
   const [race, setRace] = useState(false);
   const [editing, setEditing] = useState(false);
   const overrides = settings?.['coach.season_overrides'];
@@ -467,10 +464,13 @@ export default function CoachScreen() {
   } else {
     stage = painPaused(data) ? 'paused' : 'plan';
     body = <><MilestoneOffer data={data} update={update} /><SeasonCard data={data} update={update} overrides={settings?.['coach.season_overrides']} /><Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
-      void clearCoach(user);
-      void forgetRain();
-      setData(emptyCoach());
-    }} /></>;
+      // FA-09: "deleted" is shown only once it is true.
+      setNotDeleted(false);
+      void clearCoach(user).then(() => {
+        void forgetRain().catch(() => undefined);
+        setData(emptyCoach());
+      }, () => setNotDeleted(true));
+    }} />{notDeleted ? <Notice tone="danger">Your Coach data could not be deleted. It is still on this phone. Please try again.</Notice> : null}</>;
   }
   return <Screen key={stage} testID="coach"><Feature id="coach" title="Coach">{body}</Feature></Screen>;
 }

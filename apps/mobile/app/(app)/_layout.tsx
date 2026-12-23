@@ -3,8 +3,10 @@ import { Stack, useRouter, useSegments } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState, Linking } from 'react-native';
 import { refreshRainOnOpen } from '@/lib/coachRain';
+import { retryUnshare } from '@/lib/challengeFriends';
 import { tidyForecast } from '@/lib/coachWeather';
 import { tidyRaceEmergency } from '@/lib/emergency';
+import { dropExports } from '@/lib/exportFile';
 import { refreshNudge } from '@/lib/useCoach';
 import { coachOff } from '@/lib/coachStore';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
@@ -29,8 +31,10 @@ function useKeepPhoneRegistered() {
     // FA-14: a race contact or a forecast place past its time is deleted, also when Coach or the race day is over.
     void tidyRaceEmergency();
     void tidyForecast();
+    void dropExports().catch(() => undefined); // FA-12: files made for sharing before the app was closed
     if (!uid) return;
     void syncPushRegistration();
+    void retryUnshare(); // FA-11
     return watchPushToken();
   }, [uid]);
 }

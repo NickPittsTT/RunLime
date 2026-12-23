@@ -26,8 +26,10 @@ export function saveSteps(id:string,value:z.infer<typeof preferences>) {
 }
 /** Off switch, sign-out and account change: stops the 15-minute step reading and deletes readings and preferences. */
 export function forgetSteps(id:string) {
+  // FA-10: the choice "off" is stored first, then the phone's reading is stopped. Rejects when either fails, so the
+  // screen never says "off" while readings may go on.
   return queue(async () => {
-    await stopSensor(id).catch(() => undefined);
     await SecureStore.deleteItemAsync(key(id),options);
+    await stopSensor(id);
   });
 }

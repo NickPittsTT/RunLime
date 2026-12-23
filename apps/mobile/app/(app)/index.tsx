@@ -112,14 +112,14 @@ export default function HomeScreen() {
     useCallback(() => {
       let active = true;
       // Slice 6.0: while the pilot is on, the pilot notice comes before everything else.
-      void loadPilotStatus()
+      void loadPilotStatus(profileId)
         .then((pilot) => {
           if (active && pilot.required) {
             router.replace('/pilot-notice');
             return null;
           }
           // Phase 7 Coach v1 (2026-12-21-06 §5): the activity notice, once per version, for every account.
-          return loadActivityStatus().then((activity) => {
+          return loadActivityStatus(profileId).then((activity) => {
             if (active && activity.required) {
               router.replace('/activity-notice');
               return null;
@@ -141,7 +141,7 @@ export default function HomeScreen() {
       return () => {
         active = false;
       };
-    }, [router, prefsLoaded]),
+    }, [router, prefsLoaded, profileId]),
   );
 
   const today = todayKey(TT);

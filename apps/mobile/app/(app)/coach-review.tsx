@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Sharing from 'expo-sharing';
+import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
@@ -7,6 +7,7 @@ import { coachRules, reviewPrompts, strengthFor, weightTrend, yearReview, type Y
 import { colors } from '@runlime/ui-tokens';
 import { Feature } from '@/components/Feature';
 import { Button, Notice, Row, Screen, T } from '@/components/ui';
+import { shareAndDrop } from '@/lib/exportFile';
 import { markReviewed, sixMonthReview } from '@/lib/coachJourney';
 import { blocksDone, weightText, type CoachData } from '@/lib/coachStore';
 import { useCoach } from '@/lib/useCoach';
@@ -76,7 +77,7 @@ function YearCard({ y }: { y: YearReview }) {
     setError(false);
     try {
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile', width: 1080, height: 1080 });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share your year', UTI: 'public.png' });
+      await shareAndDrop(new File(uri), { mimeType: 'image/png', dialogTitle: 'Share your year', UTI: 'public.png' });
     } catch {
       setError(true);
     } finally {

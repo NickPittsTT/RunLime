@@ -1,6 +1,7 @@
 'use client';
 import { completeSignupSchema } from '@runlime/shared/schemas';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AgeBlocked, AgeGate } from '@/components/AgeGate';
 import { Button, Field, Input, Notice, Select } from '@/components/ui';
@@ -15,6 +16,7 @@ export function CompleteProfileForm({ areas, termsVersion, privacyVersion, activ
   activity: { tick: string; version: string } | null;
   next: string;
 }) {
+  const router = useRouter();
   const storedDob = useBrowserValue(getPassedDob);
   const [enteredDob, setDob] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
@@ -64,7 +66,15 @@ export function CompleteProfileForm({ areas, termsVersion, privacyVersion, activ
           p_privacy_version: privacyVersion,
         });
         setBusy(false);
-        if (error) return setFormError(friendlyError(error));
+        if (error) {
+          setFormError(friendlyError(error));
+          // FA-07: published while this page was open: load the new versions; the box has to be ticked again.
+          if (/read them again/i.test(error.message)) {
+            (e.target as HTMLFormElement).querySelector<HTMLInputElement>('input[name="accept"]')!.checked = false;
+            router.refresh();
+          }
+          return;
+        }
         if ((data as { status: string }).status === 'blocked') {
           clearPassedDob();
           await supabase.auth.signOut();

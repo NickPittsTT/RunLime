@@ -1,3 +1,4 @@
+import { disk } from '../test-utils/fakeFiles';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -31,12 +32,8 @@ jest.mock('@/lib/supabase', () => ({
   supabase: new Proxy({}, { get: (_t, prop) => (...a: unknown[]) => { mockNetwork(prop, a); throw new Error('network used'); } }),
 }));
 const mockShare = jest.fn(async () => undefined);
-const mockWritten: string[] = [];
 jest.mock('expo-sharing', () => ({ shareAsync: (...a: unknown[]) => mockShare(...(a as [])) }));
-jest.mock('expo-file-system', () => ({
-  Paths: { cache: 'cache' },
-  File: class { uri = 'file://cache/runlime-coach.json'; exists = false; create() {} delete() {} write(t: string) { mockWritten.push(t); } },
-}));
+jest.mock('expo-file-system', () => jest.requireActual('../test-utils/fakeFiles'));
 
 const fetchSpy = jest.spyOn(globalThis, 'fetch');
 const setup = (over: Partial<CoachSetup> = {}): CoachSetup =>
@@ -47,7 +44,7 @@ const accepted = (): CoachData => ({ ...emptyCoach(), caveat: { version: coachRu
 
 beforeEach(() => {
   mockStore.clear();
-  mockWritten.length = 0;
+  disk.clear();
   mockSettings = { 'coach.enabled': true, 'premium.enabled': false };
   jest.clearAllMocks();
 });
@@ -190,11 +187,30 @@ describe('Coach screen', () => {
     render(<CoachScreen />);
     fireEvent.press(await screen.findByText('Export my Coach data (file on this phone)'));
     await waitFor(() => expect(mockShare).toHaveBeenCalled());
-    expect(mockWritten[0]).toContain('"weightKg": 80');
+    expect(disk.get('file:///cache/runlime-share/runlime-coach.json')).toContain('"weightKg": 80');
     jest.spyOn(Alert, 'alert').mockImplementationOnce((_t, _m, buttons) => buttons?.find(b => b.text === 'Delete')?.onPress?.());
     fireEvent.press(screen.getByText('Delete my Coach data'));
     await waitFor(() => expect(mockStore.size).toBe(0));
     expect(await screen.findByTestId('coach-first-open')).toBeTruthy();
+  });
+  it('FA-12: the export leaves no copy when sharing fails', async () => {
+    await saveCoach('alice', beginPlan(accepted(), setup({ weightKg: 80 })));
+    mockShare.mockRejectedValueOnce(new Error('no app'));
+    render(<CoachScreen />);
+    fireEvent.press(await screen.findByText('Export my Coach data (file on this phone)'));
+    expect(await screen.findByText('Could not prepare the file. Please try again.')).toBeTruthy();
+    expect(disk.size).toBe(0);
+  });
+  it('FA-09: a deletion that fails says so and keeps showing the plan', async () => {
+    await saveCoach('alice', beginPlan(accepted(), setup({ weightKg: 80 })));
+    render(<CoachScreen />);
+    const row = await screen.findByText('Delete my Coach data');
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_t, _m, buttons) => buttons?.find(b => b.text === 'Delete')?.onPress?.());
+    const del = jest.spyOn(mockStore, 'delete').mockImplementation(() => { throw new Error('keystore'); });
+    fireEvent.press(row);
+    expect(await screen.findByText(/could not be deleted/)).toBeTruthy();
+    expect(screen.queryByTestId('coach-first-open')).toBeNull();
+    del.mockRestore();
   });
   it('switched off: Coach says so and shows no plan', async () => {
     mockSettings = { 'coach.enabled': false };
@@ -233,7 +249,8 @@ describe('Coach privacy (2026-12-21-06 §4)', () => {
     expect(config).not.toMatch(/configureAndroidBackup|fullBackupContent|dataExtractionRules/);
   });
   it('Coach data is deleted on sign-out (also used by account switch and account deletion)', () => {
-    expect(read('src/state/session.tsx')).toMatch(/clearCoach\(session\.user\.id\)/);
+    expect(read('src/state/session.tsx')).toMatch(/accountLeaves\(session\.user\.id\)/);
+    expect(read('src/lib/accountData.ts')).toMatch(/clearCoach\(user\), clearPlans\(user\), setWeightKg\(user, null\), forgetSteps\(user\)/);
     expect(read('app/(app)/delete-account.tsx')).toMatch(/await signOut\(\)/);
   });
   it('Coach answers and weights never reach the server-side usage or export code', () => {

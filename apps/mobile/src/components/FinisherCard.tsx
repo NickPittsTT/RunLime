@@ -1,12 +1,13 @@
 import { Feature } from './Feature';
 import { formatDuration } from '@runlime/shared/runs';
 import { colors } from '@runlime/ui-tokens';
-import * as Sharing from 'expo-sharing';
+import { File } from 'expo-file-system';
 import { useEffect, useRef, useState } from 'react';
 import { Image, Switch, Text, View } from 'react-native';
 import { z } from 'zod';
 import { captureRef } from 'react-native-view-shot';
 import { Button, Notice, Segmented, T } from '@/components/ui';
+import { shareAndDrop } from '@/lib/exportFile';
 import { markFinisherShared } from '@/lib/raceDay';
 import { eventMediaUrl } from '@/lib/raceDetail';
 import { supabase } from '@/lib/supabase';
@@ -63,7 +64,7 @@ export function FinisherCard({ raceName, date, distanceM, movingSeconds, eventId
     setError(undefined);
     try {
       const uri = await captureRef(card, { format: 'png', quality: 1, result: 'tmpfile', ...CARD_SIZE[shape] });
-      await Sharing.shareAsync(uri, { mimeType: 'image/png', dialogTitle: 'Share finisher card', UTI: 'public.png' });
+      await shareAndDrop(new File(uri), { mimeType: 'image/png', dialogTitle: 'Share finisher card', UTI: 'public.png' });
       if (eventId) await markFinisherShared(eventId); // 6.12: ticks the race-day card
     } catch {
       setError('The card could not be shared. Please try again.');

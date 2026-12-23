@@ -87,6 +87,7 @@ select lives_ok(format($$select public.send_event_message(%L, 'Race week: bib pi
 -- ---------- B3: a nickname already in use gets a clear message ----------
 select tests.clear_authentication();
 select tests.create_user('late26@runlime.test', '1990-01-01', false) as late \gset
+insert into public.legal_documents (slug, version, title, body_md, published_at) values ('terms', 't1', 'T', 'T', now()), ('privacy', 'p1', 'P', 'P', now());
 select tests.authenticate_as(:'late');
 select throws_ok(format($$select public.complete_signup('1990-01-01', 'Late Joiner', 'SPEEDY26', %L, 't1', 'p1')$$, tests.area_id('Central')),
   '22023', 'That nickname is already taken. Choose another, or leave it empty.', 'a taken nickname (any case) says so plainly');

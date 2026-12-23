@@ -6,7 +6,9 @@ import type { ActivityType, TimeEveryMin, VoiceMode } from '@runlime/shared/runs
  * Body weight (optional) is used only to estimate calories and is never sent to RunLime (owner decision).
  */
 const AUTO_PAUSE = 'runlime.autoPause.v1';
-const WEIGHT = 'runlime.weightKg.v1';
+/** Up to build 10: one weight for the whole phone. Now one per account (FA-09). */
+const OLD_WEIGHT = 'runlime.weightKg.v1';
+const weightKey = (user: string) => `runlime.weightKg.v2.${user}`;
 const STEPS_ASKED = 'runlime.stepsAsked.v1';
 const VOICE = 'runlime.voice.v1';
 const VOICE_MODE = 'runlime.voiceMode.v2';
@@ -20,13 +22,21 @@ export async function getAutoPause(): Promise<boolean> {
 export async function setAutoPausePref(on: boolean) {
   await AsyncStorage.setItem(AUTO_PAUSE, on ? 'on' : 'off');
 }
-export async function getWeightKg(): Promise<number | null> {
-  const v = Number(await AsyncStorage.getItem(WEIGHT));
+export async function getWeightKg(user: string | null | undefined): Promise<number | null> {
+  if (!user) return null;
+  const old = await AsyncStorage.getItem(OLD_WEIGHT);
+  if (old !== null) {
+    // Belongs to the account signed in when this version first runs; signing in with another account removes it first.
+    if ((await AsyncStorage.getItem(weightKey(user))) === null) await AsyncStorage.setItem(weightKey(user), old);
+    await AsyncStorage.removeItem(OLD_WEIGHT);
+  }
+  const v = Number(await AsyncStorage.getItem(weightKey(user)));
   return Number.isFinite(v) && v >= 30 && v <= 250 ? v : null;
 }
-export async function setWeightKg(kg: number | null) {
-  if (kg === null) await AsyncStorage.removeItem(WEIGHT);
-  else await AsyncStorage.setItem(WEIGHT, String(kg));
+export const dropOldWeight = () => AsyncStorage.removeItem(OLD_WEIGHT);
+export async function setWeightKg(user: string, kg: number | null) {
+  if (kg === null) await AsyncStorage.multiRemove([weightKey(user), OLD_WEIGHT]);
+  else await AsyncStorage.setItem(weightKey(user), String(kg));
 }
 export async function stepsPermissionAsked(): Promise<boolean> {
   return (await AsyncStorage.getItem(STEPS_ASKED)) === 'yes';
@@ -47,14 +57,14 @@ export interface VoicePrefs {
  * Someone who used 6.16 spoken updates keeps them as "Updates only" with the same distance.
  */
 export async function getVoicePrefs(): Promise<VoicePrefs> {
-  const got = Object.fromEntries(await AsyncStorage.multiGet([VOICE_MODE, VOICE_EVERY, VOICE_TIME, VOICE, AUTO_PAUSE, STEPS_ASKED, WEIGHT]));
+  const got = Object.fromEntries(await AsyncStorage.multiGet([VOICE_MODE, VOICE_EVERY, VOICE_TIME, VOICE, AUTO_PAUSE, STEPS_ASKED, OLD_WEIGHT]));
   const mode = got[VOICE_MODE];
   if (mode === 'off' || mode === 'updates' || mode === 'coach') {
     const t = Number(got[VOICE_TIME]);
     return { mode, every: got[VOICE_EVERY] === 'half' ? 'half' : 'km', timeEveryMin: t === 5 || t === 10 ? t : 0 };
   }
   const old = got[VOICE];
-  const existing = old != null || got[AUTO_PAUSE] != null || got[STEPS_ASKED] != null || got[WEIGHT] != null;
+  const existing = old != null || got[AUTO_PAUSE] != null || got[STEPS_ASKED] != null || got[OLD_WEIGHT] != null;
   const first: VoicePrefs = {
     mode: old === 'km' || old === 'half' ? 'updates' : existing ? 'off' : 'coach',
     every: old === 'half' ? 'half' : 'km',
@@ -91,5 +101,5 @@ export async function setActivity(a: ActivityType) {
   await AsyncStorage.setItem(ACTIVITY, a);
 }
 export async function clearRunPrefs() {
-  await AsyncStorage.multiRemove([AUTO_PAUSE, WEIGHT, STEPS_ASKED, VOICE, VOICE_MODE, VOICE_EVERY, VOICE_TIME, ACTIVITY]);
+  await AsyncStorage.multiRemove([AUTO_PAUSE, OLD_WEIGHT, STEPS_ASKED, VOICE, VOICE_MODE, VOICE_EVERY, VOICE_TIME, ACTIVITY]);
 }

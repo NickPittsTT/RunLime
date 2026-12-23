@@ -173,7 +173,7 @@ class RunLimeHealthModule : Module() {
 
     AsyncFunction("sampleSteps") Coroutine { owner: String ->
       val sample = StepSensor.read(context) ?: return@Coroutine null
-      SampleStore.append(context, owner, sample)
+      if (!SampleStore.append(context, owner, sample)) return@Coroutine null
       sample.toMap()
     }
 
@@ -188,10 +188,11 @@ class RunLimeHealthModule : Module() {
       SampleStore.record(context, "started")
     }
 
-    // The off switch stops the work at once; clear=true also deletes this account's readings.
+    // The off switch stops the work at once; clear=true also deletes this account's readings. Taking the owner away
+    // comes first: from then on no reading that is still under way can be stored (FA-10). Another account's readings
+    // on this phone go on (FA-09: an earlier account's removal may be finished later).
     AsyncFunction("stopStepSampling") { owner: String, clear: Boolean ->
-      WorkManager.getInstance(context).cancelUniqueWork(WORK)
-      SampleStore.setOwner(context, null)
+      if (SampleStore.release(context, owner)) WorkManager.getInstance(context).cancelUniqueWork(WORK)
       if (clear) SampleStore.clear(context, owner)
     }
 
@@ -294,19 +295,33 @@ internal object SampleStore {
     }
   }
 
-  fun append(context: Context, owner: String, sample: Sample) {
+  private fun ownerNow(context: Context) = owner(context)
+
+  /** Steps off for this account: true when nobody's readings go on. */
+  fun release(context: Context, owner: String): Boolean = synchronized(lock) {
+    val now = ownerNow(context)
+    if (now != null && now != owner) return false
+    if (ownerFile(context).exists() && !ownerFile(context).delete()) throw HealthException("Could not turn step readings off")
+    true
+  }
+
+  /** Stored only while this account has steps on: a reading takes up to 8 seconds and may end after the off switch. */
+  fun append(context: Context, owner: String, sample: Sample): Boolean {
     synchronized(lock) {
+      if (ownerNow(context) != owner) return false
       val kept = (load(context, owner) + sample).filter { sample.at - it.at <= MAX_AGE_MS }.takeLast(MAX_ROWS)
       val array = JSONArray()
       kept.forEach { array.put(JSONObject().put("at", it.at).put("counter", it.counter).put("boot", it.boot)) }
       file(context, owner).writeText(array.toString())
+      return true
     }
   }
 
   fun clear(context: Context, owner: String) {
     synchronized(lock) {
-      file(context, owner).delete()
-      statusFile(context).delete()
+      val f = file(context, owner)
+      if (f.exists() && !f.delete()) throw HealthException("Could not delete step readings")
+      if (ownerNow(context) == null) statusFile(context).delete()
     }
   }
 
@@ -340,7 +355,7 @@ class StepSampleWorker(context: Context, params: WorkerParameters) : CoroutineWo
       // Android can withhold sensor events from apps in the background; record that honestly, never a made-up value.
       SampleStore.record(applicationContext, StepSensor.reason(applicationContext))
     } else {
-      SampleStore.append(applicationContext, owner, sample)
+      if (!SampleStore.append(applicationContext, owner, sample)) return Result.success() // turned off meanwhile
       SampleStore.record(applicationContext, "sample")
     }
     RainNotice.check(applicationContext)

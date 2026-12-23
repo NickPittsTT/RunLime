@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { askedOnce } from './askedOnce';
 import type { PublicSettings } from './settings';
 import { supabase } from './supabase';
 
@@ -12,26 +13,26 @@ const statusSchema = z.union([
 ]);
 export type ActivityStatus = z.infer<typeof statusSchema>;
 
-let acceptedThisSession = false;
+const asked = askedOnce();
 
 /** Whether the signed-in person must still tick the notice. Offline or on error: not blocked (asked next time). */
-export async function loadActivityStatus(): Promise<ActivityStatus> {
-  if (acceptedThisSession) return { required: false };
+export async function loadActivityStatus(user: string | undefined): Promise<ActivityStatus> {
+  if (asked.settled(user)) return { required: false };
   try {
     const { data, error } = await supabase.rpc('activity_notice');
     const parsed = statusSchema.safeParse(error ? null : data);
     if (!parsed.success) return { required: false };
-    if (!parsed.data.required) acceptedThisSession = true;
+    if (!parsed.data.required) asked.settle(user);
     return parsed.data;
   } catch {
     return { required: false };
   }
 }
 
-export async function acceptActivityNotice(version: string): Promise<void> {
+export async function acceptActivityNotice(version: string, user: string | undefined): Promise<void> {
   const { error } = await supabase.rpc('accept_activity_notice', { p_version: version });
   if (error) throw new Error(error.message);
-  acceptedThisSession = true;
+  asked.settle(user);
 }
 
 /** The notice from public settings, for the sign-up screen (before the account exists). */
@@ -43,5 +44,5 @@ export function signupActivityNotice(settings: PublicSettings | null): { version
 
 /** Tests only. */
 export function resetActivityCache(): void {
-  acceptedThisSession = false;
+  asked.reset();
 }

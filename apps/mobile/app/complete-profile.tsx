@@ -19,7 +19,7 @@ import { useSession } from '@/state/session';
 /** M6 + M7. If the app restarted after Google/Apple sign-in, the age gate is asked again before anything is saved. */
 export default function CompleteProfileScreen() {
   const { c, minTouchTarget } = useTheme();
-  const { passedDob, setPassedDob, refreshProfile, signOut } = useSession();
+  const { session, passedDob, setPassedDob, refreshProfile, signOut } = useSession();
   const { areas, error: areasError } = useAreas();
   const [displayName, setDisplayName] = useState('');
   const [nickname, setNickname] = useState('');
@@ -137,12 +137,20 @@ export default function CompleteProfileScreen() {
       p_privacy_version: parsed.data.privacyVersion,
     });
     setBusy(false);
-    if (error) return setFormError(friendlyError(error));
+    if (error) {
+      // FA-07: published while this screen was open: load the new versions; the box has to be ticked again.
+      if (/read them again/i.test(error.message)) {
+        setVersions(null);
+        setAccepted(false);
+        setVersionsTry((n) => n + 1);
+      }
+      return setFormError(friendlyError(error));
+    }
     if ((data as { status: string }).status === 'blocked') {
       return blockAndSignOut();
     }
     // Recorded after the account exists. If this fails, the notice is asked again on the next app open.
-    if (activity) await acceptActivityNotice(activity.version).catch(() => undefined);
+    if (activity) await acceptActivityNotice(activity.version, session?.user.id).catch(() => undefined);
     setPassedDob(null);
     await refreshProfile();
   }

@@ -1,8 +1,8 @@
-import { File, Paths } from 'expo-file-system';
+import { File } from 'expo-file-system';
 import { SaveFormat, manipulateAsync } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import * as Sharing from 'expo-sharing';
 import { z } from 'zod';
+import { exportFile, shareAndDrop } from './exportFile';
 import { callFunction } from './edgeFunctions';
 import { countUsage } from './usage';
 import { friendlyError } from './errors';
@@ -141,10 +141,8 @@ export async function postPhoto(p: PickedPhoto, opts: { eventId: string | null; 
  */
 export async function shareOwnPhoto(photoId: string, signedUrl: string): Promise<boolean> {
   try {
-    const file = new File(Paths.cache, `runlime-photo-${photoId.slice(0, 8)}.jpg`);
-    if (file.exists) file.delete();
-    const saved = await File.downloadFileAsync(signedUrl, file);
-    await Sharing.shareAsync(saved.uri, { mimeType: 'image/jpeg', dialogTitle: 'Share photo', UTI: 'public.jpeg' });
+    const saved = await File.downloadFileAsync(signedUrl, exportFile(`runlime-photo-${photoId.slice(0, 8)}.jpg`));
+    await shareAndDrop(saved as File, { mimeType: 'image/jpeg', dialogTitle: 'Share photo', UTI: 'public.jpeg' });
     return true;
   } catch {
     return false;

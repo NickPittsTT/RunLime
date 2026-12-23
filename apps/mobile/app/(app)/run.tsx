@@ -119,8 +119,12 @@ export default function RunScreen() {
     void readPublicSetting(MOTIVATION_APPROVED_SETTING, false).then((v) => setMotivationOk(v === true), () => setMotivationOk(false));
     // A Coach session preselects Run or Walk (message 2026-12-21-09); otherwise the last choice.
     void getActivity().then((a) => setActivityState(guidedActivity.current ?? a));
-    void getWeightKg().then((w) => setWeight(w ? String(w) : ''));
   }, []);
+  // FA-09: this account's own weight, never the one typed by whoever used the phone before.
+  const runner = session?.user.id;
+  useEffect(() => {
+    void getWeightKg(runner).then((w) => setWeight(w ? String(w) : ''));
+  }, [runner]);
 
   // Live numbers once a second while a run is in progress (also after the app was reopened mid-run).
   useEffect(() => {
@@ -177,7 +181,7 @@ export default function RunScreen() {
     setBusy(true);
     const pre = await preflightStart();
     const r = pre ?? (await (async () => {
-      if (typed === null || kgValid) await setWeightKg(typed);
+      if (runner && (typed === null || kgValid)) await setWeightKg(runner, typed);
       await setAutoPausePref(autoPause);
       await setActivity(activity);
       await watchSteps();
@@ -246,7 +250,7 @@ export default function RunScreen() {
     const was = activeRun()?.activity ?? 'run';
     const onSaveUnfinished = () => {
       void (async () => {
-        const run = finishUnfinishedRun(await getWeightKg());
+        const run = finishUnfinishedRun(await getWeightKg(runner));
         if (!run) return;
         linkCoach(keepFinishedRun(run), run.id);
         void syncRuns();

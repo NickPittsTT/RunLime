@@ -1,9 +1,8 @@
 import { formatEventDate } from '@runlime/shared/events';
 import { decodePolyline, replayPlan, speedStatusLabel, toGpx, withTimes } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
-import { File, Paths } from 'expo-file-system';
+import { exportFile, shareAndDrop } from '@/lib/exportFile';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { FinisherCard } from '@/components/FinisherCard';
@@ -65,9 +64,9 @@ export default function RunDetail() {
 
   const exportGpx = async () => {
     try {
-      const file = new File(Paths.cache, `runlime-run-${run.started_at.slice(0, 10)}-${run.id.slice(0, 8)}.gpx`);
+      const file = exportFile(`runlime-run-${run.started_at.slice(0, 10)}-${run.id.slice(0, 8)}.gpx`);
       file.write(toGpx({ name, startedAt: run.started_at, points: withTimes(points, run.started_at, run.route_times_s), breaks: run.route_breaks }));
-      await Sharing.shareAsync(file.uri, { mimeType: 'application/gpx+xml', dialogTitle: 'Export run as GPX', UTI: 'com.topografix.gpx' });
+      await shareAndDrop(file, { mimeType: 'application/gpx+xml', dialogTitle: 'Export run as GPX', UTI: 'com.topografix.gpx' });
     } catch {
       setMessage('The GPX file could not be shared. Please try again.');
     }

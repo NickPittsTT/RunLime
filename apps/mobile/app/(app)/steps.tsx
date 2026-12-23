@@ -4,7 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { stepHistory, stepGoal, stepProgress, stepWindow } from '@runlime/shared/training';
 import { Button, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
 import { healthReader, healthStatus, openHealthConnectStore, provider } from '@/lib/healthReader';
-import { BATTERY_NOTE, SENSOR_LABEL, STOPPED_HELP, hasStepSensor, readingsStopped, samplingStatus, sensorAllowed, sensorHistory, startSensor } from '@/lib/stepSensor';
+import { BATTERY_NOTE, SENSOR_LABEL, STOPPED_HELP, hasStepSensor, readingsStopped, samplingStatus, sensorAllowed, sensorHistory, startSensor, stopSensor } from '@/lib/stepSensor';
 import { forgetSteps, loadSteps, saveSteps } from '@/lib/stepPrefs';
 import { usePublicSettings, settingNumber } from '@/lib/settings';
 import { useSession } from '@/state/session';
@@ -40,6 +40,7 @@ function Daily({ owner }: { owner:string }) {
   const [sensorOffered,setSensorOffered] = useState(false);
   const [sensorHere,setSensorHere] = useState(false);
   const [stopped,setStopped] = useState(false);
+  const [offFailed,setOffFailed] = useState(false);
   const version = useRef(0);
   const prompting = useRef(false);
   const settings = usePublicSettings();
@@ -155,10 +156,18 @@ function Daily({ owner }: { owner:string }) {
         if (token === version.current) setStatus('Physical activity access was refused, so steps stay off. You can allow it later in Android settings.');
         return;
       }
+      // FA-10: the choice is saved before the first reading, and steps turned off meanwhile stay off.
       const prefs = await loadSteps(owner);
-      await startSensor(owner);
+      if (token !== version.current) return;
       await saveSteps(owner,{ ...prefs, connected:true, source:'sensor' });
       if (token !== version.current) return;
+      try { await startSensor(owner); }
+      catch (e) { if (token === version.current) await saveSteps(owner,prefs); throw e; }
+      if (token !== version.current) {
+        // Turned off or signed out while the first reading was taken: stop again, the start may have come after the stop.
+        if (!(await loadSteps(owner)).connected) await stopSensor(owner);
+        return;
+      }
       setConnected(true); setSource('sensor');
       started = true;
     } catch {
@@ -183,9 +192,16 @@ function Daily({ owner }: { owner:string }) {
   const disconnect = async () => {
     version.current++;
     const where = source === 'sensor' ? 'Android settings (Physical activity)' : provider;
-    setResult(undefined); setGoal(undefined); setConnected(false); setSource(undefined); setInput(''); setStatus(''); setAsk(null); setPartial([]); setStopped(false);
-    try { await forgetSteps(owner); setNotice('Steps are off and cleared from this phone. Manage device permissions in '+where+'.'); }
-    catch { setNotice('Could not remove preferences. Revoke access in '+where+'.'); }
+    setNotice('Turning steps off…'); setResult(undefined); setStatus(''); setAsk(null);
+    try {
+      await forgetSteps(owner);
+      setGoal(undefined); setConnected(false); setSource(undefined); setInput(''); setPartial([]); setStopped(false); setOffFailed(false);
+      setNotice('Steps are off and cleared from this phone. Manage device permissions in '+where+'.');
+    } catch {
+      // Still offered: the button stays until it worked.
+      setOffFailed(true);
+      setNotice('Steps could not be turned off completely. This phone may still take step readings. Try again, or take away RunLime’s access in '+where+'.');
+    }
   };
   const from = source === 'sensor' ? 'From '+SENSOR_LABEL : 'From '+provider;
   return <Screen>
@@ -224,7 +240,7 @@ function Daily({ owner }: { owner:string }) {
     <TextField label="Steps per day" keyboardType="number-pad" value={input} onChangeText={setInput} />
     <Button label="Save goal" onPress={() => void save()} />
     {!!notice && <T>{notice}</T>}
-    {(connected || goal) && <Button variant="secondary" label="Turn steps off and clear" onPress={() => void disconnect()} />}
+    {(connected || goal || offFailed) && <Button variant="secondary" label="Turn steps off and clear" onPress={() => void disconnect()} />}
     {result && <>
       <T variant="title">History</T>
       <T>Trinidad and Tobago time. Weeks start on Monday. Partial totals include available days only.</T>

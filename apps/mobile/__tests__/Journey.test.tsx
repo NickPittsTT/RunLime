@@ -1,3 +1,4 @@
+import { retryUnshare } from '@/lib/challengeFriends';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -38,14 +39,19 @@ jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockR
 const mockRace = (id: string, date: string) => ({ id, name: `Race ${id}`, starts_at: `${date}T10:00:00Z`, status: 'published', start_lat: 10.6, start_lng: -61.4, distances: [{ distance_km: 5, label: '5K' }] });
 jest.mock('@/lib/calendar', () => ({ useCalendar: () => ({ events: [mockRace('a', '2027-07-20'), mockRace('b', '2027-08-01')] }) }));
 let mockRuns: PhoneOuting[] = [];
-jest.mock('@/lib/runDb', () => ({ localRuns: () => mockRuns }));
+const mockKept = new Map<string, unknown>();
+jest.mock('@/lib/runDb', () => ({
+  localRuns: () => mockRuns, runOwner: () => 'alice',
+  getKept: (k: string) => mockKept.get(k) ?? null,
+  setKept: (k: string, v: unknown) => void (v === null ? mockKept.delete(k) : mockKept.set(k, v)),
+}));
 const mockSpeak = jest.fn();
 const mockStop = jest.fn(async () => undefined);
 jest.mock('expo-speech', () => ({ speak: (...a: unknown[]) => mockSpeak(...a), stop: () => mockStop() }));
 const mockShare = jest.fn(async (..._a: unknown[]) => undefined);
 jest.mock('expo-sharing', () => ({ shareAsync: (...a: unknown[]) => mockShare(...a) }));
 jest.mock('react-native-view-shot', () => ({ captureRef: jest.fn(async () => 'file://year.png') }));
-jest.mock('expo-file-system', () => ({ Paths: { cache: 'cache' }, File: class {} }));
+jest.mock('expo-file-system', () => jest.requireActual('../test-utils/fakeFiles'));
 
 const w = coachRules.wording;
 const fakeNow = (iso: string) => jest.useFakeTimers({
@@ -54,7 +60,7 @@ const fakeNow = (iso: string) => jest.useFakeTimers({
     'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'hrtime', 'performance'],
 });
 afterEach(() => jest.useRealTimers());
-beforeEach(() => { mockStore.clear(); mockRuns = []; mockParams = {}; jest.clearAllMocks(); });
+beforeEach(() => { mockStore.clear(); mockKept.clear(); mockRuns = []; mockParams = {}; jest.clearAllMocks(); });
 
 const D = (iso: string) => day.parse(iso);
 const START = D('2027-01-04');
@@ -223,6 +229,26 @@ describe('milestones and challenge screen', () => {
     fireEvent.press(screen.getByTestId('challenge-share'));
     expect(await screen.findByText('Test Friend')).toBeTruthy();
     expect(mockRpc.mock.calls).toEqual([['share_challenge', { p_on: true }], ['challenge_friends']]);
+  });
+  it('FA-11: leaving offline stays on the phone, says so, and is taken back at the next try', async () => {
+    fakeNow('2027-01-10T15:00:00Z');
+    await saveCoach('alice', joinChallenge(beginPlan(accepted(), setup(), START), START));
+    mockRpc.mockImplementation(async () => ({ data: null, error: new Error('offline') }));
+    const view = render(<JourneyScreen />);
+    jest.spyOn(Alert, 'alert').mockImplementationOnce((_t, _m, buttons) => buttons?.find((b) => b.text === 'Leave')?.onPress?.());
+    fireEvent.press(await screen.findByText('Leave this challenge'));
+    expect(await screen.findByTestId('challenge-still-shown')).toBeTruthy();
+    expect(await screen.findByTestId('challenge-join')).toBeTruthy(); // left on the phone at once
+    view.unmount();
+    render(<JourneyScreen />); // the app opened again: still said, still tried
+    expect(await screen.findByTestId('challenge-still-shown')).toBeTruthy();
+    mockRpc.mockClear().mockImplementation(async () => ({ data: null, error: null }));
+    await act(() => retryUnshare());
+    expect(mockRpc.mock.calls).toContainEqual(['share_challenge', { p_on: false }]);
+    await waitFor(() => expect(screen.queryByTestId('challenge-still-shown')).toBeNull());
+    mockRpc.mockClear();
+    await act(() => retryUnshare());
+    expect(mockRpc).not.toHaveBeenCalled(); // nothing waiting: nothing sent
   });
   it('notes the day a joined challenge is done, and only for a joined one', () => {
     const jan = challengeFor('2027-01');

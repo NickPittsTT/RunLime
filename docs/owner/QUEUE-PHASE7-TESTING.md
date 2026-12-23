@@ -37,3 +37,12 @@ Q1 is built and is in build 10 (C-88). Q2 is IR-09 below. Assessment: `docs/inde
 - **Q13, steps are hard to find (owner asked twice, 22 Dec 10:14 and 10:16 TT; not decided).** Today: Home > Training > Daily steps and goal. The lock screen shows only the run card (time, distance, pace), never steps. Options put to the owner: steps on the Home screen; steps on the run card; an all-day lock-screen steps card, off by default.
 
 **FEATURE FREEZE, owner, 22 Dec 17:55 TT.** Build 11 = Q2 to Q8, Q10 and Q11, with the emergency link. Q12, Q13, emergency detection and watch apps wait until after the pilot starts. New ideas go to a post-pilot list.
+
+## Added 22 Dec 2026, 21:34 TT: final audit FA-01 to FA-22 (after the build 10 test)
+
+Assessment and order: [PHASE7-FINAL-AUDIT-RESPONSE.md](reviews/PHASE7-FINAL-AUDIT-RESPONSE.md). Corrections only; the feature freeze stands; legal text stays draft.
+
+- **Group A, before anyone else installs:** FA-01, 02, 04 (Q4), 05 (Q3), 06, 07, 08 (Q5), 09, 10 (Q8), 11, 12, 14, 15 (interrupted save), 16 (draft text).
+- **Group B, before the wider pilot:** FA-03, 13, 15 (size), 17, 21.
+- **Group C, before public launch or iOS:** FA-18, 19, 20, 22.
+- **Owner to decide:** move the emergency link (new feature) to build 12, so build 11 is fixes only.

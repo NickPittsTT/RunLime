@@ -34,9 +34,10 @@ await show('Sender answers that sent, retried, failed or checked receipts (UTC; 
    order by created limit 60`);
 await show('How far back the sender answers go (UTC)', `select ${utc('min(created)')} as first, ${utc('max(created)')} as last, count(*)::int as answers from net._http_response`);
 await show('Receipts still waiting', `select count(*)::int as waiting, ${utc('min(created_at)')} as oldest from public.push_receipts`);
-await show('All notices made in the last 24 h (UTC), by hour', `
-  select ${utc("date_trunc('hour', created_at)")} as hour, kind, count(*)::int as made, count(push_sent_at)::int as handed_over
-    from public.notifications where created_at > now() - interval '24 hours' group by date_trunc('hour', created_at), kind order by date_trunc('hour', created_at)`);
+await show('All notices made in the last 24 h (UTC)', `
+  select kind, ${utc('n.created_at')} as made, ${utc('n.push_sent_at')} as handed_over, n.push_attempts as tries,
+         (select count(*) from public.push_tokens t where t.user_id = n.user_id)::int as phones_now
+    from public.notifications n where n.created_at > now() - interval '24 hours' order by n.created_at limit 60`);
 await show('Race status changes, last 24 h (UTC)', `
   select ${utc('changed_at')} as changed, field, case when field = 'status' then old_value || ' > ' || new_value end as status,
          dense_rank() over (order by event_id) as race,
@@ -58,20 +59,20 @@ await show('Sign-in sessions touched in the last 24 h (UTC)', `
     from auth.sessions s where coalesce(updated_at, created_at) > now() - interval '24 hours' order by created_at`);
 await show('Accounts (counts)', `select count(*)::int as accounts, count(*) filter (where created_at > now() - interval '24 hours')::int as made_today, ${utc('max(created_at)')} as newest from auth.users`);
 
-// Gateway log: only the time, function name and status of each call.
-console.log('\n===== Calls to the sender and phone registration, last 24 h (UTC) =====');
+// Server log: only the time, function name and status of each call (addresses and messages are not printed).
 const end = new Date();
-for (const [source, word] of [['function_edge_logs', 'push-dispatch'], ['edge_logs', 'push_token']]) {
-  const q = new URLSearchParams({
-    sql: `select timestamp, event_message from logs where source_name = '${source}' and position(event_message, '${word}') > 0 order by timestamp desc limit 60`,
-    iso_timestamp_start: new Date(end.getTime() - 24 * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z'),
-    iso_timestamp_end: end.toISOString().replace(/\.\d+Z$/, 'Z'),
-  });
+async function logs(query) {
+  const q = new URLSearchParams({ sql: query, iso_timestamp_start: new Date(end.getTime() - 24 * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z'), iso_timestamp_end: end.toISOString().replace(/\.\d+Z$/, 'Z') });
   const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs?${q}`, { headers: { authorization: `Bearer ${mgmt}` } });
   const body = await res.json().catch(() => null);
-  if (!res.ok || body?.error) console.log(`  ${word}: log query failed (HTTP ${res.status}) ${JSON.stringify(body?.error ?? '').slice(0, 200)}`);
-  for (const row of body?.result ?? body?.data ?? []) {
+  if (!res.ok || body?.error) console.log(`  log query failed (HTTP ${res.status}) ${JSON.stringify(body?.error ?? '').slice(0, 200)}`);
+  return body?.result ?? body?.data ?? [];
+}
+console.log('\n===== Log columns (names only) =====\n  ' + (await logs('describe table logs')).map((c) => c.name).join(', '));
+console.log('\n===== Calls to the sender and phone registration, last 24 h (UTC) =====');
+for (const word of ['push-dispatch', 'push_token', 'delete-account', '/logout', '/token?', '/signup']) {
+  for (const row of await logs(`select timestamp, event_message from logs where position(event_message, '${word}') > 0 order by timestamp desc limit 40`)) {
     const msg = String(row.event_message ?? '');
-    console.log(`  ${row.timestamp}  ${msg.match(/(un)?register_push_token|push-dispatch|push_tokens/)?.[0] ?? '?'}  ${msg.match(/\|\s*(\d{3})\s*\|/)?.[1] ?? '?'}`);
+    console.log(`  ${row.timestamp}  ${msg.match(/(un)?register_push_token|push-dispatch|push_tokens|delete-account|logout|token\?grant_type=\w+|signup/)?.[0] ?? '?'}  ${msg.match(/\|\s*(\d{3})\s*\|/)?.[1] ?? msg.match(/\b[2-5]\d\d\b/)?.[0] ?? '?'}`);
   }
 }

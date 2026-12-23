@@ -2,7 +2,7 @@
 
 Reviewed: `48603b9..198af66` on `claude/phase-7-integration` (last code commit `ea919ad`).
 
-**Result: HOLD. Not approved for merge, deploy or build yet.** The audit fixes are sound in the code. Three things are open: T-4, BR-1 and the emulator checks.
+**Result: HOLD. Not approved for merge, deploy or build yet.** The audit fixes are sound in the code. Open: T-4, T-5, BR-1, BR-2 and the emulator checks.
 
 **Methods.** "Ran" = my own check, not Claude Code's test. "Read" = I followed the changed code. Nothing was seen on a phone except the owner's own report (T-4).
 
@@ -41,7 +41,8 @@ Reviewed: `48603b9..198af66` on `claude/phase-7-integration` (last code commit `
 
 | ID | Level | What | Needed |
 |---|---|---|---|
-| **T-4** | High | Owner, Redmi, build 10, 12:46 to 12:49 TT: he cleared all apps during a walk. Recording went on (time and route still there at 54:31), but the run card left the lock screen and did not return when he opened RunLime and locked again. The Emergency card stayed | See message 2026-12-23-05 |
+| **T-4** | High | Owner, Redmi, build 10, 12:46 to 12:49 TT: he cleared all apps during a walk. The run card left the lock screen and did not return when he opened RunLime and locked again. The Emergency card stayed | See message 2026-12-23-05 |
+| **T-5** | High | Same walk, finished 13:00 TT: the summary shows Total time 40:59 for about 65 minutes. About 24 minutes had no positions, and the app never said so. Not changed in build 11 code | See message 2026-12-23-05, item 1.4 |
 | **BR-1** | Medium | After "Pain or unwell", Workout library sessions still start, with no pause notice. Seen in `library.tsx`, which never checks `painPaused` | Same pause and Resume as elsewhere |
 | **BR-2** | Low | A new emergency link started within 24 hours of one that ended by itself: the phone forgets the old one, so "Remove it now" is gone while its last street stays readable | Delete the old one when a new one starts |
 | **EM-1** | Gate | Run 51365934947 failed (Android 14, 16 and 11): library circuit, event plan, 30-day view | Green run |

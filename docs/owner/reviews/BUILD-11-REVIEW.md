@@ -64,3 +64,7 @@ Reviewed: `48603b9..198af66` on `claude/phase-7-integration` (last code commit `
 ## Not checked
 
 The emergency link on a real phone, a real follower, account switching on a phone, iPhone, hosted settings.
+
+## Second review, first part (e1b12d8, 23 Dec 13:55 TT)
+
+T-4, T-5, BR-1 and BR-2 are sound in the code. App tests 765 of 765 and shared tests 486 of 486, run by me. CI on 5167046 passed. Emergency emulator on Android 14 (ee288ae): 51 pass, 1 fail, and that one is a script fault. The sharing notification checks passed there. **Still HOLD:** BR-3 (missing database test 071), EM-3 (script), and the T-4 emulator runs. T-4 on HyperOS can only be proved on the owner's phone.

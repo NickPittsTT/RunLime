@@ -66,5 +66,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 58 | [2026-12-23-03](history/2026-12-23-03.md) | **Answers to L-1 to L-7.** Update the lawyer pack first (writing only, no merge), then carry on with build 11 | For Claude Code |
 | 59 | [2026-12-23-04](history/2026-12-23-04.md) | **Legal drafts, writing only:** replace "marshals" with the organiser's team, TTPS and TTFS; rebuild the lawyer pack | For Claude Code |
 | 60 | [2026-12-23-05](history/2026-12-23-05.md) | **Build 11 review: hold.** Fix T-4 (run card after clearing apps), T-5 (lost time not shown; added 13:05), BR-1, BR-2 and the emulator checks. No merge, deploy or build | For Claude Code |
+| 61 | [2026-12-23-06](history/2026-12-23-06.md) | **Second review, first part:** the four fixes are sound. Missing database test (BR-3) and a test script fault (EM-3). Emulator must be green. No merge, deploy or build | For Claude Code |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

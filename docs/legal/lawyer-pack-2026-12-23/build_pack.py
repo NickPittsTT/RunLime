@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build the 22 December 2026 lawyer pack: Word files and one PDF.
+"""Build the 23 December 2026 lawyer pack: Word files and one PDF.
 
-Parts 00-02 are in source/. D01-D13 come straight from the current drafts in docs/legal, so they can't drift apart.
-Run from the repository root:  python3 docs/legal/lawyer-pack-2026-12-22/build_pack.py
+Parts 00-02 are in source/. D01-D12 come straight from the current drafts in docs/legal, so they can't drift apart.
+Run from the repository root:  python3 docs/legal/lawyer-pack-2026-12-23/build_pack.py
 Needs pandoc, soffice, pdfunite and python-docx. Publishes nothing; writes only in this folder.
 """
 import pathlib
@@ -19,13 +19,13 @@ from docx.shared import Cm, Pt, RGBColor
 
 PACK = pathlib.Path(__file__).resolve().parent
 LEGAL = PACK.parent
-STAMP = '2026-12-22'
-FOOTER = 'RunLime · DRAFT, pending legal review · 22 December 2026'
+STAMP = '2026-12-23'
+FOOTER = 'RunLime · DRAFT, pending legal review · 23 December 2026'
 
 DOCS = {
-    '00-summary': 'lawyer-pack-2026-12-22/source/00-summary.md',
-    '01-features-and-data': 'lawyer-pack-2026-12-22/source/01-features-and-data.md',
-    '02-questions': 'lawyer-pack-2026-12-22/source/02-questions.md',
+    '00-summary': 'lawyer-pack-2026-12-23/source/00-summary.md',
+    '01-features-and-data': 'lawyer-pack-2026-12-23/source/01-features-and-data.md',
+    '02-questions': 'lawyer-pack-2026-12-23/source/02-questions.md',
     'D01-terms-of-use': 'terms-of-use.md',
     'D02-privacy-policy': 'privacy-policy.md',
     'D03-moderation-policy': 'moderation-policy.md',
@@ -35,13 +35,12 @@ DOCS = {
     'D07-refund-policy': 'refund-policy.md',
     'D08-account-deletion': 'account-deletion.md',
     'D09-support': 'support.md',
-    'D10-community-guidelines': 'drafts/phase-7/COMMUNITY-GUIDELINES.md',
-    'D11-photo-upload-statement': 'drafts/phase-7/PHOTO-UPLOAD-STATEMENT.md',
-    'D12-pilot-notice': 'drafts/phase-7/PILOT-NOTICE.md',
-    'D13-activity-notice': 'drafts/phase-7/ACTIVITY-NOTICE.md',
+    'D10-photo-upload-statement': 'drafts/phase-7/PHOTO-UPLOAD-STATEMENT.md',
+    'D11-pilot-notice': 'drafts/phase-7/PILOT-NOTICE.md',
+    'D12-activity-notice': 'drafts/phase-7/ACTIVITY-NOTICE.md',
 }
 LANDSCAPE = {'01-features-and-data'}
-TIGHT = {'D07-refund-policy', 'D08-account-deletion', 'D10-community-guidelines'}  # would spill one line onto page 2
+TIGHT = {'D07-refund-policy', 'D08-account-deletion'}  # would spill one line onto page 2
 
 TOKENS = {
     'operator_name': '[operator name]',
@@ -117,7 +116,7 @@ def style(path: pathlib.Path, name: str, version: str) -> None:
     for p in doc.paragraphs:
         if name == '00-summary' and p.text == 'What is in this pack':
             p.paragraph_format.page_break_before = True
-        if name == '02-questions' and p.style.name == 'Compact':
+        if name == '02-questions' and (p.style.name == 'Compact' or p.text.strip() == 'Options:'):
             p.paragraph_format.keep_with_next = True
         if name in TIGHT:
             p.paragraph_format.space_after = Pt(3)

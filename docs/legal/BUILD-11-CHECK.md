@@ -1,12 +1,12 @@
 # Build 11 check: sentences that depend on a fix
 
-**DRAFT, pending legal review.** 22 December 2026
+**DRAFT, pending legal review.** 23 December 2026 · Updated with the owner's answers L-1 to L-7
 
 The drafts describe RunLime as it should work after build 11. **Every sentence below is not yet true, or not yet proved.** Recheck each one on the real build before anyone relies on it. If one fails, fix the app or change the sentence.
 
 "New" means a build 11 feature. FA numbers are from the final audit. IR-09 is from the owner's queue.
 
-> **Before any merge:** move this file and `REPORT-2026-12-22.md` into a subfolder. The publishing script reads every top-level `.md` file here except three, so it stops with an error while they are in this folder.
+> **Before any merge:** move this file and the two `REPORT-2026-12-*.md` files into a subfolder. The publishing script reads every top-level `.md` file here except three, so it stops with an error while they are in this folder.
 
 ## New: the emergency link (Q4 and Q11)
 
@@ -16,18 +16,18 @@ Not built yet. Check on a phone and in a browser that has no RunLime account.
 |---|---|---|---|---|---|
 | 1 | New | It opens in any web browser. The person doesn't need RunLime or an account. | `privacy-policy.md` | Open the link in a private browser window, and after forwarding it | ☐ |
 | 2 | New, FA-04 | It shows your street or address first, with the time, and a map link. It updates while your phone has power and a connection. | `privacy-policy.md` | Street leads. No coordinates in the visible text. Position keeps updating | ☐ |
-| 3 | New | It lasts 6 hours, or until you stop it. After 3 hours the app asks if you still need it. If you don't answer, it stays on. | `privacy-policy.md` | Test the 3-hour question, no answer, and the 6-hour end | ☐ |
+| 3 | New | It lasts 6 hours, or until you stop it. After 3 hours the app asks if you still need it. If you don't answer, it stays on. If you answer yes, it still ends at 6 hours. Shortly before it ends, the app reminds you that you can start a new link. | `privacy-policy.md` | Test the 3-hour question with yes, no and no answer, the reminder, and the 6-hour end | ☐ |
 | 4 | New | While it is on, your phone shows that you are sharing. | `privacy-policy.md` | Visible with the app closed and the phone locked | ☐ |
 | 5 | New, FA-05 | When you stop it, the link stops showing your location. If your phone has no connection when you stop, this may take until your phone reconnects. | `privacy-policy.md` | Stop online and in airplane mode. The 24-hour last street must not appear after a stop | ☐ |
-| 6 | New | If nobody stops it, the link shows your last known street and its time for 24 hours after it ends. Then it is removed. | `privacy-policy.md` | Working assumption. Check the page and the stored data after 24 hours | ☐ |
+| 6 | New | If nobody stops it, the link shows your last known street and its time for 24 hours after it ends. Then it is removed. | `privacy-policy.md` | Confirmed by the owner (L-3). Check the page and the stored data after 24 hours | ☐ |
 | 7 | New | Emergency link position: Until you stop it. If nobody stops it, until 24 hours after it ends | `privacy-policy.md` | Check the stored data | ☐ |
-| 8 | New | Anyone who has it can see your location until you stop it or 6 hours pass. If nobody stops it, your last known street and time stay visible for another 24 hours. | `terms-of-use.md` | As above | ☐ |
+| 8 | New | Anyone who has it can see your location until you stop it or 6 hours pass. To share for longer, start a new link. If nobody stops it, your last known street and time stay visible for another 24 hours. | `terms-of-use.md` | As above | ☐ |
 | 9 | New | An emergency message goes only when you press send. | `terms-of-use.md` | The app never sends by itself | ☐ |
-| 10 | New | An emergency link can be opened by anyone who has it. To stop either one, open the app and choose Stop sharing. | `support.md` | The button name and place | ☐ |
+| 10 | New | An emergency link can be opened by anyone who has it. To stop either one, open the app and choose Stop sharing. An emergency link ends by itself after 6 hours. | `support.md` | The button name and place | ☐ |
 | 11 | New | A block can't stop someone who has an emergency link. To do that, stop the link. | `moderation-policy.md` | As described | ☐ |
 | 12 | New | Live sharing and emergency links are for the adult who has the account. | `child-safety-policy.md` | No conflict in the app text | ☐ |
-| 13 | New | Anyone who has it can see where you are. Stop it when you are safe. | `drafts/phase-7/COMMUNITY-GUIDELINES.md` | As described | ☐ |
-| 14 | New | It lasts 6 hours or until you stop it. | `drafts/phase-7/PILOT-NOTICE.md` | As above | ☐ |
+| 13 | New | Use the emergency link only in an emergency, and stop it when you are safe. | `moderation-policy.md` | As described | ☐ |
+| 14 | New | It lasts 6 hours or until you stop it. Use it only in an emergency. | `drafts/phase-7/PILOT-NOTICE.md` | As above | ☐ |
 | 15 | New | Any live sharing or emergency link that is still on | `account-deletion.md` | Delete an account while a link is on. The link must stop at once | ☐ |
 
 ## New: up to three saved emergency contacts
@@ -38,7 +38,7 @@ Today the app saves one, and the Emergency screen does not use it.
 |---|---|---|---|---|---|
 | 16 | New | Runners can save up to three people's names and phone numbers. We ask runners to tell you, and get your agreement, before they save you. | `privacy-policy.md` | The app must show this request on the contact screen | ☐ |
 | 17 | New | Your details are encrypted, and no RunLime page shows them to our administrators. | `privacy-policy.md` | All three contacts encrypted. Check admin pages | ☐ |
-| 18 | New | If they don't, we will delete the emergency contacts saved on their account. | `privacy-policy.md` | Someone must be able to do this. No admin tool exists today | ☐ |
+| 18 | New | If they don't, we will delete the emergency contacts saved on their account. | `privacy-policy.md` | Done by hand during the pilot (L-2). Write down the steps, and try them once on staging | ☐ |
 | 19 | New | Before you save someone as an emergency contact, tell them and get their agreement. Remove them if they ask. | `terms-of-use.md` | As above | ☐ |
 
 ## Emergency screen and messages
@@ -51,6 +51,14 @@ Today the app saves one, and the Emergency screen does not use it.
 | 23 | FA-14 | They are shown on the day of the race, and up to 12 hours after the start. | `privacy-policy.md` | Two races on one day, and a race near midnight. Only the right race's contact | ☐ |
 | 24 | FA-14 | Your phone keeps a copy for that time so that it works without signal. | `privacy-policy.md` | The copy on the phone is now kept up to 14 hours. It must match 12 | ☐ |
 | 25 | IR-09 | your phone shows that it is recording | `privacy-policy.md` | The run notification appears each time and stays | ☐ |
+
+## Race medical details: deleted 2 days after the race (L-5)
+
+| # | FA | Sentence | File | How to check | Passed |
+|---|---|---|---|---|---|
+| 54 | New | We delete them automatically 2 days after the race. If the race is postponed, we count from its new date. If it is cancelled, we count from the date it was planned for. | `privacy-policy.md` | Database test for a normal, a postponed and a cancelled race. The copy on the phone goes too | ☐ |
+| 55 | New | We delete them automatically 2 days after the race. | `terms-of-use.md` | As above | ☐ |
+| 56 | New | We delete it automatically 2 days after the race. | `support.md` | As above | ☐ |
 
 ## Live sharing
 

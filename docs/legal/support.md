@@ -1,11 +1,11 @@
 ---
 slug: support
 title: Support
-version: 2026-12-22-draft3
+version: 2026-12-23-draft4
 ---
 # RunLime Support
 
-**DRAFT, pending legal review.** Last updated: 22 December 2026
+**DRAFT, pending legal review.** Last updated: 23 December 2026
 
 **In an emergency, don't write to us. Call 811 (ambulance), 999 (police) or 990 (fire, or backup ambulance).** Nobody at RunLime watches this mailbox around the clock.
 
@@ -22,11 +22,11 @@ version: 2026-12-22-draft3
 
 **Does RunLime handle race registration or timing?** No. Register with the race organiser. To correct an official result, ask the organiser. To have your line removed, choose "Report a result" or write to us.
 
-**Who can see where I am?** Nobody, unless you share it. Live sharing is only for the approved followers you choose. **An emergency link can be opened by anyone who has it.** To stop either one, open the app and choose Stop sharing.
+**Who can see where I am?** Nobody, unless you share it. Live sharing is only for the approved followers you choose. **An emergency link can be opened by anyone who has it.** To stop either one, open the app and choose Stop sharing. An emergency link ends by itself after 6 hours. You can start a new one.
 
 **Someone saved me as an emergency contact. How do I get removed?** Ask the runner to remove you. Or write to us with the runner's name. We can't search for you by name or number, because contact details are encrypted.
 
-**My phone number is shown for a race. How do I get it removed?** Ask the organiser, or write to us with the name of the race.
+**My phone number is shown for a race. How do I get it removed?** Ask the organiser, or write to us with the name of the race. We delete it automatically 2 days after the race.
 
 **Some of my runs or plans are missing.** Check your connection and that you are signed in to the right account. Runs upload when your phone reconnects. Coach data and plans are kept only on your phone, so we can't bring them back if you sign out, delete them or change phones.
 

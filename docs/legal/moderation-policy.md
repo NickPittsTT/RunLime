@@ -1,11 +1,11 @@
 ---
 slug: moderation
 title: Moderation Policy
-version: 2026-12-22-draft5
+version: 2026-12-23-draft6
 ---
 # RunLime Moderation Policy
 
-**DRAFT, pending legal review.** Last updated: 22 December 2026
+**DRAFT, pending legal review.** Last updated: 23 December 2026
 
 RunLime is a friendly lime for runners. This policy says what is allowed and what we do when something isn't.
 
@@ -27,6 +27,15 @@ Clubs, club leaders and organisers can also post club, race and results informat
 - No documents, number plates, home addresses, contact details or advertising.
 - Your profile photo should show you, or something that identifies nobody else, such as a running shoe.
 
+## Be a good running buddy
+- Be respectful. Disagree without insults. Keep it about running, walking and the community.
+- Don't comment on someone's body, weight or health unless they asked.
+- If someone doesn't reply, says no or blocks you, leave it there.
+- Share only times you really ran or walked. Boards and badges are for fun and recognition, and there are no prizes.
+- Protect yourself: don't share your home address, bank details or passwords. Meet people in public places, such as at a race.
+- Share your live position only with people you trust. If someone shares theirs with you, don't pass it on, except to get them help.
+- Use the emergency link **only in an emergency**, and stop it when you are safe.
+
 ## Not allowed
 - Harassment, threats, bullying or hate speech
 - Sexual content, and anything that sexualises, exploits or endangers a child (see the [Child Safety Policy](/legal/child-safety))
@@ -36,7 +45,7 @@ Clubs, club leaders and organisers can also post club, race and results informat
 - **Using live sharing, an emergency link or any other part of RunLime to track or harass someone**
 - False emergency messages or false reports
 - Adding a person as an emergency contact or race contact without their agreement
-- Advertising in race or club messages
+- Selling, and advertising in race or club messages
 - Trying to get around a block, a suspension or the 18+ rule
 
 ## What you can do

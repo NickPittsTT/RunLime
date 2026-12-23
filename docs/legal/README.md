@@ -1,6 +1,6 @@
 # Legal documents — DRAFTS
 
-Status: **DRAFT, pending legal review (all nine texts dated 22 December 2026). Not legal advice. Must be reviewed by a Trinidad and Tobago attorney before launch.**
+Status: **DRAFT, pending legal review (all nine texts dated 22 or 23 December 2026). Not legal advice. Must be reviewed by a Trinidad and Tobago attorney before launch.**
 
 - These files are the source of truth. `scripts/sync-legal.ts` loads them into `public.legal_documents`, and the web portal serves them at `/legal/<slug>`.
 - Tokens such as `{{operator_name}}` are filled from `app_settings` (`legal.*`) when the page is rendered. Until the operator details are set, pages show a "DRAFT — operator details missing" banner.
@@ -19,9 +19,9 @@ Status: **DRAFT, pending legal review (all nine texts dated 22 December 2026). N
 
 Front matter in each file: `slug`, `title`, `version`.
 
-**Current lawyer pack:** `lawyer-pack-2026-12-22/` (Word files and one PDF). Rebuild it with `python3 docs/legal/lawyer-pack-2026-12-22/build_pack.py` after changing a draft.
+**Current lawyer pack:** `lawyer-pack-2026-12-23/` (Word files and one PDF). Rebuild it with `python3 docs/legal/lawyer-pack-2026-12-23/build_pack.py` after changing a draft.
 
-**Before any merge:** move `BUILD-11-CHECK.md` and `REPORT-2026-12-22.md` into a subfolder. `sync-legal.ts` reads every top-level `.md` file here except three, and stops with an error on files that aren't policies.
+**Before any merge:** move `BUILD-11-CHECK.md`, `REPORT-2026-12-22.md` and `REPORT-2026-12-23.md` into a subfolder. `sync-legal.ts` reads every top-level `.md` file here except three, and stops with an error on files that aren't policies.
 
 **Earlier pack (superseded 22 December 2026, never sent):** see below.
 

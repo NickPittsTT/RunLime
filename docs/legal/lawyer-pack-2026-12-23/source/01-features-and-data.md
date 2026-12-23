@@ -1,5 +1,7 @@
 # Features and data
 
+**DRAFT, pending legal review.** 23 December 2026
+
 This list describes RunLime as it should work after build 11. "**Build 11**" marks something that is not built yet or is being corrected. Nothing here is on sale.
 
 ## Location and emergencies
@@ -10,9 +12,9 @@ This list describes RunLime as it should work after build 11. "**Build 11**" mar
 | **Emergency screen** | Shows emergency numbers and the runner's street. Opens the dialler. Never calls | Position to about 1 metre, sent to OpenStreetMap to find the street | Anyone holding the phone | Not kept by RunLime |
 | **Lock-screen sheet** (Android) | Opens the emergency screen from the run notification without unlocking | As above, plus race medical details | Anyone holding the phone | While recording |
 | **Emergency message** | A message that the runner sends. **Build 11** puts the street first and adds the time | Street, time, map link | Anyone who receives it | Held by the messaging app |
-| **Emergency link** (**Build 11**) | Shows the runner's location in any browser | Street, time, map link | **Anyone who has the link** | 6 hours or until stopped. If not stopped, last street and time for 24 hours more |
-| **Emergency contacts** | Saved people to message. One today, up to three in **Build 11** | Name, phone, relationship | The runner. Encrypted on the server | Until removed |
-| **Race medical details** | Medical tent and a contact, entered by the organiser | Name and phone of a third person | **Public on race day**, and up to 12 hours after the start | Saved until removed |
+| **Emergency link** (**Build 11**) | Shows the runner's location in any browser | Street, time, map link | **Anyone who has the link** | 6 hours or until stopped. Answering "still needed" at 3 hours does not extend it. If not stopped, last street and time for 24 hours more |
+| **Emergency contacts** | Saved people to message. One today, up to three in **Build 11** | Name, phone, relationship | The runner. Encrypted on the server | Until removed. If the contact asks us, we do it by hand in the pilot |
+| **Race medical details** | Medical tent and a contact, entered by the organiser | Name and phone of a third person | **Public on race day**, and up to 12 hours after the start | **Build 11:** deleted 2 days after the race, on the server and on phones. Counted from the new date if postponed, or from the planned date if cancelled |
 | **Check-in** | Confirms that the runner was at the race | Position rounded to about 100 m | Administrators | Until deleted. Failed tries: 30 days |
 
 ## Running, training and health

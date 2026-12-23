@@ -1,11 +1,11 @@
 ---
 slug: privacy
 title: Privacy Policy
-version: 2026-12-22-draft9
+version: 2026-12-23-draft10
 ---
 # RunLime Privacy Policy
 
-**DRAFT, pending legal review.** Last updated: 22 December 2026
+**DRAFT, pending legal review.** Last updated: 23 December 2026
 
 This policy says what RunLime knows about you, why, who can see it and how to remove it. RunLime is a race calendar, run and walk tracker and runners' community for Trinidad and Tobago. It is operated by {{operator_name}} ("RunLime", "we", "us"). Contact us at {{support_email}}.
 
@@ -109,7 +109,7 @@ For training messages, the forecast and rough position are kept on your phone fo
 **The emergency link.** This is for emergencies only.
 - It opens in any web browser. The person doesn't need RunLime or an account. **Anyone who has the link can see your location, including people it is forwarded to.**
 - It shows your street or address first, with the time, and a map link. It updates while your phone has power and a connection.
-- It lasts **6 hours, or until you stop it**. After 3 hours the app asks if you still need it. If you don't answer, it stays on.
+- It lasts **6 hours, or until you stop it**. After 3 hours the app asks if you still need it. If you don't answer, it stays on. If you answer yes, it still ends at 6 hours. Shortly before it ends, the app reminds you that you can start a new link.
 - While it is on, your phone shows that you are sharing.
 - When you stop it, the link stops showing your location. If your phone has no connection when you stop, this may take until your phone reconnects.
 - If nobody stops it, the link shows your last known street and its time for **24 hours after it ends**. Then it is removed.
@@ -126,7 +126,8 @@ Runners can save up to three people's names and phone numbers. **We ask runners 
 ### 4.2 Race medical details
 An organiser can add the medical tent's location and an emergency contact's name and phone number for a race. **On race day these are public**, in the app and on the race's web page. They are shown on the day of the race, and up to 12 hours after the start. At other times only the race's team and our administrators can see them.
 - Your phone keeps a copy for that time so that it works without signal.
-- The organiser must have the person's agreement, and can change or remove the details at any time. They stay saved until the organiser removes them or the race is deleted.
+- The organiser must have the person's agreement, and can change or remove the details at any time.
+- **We delete them automatically 2 days after the race.** If the race is postponed, we count from its new date. If it is cancelled, we count from the date it was planned for.
 - If your number is shown and you want it removed, ask the organiser or write to {{support_email}}.
 
 ## 5. Coach, plans, steps and heart rate
@@ -192,6 +193,7 @@ We use **no third-party analytics or advertising service**. We will update this 
 | Failed check-ins | 30 days |
 | Live sharing position | Until sharing ends |
 | Emergency link position | Until you stop it. If nobody stops it, until 24 hours after it ends |
+| Race medical contact and medical tent details | Deleted 2 days after the race, or earlier if the organiser removes them |
 | Photos | Until you delete them, or 12 months after posting |
 | Shared race times | Until you withdraw them |
 | Official results | Until the organiser or we remove them |

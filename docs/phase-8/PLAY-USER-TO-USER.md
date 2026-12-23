@@ -23,7 +23,7 @@ Answers that apply to all of them:
 | Requirement | RunLime | Where |
 |---|---|---|
 | Users accept Terms (with UGC rules) before creating or sharing content | Pilot: `pilot_terms` consent plus the upload statement on every photo. Before launch: the Terms version that includes §3A/§3B must be accepted before chat, photos or comments are used | `docs/legal/drafts/phase-6/terms-phase-6.md`, `chat-phase-6.md` |
-| Rules defining objectionable content | Community Guidelines (photos, comments, chat sections) | `docs/legal/drafts/phase-6/community-guidelines.md`, `chat-phase-6.md` §C |
+| Rules defining objectionable content | Terms sections 3 to 4 and the Moderation Policy (no separate Community Guidelines page, owner decision 23 December 2026) | `docs/legal/terms-of-use.md`, `docs/legal/moderation-policy.md` (drafts) |
 | In-app reporting of content **and** users | Report on messages, conversations, photos, comments, profiles | App: chat long-press → Report; chat Options → Report; photo and profile menus |
 | In-app blocking | Block both ways, from chat, requests and profiles | `chat/[id].tsx`; `blocks` table |
 | Ongoing moderation and action on reports | Admin queues `/admin/reports` and `/admin/chat-reports`; 48 h target, child safety first; actions warn / remove / suspend chat / suspend account | Moderation Policy |
@@ -54,7 +54,7 @@ Play requires apps in social and communication categories to publish standards a
 ## 6. Before submitting (Phase 8)
 
 1. Re-read the live Play policy pages for UGC, Child Safety Standards and Data safety.
-2. Publish the chat Privacy, Terms and Community Guidelines texts (owner approval first).
+2. Publish the chat Privacy, Terms and Moderation Policy texts (owner approval first).
 3. Name the child-safety contact in the Play Console.
 4. Fill in Data safety from §1 and attach the Privacy Policy URL.
 5. Record the answers in `docs/legal/STORE-REQUIREMENTS.md`.

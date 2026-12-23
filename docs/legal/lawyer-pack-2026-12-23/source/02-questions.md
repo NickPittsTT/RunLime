@@ -1,5 +1,7 @@
 # Questions for the lawyer
 
+**DRAFT, pending legal review.** 23 December 2026
+
 Each question says why it matters and what the options are. The options are only a starting point. Please suggest others. "Our draft" marks what the documents say now.
 
 ## Emergency link and live location
@@ -20,13 +22,13 @@ May RunLime offer an emergency link that shows the runner's location to anyone w
 
 ### 2. How long the link lasts
 
-Is it reasonable that the link lasts 6 hours, that no answer at 3 hours leaves it on, and that the last street and time stay visible for 24 hours if nobody stops it?
+Is it reasonable that the link lasts 6 hours, that no answer at 3 hours leaves it on, that answering "yes, still needed" does not extend it, and that the last street and time stay visible for 24 hours if nobody stops it?
 
-**Why it matters:** A runner who is hurt may not be able to answer, so we do not switch it off. The cost is that a forgotten link shows a location for longer than the runner wants.
+**Why it matters:** A runner who is hurt may not be able to answer, so we do not switch it off. A reminder shortly before the end says that a new link can be started. The cost is that a forgotten link shows a location for longer than the runner wants.
 
 **Options:**
 
-- **A.** Keep these times
+- **A.** Keep these times (our draft)
 - **B.** Keep 6 hours but shorten the 24 hours
 - **C.** Let the runner choose the times
 
@@ -81,11 +83,11 @@ Is it enough that the runner promises to tell the person and get their agreement
 
 Is our removal process fair and workable?
 
-**Why it matters:** The details are encrypted, so we can't search by name or number. The person must tell us which runner saved them. As a last step we would delete all of that runner's saved contacts.
+**Why it matters:** The details are encrypted, so we can't search by name or number. The person must tell us which runner saved them. As a last step we would delete all of that runner's saved contacts. During the pilot a person does this by hand.
 
 **Options:**
 
-- **A.** Keep this process
+- **A.** Keep this process (our draft)
 - **B.** Add a "remove me" choice on the emergency link page
 - **C.** Change how contacts are stored
 
@@ -93,13 +95,13 @@ Is our removal process fair and workable?
 
 ### 7. Race medical contacts, public on race day
 
-Is the organiser's confirmation enough to publish a contact's name and number on race day? Should we delete them after the race?
+Is the organiser's confirmation enough to publish a contact's name and number on race day? Is deleting the details 2 days after the race right?
 
-**Why it matters:** The number is public to everyone, and we don't check it. Today it stays saved, but hidden, until the organiser removes it or the race is deleted.
+**Why it matters:** The number is public to everyone, and we don't check it. It is hidden 12 hours after the start. Build 11 deletes it automatically 2 days after the race. A postponed race counts from its new date, and a cancelled race from its planned date.
 
 **Options:**
 
-- **A.** Rely on the organiser's confirmation, and set a deletion date
+- **A.** Rely on the organiser's confirmation, and delete after 2 days (our draft)
 - **B.** Require written agreement from the person
 - **C.** Allow only a role and a work number, such as "Race doctor"
 
@@ -264,15 +266,16 @@ How should we check who is asking, how fast must we answer, and is our wording a
 
 ### 19. How long to keep reports and moderation records
 
-What limits should we set? Is 12 months right for copies of reported chat messages?
+**This matters before the pilot.** What limits should we set? Is 12 months right for copies of reported chat messages?
 
-**Why it matters:** An earlier draft promised "up to 2 years", but the app has no automatic deletion for these records. Also, when a person deletes their account, most reports about them are deleted too, so someone could remove their own history. The record of administrator actions has no end date.
+**Why it matters:** An earlier draft promised "up to 2 years", but the app has no automatic deletion for these records. Also, when a person deletes their account, most reports about them are deleted too, so someone could remove their own history. The draft says that there is no fixed end date yet, and we will build nothing until you advise. The record of administrator actions has no end date.
 
 **Options:**
 
 - **A.** A fixed time, such as 2 years, which we would then build
 - **B.** Keep them while there is a safety need, with a yearly review
 - **C.** Keep serious cases longer than others
+- **D.** Keep some reports for a time after an account is deleted
 
 *See: Privacy section 8; Account Deletion*
 

@@ -131,7 +131,7 @@ Tick each line, write ✗ and a sentence if it fails. Use a second account (a fr
 - [ ] **Check-ins**: help requests from runners outside the radius. Approve or refuse with a reason.
 - [ ] **Speed review**: runs and community times in the 2:35–3:00 band. Approve or exclude with a note. Remember: runners can read these notes in their data download.
 - [ ] **Support** and **Feedback**: pilot problems and feedback. Close with a note once handled.
-- [ ] Glance at the race gallery and board for anything that breaks the Community Guidelines.
+- [ ] Glance at the race gallery and board for anything that breaks the Moderation Policy.
 
 **Something goes wrong**
 - A child-safety report: follow `docs/legal/child-safety-policy.md` (review at once; report to the authorities where required).

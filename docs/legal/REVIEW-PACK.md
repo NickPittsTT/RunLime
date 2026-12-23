@@ -1,6 +1,6 @@
 # RunLime legal review pack
 
-> **The current pack is [`lawyer-pack-2026-12-22/`](lawyer-pack-2026-12-22/) (22 December 2026).** Both this file and the 14 December pack are history.
+> **The current pack is [`lawyer-pack-2026-12-23/`](lawyer-pack-2026-12-23/) (23 December 2026).** Both this file and the 14 December pack are history.
 
 > **Superseded for the reviewer by the consolidated pack in [`lawyer-pack-2026-12/`](lawyer-pack-2026-12/00-READ-ME-FIRST.md)** (14 December 2026, owner message 2026-12-14-01), which merges these drafts and carries the updated questions (1–33). This file stays as the working record.
 

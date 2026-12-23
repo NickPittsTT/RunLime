@@ -1,11 +1,11 @@
 ---
 slug: community-guidelines
 title: Community Guidelines
-version: 2026-12-22-draft2
+version: 2026-12-23-withdrawn
 ---
 # RunLime Community Guidelines
 
-**DRAFT, pending legal review.** Last updated: 22 December 2026
+**DRAFT, pending legal review. WITHDRAWN 23 December 2026 (owner decision L-6): there will be no separate Community Guidelines page.** The main points are now in the Terms and the Moderation Policy. Kept as history only. Don't publish it.
 
 RunLime is for adult runners and walkers in Trinidad and Tobago. These guidelines cover everything you post or send. If you break them, we may remove content, or suspend or close your account.
 

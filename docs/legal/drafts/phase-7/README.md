@@ -4,7 +4,7 @@
 
 | File | What it is | Text in use today |
 |---|---|---|
-| `COMMUNITY-GUIDELINES.md` | Replaces the Phase 6 draft. There is no published page for it | None |
+| `COMMUNITY-GUIDELINES.md` | **Withdrawn 23 December 2026** (owner decision). Its main points are in the Terms and Moderation Policy | None |
 | `PHOTO-UPLOAD-STATEMENT.md` | Same tick box as today; shorter note | Settings `photos.disclaimer_text`, `photos.disclaimer_note` |
 | `PILOT-NOTICE.md` | Proposed wording | Setting `pilot.notice` (last approved text: `pilot-2026-12-12-v1`) |
 | `ACTIVITY-NOTICE.md` | Proposed wording | Setting `activity.notice` (`activity-2026-12-21-draft1`) |

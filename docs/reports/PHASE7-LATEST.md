@@ -24,13 +24,25 @@ git diff ee288ae..origin/claude/phase-7-integration
 | ID | What changed for the runner | Tests | Fails before |
 |---|---|---|---|
 | **T-4** | When RunLime comes to the front during a run and its service is gone, the service and the card come back by themselves, whatever screen is open. "Show it again" stays for when that fails | ServiceBack (9), StopRun | Yes |
-| T-4, Emergency card | It never stays as the only sign. If Android restarts RunLime in the background, the card is replaced by "Your phone closed RunLime. Open RunLime to go on recording or sharing". If Android does not, it goes by itself within 5 minutes | Emulator flow `phase7-restart` | See below |
+| T-4, Emergency card | It never stays as the only sign. If Android starts the service again by itself, both cards stay and keep working, and Stop removes them. If RunLime restarts without its service, the card becomes "Your phone closed RunLime. Open RunLime to go on recording or sharing". If nothing restarts, it goes by itself within a minute | Emulator flow `phase7-restart` | See below |
 | T-4, run card | Ongoing, like the Emergency card, so "clear all" leaves it | ServiceBack, emulator | Yes |
 | T-4, emergency link | Its service and card come back the same way | EmergencyLink, emulator | Yes |
 | T-4, help line | "Xiaomi, Redmi and POCO phones: ... Battery saver to No restrictions and turn on Autostart": on the start screen, and now also beside the missing-position notice during a run | RunTracker | Yes |
 | **T-5** | Total time is the real time from Start to Stop. The run screen and the summary say, for example, "No position for 24 min. Distance may be too short." The summary adds that this time is not in Moving time or pace. The route still breaks there | runs, RunStats, RunTracker, 071 | Yes (071 is new) |
 | **BR-1** | After "Pain or unwell" the library, the season sessions and the circuit timer show the same pause and Resume, and start nothing until Resume. A free run or walk stays possible | CoachLibrary, CoachSeasons, SessionTimer | Yes |
 | **BR-2** | A new emergency link also closes the one that ended by itself | 070 | Database test, not run on the old code |
+
+### Cause of T-4, proved on the old app (run 51392541375). Confidence: High
+
+| | Android 14 | Android 16 (the owner's version) |
+|---|---|---|
+| After the process was ended | Android started the service again by itself. Recording went on (0.50 km, no gap) | Nothing was started again. No process, no recording |
+| Cards | Both stayed, but the run card was frozen | **Run card gone, Emergency card alone**, as the owner saw |
+| On opening RunLime | It said "The recording notification is missing" | It asked instead of going on |
+| After the run ended | **Both cards stayed for good** (found here, same cause, fixed) | The same |
+
+My first version of the fix (`5167046`) stopped the service that Android 14 had started again, which would have ended a good recording. This run showed it
+before any review; the newer commit takes that service over instead.
 
 ### Choices to check in the review
 
@@ -46,7 +58,7 @@ git diff ee288ae..origin/claude/phase-7-integration
 ### Phone test for T-4 and T-5 (HyperOS cannot be proved on an emulator)
 
 1. Settings → Apps → RunLime: Autostart on, Battery saver "No restrictions".
-2. Start a walk. Walk 5 minutes. Clear all apps. Lock the phone and look: no Emergency card alone after 5 minutes.
+2. Start a walk. Walk 5 minutes. Clear all apps. Lock the phone and look: no Emergency card alone after a minute.
 3. Walk 5 more minutes, open RunLime, lock again. Expect the run card with moving time.
 4. Stop. Total time must match your watch. If positions were missing, the summary says for how long.
 5. Do steps 2 and 3 again with an emergency link and no run. Expect "You are sharing where you are".
@@ -60,7 +72,7 @@ git diff ee288ae..origin/claude/phase-7-integration
 | Lint, types, secret scan | 0 errors |
 | CI on `ee288ae` | Passed, run 51391250028 |
 | CI on `5167046` (database tests, website) | Passed, run 51394567329 |
-| Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Running |
+| Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Failed, as it must: cause above |
 | Emulator, T-4 on the fixed app, run 51394571196 | Running |
 | Emulator, emergency link and one-tap Emergency, run 51394575425 | Running |
 | Emulator, daily steps, plans paused after pain, library, run 51394579686 | Running |

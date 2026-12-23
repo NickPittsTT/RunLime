@@ -33,8 +33,18 @@ end_app() {
   state "process ended (was $p)"
   adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; adb shell input swipe 540 1300 540 150 200; sleep 3; adb shell input keyevent KEYCODE_HOME
 }
-lock() { adb shell input keyevent KEYCODE_HOME; sleep 1; adb shell input keyevent KEYCODE_SLEEP; sleep 4; adb shell input keyevent KEYCODE_WAKEUP; sleep 4; }
-unlock() { adb shell wm dismiss-keyguard; sleep 2; }
+# With a PIN: without one the emulator has no lock screen at all.
+locked() { adb shell dumpsys activity activities 2>/dev/null | grep -a -q -i 'KeyguardShowing=true'; }
+lock() {
+  adb shell input keyevent KEYCODE_HOME; adb shell locksettings set-pin 1234 >/dev/null
+  adb shell input keyevent KEYCODE_SLEEP; sleep 12; adb shell input keyevent KEYCODE_WAKEUP; sleep 4
+  check "$1: the phone is locked" locked
+}
+unlock() {
+  adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1234; adb shell input keyevent KEYCODE_ENTER; sleep 3
+  adb shell locksettings clear --old 1234 >/dev/null
+}
+km() { grep -a -oE 'text="[0-9.]+ km"' u.xml | head -1 | grep -oE '[0-9.]+'; }
 
 # Scrolls with a finger beside the map (a drag on the map moves the map, not the page), then taps the text.
 edge_tap() {
@@ -86,19 +96,27 @@ if see "Recording continues with the screen locked.*" 60000; then
   alone && fail "run: the Emergency card stands alone while nothing is recorded" || pass "run: the Emergency card does not stand alone"
   adb logcat -d 2>/dev/null | grep -a -E 'LocationTaskConsumer|RunLimeEmergency|RunLimeLock' | tail -15
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 12
-  walk 31 36; shot 71-run-reopened; state "run, opened again"
+  walk 31 36
+  # From here positions keep coming, as on a real phone; without them the run counts as stopped after 30 s.
+  (while :; do for j in 37 38; do walk $j $j; done; done) & feed=$!
+  shot 71-run-reopened; state "run, opened again"
   service && pass "run: the recording service is back by itself" || fail "run: the recording service did not come back"
   shows 'RunLime is recording your run' && pass "run: its card is back by itself" || fail "run: its card did not come back"
   shows '(Emergency)' && pass "run: with the Emergency card beside it" || fail "run: no Emergency card beside it"
   grep -a -q 'You have an unfinished run' u.xml && fail "run: it asks instead of going on" || pass "run: it goes on without a question"
-  lock; walk 37 42; shot 72-run-locked
+  # Android 14 may go on recording by itself; otherwise the missing minute must be said (about 0.5 km were walked).
+  said=no; grep -a -q 'No position for' u.xml && said=yes
+  say "INFO  $M: run, opened again: $(km) km, missing time said: $said"
+  if [ $said = yes ] || awk -v k="$(km)" 'BEGIN{exit !(k >= 0.35)}'; then pass "run: the minute is recorded, or said to be missing"; else fail "run: a minute is gone without a word"; fi
+  grep -a -q 'recording notification is missing' u.xml && fail "run: it says the notification is missing" || pass "run: no missing-notification notice"
+  lock run; shot 72-run-locked
   grep -a -qE 'text="[0-9:]+ · [0-9.]+ km' u.xml && pass "run: moving time and distance on the lock screen" || fail "run: no moving time on the lock screen"
   unlock; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 3; flow "- openLink: runlime://run" >/dev/null
-  check "run: the run screen says how long there was no position" see "No position for .*Distance may be too short.*" 20000
-  shot 73-run-missing-time
+  shot 73-run-unlocked
   tap "Stop" >/dev/null; tap "Stop run" >/dev/null
   check "run: Stop shows the summary" see "Run finished" 20000
-  check "run: the summary says it too" see "No position for .*Distance may be too short.*" 10000
+  kill $feed 2>/dev/null
+  [ $said = no ] || check "run: the summary says how long there was no position" see "No position for .*Distance may be too short.*" 10000
   shot 74-run-summary
   check "run: discarded" discard_run
   sleep 3; state "after Stop"
@@ -121,7 +139,7 @@ if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency
   for i in $(seq 1 6); do at 10.6564 -61.5170; sleep 3; done
   shot 75-link-reopened; state "link, opened again"
   service && pass "link: its service is back by itself" || fail "link: its service did not come back"
-  lock; shot 76-link-locked
+  lock link; shot 76-link-locked
   grep -a -q 'You are sharing where you are' u.xml && pass "link: its card is on the lock screen" || fail "link: its card is not on the lock screen"
   unlock
   flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: stop-link" "    timeout: 30000" "- tapOn:" "    id: stop-link" >/dev/null

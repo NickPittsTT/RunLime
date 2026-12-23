@@ -98,6 +98,8 @@ describe('the phone part (Kotlin, proved on the emulator: scripts/android-phase7
     expect(patch.match(/\.setOngoing\(true\)/g)).toHaveLength(2);
     expect(patch).toMatch(/setTimeoutAfter\(RUNLIME_ALONE_MS\)/);
     expect(patch).toMatch(/START_FLAG_REDELIVERY/);
+    // Android 14 starts the service again by itself: it is taken over, and Stop ends it (emulator run 51392541375).
+    expect(patch).toMatch(/\(mService \?: LocationTaskService\.runLimeLive\)\?\.stop\(\)/);
     expect(patch).toMatch(/AsyncFunction\("runLimeServiceRunningAsync"\)/);
   });
   it('every screen asks for it, at the start and each time RunLime comes to the front', () => {

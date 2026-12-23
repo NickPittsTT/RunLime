@@ -59,7 +59,7 @@ git diff ee288ae..origin/claude/phase-7-integration
 | Shared tests | 486 pass |
 | Lint, types, secret scan | 0 errors |
 | CI on `ee288ae` | Passed, run 51391250028 |
-| CI on `5167046` (database tests, website) | Running |
+| CI on `5167046` (database tests, website) | Passed, run 51394567329 |
 | Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Running |
 | Emulator, T-4 on the fixed app, run 51394571196 | Running |
 | Emulator, emergency link and one-tap Emergency, run 51394575425 | Running |

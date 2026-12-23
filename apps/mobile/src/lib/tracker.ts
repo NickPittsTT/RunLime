@@ -149,7 +149,11 @@ export async function lockScreenStatsEnabled(): Promise<boolean> {
   return (await readPublicSetting(LOCK_SCREEN_SETTING, true)) !== false;
 }
 export const LOCK_SCREEN_EVERY_MS = 5_000;
-type LockScreenNative = { runLimeUpdateNotificationAsync: (body: string) => Promise<boolean> };
+type LockScreenNative = {
+  runLimeUpdateNotificationAsync: (body: string) => Promise<boolean>;
+  /** T-4: false when nothing records or shares any more although Android still lists the task. */
+  runLimeServiceRunningAsync?: () => Promise<boolean>;
+};
 /** The patched expo-location module, or null when this build lacks the patch (then lock-screen stats stay off). */
 export function lockScreenNative(): LockScreenNative | null {
   try {
@@ -210,6 +214,71 @@ export async function restoreRecordingCard(): Promise<boolean> {
   return updateLockScreenStats(Date.now(), true);
 }
 
+/**
+ * T-4 (owner's walk, 23 Dec 2026): the phone can end RunLime's process during a run. Android then keeps the location task but
+ * not its service, so nothing records and the run card is gone. A run whose last position is at most this old goes on by
+ * itself when RunLime is opened. After longer the runner is asked (Continue, Save or Discard): the run may be long over.
+ */
+export const GOES_ON_MS = 3600_000;
+function goesOn(a: ActiveRun | null, now: number): boolean {
+  if (!a || a.stopRequestedAt) return false;
+  const resumedAt = a.pauses.at(-1)?.[1] ?? 0;
+  return a.pausedSince !== null || now - Math.max(lastPoint()?.t ?? a.startedAt, resumedAt, a.continuedAt ?? 0) <= GOES_ON_MS;
+}
+/** How long Android may take to show the service after it was asked for, and when that was. */
+const SERVICE_START_MS = 1_500;
+let serviceAskedAt = 0;
+let bringing: Promise<boolean> | null = null;
+/**
+ * T-4: every time RunLime comes to the front, whatever screen is open: if a run or an emergency link is on and its service
+ * is gone, the service and its card are put back, without a question or a button. true = nothing is missing (any more).
+ */
+export function bringBackService(now = Date.now()): Promise<boolean> {
+  bringing ??= putBack(now).finally(() => {
+    bringing = null;
+  });
+  return bringing;
+}
+async function putBack(now: number): Promise<boolean> {
+  const wanted = () => {
+    const a = activeRun();
+    if (a) return goesOn(a, now) ? 'run' : null; // a run that is over or being asked about is left alone
+    return linkOn() ? 'link' : null;
+  };
+  if (Platform.OS !== 'android' || !wanted()) return true;
+  const there = async () => (await lockScreenNative()?.runLimeServiceRunningAsync?.()) ?? true; // a build without the patch can't tell
+  const settle = () => new Promise((r) => setTimeout(r, SERVICE_START_MS)); // Android starts the service in its own time
+  try {
+    if (await there()) return true;
+    if (Date.now() - serviceAskedAt < SERVICE_START_MS) {
+      await settle();
+      if (await there()) return true;
+    }
+    const what = wanted(); // it may have been stopped meanwhile
+    if (!what) return true;
+    console.warn(`run tracker: the phone ended the service of the ${what}; it is started again`);
+    const a = activeRun();
+    // As after "Continue recording": time for the first new position before the run counts as stopped.
+    if (a && !a.pausedSince) setState('active', { ...a, continuedAt: now } satisfies ActiveRun);
+    if (what === 'run') await startUpdates();
+    else await startLinkUpdates();
+    await settle();
+    if (!wanted()) {
+      await stopLocationUpdatesSafely();
+      return true;
+    }
+    if (await there()) {
+      cardFailures = 0;
+      if (what === 'run') await updateLockScreenStats(Date.now(), true);
+      return true;
+    }
+  } catch (e) {
+    console.warn('run tracker: the service could not be started again', e instanceof Error ? e.message : String(e));
+  }
+  cardFailures = 2; // the run screen offers "Show it again"
+  return false;
+}
+
 export function activeRun(): ActiveRun | null {
   return getState<ActiveRun>('active');
 }
@@ -230,6 +299,7 @@ const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
   },
 });
 async function startUpdates() {
+  serviceAskedAt = Date.now();
   await Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
   const link = linkOn();
   if (link) void linkCard(link.expires);
@@ -253,6 +323,10 @@ const LINK_OPTIONS: Location.LocationTaskOptions = {
     killServiceOnDestroy: false,
   },
 };
+async function startLinkUpdates() {
+  serviceAskedAt = Date.now();
+  await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
+}
 /** Shown, and taken away again if the link was stopped meanwhile. */
 const linkCard = (expires: number) => showLinkCard(true, expires).then(() => (linkOn() ? undefined : showLinkCard(false)));
 const recording = () => {
@@ -263,7 +337,7 @@ linkNeedsLocation(async () => {
   const link = linkOn();
   if (recording()) return link ? linkCard(link.expires) : showLinkCard(false);
   if (!link) return void (await stopLocationUpdatesSafely());
-  await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
+  await startLinkUpdates();
 });
 
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };
@@ -403,7 +477,7 @@ export function runLooksStalled(now = Date.now()): boolean {
   return now - Math.max(last, resumedAt) > (hasFix ? STALE_AFTER_MS : STALE_FIRST_FIX_MS);
 }
 
-/** Restart recording for the same run (the gap counts as a pause). Only from the open app (foreground service rule). */
+/** Restart recording for the same run (the time without positions is said, T-5). Only from the open app (foreground service rule). */
 export async function continueRun(): Promise<boolean> {
   const a = activeRun();
   if (!a) return false;
@@ -446,9 +520,9 @@ export function appSession(): number {
 }
 
 /**
- * Once per app start: is there a run in progress, and is it still recording? If the location service is no longer
- * running, or no fix arrived for LAUNCH_STALE_MS, recording stopped while the app was closed: stop any leftover
- * updates (nothing records behind the runner's back) and report 'unfinished' so the app offers Save / Discard.
+ * Once per app start: is there a run in progress, and is it still recording? If the phone stopped it in the last hour, it
+ * goes on by itself (T-4, bringBackService). After longer, or when the service will not start: stop any leftover updates
+ * (nothing records behind the runner's back) and report 'unfinished' so the app offers Save / Discard.
  * Later calls in the same app session (see newAppSession) return the same answer (a tunnel mid-run never triggers the prompt).
  */
 export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
@@ -472,6 +546,7 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
     const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0);
     if (running && now - lastFix <= LAUNCH_STALE_MS) return 'live';
+    if (goesOn(a, now) && (await continueRun())) return 'live';
     // Device log only (no personal data): why a run in progress was judged stopped.
     console.warn(`run tracker: launch check says unfinished (recording service on: ${running}, seconds since last fix: ${Math.round((now - lastFix) / 1000)})`);
     await stopLocationUpdatesSafely();
@@ -502,6 +577,7 @@ function toLocalRun(a: ActiveRun, s: RunSummary, endedAt: number, opts: { steps:
     route_polyline: encodePolyline(s.route),
     route_times_s: routeTimes(s.route, a.startedAt),
     route_breaks: s.routeBreaks.length ? s.routeBreaks : null,
+    missing_seconds: s.missingS,
     point_count: s.route.length,
     event_id: a.link === undefined ? null : a.link === null ? NOT_LINKED : a.link.eventId,
     activity_type: activity,
@@ -569,7 +645,7 @@ export async function stopLocationUpdatesSafely(timeoutMs = STOP_TIMEOUT_MS): Pr
   });
   const stop = (async () => {
     if (linkOn()) {
-      await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
+      await startLinkUpdates();
       void showLinkCard(false);
       return 'stopped' as const;
     }

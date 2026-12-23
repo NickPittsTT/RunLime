@@ -37,4 +37,13 @@ describe('run stats grid', () => {
     render(<RunStats run={{ ...short, distance_m: 40, moving_seconds: 32, avg_pace_sec_per_km: null }} />);
     expect(screen.getByText('–:– /km')).toBeTruthy();
   });
+  it('T-5: says how long there was no position and why Moving time is shorter; nothing when none was missing or it is not known', () => {
+    const { rerender } = render(<RunStats run={{ ...base, elapsed_seconds: 3900, missing_seconds: 1440, calories_est: 92, calories_basis: 'weight' }} />);
+    expect(screen.getByText('1:05:00')).toBeTruthy();
+    expect(screen.getByTestId('missing-time')).toHaveTextContent('No position for 24 min. Distance may be too short. That time counts in Total time, but not in Moving time or pace.');
+    for (const missing_seconds of [0, null, undefined]) {
+      rerender(<RunStats run={{ ...base, missing_seconds, calories_est: 92, calories_basis: 'weight' }} />);
+      expect(screen.queryByTestId('missing-time')).toBeNull();
+    }
+  });
 });

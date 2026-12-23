@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accuracyRing, acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
+import { accuracyRing, acsmVo2, AUTO_PAUSE, avgSpeedKmh, caloriesLabel, decodePolyline, encodePolyline, estimateCalories, formatDuration, formatPace, GAP_MS, missingTimeText, PACE_FROM_M, shownPace, keepPoint, paceCalc, parseClock, parseRaceTime, personalBests, privacyTrim, routeTimes, SAMPLING, speedStatusLabel, splitRoute, summarise, toGpx, voiceMark, voiceText, withTimes, type SpeedStatus, type TrackPoint } from '../src/runs';
 
 // A straight run north at a steady speed: one fix every 2 s.
 function straightRun(metres: number, speedMps: number, opts: { startT?: number; acc?: number } = {}): TrackPoint[] {
@@ -36,14 +36,16 @@ describe('run summary', () => {
     const s = summarise(pts, { startedAt: 0, now: 400_000 });
     expect(s.distanceM).toBeLessThan(1020);
   });
-  it('a manual pause adds no distance or moving time, and elapsed time excludes it', () => {
+  it('a manual pause adds no distance or moving time; total time stays the real time (T-5)', () => {
     const first = straightRun(500, 3);
     const lastT = first[first.length - 1]!.t;
     // stand still 60 s (paused), then 500 m more from the same spot
     const second = straightRun(500, 3, { startT: lastT + 60_000 }).map((p) => ({ ...p, lat: p.lat + 500 / 111_195 }));
     const s = summarise([...first, ...second], { startedAt: 0, now: second[second.length - 1]!.t, pauses: [[lastT + 1, lastT + 59_999]] });
     expect(Math.abs(s.distanceM - 1000)).toBeLessThan(15);
-    expect(s.elapsedS).toBeLessThan(Math.round(second[second.length - 1]!.t / 1000) - 55);
+    expect(s.elapsedS).toBe(Math.round(second[second.length - 1]!.t / 1000));
+    expect(s.missingS).toBe(0); // a pause is not a missing position
+    expect(s.movingS).toBeLessThan(s.elapsedS - 55);
   });
   for (const pauseS of [20, 40]) {
     it(`B1: a ${pauseS} s manual pause wholly between two fixes is not a gap and its time is not counted`, () => {
@@ -58,7 +60,7 @@ describe('run summary', () => {
         const s = summarise(all, { startedAt: 0, now: end, pauses: [[p0, p1]], autoPause });
         expect(s.gaps).toEqual([]);
         expect(Math.abs(s.distanceM - 1000)).toBeLessThan(15);
-        expect(s.elapsedS).toBe(Math.round((end - pauseS * 1000) / 1000));
+        expect(s.elapsedS).toBe(Math.round(end / 1000));
         if (!autoPause) expect(s.movingS).toBe(Math.round((end - pauseS * 1000) / 1000));
       }
       // the same stretch without the pause is a recording gap (pause time excluded, not the whole interval)
@@ -174,7 +176,7 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
     const off = [...run, ...still(end, 40, 1)];
     expect(summarise(off, { startedAt: 0, now: off[off.length - 1]!.t, autoPause: false, live: true }).autoPaused).toBe(false);
   });
-  it('gap rule: 2 min with no fixes (app killed) counts as a pause: no straight line, no time, both modes', () => {
+  it('gap rule: 2 min with no fixes (app killed): no straight line and no moving time, both modes; total time keeps it (T-5)', () => {
     const first = straightRun(300, 3);
     const lastT = first[first.length - 1]!.t;
     // recording resumes 120 s later, 400 m further on (a plausible running speed, so only the gap rule stops a line)
@@ -185,9 +187,30 @@ describe('real-phone timing: auto-pause off, recording gaps (B5.3, B5.6)', () =>
       expect(Math.abs(s.distanceM - 600)).toBeLessThan(15);
       expect(s.movingS).toBeLessThan(215);
       expect(s.gaps).toEqual([[lastT, lastT + 120_000]]);
-      expect(s.elapsedS).toBeLessThan(215);
+      expect(s.elapsedS).toBe(Math.round(all[all.length - 1]!.t / 1000));
+      expect(s.missingS).toBe(120);
     }
     expect(GAP_MS).toBe(30_000);
+  });
+  it("T-5 (owner's walk): 65 minutes with 24 without positions: total time is real, the missing time is said, pace is not better", () => {
+    const at = (fromS: number, toS: number) => straightRun((toS - fromS) * 1.4, 1.4, { startT: fromS * 1000 }).map((p) => ({ ...p, lat: p.lat + (fromS * 1.4) / 111_195 }));
+    const pts = [...at(0, 1200), ...at(1200 + 24 * 60, 3900)];
+    const s = summarise(pts, { startedAt: 0, now: 3_900_000, autoPause: false });
+    expect(s.elapsedS).toBe(3900);
+    expect(Math.abs(s.missingS - 24 * 60)).toBeLessThan(10);
+    expect(Math.abs(s.elapsedS - s.movingS - s.missingS)).toBeLessThan(2);
+    expect(Math.abs(s.avgPaceSPerKm! - 1000 / 1.4)).toBeLessThan(10); // the pace walked, not a faster one
+    expect(s.routeBreaks).toHaveLength(1);
+    // The same walk without the gap is no slower.
+    expect(s.avgPaceSPerKm!).toBeGreaterThanOrEqual(summarise(at(0, 3900), { startedAt: 0, now: 3_900_000, autoPause: false }).avgPaceSPerKm! - 5);
+    // Positions still missing at Stop count too, less a pause inside that time.
+    const end = pts[pts.length - 1]!.t;
+    expect(summarise(pts, { startedAt: 0, now: end + 600_000, pauses: [[end + 60_000, end + 120_000]], autoPause: false }).missingS - s.missingS).toBe(540);
+    expect(missingTimeText(1440)).toBe('No position for 24 min. Distance may be too short.');
+    expect(missingTimeText(45)).toBe('No position for 45 seconds. Distance may be too short.');
+    expect(missingTimeText(1440, true)).toMatch(/counts in Total time, but not in Moving time or pace/);
+    expect(missingTimeText(0)).toBeNull();
+    expect(missingTimeText(null)).toBeNull();
   });
   it('a recovered run ends at its last fix: distance and time up to the last point', () => {
     const run = straightRun(600, 3);

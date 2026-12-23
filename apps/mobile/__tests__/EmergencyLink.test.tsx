@@ -33,6 +33,8 @@ jest.mock('expo-location', () => ({
   stopLocationUpdatesAsync: async () => { await mockUpdates.stop(); mockUpdates.on = false; },
   hasStartedLocationUpdatesAsync: async () => mockUpdates.on,
 }));
+let mockService = true;
+jest.mock('expo-location/build/ExpoLocation', () => ({ __esModule: true, default: { runLimeUpdateNotificationAsync: async () => mockService, runLimeServiceRunningAsync: async () => mockService } }));
 const mockBook = jest.fn(async (_: { identifier: string; content: { title: string; body: string }; trigger: { date?: Date } }) => 'x');
 const mockUnbook = jest.fn(async (_: string) => undefined);
 const mockHide = jest.fn(async (_: string) => undefined);
@@ -46,7 +48,7 @@ import EmergencyScreen from '../app/(app)/emergency';
 import { SharingNotice, useCloseLinks } from '@/components/SharingNotice';
 import { keepLink, linkNotice, linkOn, QUIET_MS, retryLinkClosing, SEND_EVERY_MS, startLink, stopLink, tidyLink } from '@/lib/emergencyLink';
 import { sendPosition } from '@/lib/livePosition';
-import { checkRunOnLaunch, resetLaunchCheck, startRun, stopRun } from '@/lib/tracker';
+import { bringBackService, checkRunOnLaunch, resetLaunchCheck, startRun, stopRun } from '@/lib/tracker';
 
 const H = 3600_000;
 const T0 = Date.parse('2026-12-23T12:00:00Z');
@@ -156,6 +158,17 @@ describe('with and without a run', () => {
     await stopLink();
     expect(mockUpdates.on).toBe(true);
     expect(title()).toBe('RunLime is recording your run');
+  });
+  it('T-4: the phone ended the service while RunLime kept its screens: coming back to RunLime starts it again, once', async () => {
+    await startLink(null, null);
+    mockUpdates.start.mockClear();
+    mockService = false;
+    mockUpdates.start.mockImplementationOnce(async () => void (mockService = true));
+    await expect(bringBackService()).resolves.toBe(true);
+    expect(mockUpdates.start).toHaveBeenCalledTimes(1);
+    expect(mockUpdates.start.mock.calls[0]![1]).toMatchObject({ foregroundService: { notificationTitle: 'You are sharing where you are' } });
+    await bringBackService(); // it is there now
+    expect(mockUpdates.start).toHaveBeenCalledTimes(1);
   });
   it('RunLime was closed by the phone: the next opening starts the service again', async () => {
     await startLink(null, null);

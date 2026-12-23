@@ -2,7 +2,7 @@ import { takeWorkout } from '@/lib/guided';
 import { EmergencyButton } from '@/components/EmergencyButton';
 import { LiveSharing } from '@/components/LiveSharing';
 import { Music } from '@/components/Music';
-import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, replayPlan, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
+import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, missingTimeText, replayPlan, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { Stack, useRouter } from 'expo-router';
 import { Pedometer } from 'expo-sensors';
@@ -51,6 +51,9 @@ import { countUsage } from '@/lib/usage';
 
 type Live = NonNullable<ReturnType<typeof liveSummary>>;
 export const MAP_REDRAW_MS = 5_000;
+
+/** The one help line for phones that close apps by themselves (T-4). */
+const XIAOMI_HELP = 'Xiaomi, Redmi and POCO phones: in Settings → Apps → RunLime, set Battery saver to "No restrictions" and turn on Autostart, or the phone may stop recording and sharing.';
 
 /** M20–M22: Start run → live run (screen can lock) → summary (save or discard). */
 export default function RunScreen() {
@@ -270,7 +273,7 @@ export default function RunScreen() {
         <View testID="run-unfinished" style={{ gap: 6 }}>
           <T variant="headline">{`You have an unfinished ${was}`}</T>
           <T>{`${(recover.distanceM / 1000).toFixed(2)} km · ${formatDuration(recover.movingS)}`}</T>
-          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed, your phone's battery saver stopped it, or the phone lost GPS. Distance and time are up to that point. Continue recording to carry on with this ${was} (the gap counts as a pause).`}</T>
+          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed, your phone's battery saver stopped it, or the phone lost GPS. Distance and time are up to that point. Continue recording to carry on with this ${was} (it will say how long there was no position).`}</T>
         </View>
         {recover.route.length > 1 ? (
           <RaceMap label="Your route" height={220} route={recover.route.map((p) => [p.lng, p.lat] as [number, number])} breaks={recover.routeBreaks} showLabels={false} />
@@ -376,6 +379,7 @@ export default function RunScreen() {
         {/* What to do now and next sits right under the numbers, visible without scrolling (emulator check, map C-37). */}
         {activeRun()?.guided && <GuidedProgress />}
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
+        {missingTimeText(live.missingS) ? <Notice tone="info" testID="missing-time">{`${missingTimeText(live.missingS)}${Platform.OS === 'android' ? ` ${XIAOMI_HELP}` : ''}`}</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while you are recording.'}</T>
         {cardMissing ? (
           <Notice tone="danger" testID="card-missing">
@@ -519,8 +523,7 @@ export default function RunScreen() {
         maxLength={5}
       />
       <Notice tone="info">
-        Locking the screen is fine. Don&apos;t swipe RunLime away while recording. Xiaomi, Redmi and POCO phones: in Settings → Apps → RunLime, set
-        Battery saver to &quot;No restrictions&quot; and turn on Autostart, or the phone may stop the run.
+        {`Locking the screen is fine. Don't swipe RunLime away while recording. ${XIAOMI_HELP}`}
       </Notice>
       <Button label="Open RunLime's phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
     </Screen>

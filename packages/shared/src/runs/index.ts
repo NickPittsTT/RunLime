@@ -49,7 +49,10 @@ export const AUTO_PAUSE = { pauseBelowMps: 0.5, resumeAboveMps: 1.0, afterMs: 10
 export interface RunSummary {
   distanceM: number;
   movingS: number;
+  /** T-5: real time from Start to Stop (or now), pauses and recording gaps included. */
   elapsedS: number;
+  /** T-5: seconds without any position (recording gaps, and the time since the last fix once it is a gap); no pauses. */
+  missingS: number;
   /** null until 100 m have been covered */
   avgPaceSPerKm: number | null;
   /** seconds per completed km (moving time) */
@@ -280,8 +283,8 @@ export function summarise(
     }
   }
   const last = fixes[fixes.length - 1] ?? null;
-  const pausedMs = pauses.reduce((s, [a, b]) => s + Math.max(0, Math.min(b, opts.now) - a), 0);
   const gapMs = gaps.reduce((s, [a, b]) => s + (b - a - pausedWithin(a, b)), 0);
+  const sinceLastMs = last ? Math.max(0, opts.now - last.t - pausedWithin(last.t, opts.now)) : 0;
   // Owner 2026-12-12-03 (§2c R3): the live timer is refreshed every second whatever the GPS does (late or batched
   // fixes can't freeze it). The saved run also drops recording gaps (GAP_MS rule) and anything after the last fix
   // beyond GAP_MS.
@@ -295,7 +298,8 @@ export function summarise(
   return {
     distanceM: Math.round(distance),
     movingS: Math.round(moving),
-    elapsedS: Math.max(0, Math.round((opts.now - opts.startedAt - pausedMs - gapMs) / 1000)),
+    elapsedS: Math.max(0, Math.round((opts.now - opts.startedAt) / 1000)),
+    missingS: Math.round((gapMs + (sinceLastMs > GAP_MS ? sinceLastMs : 0)) / 1000),
     avgPaceSPerKm: distance >= PACE_FROM_M ? Math.round(moving / (distance / 1000)) : null,
     splits,
     route,
@@ -317,6 +321,16 @@ export function formatPace(sPerKm: number | null): string {
   const m = Math.floor(sPerKm / 60);
   const s = Math.round(sPerKm % 60);
   return s === 60 ? `${m + 1}:00` : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+/**
+ * T-5 (owner's walk, 23 Dec 2026): time without a position is said, never taken off in silence. null = nothing missing.
+ * `saved`: also why Moving time is shorter than Total time.
+ */
+export function missingTimeText(missingS: number | null | undefined, saved = false): string | null {
+  if (!missingS || missingS <= 0) return null;
+  const long = missingS < 60 ? `${Math.round(missingS)} seconds` : `${Math.round(missingS / 60)} min`;
+  return `No position for ${long}. Distance may be too short.${saved ? ' That time counts in Total time, but not in Moving time or pace.' : ''}`;
 }
 
 export function formatDuration(totalS: number): string {

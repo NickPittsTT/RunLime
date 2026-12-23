@@ -11,7 +11,7 @@ import { refreshNudge } from '@/lib/useCoach';
 import { coachOff } from '@/lib/coachStore';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
 import { configureForegroundNotifications, ensurePushChannel, syncPushRegistration, watchPushToken } from '@/lib/push';
-import { newAppSession } from '@/lib/tracker';
+import { bringBackService, checkRunOnLaunch, newAppSession } from '@/lib/tracker';
 import { usePublicSettings } from '@/lib/settings';
 import { countScreen, startUsageCounts } from '@/lib/usage';
 import { useSession } from '@/state/session';
@@ -80,6 +80,18 @@ function useRainNotices() {
   }, [uid, home, off]);
 }
 
+/** T-4: whatever screen is open, a run or an emergency link whose service the phone ended gets it back at once. */
+function useKeepRecording() {
+  useEffect(() => {
+    const check = () => void checkRunOnLaunch().then(() => bringBackService());
+    check();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') check();
+    });
+    return () => sub?.remove(); // the test renderer's AppState mock returns nothing
+  }, []);
+}
+
 /** 6.29: counts which screens are used (route patterns only, never ids), sent as daily totals. */
 function useCountScreens() {
   const segments = useSegments();
@@ -101,6 +113,7 @@ export default function AppLayout() {
   useKeepPhoneRegistered();
   useCountScreens();
   useRainNotices();
+  useKeepRecording();
   useCloseLinks(useSession().profile?.id);
   return (
     <TopNotice.Provider value={<SharingNotice />}>

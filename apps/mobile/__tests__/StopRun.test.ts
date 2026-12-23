@@ -37,7 +37,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { lastPosition, keepFinishedRun, appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
+import { lastPosition, keepFinishedRun, appSession, checkRunOnLaunch, continueRun, endRecordingForSignOut, newAppSession, resetLaunchCheck, runLooksStalled, setAutoPause, GOES_ON_MS, STALE_AFTER_MS, STALE_FIRST_FIX_MS, stopLocationUpdatesSafely, stopRun, unfinishedSummary } from '@/lib/tracker';
 
 // Read before beforeEach clears the mocks: the task the tracker registered with Android.
 const onLocations = (jest.requireMock('expo-task-manager') as { defineTask: jest.Mock }).defineTask.mock.calls[0]![1] as (d: unknown) => Promise<void>;
@@ -114,7 +114,12 @@ describe('Stop always finishes', () => {
     const s2 = newAppSession();
     expect(s2).toBe(s1 + 1);
     expect(appSession()).toBe(s2);
-    await expect(checkRunOnLaunch(900_000)).resolves.toBe('unfinished');
+    // T-4: stopped 10 minutes ago → it goes on by itself; stopped more than an hour ago → the runner is asked.
+    await expect(checkRunOnLaunch(900_000)).resolves.toBe('live');
+    expect((mockState as { continuedAt?: number }).continuedAt).toEqual(expect.any(Number));
+    mockState = run();
+    newAppSession();
+    await expect(checkRunOnLaunch(301_000 + GOES_ON_MS + 1)).resolves.toBe('unfinished');
   });
 
   it('Continue recording: the stalled prompt does not come straight back (measured from the tap until a new fix)', async () => {

@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
 // ---- mocks: tracker (native location + task manager), sensors, sync, prefs, router ----
 const mockStart = jest.fn();
@@ -410,6 +410,14 @@ describe('run tracker (Phase 5)', () => {
     render(<RunScreen />);
     expect(screen.getByText('The run tracker is not included in your plan.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Start' })).toBeNull();
+  });
+
+  it('T-5: the run screen says how long there was no position, with the setting that keeps it recording', async () => {
+    mockLive = { distanceM: 1234, movingS: 400, elapsedS: 1860, missingS: 1440, avgPaceSPerKm: 324, splits: [], route: [], autoPaused: false, paused: false };
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
+    render(<RunScreen />);
+    expect(await screen.findByTestId('missing-time')).toHaveTextContent(/^No position for 24 min\. Distance may be too short\. .*No restrictions.*Autostart/);
+    os.restore();
   });
 
   it('battery tip on the Start screen: lock is fine, no swipe-away, Xiaomi/Redmi settings, and a settings link (B5.6)', () => {

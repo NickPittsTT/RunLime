@@ -1,7 +1,7 @@
-import { avgSpeedKmh, caloriesInfo, estimateCalories, formatDuration, formatPace, shownPace } from '@runlime/shared/runs';
+import { avgSpeedKmh, caloriesInfo, estimateCalories, formatDuration, formatPace, missingTimeText, shownPace } from '@runlime/shared/runs';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { T } from '@/components/ui';
+import { Notice, T } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 
 export type RunStatsInput = {
@@ -12,6 +12,8 @@ export type RunStatsInput = {
   calories_est: number | null;
   calories_basis: 'weight' | 'general' | null;
   splits: number[];
+  /** T-5: seconds without a position; absent or null = not known (older app versions). */
+  missing_seconds?: number | null;
 };
 
 /**
@@ -29,6 +31,7 @@ export function RunStats({ run, testID = 'run-stats' }: { run: RunStatsInput; te
       : estimateCalories(run.distance_m, run.moving_seconds, null);
   // Walks under 100 m saved before the 0.05 km rule have no pace stored: work it out here from 50 m.
   const pace = shownPace(run.distance_m, run.moving_seconds, run.avg_pace_sec_per_km);
+  const missing = missingTimeText(run.missing_seconds, true);
   const speed = avgSpeedKmh(run.distance_m, run.moving_seconds);
   const tiles: { label: string; value: string; info?: boolean }[] = [
     { label: 'Distance', value: `${(run.distance_m / 1000).toFixed(2)} km` },
@@ -63,6 +66,7 @@ export function RunStats({ run, testID = 'run-stats' }: { run: RunStatsInput; te
           </View>
         ))}
       </View>
+      {missing ? <Notice tone="info" testID="missing-time">{missing}</Notice> : null}
       {info ? <T variant="muted" testID="calories-info">{caloriesInfo(cal.basis)}</T> : null}
       {run.splits.length ? (
         <View testID="run-splits" style={{ gap: 2 }}>

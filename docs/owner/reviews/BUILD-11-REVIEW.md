@@ -68,3 +68,7 @@ The emergency link on a real phone, a real follower, account switching on a phon
 ## Second review, first part (e1b12d8, 23 Dec 13:55 TT)
 
 T-4, T-5, BR-1 and BR-2 are sound in the code. App tests 765 of 765 and shared tests 486 of 486, run by me. CI on 5167046 passed. Emergency emulator on Android 14 (ee288ae): 51 pass, 1 fail, and that one is a script fault. The sharing notification checks passed there. **Still HOLD:** BR-3 (missing database test 071), EM-3 (script), and the T-4 emulator runs. T-4 on HyperOS can only be proved on the owner's phone.
+
+## Second review, second part (bbcb1e9, 23 Dec 16:30 TT)
+
+BR-3 and BR-4 closed in the code; test 071 exists and passed in CI at 7ce77b2. HyperOS case passed on Android 14 and 16 (51411382205, as reported by Claude Code). New fault found and fixed there: after a gap, Stop sat half under the Emergency bar. App tests 765 of 765, shared 486 of 486, run by me. **Still HOLD:** CI on bbcb1e9 is red (one app test, probably timing) and three emulator runs are not finished. Message 2026-12-23-07.

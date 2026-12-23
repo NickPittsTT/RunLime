@@ -51,6 +51,13 @@ await show('Cron job push-dispatch, last 24 h', `
 await show('Accounts deleted or made in the last 24 h (UTC, counts only)', `select payload ->> 'action' as action, count(*)::int as times, ${utc('min(created_at)')} as first, ${utc('max(created_at)')} as last
     from auth.audit_log_entries where created_at > now() - interval '24 hours' group by 1 order by 3`);
 
+await show('Sign-in sessions touched in the last 24 h (UTC)', `
+  select dense_rank() over (order by user_id) as account, ${utc('created_at')} as signed_in, ${utc('coalesce(refreshed_at::timestamptz, updated_at)')} as last_refresh,
+         case when user_agent ~* 'okhttp|expo|reactnative' then 'app' when user_agent ~* 'mozilla' then 'browser' else 'other' end as client,
+         (select count(*) from public.push_tokens t where t.session_id = s.id)::int as phones
+    from auth.sessions s where coalesce(updated_at, created_at) > now() - interval '24 hours' order by created_at`);
+await show('Accounts (counts)', `select count(*)::int as accounts, count(*) filter (where created_at > now() - interval '24 hours')::int as made_today, ${utc('max(created_at)')} as newest from auth.users`);
+
 // Gateway log: only the time, function name and status of each call.
 console.log('\n===== Calls to the sender and phone registration, last 24 h (UTC) =====');
 const end = new Date();
@@ -62,7 +69,7 @@ for (const [source, word] of [['function_edge_logs', 'push-dispatch'], ['edge_lo
   });
   const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs?${q}`, { headers: { authorization: `Bearer ${mgmt}` } });
   const body = await res.json().catch(() => null);
-  if (!res.ok || body?.error) console.log(`  ${word}: log query failed (HTTP ${res.status})`);
+  if (!res.ok || body?.error) console.log(`  ${word}: log query failed (HTTP ${res.status}) ${JSON.stringify(body?.error ?? '').slice(0, 200)}`);
   for (const row of body?.result ?? body?.data ?? []) {
     const msg = String(row.event_message ?? '');
     console.log(`  ${row.timestamp}  ${msg.match(/(un)?register_push_token|push-dispatch|push_tokens/)?.[0] ?? '?'}  ${msg.match(/\|\s*(\d{3})\s*\|/)?.[1] ?? '?'}`);

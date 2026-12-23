@@ -43,6 +43,10 @@ await show('Race status changes, last 24 h (UTC)', `
          dense_rank() over (order by event_id) as race,
          (select count(*) from public.rsvps r where r.event_id = c.event_id and r.status in ('going', 'maybe'))::int as going_now
     from public.event_changes c where changed_at > now() - interval '24 hours' order by changed_at limit 40`);
+await show('Races changed in the last 24 h: who is going, who checked in (counts)', `
+  select dense_rank() over (order by e.id) as race, e.status, (select count(*) from public.rsvps r where r.event_id = e.id)::int as answers_any,
+         (select string_agg(c.status::text || '=' || c.n, ' ') from (select status, count(*) n from public.check_ins where event_id = e.id group by 1) c) as check_ins
+    from public.events e where exists (select 1 from public.event_changes c where c.event_id = e.id and c.changed_at > now() - interval '24 hours')`);
 await show('Phones registered now (UTC)', `
   select ${utc('t.created_at')} as registered, ${utc('t.last_seen_at')} as last_seen, dense_rank() over (order by t.user_id) as account,
          exists (select 1 from auth.sessions s where s.id = t.session_id and s.user_id = t.user_id) as signed_in from public.push_tokens t order by t.created_at`);

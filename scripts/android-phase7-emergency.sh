@@ -206,9 +206,12 @@ if see "Recording continues with the screen locked.*" 60000; then
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 6
   flow "- openLink: runlime://run" >/dev/null
   check "after a force stop the run goes on by itself" see "Recording continues with the screen locked.*" 40000
-  shot 59-after-force-stop
+  adb shell rm -f /sdcard/u.xml; shot 59-after-force-stop
+  # Positions keep coming, as on a phone: 30 s without one and the screen rightly offers Save, Continue or Discard (C2).
+  (while :; do walk 11 12; done) & feed=$!
   tap "Stop" >/dev/null; tap "Stop run" >/dev/null
   check "and Stop shows the summary" see "Run finished" 20000
+  kill $feed 2>/dev/null; sleep 4
   check "that run is discarded" discard_run
 else fail "second run did not start"; shot 59-second-run-stopped; fi
 

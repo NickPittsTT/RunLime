@@ -52,6 +52,10 @@ git diff ee288ae..origin/claude/phase-7-integration
 | **After a gap, "Stop shows the summary" failed on both versions.** The notice about the gap, with the Xiaomi help in it, pushed Stop half under the Emergency bar and "Stop run" out of view. A runner had to scroll to stop | **App, from my T-5 change** (High for Stop, seen on the screenshots; Medium for "Stop run") | The Xiaomi help now stands below Pause and Stop, and the map is lower while Stop asks. Test failed on the old source |
 | Sign-in "stopped" on Android 14; everything after it worked | Script | The activity notice came later than the 8 seconds the script waited; now 30 |
 
+Run 51422846778 (`2cfcc85`) tested nothing: the Android build stopped because Maven Central refused downloads ("429", too many requests). Run
+51411403579, emergency link, Android 14: 1 of its checks failed, Stop after a force stop. **Script:** it sent no positions after reopening, and after 30 s
+without one the run screen offers Save, Continue or Discard (C2, your rule); the script now sends them (Medium until the repeat run passes).
+
 Seen, not changed: the timer on the run screen goes on during a gap (your rule of 12 December, R3); the summary takes the gap out and says so.
 
 ### The one failed T-4 check in run 51400668869: script fault, on Android 14 and 16. Confidence: High

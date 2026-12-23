@@ -111,7 +111,16 @@ and "is cancelled". Then once more with **Going**: expect "is postponed to", "is
 
 ### Checks
 
-Full regression on this code: 718 app and 475 shared tests pass, lint 0 errors. CI on `d8efdec` passed. CI and both emulator checks on the newest commit are running; results go here.
+| Check | Result |
+|---|---|
+| App tests | 747 pass |
+| Shared tests | 485 pass |
+| Lint, types, secret scan | 0 errors |
+| CI on `ea919ad` (database tests on all new migrations, website in a real browser) | Passed, run 51370433977 |
+| CI on `d58903d` | Failed on one website test that still expected the old public key (Q10). Test corrected in `1bc1baf` |
+| Emulator: daily steps and library groups, on `d58903d` | Running, run 51365934947 |
+| Emulator: one-tap Emergency, lock screen and the emergency link, on `ea919ad` | Queued, run 51372469522. **Until it passes, the link's Android service is proved only in tests with a stand-in for Android** |
+| iPhone | Not tested |
 
 ---
 

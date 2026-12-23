@@ -46,7 +46,7 @@ Reviewed: `48603b9..198af66` on `claude/phase-7-integration` (last code commit `
 | **BR-1** | Medium | After "Pain or unwell", Workout library sessions still start, with no pause notice. Seen in `library.tsx`, which never checks `painPaused` | Same pause and Resume as elsewhere |
 | **BR-2** | Low | A new emergency link started within 24 hours of one that ended by itself: the phone forgets the old one, so "Remove it now" is gone while its last street stays readable | Delete the old one when a new one starts |
 | **EM-1** | Gate | Run 51365934947 failed (Android 14, 16 and 11): library circuit, event plan, 30-day view | Green run |
-| **EM-2** | Gate | Run 51372469522 (emergency link, one-tap Emergency) still running at this review | Green run |
+| **EM-2** | Gate | Run 51372469522 (emergency link, one-tap Emergency) failed: 14 checks on Android 14 and 16, among them the sharing notifications | Each explained, then a green run |
 
 **EM-1, likely cause (Medium):** the test reports pain earlier and never taps Resume, so the event plan and the 30-day view are now correctly paused. That is FA-01 working. The library circuit failure is separate and unexplained.
 

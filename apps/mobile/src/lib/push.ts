@@ -76,9 +76,11 @@ export async function markPushOffered(uid: string): Promise<void> {
 
 const projectId = () => (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId;
 
-async function thisPhoneToken(): Promise<string> {
+/** `device`: the phone's own token when we already have it. Without it, Expo asks the phone, which calls the token listener. */
+async function thisPhoneToken(device?: Notifications.DevicePushToken): Promise<string> {
   const id = projectId();
-  return (await Notifications.getExpoPushTokenAsync(id ? { projectId: id } : undefined)).data;
+  const options = { ...(id ? { projectId: id } : {}), ...(device ? { devicePushToken: device } : {}) };
+  return (await Notifications.getExpoPushTokenAsync(options)).data;
 }
 
 // The token this phone last registered, so sign-out can remove it without asking Expo again (owner retest B1:
@@ -119,12 +121,12 @@ export async function retryPendingUnregister(): Promise<void> {
  * If notifications are allowed, make sure this phone is registered to the signed-in account (idempotent). Never asks
  * for permission. Returns 'on' only when the token is stored.
  */
-export async function syncPushRegistration(): Promise<PushStatus> {
+export async function syncPushRegistration(device?: Notifications.DevicePushToken): Promise<PushStatus> {
   const status = await pushStatus();
   if (status !== 'on') return status;
   try {
     await ensurePushChannel();
-    return (await register(await thisPhoneToken())) ? 'on' : 'unavailable';
+    return (await register(await thisPhoneToken(device))) ? 'on' : 'unavailable';
   } catch {
     // e.g. a build without Firebase configuration.
     return 'unavailable';
@@ -156,10 +158,19 @@ export async function phoneRegistered(): Promise<boolean> {
   }
 }
 
-/** Re-register when Android/Expo rotates this phone's token. Returns an unsubscribe function. */
+/**
+ * Re-register when Android/Expo rotates this phone's token. Returns an unsubscribe function.
+ * T-1: asking the phone for its token also calls this listener, so asking again from here never ended: the app
+ * registered the phone many times a second while it was open. Now the token it was given is used, once per token.
+ */
 export function watchPushToken(): () => void {
-  const sub = Notifications.addPushTokenListener(() => {
-    void syncPushRegistration();
+  let last: unknown;
+  const sub = Notifications.addPushTokenListener((device) => {
+    if (device.data === last) return;
+    last = device.data;
+    void syncPushRegistration(device).then((s) => {
+      if (s !== 'on' && last === device.data) last = undefined; // not stored: try again the next time it is given
+    });
   });
   return () => sub.remove();
 }

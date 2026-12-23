@@ -1,10 +1,11 @@
-import { PUSH_CHANNEL_ID, disablePushForThisPhone, retryPendingUnregister, syncPushRegistration } from '@/lib/push';
+import { PUSH_CHANNEL_ID, disablePushForThisPhone, retryPendingUnregister, syncPushRegistration, watchPushToken } from '@/lib/push';
 
 const mockPerms = jest.fn();
 const mockChannel = jest.fn(async () => null);
 const mockDeleteChannel = jest.fn(async () => undefined);
 const mockToken = jest.fn(async () => ({ data: 'ExponentPushToken[abc123]' }));
 const mockRpc = jest.fn(async () => ({ error: null as null | { message: string } }));
+let mockListener: (t: { type: string; data: string }) => void = () => undefined;
 const mockStore = new Map<string, string>();
 jest.mock('expo-notifications', () => ({
   getPermissionsAsync: () => mockPerms(),
@@ -14,7 +15,7 @@ jest.mock('expo-notifications', () => ({
   AndroidImportance: { MAX: 5, HIGH: 4, DEFAULT: 3 },
   AndroidNotificationVisibility: { PUBLIC: 1 },
   setNotificationHandler: jest.fn(),
-  addPushTokenListener: jest.fn(() => ({ remove: jest.fn() })),
+  addPushTokenListener: (f: (t: { type: string; data: string }) => void) => ((mockListener = f), { remove: jest.fn() }),
 }));
 jest.mock('expo-constants', () => ({ expoConfig: { extra: { eas: { projectId: 'proj-1' } } } }));
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, Linking: { openSettings: jest.fn() } }));
@@ -43,6 +44,32 @@ describe('phone registration', () => {
     expect(mockDeleteChannel).toHaveBeenCalledWith('race-updates');
     expect(mockToken).toHaveBeenCalledWith({ projectId: 'proj-1' });
     expect(mockRpc).toHaveBeenCalledWith('register_push_token', { p_token: 'ExponentPushToken[abc123]', p_platform: 'android' });
+  });
+
+  it('T-1: registering does not start itself again (asking the phone for its token also calls the listener)', async () => {
+    mockPerms.mockResolvedValue({ granted: true });
+    const phone = (data: string) => ({ type: 'android', data });
+    let asked = 0;
+    // As on Android: without a token in hand, Expo asks the phone, and the phone tells every listener.
+    mockToken.mockImplementation((async (o?: { devicePushToken?: unknown }) => {
+      if (!o?.devicePushToken && ++asked < 50) mockListener(phone('fcm-1'));
+      return { data: 'ExponentPushToken[abc123]' };
+    }) as never);
+    const flush = () => new Promise((r) => setTimeout(r, 30));
+    const registered = () => mockRpc.mock.calls.filter((c) => (c as unknown[])[0] === 'register_push_token').length;
+    const stop = watchPushToken();
+    await syncPushRegistration();
+    await flush();
+    expect(asked).toBe(1);
+    expect(registered()).toBe(2);
+    mockListener(phone('fcm-1'));
+    await flush();
+    expect(registered()).toBe(2);
+    mockListener(phone('fcm-2')); // the phone really got a new token
+    await flush();
+    expect(registered()).toBe(3);
+    expect(mockToken).toHaveBeenLastCalledWith({ projectId: 'proj-1', devicePushToken: phone('fcm-2') });
+    stop();
   });
 
   it('not allowed: never prompts and registers nothing', async () => {

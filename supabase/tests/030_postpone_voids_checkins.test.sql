@@ -3,7 +3,7 @@
 -- "Back on, on the original date" does not restore voided check-ins. Cancelling does not void.
 begin;
 \ir _helpers.psql
-select plan(19);
+select plan(24);
 
 select tests.create_user('admin30@runlime.test') as admin \gset
 select tests.create_user('ana30@runlime.test') as ana \gset
@@ -40,6 +40,8 @@ select is((select count(*)::int from public.notifications where user_id = :'ana'
 select is((select count(*)::int from public.notifications where user_id = :'bob' and kind = 'checkin_update'), 1, 'Bob is told too');
 select is((select event_id from public.runs where id = :'run1'), null, 'Ana''s run no longer counts for the race');
 
+select is((select count(*)::int from public.notifications where user_id in (:'ana', :'bob') and kind = 'race_postponed'), 0, 'T-1: and only once ("Check in again" already says it is postponed)');
+
 -- Check-in follows the new date.
 select tests.authenticate_as(:'ana');
 select is((public.my_checkin_status(:'race') ->> 'checked_in')::boolean, false, 'the app shows Ana as not checked in');
@@ -54,6 +56,8 @@ select tests.authenticate_as(:'admin', 'aal2');
 select public.change_event_status(:'race', 'published', null);
 select tests.clear_authentication();
 select is((select count(*)::int from public.check_ins where event_id = :'race'), 0, '"Back on, on the original date" does not restore voided check-ins');
+select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'race_back_on'), 1, 'T-1: Ana never answered Going, but had checked in: she is told the race is back on');
+select is((select count(*)::int from public.notifications where user_id = :'bob' and kind = 'race_back_on'), 1, 'T-1: Bob had asked for help checking in: told too');
 select tests.authenticate_as(:'ana');
 select is(public.check_in(:'race', 10.6705, -61.5100, 10) ->> 'result', 'ok', 'Ana can check in again on the original date');
 
@@ -62,6 +66,9 @@ select tests.authenticate_as(:'admin', 'aal2');
 select public.change_event_status(:'race', 'cancelled', 'Course not available');
 select tests.clear_authentication();
 select is((select count(*)::int from public.check_ins where event_id = :'race'), 1, 'cancelling keeps check-ins (only postponing voids them)');
+
+select is((select count(*)::int from public.notifications where user_id = :'ana' and kind = 'race_cancelled'), 1, 'T-1: checked in and told before: one cancelled notice, not two');
+select is((select count(*)::int from public.notifications where user_id = :'bob' and kind = 'race_cancelled'), 1, 'T-1: Bob hears about the cancellation');
 
 select * from finish();
 rollback;

@@ -320,6 +320,7 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-125 | Migration 20261223000400, `run.tsx` | FA-17: the unused weight columns can no longer be written by accounts (nothing deleted); the weight field says what stays on the phone and what is saved with the run | Owner message 2026-12-23-02 | |
 | C-126 | `appLinks.ts` | Q10, SIGNING-KEY-PLAN step 11 (code part): the old public key is out of assetlinks.json; the deploy check compares the live file with this list, so it follows. The APK check still refuses that key by name. Live only with the approved build 11 release | Owner message 2026-12-23-02 | |
 | C-127 | `race-notice-delivery.mjs`, `staging-diagnostics.yml` | T-1: read-only check of race notices (made, sent, receipts), kinds, times and counts only | Owner message 2026-12-23-02 | |
+| C-128 | Migration 20261223000500, `push.ts` | T-1: back on and cancelled notices also reach people who checked in, or whose check-in a postponement closed, without having answered Going; the app no longer registers the phone over and over while it is open | Owner message 2026-12-23-02 | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

@@ -83,3 +83,12 @@ it('a weight typed before this version belongs to who is signed in at the update
   await onlyAccount('bob');
   expect(await getWeightKg('bob')).toBeNull();
 });
+
+it('L-3: the phone’s copy of the emergency contacts goes with the account', async () => {
+  const place = 'runlime.emergencyContacts.v1.alice';
+  mockSecure.set(`${place}.n`, 'a:1');
+  mockSecure.set(`${place}.a.0`, '[{"name":"Ana","phone":"868-555-0101"}]');
+  mockKept.set('accounts', { alice: 'here' });
+  await accountLeaves('alice');
+  expect([...mockSecure.values()].join()).not.toContain('Ana');
+});

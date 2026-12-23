@@ -136,14 +136,14 @@ describe('home: race calendar', () => {
     expect(mockPush).toHaveBeenCalledWith('/my-races');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     fireEvent.press(screen.getByRole('button', { name: 'Settings and help' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Emergency contact' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Emergency contacts' }));
     expect(mockPush).toHaveBeenCalledWith('/emergency-contact');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     fireEvent.press(screen.getByRole('button', { name: 'Settings and help' }));
     fireEvent.press(screen.getByRole('button', { name: 'Send feedback' })); // 6.29
     expect(mockPush).toHaveBeenCalledWith('/feedback');
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
-    expect(screen.queryByRole('button', { name: 'Emergency contact' })).toBeNull(); // groups close again when the menu reopens
+    expect(screen.queryByRole('button', { name: 'Emergency contacts' })).toBeNull(); // groups close again when the menu reopens
     for (const g of ['Social', 'Races', 'Run', 'Me', 'Settings and help']) expect(screen.getByRole('button', { name: g })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
     expect(screen.queryByRole('button', { name: /Ana Lopez, Speedy/ })).toBeNull(); // the header is not a button (OBS-01)

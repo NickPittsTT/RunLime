@@ -9,7 +9,20 @@ import { Linking, Platform, Share } from 'react-native';
 
 const mockPush = jest.fn();
 let mockParams: Record<string, string> = {};
-jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams }));
+jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }), useLocalSearchParams: () => mockParams, useFocusEffect: (f: () => void) => jest.requireActual('react').useEffect(f, [f]) }));
+const mockSecure = new Map<string, string>();
+jest.mock('expo-secure-store', () => ({
+  getItemAsync: async (k: string) => mockSecure.get(k) ?? null,
+  setItemAsync: async (k: string, v: string) => void mockSecure.set(k, v),
+  deleteItemAsync: async (k: string) => void mockSecure.delete(k),
+}));
+let mockSaved: unknown[] | null = [];
+const mockCall = jest.fn(async (_name: string, init?: { body?: string }) => {
+  if (mockSaved === null) throw new Error('offline');
+  if (init?.body) mockSaved = (JSON.parse(init.body) as { contacts: unknown[] }).contacts;
+  return { ok: true, json: async () => ({ contacts: mockSaved }) };
+});
+jest.mock('@/lib/edgeFunctions', () => ({ callFunction: (...a: unknown[]) => mockCall(...(a as [string])) }));
 const mockState: Record<string, unknown> = {};
 const mockKept: Record<string, unknown> = {};
 jest.mock('@/lib/runDb', () => ({
@@ -47,6 +60,7 @@ jest.mock('expo-location', () => ({
 
 /* eslint-disable import/first */
 import EmergencyScreen from '../app/(app)/emergency';
+import EmergencyContactScreen from '../app/(app)/emergency-contact';
 import { EmergencyButton } from '@/components/EmergencyButton';
 import { forgetRaceEmergency, RACE_COPY_MS, loadRaceEmergency, tidyRaceEmergency } from '@/lib/emergency';
 
@@ -74,6 +88,8 @@ beforeEach(async () => {
   for (const k of Object.keys(mockKept)) delete mockKept[k];
   mockParams = {};
   mockFollowers = [];
+  mockSaved = [];
+  mockSecure.clear();
   mockLocation.permission = 'granted';
   mockLocation.fix = { coords: { latitude: 10.65, longitude: -61.5, accuracy: 12 }, timestamp: Date.now() };
   fetchSpy.mockRejectedValue(new Error('offline'));
@@ -98,6 +114,101 @@ describe('the button', () => {
     render(<EmergencyButton eventId="e1" />);
     fireEvent.press(screen.getByTestId('emergency-button'));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/emergency', params: { id: 'e1' } });
+  });
+});
+
+const ana = { name: 'Ana', phone: '868-555-0101' };
+const ben = { name: 'Ben', phone: '020 7946 0000' };
+describe('Tell [name] where I am (L-3)', () => {
+  it('opens SMS or WhatsApp to that person with the place typed in; nothing is sent by the app', async () => {
+    mockSaved = [ana, ben];
+    online();
+    render(<EmergencyScreen />);
+    await screen.findByText(HERE);
+    expect(await screen.findByText('Tell Ana where I am')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Tell Ana where I am by SMS' }));
+    const sms = openURL.mock.lastCall![0];
+    expect(sms).toMatch(/^sms:8685550101\?body=/);
+    expect(decodeURIComponent(sms)).toMatch(/Emergency\. I am near Whitehall, Maraval Road, Port of Spain .*\nMap: https:/);
+    fireEvent.press(screen.getByRole('button', { name: 'Tell Ana where I am by WhatsApp' }));
+    expect(openURL.mock.lastCall![0]).toMatch(/^whatsapp:\/\/send\?phone=18685550101&text=Emergency/);
+    // A number WhatsApp could take for someone else's is offered by SMS only.
+    expect(screen.queryByRole('button', { name: 'Tell Ben where I am by WhatsApp' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Tell Ben where I am by SMS' })).toBeTruthy();
+    expect(shareSheet).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
+  });
+  it('works without a connection from the phone’s own copy, and before the position is known', async () => {
+    mockSaved = [ana];
+    const first = render(<EmergencyScreen />);
+    await screen.findByText('Tell Ana where I am');
+    first.unmount();
+    mockSaved = null; // offline
+    mockLocation.fix = null;
+    render(<EmergencyScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Tell Ana where I am by SMS' }));
+    expect(decodeURIComponent(openURL.mock.lastCall![0])).toContain('Emergency. I need help. My position is not known yet.');
+  });
+  it('no WhatsApp on the phone: says so and names SMS', async () => {
+    mockSaved = [ana];
+    render(<EmergencyScreen />);
+    openURL.mockRejectedValueOnce(new Error('no app'));
+    fireEvent.press(await screen.findByRole('button', { name: 'Tell Ana where I am by WhatsApp' }));
+    expect(await screen.findByText('WhatsApp could not be opened. Use SMS for Ana.')).toBeTruthy();
+  });
+  it('nobody saved: offers to add someone', async () => {
+    render(<EmergencyScreen />);
+    fireEvent.press(await screen.findByText('Save up to three emergency contacts'));
+    expect(mockPush).toHaveBeenCalledWith('/emergency-contact');
+  });
+});
+
+describe('the contacts screen (L-3)', () => {
+  const saves = () => mockCall.mock.calls.filter((c) => c[1]);
+  it('a new person is saved only after the runner says they agreed; three at most', async () => {
+    render(<EmergencyContactScreen />);
+    fireEvent.changeText(await screen.findByTestId('contact-name-1'), 'Ana');
+    fireEvent.changeText(screen.getByTestId('contact-phone-1'), '12');
+    fireEvent.press(screen.getByTestId('contacts-save'));
+    expect(screen.getByText('Ana: type a valid phone number.')).toBeTruthy();
+    fireEvent.changeText(screen.getByTestId('contact-phone-1'), '868-555-0101');
+    fireEvent.press(screen.getByTestId('contacts-save'));
+    expect(screen.getByText('Ask each person first, then tick the box.')).toBeTruthy();
+    expect(saves()).toHaveLength(0);
+    fireEvent.press(screen.getByTestId('contacts-agreed'));
+    fireEvent.press(screen.getByText('Add another contact'));
+    fireEvent.press(screen.getByText('Add another contact'));
+    expect(screen.queryByText('Add another contact')).toBeNull();
+    fireEvent.press(screen.getByTestId('contacts-save')); // the two empty ones are left out
+    expect(await screen.findByText(/^Saved\./)).toBeTruthy();
+    expect(mockSaved).toEqual([ana]);
+    expect([...mockSecure.values()].join()).toContain('868-555-0101');
+  });
+  it('removing someone needs no tick, and takes them off the phone too', async () => {
+    mockSaved = [ana, ben];
+    render(<EmergencyContactScreen />);
+    fireEvent.press(await screen.findByText('Remove contact 1'));
+    expect(screen.queryByTestId('contacts-agreed')).toBeNull();
+    fireEvent.press(screen.getByTestId('contacts-save'));
+    expect(await screen.findByText(/^Saved\./)).toBeTruthy();
+    expect(mockSaved).toEqual([ben]);
+    fireEvent.press(screen.getByText('Remove contact 1'));
+    fireEvent.press(screen.getByTestId('contacts-save'));
+    expect(await screen.findByText('All contacts removed.')).toBeTruthy();
+    expect(mockSaved).toEqual([]);
+    expect([...mockSecure.values()].join()).not.toContain('Ben');
+  });
+  it('no connection: shows the phone’s copy, and cannot overwrite the saved list with it', async () => {
+    mockSaved = [ana];
+    render(<EmergencyContactScreen />);
+    await screen.findByDisplayValue('Ana');
+    screen.unmount();
+    mockSaved = null;
+    render(<EmergencyContactScreen />);
+    expect(await screen.findByText(/Could not load your contacts/)).toBeTruthy();
+    expect(screen.getByDisplayValue('Ana')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('contacts-save'));
+    expect(saves()).toHaveLength(0);
   });
 });
 

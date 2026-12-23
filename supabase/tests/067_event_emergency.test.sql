@@ -2,7 +2,7 @@
 -- race day and only for a race that is on.
 begin;
 \ir _helpers.psql
-select plan(31);
+select plan(43);
 
 select tests.create_user('org67@runlime.test') as org_user \gset
 select tests.create_user('co67@runlime.test') as co \gset
@@ -78,6 +78,37 @@ update public.events set status = 'postponed' where id = :'race';
 select is(public.event_emergency_today(:'race'), null, 'not on the old date of a postponed race');
 update public.events set original_starts_at = now() - interval '7 days' where id = :'race';
 select isnt(public.event_emergency_today(:'race'), null, 'but on its new date, yes');
+
+-- L-5: deleted 2 days after the race's current date, for a normal, a postponed and a cancelled race.
+update public.events set status = 'published', original_starts_at = null, starts_at = now() - interval '47 hours' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 1, 'L-5: kept for 2 days after the race');
+update public.events set starts_at = now() - interval '49 hours' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 0, 'L-5: then deleted');
+select is(public.purge_event_emergency(), 0, 'L-5: and there is nothing left to delete');
+insert into public.event_emergency (event_id, medical_tent, contact_phone) values (:'race', 'Start line', '868 555-0100');
+update public.events set status = 'postponed', original_starts_at = now() - interval '9 days', starts_at = now() + interval '5 days' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 1, 'L-5: a race postponed to a new date keeps them');
+update public.events set starts_at = now() - interval '49 hours' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 0, 'L-5: until 2 days after that new date');
+insert into public.event_emergency (event_id, medical_tent, contact_phone) values (:'race', 'Start line', '868 555-0100');
+update public.events set status = 'postponed', original_starts_at = null, starts_at = now() - interval '9 days' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 1, 'L-5: postponed without a new date: kept, there is no date to count from');
+update public.events set status = 'cancelled' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 0, 'L-5: cancelled: 2 days after the planned date');
+insert into public.event_emergency (event_id, medical_tent, contact_phone) values (:'race', 'Start line', '868 555-0100');
+update public.events set status = 'cancelled', starts_at = now() + interval '1 day' where id = :'race';
+select public.purge_event_emergency();
+select is((select count(*)::int from public.event_emergency where event_id = :'race'), 1, 'L-5: cancelled before its date: not deleted early');
+select is((select schedule from cron.job where jobname = 'purge-race-emergency-details'), '13 * * * *', 'L-5: runs by itself every hour');
+select ok(not has_function_privilege('authenticated', 'public.purge_event_emergency()', 'execute'), 'L-5: nobody else can start it');
+select ok(not has_function_privilege('anon', 'public.purge_event_emergency()', 'execute'), 'L-5: nor a signed-out visitor');
+select is(public.setting_int('emergency.race_details_days', 0), 2, 'L-5: 2 days');
 
 select tests.authenticate_as(:'org_user');
 select public.save_event_emergency(:'race', '', '  ', null);

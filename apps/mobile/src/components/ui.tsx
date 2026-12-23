@@ -142,6 +142,7 @@ export function Button({
   disabled,
   busy,
   accessibilityHint,
+  accessibilityLabel,
   testID,
 }: {
   label: string;
@@ -150,6 +151,8 @@ export function Button({
   disabled?: boolean;
   busy?: boolean;
   accessibilityHint?: string;
+  /** Only when the visible label needs more words for a screen reader. */
+  accessibilityLabel?: string;
   testID?: string;
 }) {
   const { c, radius, minTouchTarget, fontSize } = useTheme();
@@ -159,7 +162,7 @@ export function Button({
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }}
       disabled={disabled || busy}

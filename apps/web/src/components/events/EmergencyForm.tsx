@@ -13,7 +13,7 @@ export function EmergencyForm({ eventId, back, ...saved }: { eventId: string; ba
       <h2 className="text-lg font-bold mb-1">Race-day emergency details (optional)</h2>
       <p className="text-sm text-ink-muted mb-3">
         Shown to everyone on race day only: on this race&apos;s page and in the app&apos;s Emergency screen. Ask the person before you add their name and number. Leave a box empty
-        to remove it.
+        to remove it. RunLime deletes all three 2 days after the race.
       </p>
       {state.error && <Notice tone="danger">{state.error}</Notice>}
       {state.ok && <Notice tone="success">{state.ok}</Notice>}

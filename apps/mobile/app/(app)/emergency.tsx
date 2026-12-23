@@ -1,18 +1,22 @@
 import { liveLink } from '@runlime/shared/community';
-import { describeWhere, emergencyShareMessage, locationMessage, mapLink, OSM_CREDIT } from '@runlime/shared/location';
+import { contactMessage, describeWhere, emergencyShareMessage, locationMessage, mapLink, OSM_CREDIT, smsLink, whatsappLink, type FoundAddress, type WherePlace } from '@runlime/shared/location';
 import { coachRules } from '@runlime/shared/training';
-import { useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { Linking, Pressable, Share, Text, View } from 'react-native';
+import type { EmergencyContact } from '@runlime/shared/schemas';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import { SharingNotice } from '@/components/SharingNotice';
-import { Button, Notice, Screen, T } from '@/components/ui';
+import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
 import { config } from '@/lib/config';
 import { loadRaceEmergency, sharePlan, shareWithFollowers, useWhereAmI, type SharePlan, type ShownRace } from '@/lib/emergency';
+import { contactsOnPhone, fetchContacts } from '@/lib/emergencyContacts';
 import { stopSharing } from '@/lib/livePosition';
 import { useTheme } from '@/lib/theme';
 
 const NUMBERS = coachRules.emergency;
 const dial = (n: string) => void Linking.openURL(`tel:${n.replace(/[^\d+]/g, '')}`).catch(() => undefined);
+
+const whereNow = (h: { place: WherePlace | null; found: FoundAddress | null }) => contactMessage(h.place, h.found, Date.now());
 
 /**
  * 21-12: the emergency sheet. Opens the phone's dialler with a number filled in (never calls), shows where you are and
@@ -20,6 +24,7 @@ const dial = (n: string) => void Linking.openURL(`tel:${n.replace(/[^\d+]/g, '')
  */
 export default function EmergencyScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
+  const router = useRouter();
   const { c, radius, spacing } = useTheme();
   const [race, setRace] = useState<ShownRace | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,6 +54,28 @@ export default function EmergencyScreen() {
       on = false;
     };
   }, [id]);
+
+  // L-3: the phone's copy first (no connection needed), then the newest list from the server.
+  const [contacts, setContacts] = useState<EmergencyContact[]>();
+  const [noApp, setNoApp] = useState('');
+  useFocusEffect(useCallback(() => {
+    let on = true;
+    let fresh = false;
+    void contactsOnPhone().then((l) => on && !fresh && setContacts(l));
+    void fetchContacts().then((l) => { fresh = true; if (on) setContacts(l); }, () => undefined);
+    return () => { on = false; };
+  }, []));
+  /** Opens a message to that person with the place typed in. RunLime sends nothing itself. */
+  const tell = async (p: EmergencyContact, by: 'whatsapp' | 'sms') => {
+    const text = whereNow(here.current);
+    const sms = smsLink(p.phone, text, Platform.OS);
+    setNoApp('');
+    try {
+      await Linking.openURL((by === 'whatsapp' && whatsappLink(p.phone, text)) || sms);
+    } catch {
+      setNoApp(by === 'whatsapp' ? `WhatsApp could not be opened. Use SMS for ${p.name}.` : `Your messages app could not be opened. The number is ${p.phone}.`);
+    }
+  };
 
   const call = (label: string, n: string) => (
     <Pressable
@@ -120,6 +147,24 @@ export default function EmergencyScreen() {
                 : 'Finding your position…'}
           </T>
         )}
+      </View>
+
+      <View testID="emergency-people" style={{ gap: spacing.sm }}>
+        {contacts?.map((p, i) => (
+          <View key={`${p.name}${p.phone}`} style={{ gap: 6 }}>
+            <T variant="title">{`Tell ${p.name} where I am`}</T>
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              {(['sms', ...(whatsappLink(p.phone, '') ? ['whatsapp'] : [])] as ('sms' | 'whatsapp')[]).map((by) => (
+                <View key={by} style={{ flex: 1 }}>
+                  <Button testID={`tell-${i + 1}-${by}`} label={by === 'sms' ? 'SMS' : 'WhatsApp'} accessibilityLabel={`Tell ${p.name} where I am by ${by === 'sms' ? 'SMS' : 'WhatsApp'}`} accessibilityHint="Opens the message with your place typed in. You press send." onPress={() => void tell(p, by)} />
+                </View>
+              ))}
+            </View>
+          </View>
+        ))}
+        {noApp ? <Notice tone="danger">{noApp}</Notice> : null}
+        {contacts?.length ? <T variant="caption">The message opens with your place typed in. You press send. SMS works without data.</T> : null}
+        {contacts && !contacts.length ? <LinkRow label="Save up to three emergency contacts" onPress={() => router.push('/emergency-contact')} /> : null}
       </View>
 
       <View style={{ gap: spacing.sm }}>

@@ -324,6 +324,8 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-129 | `library.tsx`, `FoldHeader.tsx`, `android-phase7-steps.sh`, `android-phase7-emergency.sh` | Q14: the Workout library groups fold like the menu: closed at first, one open at a time, each with its number of workouts | Owner message 2026-12-23-02 | |
 | C-130 | `index.tsx`, `SideMenu.tsx` | Q15: menu group Social right under Coach (Race photos, Followers and following, Chat, Clubs, Leaderboards); unread chats show on the closed heading; same links and screens | Owner message 2026-12-23-02 | |
 | C-131 | `EmergencyButton.tsx`, `android-phase7-emergency.sh` | D1: one tap opens the Emergency screen, no holding. Opening it calls nobody and shares nothing | Owner message 2026-12-23-02 | |
+| C-132 | `emergency.tsx`, `emergency-contact.tsx`, `emergencyContacts.ts`, `accountData.ts`, `location/index.ts`, functions `emergency-contact` and `export-user-data` | L-3: up to three saved contacts; on the Emergency screen SMS or WhatsApp opens with the place typed in and the runner presses send; a new person needs the runner's tick that they agreed; encrypted on the server, a copy in the phone's secure store; build 10 keeps working with its single contact | Owner message 2026-12-23-02 | |
+| C-133 | Migration 20261223000600, `EmergencyForm.tsx` | L-5: a race's medical tent and contact are deleted 2 days after the race's current date (hourly job); postponed without a new date keeps them until it has one | Owner message 2026-12-23-02 | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

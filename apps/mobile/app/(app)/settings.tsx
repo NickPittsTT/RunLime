@@ -22,7 +22,7 @@ export default function SettingsScreen() {
       <T variant="title">Account</T>
       <LinkRow label="Edit profile & privacy" onPress={() => router.push('/edit-profile')} />
       <LinkRow label="Your areas and distances" onPress={() => router.push({ pathname: '/onboarding', params: { edit: '1' } })} />
-      <LinkRow label="Emergency contact" onPress={() => router.push('/emergency-contact')} />
+      <LinkRow label="Emergency contacts" onPress={() => router.push('/emergency-contact')} />
       <T variant="title">Notifications</T>
       <LinkRow label="Notification settings" onPress={() => router.push('/notification-settings')} />
       <T variant="title">Your data</T>

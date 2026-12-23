@@ -257,7 +257,7 @@ export default function HomeScreen() {
       icon: 'settings-outline',
       items: [
         { key: 'settings', label: 'Settings', icon: 'settings-outline', onPress: () => router.push('/settings') },
-        { key: 'emergency', label: 'Emergency contact', icon: 'medkit-outline', onPress: () => router.push('/emergency-contact') },
+        { key: 'emergency', label: 'Emergency contacts', icon: 'medkit-outline', onPress: () => router.push('/emergency-contact') },
         { key: 'feedback', label: 'Send feedback', icon: 'create-outline', onPress: () => router.push('/feedback') },
         // 6.29: shown only while a pilot survey is open and not yet answered.
         ...(surveyOpen ? [{ key: 'survey', label: 'Pilot survey', icon: 'clipboard-outline', badge: 1, onPress: () => router.push('/survey') } satisfies MenuItem] : []),

@@ -135,8 +135,39 @@ export function locationMessage(p: WherePlace, found: FoundAddress | null, now: 
   return `Emergency. ${words}\nMap: ${mapLink(p)}`;
 }
 
+/** The message for a saved contact, or for one follower message: where the person is, or that it is not known yet. */
+export const contactMessage = (p: WherePlace | null, found: FoundAddress | null, now: number): string =>
+  p ? locationMessage(p, found, now) : 'Emergency. I need help. My position is not known yet.';
+
+/**
+ * WhatsApp needs a full international number, digits only. Seven digits are a Trinidad and Tobago number (868), ten a
+ * number in the +1 area. Anything else without + or 00 is not guessed: null, and the person uses SMS.
+ */
+export function whatsappNumber(phone: string): string | null {
+  let d = phone.replace(/\D/g, '');
+  let international = phone.trim().startsWith('+');
+  const prefix = international ? null : /^(011|00)(?=[1-9])/.exec(d);
+  if (prefix) {
+    d = d.slice(prefix[0].length);
+    international = true;
+  }
+  if (!international) {
+    if (d.length === 7) d = `1868${d}`;
+    else if (d.length === 10 && !d.startsWith('0')) d = `1${d}`;
+    else if (!(d.length === 11 && d.startsWith('1'))) return null;
+  }
+  return d.length >= 8 && d.length <= 15 ? d : null;
+}
+/** Opens WhatsApp on that person with the message typed; the runner presses send. Null when the number can't be used. */
+export const whatsappLink = (phone: string, text: string): string | null => {
+  const n = whatsappNumber(phone);
+  return n ? `whatsapp://send?phone=${n}&text=${encodeURIComponent(text)}` : null;
+};
+/** Opens the phone's own messages on that number with the message typed. SMS works without mobile data. */
+export const smsLink = (phone: string, text: string, os: string): string =>
+  `sms:${phone.trim().startsWith('+') ? '+' : ''}${phone.replace(/\D/g, '')}${os === 'ios' ? '&' : '?'}body=${encodeURIComponent(text)}`;
+
 /** MR7-11: one message with where the person is (readable by anyone) and the live link (chosen followers only). */
 export function emergencyShareMessage(p: WherePlace | null, found: FoundAddress | null, now: number, link: string): string {
-  const where = p ? locationMessage(p, found, now) : 'Emergency. I need help. My position is not known yet.';
-  return `${where}\n\nFollow my live position in RunLime (only the followers I chose can open it): ${link}`;
+  return `${contactMessage(p, found, now)}\n\nFollow my live position in RunLime (only the followers I chose can open it): ${link}`;
 }

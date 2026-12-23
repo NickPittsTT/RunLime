@@ -82,8 +82,8 @@ and "is cancelled". Then once more with **Going**: expect "is postponed to", "is
 | Q14 | Workout library groups fold like the menu, closed at first, one open at a time, each with its number of workouts | CoachLibrary |
 | Q15 | **Social** right under Coach: Race photos, Followers and following, Chat, Clubs, Leaderboards. Unread chats show on the closed heading. Same links | SideMenu, HomeScreen |
 | Item 7 (D1) | One tap opens the Emergency screen. It calls nobody and shares nothing. It stays in the bar at the bottom, apart from Pause and Stop | Emergency |
-| Item 8, three contacts (L-3) | Next | |
-| L-5, race contact deleted 2 days after the race | Next | |
+| Item 8, three contacts (L-3) | Up to three people. On the Emergency screen, SMS or WhatsApp opens with your place typed in; you press send. Works without a connection (SMS). A new person can be saved only after you tick that they agreed | Emergency, AccountData, emergencyContacts |
+| L-5 | A race's medical tent and contact are deleted 2 days after its current date, by an hourly job. The phone's copy already ends on race day (FA-14) | 067 (12 new checks) |
 | Item 9, emergency link (L-3, L-4) | Last. One-page design first | |
 
 ### Known limits
@@ -91,6 +91,10 @@ and "is cancelled". Then once more with **Going**: expect "is postponed to", "is
 - FA-14: if the app is never opened again, an expired forecast place stays on the phone until the next opening.
 - IR-09: the app can tell when Android has no recording notification, not when the phone itself hides one.
 - FA-13: the published account-deletion text says files go "immediately". It needs one more sentence, on the legal branch.
+
+- L-5: a race postponed **without a new date** keeps its contact until it gets a date or is cancelled, because there is no date to count from.
+- WhatsApp needs a full number. A local number with 7 or 10 digits is taken as Trinidad and Tobago (+1); any other number without + gets SMS only.
+- The lock-screen sheet does not show your saved contacts, because anyone holding the phone can open it.
 
 ### Checks
 

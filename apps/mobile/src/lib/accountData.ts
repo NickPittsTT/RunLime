@@ -1,6 +1,7 @@
 import { forgetRaceEmergency } from './emergency';
 import { clearCoach } from './coachStore';
 import { forgetRain } from './coachWeather';
+import { clearContacts } from './emergencyContacts';
 import { dropExports } from './exportFile';
 import { chooseWorkout } from './guided';
 import { clearPlans } from './planStore';
@@ -9,7 +10,7 @@ import { clearRunPrefs, dropOldWeight, getWeightKg, setWeightKg } from './runPre
 import { forgetSteps } from './stepPrefs';
 
 /**
- * FA-09: what belongs to one account on a shared phone (Coach, race plans, weight, steps, exports) goes when that
+ * FA-09: what belongs to one account on a shared phone (Coach, race plans, weight, steps, emergency contacts, exports) goes when that
  * account signs out, and also when another account signs in without it. The phone remembers which accounts may still
  * have data here, so a removal that fails, or an app closed half way, is finished later.
  *
@@ -28,7 +29,7 @@ const mark = (user: string, state: 'here' | 'gone' | null) => {
 
 /** Removes everything of one account; rejects when any part could not be removed (the others are still removed). */
 async function remove(user: string) {
-  const done = await Promise.allSettled([clearCoach(user), clearPlans(user), setWeightKg(user, null), forgetSteps(user), dropExports()]);
+  const done = await Promise.allSettled([clearCoach(user), clearPlans(user), setWeightKg(user, null), forgetSteps(user), clearContacts(user), dropExports()]);
   if (done.some((d) => d.status === 'rejected')) throw new Error('Some data could not be removed from this phone');
 }
 

@@ -1,5 +1,6 @@
 // Returns all personal data for the signed-in user as JSON (download in app or web).
 import { decryptString, parseKeyVersion } from '../_shared/aesgcm.ts';
+import { savedContacts } from '../_shared/emergencyContacts.ts';
 import { keyFor } from '../_shared/emergencyContactKey.ts';
 import { corsHeaders, expectOk, json, userSession } from '../_shared/http.ts';
 
@@ -15,11 +16,11 @@ Deno.serve(async (req) => {
     const rows = (await (await expectOk(await rest('profile_private?select=emergency_contact_ciphertext'))).json()) as {
       emergency_contact_ciphertext: string | null;
     }[];
-    let emergencyContact: unknown = null;
+    let emergencyContacts: unknown[] = [];
     const ct = rows[0]?.emergency_contact_ciphertext;
-    if (ct) emergencyContact = JSON.parse(await decryptString(await keyFor(parseKeyVersion(ct)), ct, userId));
+    if (ct) emergencyContacts = savedContacts(await decryptString(await keyFor(parseKeyVersion(ct)), ct, userId));
     const photos = await withDownloadLinks(req, data.photos);
-    return new Response(JSON.stringify({ ...data, photos, emergency_contact: emergencyContact }, null, 2), {
+    return new Response(JSON.stringify({ ...data, photos, emergency_contacts: emergencyContacts }, null, 2), {
       headers: {
         'content-type': 'application/json; charset=utf-8',
         'content-disposition': 'attachment; filename="runlime-my-data.json"',

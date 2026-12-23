@@ -11,10 +11,98 @@ partly checked; **Low** = not checked.
 
 ---
 
+## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
+
+**STATUS: coded and pushed. The checks on the newest app commit `0ff01be` are still running (table below). Not ready for the Main Reviewer yet.** Nothing merged,
+deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
+
+```
+git diff bbcb1e9..origin/claude/phase-7-integration
+```
+
+| ID | What changed for the runner | Tests | Fails before |
+|---|---|---|---|
+| **BR-5** | The Emergency card stays while a run or link has its service, also when the phone sleeps and when no position arrives | ServiceBack, `phase7-restart` | Yes in ServiceBack; emulator run on the old app: table below |
+| BR-5, link | A request that hangs while the phone sleeps no longer holds up the emergency link's next positions | EmergencyLink | Yes |
+| **BR-6** | Missing time and Moving time never share a second. No position for more than 3 minutes from Start is said, and left out of Moving time, pace and the first km | runs | Yes |
+| **BR-7** | The question after an hour always comes. An old run waiting for its answer no longer keeps an emergency link from its service | ServiceBack (5) | Yes |
+| **CI** | Test only | Emergency | Cause reproduced |
+
+### BR-5: how the card stays
+
+| Situation | What renews or replaces it |
+|---|---|
+| Phone awake | The 20-second timer, as before |
+| Positions arrive | Every position (at most one renewal in 19 s) |
+| Asleep, no positions (someone lying still) | Android's alarm clock, which also rings in deep sleep: 5 minutes after the last renewal, then every 10 minutes |
+| RunLime's process has ended | The same alarm: it finds no service and puts "Your phone closed RunLime" in place of the card. Asked for after 5 minutes; Android may take up to about 9 |
+| The phone stops the alarm too | The card's own limit: **45 minutes** (was 60 seconds) |
+
+- **Why 45 minutes.** Android may ring up to 75% late, and in deep sleep it allows about 7 of these alarms an hour. 45 minutes outlasts two late alarms in a row, and the
+  half hour that can follow when the 7 are used up. A shorter limit could take the card away during a good run.
+- **What it costs in T-4.** A lone card can now stay some minutes (before: one minute), and 45 at most. While it is there it still opens 811, 999, 990 and the place.
+- **Battery.** At most about 12 short wake-ups an hour, and only while nothing else renews the card. No wake lock and no new permission. Small beside GPS, which a run
+  or link keeps on (Medium: reasoned, not measured. An emulator cannot measure it).
+- **Not proved:** real deep sleep on the owner's phone. The emulator stops RunLime's process for 75 seconds instead (its timers then stand still) and forces Android's
+  deep-sleep mode for the lone card. HyperOS may also hold back the alarm; the phone walk on build 11 must show it.
+
+### BR-5, point 5: every timer that must work with the screen off
+
+| What | How it keeps time | Result |
+|---|---|---|
+| Emergency card | Timer only | **Fault, fixed** |
+| Emergency link: sending | Positions, 15 s by the real clock | Sound, but a hanging request could block it: next row |
+| Time limits on requests (server 30 s, street 8 s, closing a link 10 s) | JavaScript timers, which stand still between positions with the screen off | **Fault, fixed:** the real clock is also read at every position |
+| Emergency link: question at 3 hours, reminder before the end | Booked with Android's alarm clock | Sound |
+| Emergency link: end at 6 hours | The server ends it by itself. The phone ends its own part at the next position or when RunLime is opened | The link is safe. Without any position the phone's card can stay longer than the link |
+| Live sharing: sending, trying to close again | Positions, real clock | Sound |
+| Live sharing: "no signal" warning | Booked with Android's alarm clock at each accepted position | Sound |
+| Run card (time, distance) | Positions | Stands still while no position arrives, by design |
+| Voice updates and Coach cues during a run | Positions, real clock | Sound; none comes while no position arrives |
+| Circuit timer | JavaScript timer; the screen is kept on | Stops speaking if the runner locks the phone; the time is right on return. Not changed |
+| Daily steps, every 15 minutes | Android's WorkManager | Sound; Android may run it late |
+| Notices on screens, the emergency sheet's 10-second refresh | Only while the screen is on | Not needed asleep |
+
+### BR-6 and BR-7: choices to check
+
+1. A gap at the end now counts whole, like a gap in the middle. So after more than 30 s without a position at Stop, the saved Moving time can be lower than the timer
+   showed: by 10 s with auto-pause on, more without it. One older test expected "saved = screen" there; I changed it, because both rules cannot hold.
+2. A run with no position at all: Moving time 0:00, all of it said as missing.
+3. When RunLime itself puts the service back, the hour is not moved on. Only the runner's own Continue moves it.
+4. **Found while testing BR-7:** with an emergency link on, the link's positions were stored in an old run that was still waiting for its answer. Fixed: they go to the
+   link only.
+
+### Android 14 failure in run 51426116903: a real app fault, fixed. Confidence: Medium until the new run passes
+
+One check failed: after the phone had closed RunLime during an emergency link, "Your phone closed RunLime" was shown, but it was **gone from the lock screen** within a
+minute. That notice took the place of the Emergency card under the same number (811). The card had the 60-second limit, and Android 14 does not cancel the old limit when a
+notification without one takes its place, so it removed the notice. Android 16 passed. In the same check for a run, Android 14 passed because the lock screen was
+read just before the limit. The notice now has its own number (812), and the script waits 45 seconds longer, so the fault cannot hide.
+
+### The red CI test (51426112711): the test, not the app. Confidence: High
+
+You were right. The words the test waited for were on the screen before the first tap, so the second tap came while the button was still busy. With a slow first answer the
+old test fails with exactly the CI message. The test now waits until the button is on again. **A runner's tap is not lost silently:** while it is busy the button is off and
+shows it, and the test now checks that.
+
+### Checks
+
+| Check | Commit | Result |
+|---|---|---|
+| App 773, shared 487, types, lint, secret scan | `0ff01be` | Passed here |
+| CI with database and website | newest | Running |
+| Restart, **old app with the new checks**: must fail | `f09397a` | Running: 51435612868 |
+| Restart | `0ff01be` | Waiting: 51436722982 |
+| Emergency | `0ff01be` | Running: 51436726802 |
+| Daily steps | `0ff01be` | Running: 51436730738 |
+
+iOS: not tested.
+
+---
+
 ## Second review of build 11: T-4, T-5, BR-1, BR-2 (message 2026-12-23-05), 23 Dec 2026
 
-**Every open item of message 2026-12-23-06 is coded and pushed. The emulator runs on the newest commit are not finished yet (table
-below), so this is not ready for the second review yet.** Nothing merged, deployed or built. No new features. "Fails before" = the new test was run on
+**Older report: the section above is newer where they differ.** Nothing merged, deployed or built. No new features. "Fails before" = the new test was run on
 the old source and failed.
 
 ```

@@ -39,7 +39,7 @@ jest.mock('@/lib/social', () => ({ fetchConnections: async () => ({ followers: m
 let mockSlowMs = 0;
 jest.mock('@/lib/emergency', () => {
   const real = jest.requireActual('@/lib/emergency');
-  return { ...real, shareWithFollowers: async (shown: unknown) => { if (mockSlowMs) await new Promise((r) => setTimeout(r, mockSlowMs)); return real.shareWithFollowers(shown); } };
+  return { ...real, shareWithFollowers: async (shown: unknown) => { const answer = await real.shareWithFollowers(shown); if (mockSlowMs) await new Promise((r) => setTimeout(r, mockSlowMs)); return answer; } };
 });
 const mockNativeRace = jest.fn(async (_: string | null) => undefined);
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), requireOptionalNativeModule: () => ({ setEmergencyRace: (j: string | null) => mockNativeRace(j) }) }));

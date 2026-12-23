@@ -11,6 +11,63 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Second review of build 11: T-4, T-5, BR-1, BR-2 (message 2026-12-23-05), 23 Dec 2026
+
+**The four fixes are coded and pushed. The emulator runs on the fixed commit are not finished yet (table below), so this is not
+ready for the second review yet.** Nothing merged, deployed or built. No new features. "Fails before" = the new test was run on
+the old source and failed.
+
+```
+git diff ee288ae..origin/claude/phase-7-integration
+```
+
+| ID | What changed for the runner | Tests | Fails before |
+|---|---|---|---|
+| **T-4** | When RunLime comes to the front during a run and its service is gone, the service and the card come back by themselves, whatever screen is open. "Show it again" stays for when that fails | ServiceBack (9), StopRun | Yes |
+| T-4, Emergency card | It never stays as the only sign. If Android restarts RunLime in the background, the card is replaced by "Your phone closed RunLime. Open RunLime to go on recording or sharing". If Android does not, it goes by itself within 5 minutes | Emulator flow `phase7-restart` | See below |
+| T-4, run card | Ongoing, like the Emergency card, so "clear all" leaves it | ServiceBack, emulator | Yes |
+| T-4, emergency link | Its service and card come back the same way | EmergencyLink, emulator | Yes |
+| T-4, help line | "Xiaomi, Redmi and POCO phones: ... Battery saver to No restrictions and turn on Autostart": on the start screen, and now also beside the missing-position notice during a run | RunTracker | Yes |
+| **T-5** | Total time is the real time from Start to Stop. The run screen and the summary say, for example, "No position for 24 min. Distance may be too short." The summary adds that this time is not in Moving time or pace. The route still breaks there | runs, RunStats, RunTracker, 071 | Yes (071 is new) |
+| **BR-1** | After "Pain or unwell" the library, the season sessions and the circuit timer show the same pause and Resume, and start nothing until Resume. A free run or walk stays possible | CoachLibrary, CoachSeasons, SessionTimer | Yes |
+| **BR-2** | A new emergency link also closes the one that ended by itself | 070 | Database test, not run on the old code |
+
+### Choices to check in the review
+
+1. **One hour.** A run whose last position is up to 1 hour old goes on without a question. After longer, the old question stays (Continue,
+   Save, Discard), because the run may be long over and RunLime would otherwise record someone at home.
+2. **A force stop** now counts the same: the run goes on when RunLime is opened. Before, it asked. The emulator check S02 was changed to match.
+3. **Total time now includes a manual pause.** Moving time shows the time without it. Before, both left it out.
+4. **Pace:** the missing time and the missing distance are both left out, so a gap does not make the pace faster. The summary says so.
+5. **Two new migrations** (`20261223000800`, `20261223000900`): the second keeps the missing seconds with the run, so an opened old run can still say it.
+   Runs from before this show nothing, because the number is not known.
+6. **Not counted as missing:** a slow first position after Start. It counts in Moving time, so it makes the pace slower, never faster.
+
+### Phone test for T-4 and T-5 (HyperOS cannot be proved on an emulator)
+
+1. Settings → Apps → RunLime: Autostart on, Battery saver "No restrictions".
+2. Start a walk. Walk 5 minutes. Clear all apps. Lock the phone and look: no Emergency card alone after 5 minutes.
+3. Walk 5 more minutes, open RunLime, lock again. Expect the run card with moving time.
+4. Stop. Total time must match your watch. If positions were missing, the summary says for how long.
+5. Do steps 2 and 3 again with an emergency link and no run. Expect "You are sharing where you are".
+
+### Checks
+
+| Check | Result |
+|---|---|
+| App tests | 765 pass |
+| Shared tests | 486 pass |
+| Lint, types, secret scan | 0 errors |
+| CI on `ee288ae` | Passed, run 51391250028 |
+| CI on `5167046` (database tests, website) | Running |
+| Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Running |
+| Emulator, T-4 on the fixed app, run 51394571196 | Running |
+| Emulator, emergency link and one-tap Emergency, run 51394575425 | Running |
+| Emulator, daily steps, plans paused after pain, library, run 51394579686 | Running |
+| iPhone | Not tested |
+
+---
+
 ## Build 11 corrections (messages 2026-12-23-02 and -03), 23 Dec 2026
 
 **Parts 1, 3 and 2 are coded, the emergency link last. Ready for review.** Nothing merged, deployed or built. The seven new

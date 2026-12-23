@@ -34,3 +34,37 @@ await show('Sender answers that sent, retried, failed or checked receipts (UTC; 
    order by created limit 60`);
 await show('How far back the sender answers go (UTC)', `select ${utc('min(created)')} as first, ${utc('max(created)')} as last, count(*)::int as answers from net._http_response`);
 await show('Receipts still waiting', `select count(*)::int as waiting, ${utc('min(created_at)')} as oldest from public.push_receipts`);
+await show('All notices made in the last 24 h (UTC), by hour', `
+  select ${utc("date_trunc('hour', created_at)")} as hour, kind, count(*)::int as made, count(push_sent_at)::int as handed_over
+    from public.notifications where created_at > now() - interval '24 hours' group by date_trunc('hour', created_at), kind order by date_trunc('hour', created_at)`);
+await show('Race status changes, last 24 h (UTC)', `
+  select ${utc('changed_at')} as changed, field, case when field = 'status' then old_value || ' > ' || new_value end as status,
+         dense_rank() over (order by event_id) as race,
+         (select count(*) from public.rsvps r where r.event_id = c.event_id and r.status in ('going', 'maybe'))::int as going_now
+    from public.event_changes c where changed_at > now() - interval '24 hours' order by changed_at limit 40`);
+await show('Phones registered now (UTC)', `
+  select ${utc('t.created_at')} as registered, ${utc('t.last_seen_at')} as last_seen, dense_rank() over (order by t.user_id) as account,
+         exists (select 1 from auth.sessions s where s.id = t.session_id and s.user_id = t.user_id) as signed_in from public.push_tokens t order by t.created_at`);
+await show('Cron job push-dispatch, last 24 h', `
+  select d.status, count(*)::int as runs, ${utc('min(d.start_time)')} as first, ${utc('max(d.start_time)')} as last
+    from cron.job_run_details d join cron.job j on j.jobid = d.jobid where j.jobname = 'push-dispatch' and d.start_time > now() - interval '24 hours' group by 1`);
+await show('Accounts deleted or made in the last 24 h (UTC, counts only)', `select payload ->> 'action' as action, count(*)::int as times, ${utc('min(created_at)')} as first, ${utc('max(created_at)')} as last
+    from auth.audit_log_entries where created_at > now() - interval '24 hours' group by 1 order by 3`);
+
+// Gateway log: only the time, function name and status of each call.
+console.log('\n===== Calls to the sender and phone registration, last 24 h (UTC) =====');
+const end = new Date();
+for (const [source, word] of [['function_edge_logs', 'push-dispatch'], ['edge_logs', 'push_token']]) {
+  const q = new URLSearchParams({
+    sql: `select timestamp, event_message from logs where source_name = '${source}' and position(event_message, '${word}') > 0 order by timestamp desc limit 60`,
+    iso_timestamp_start: new Date(end.getTime() - 24 * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z'),
+    iso_timestamp_end: end.toISOString().replace(/\.\d+Z$/, 'Z'),
+  });
+  const res = await fetch(`https://api.supabase.com/v1/projects/${ref}/analytics/endpoints/logs?${q}`, { headers: { authorization: `Bearer ${mgmt}` } });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || body?.error) console.log(`  ${word}: log query failed (HTTP ${res.status})`);
+  for (const row of body?.result ?? body?.data ?? []) {
+    const msg = String(row.event_message ?? '');
+    console.log(`  ${row.timestamp}  ${msg.match(/(un)?register_push_token|push-dispatch|push_tokens/)?.[0] ?? '?'}  ${msg.match(/\|\s*(\d{3})\s*\|/)?.[1] ?? '?'}`);
+  }
+}

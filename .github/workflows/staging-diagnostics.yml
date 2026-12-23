@@ -6,6 +6,8 @@
 #  - security-advisor: Supabase Security Advisor on staging (Management API); fails on ERROR
 #  - push: phone-notification delivery (tokens masked, sent status, cron runs, function responses, Expo credentials);
 #    send_test also sends one test notification to each registered phone and prints the Expo ticket + receipt
+#  - race-notices: were postponed, cancelled and back-on notices sent, and what Expo's receipts said (read-only; kinds,
+#    times and counts only)
 #  - load-check: scenario S09. WRITES made-up accounts and one made-up race, then always deletes them and checks that
 #    nothing is left. Needs the owner's yes each time. No emails, no notifications.
 name: Staging diagnostics
@@ -16,7 +18,7 @@ on:
       check:
         description: What to check
         type: choice
-        options: [api-cache-headers, credentials-audit, event-history, load-check, pg-cron, photos, push, rest-health, security-advisor, security-baseline]
+        options: [api-cache-headers, credentials-audit, event-history, load-check, pg-cron, photos, push, race-notices, rest-health, security-advisor, security-baseline]
         default: api-cache-headers
       name:
         description: Event name fragment (event-history only)
@@ -88,6 +90,12 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           SEND_TEST: ${{ inputs.send_test }}
         run: node scripts/push-diagnostics.mjs
+      - name: Race notice delivery (read-only; kinds, times and counts)
+        if: inputs.check == 'race-notices'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: node scripts/race-notice-delivery.mjs
       - name: Event status and change history
         if: inputs.check == 'event-history'
         env:

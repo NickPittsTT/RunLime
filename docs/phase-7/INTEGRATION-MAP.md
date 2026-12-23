@@ -318,6 +318,8 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-123 | `eventPlan.ts`, `coachRules.ts`, `event-plan.tsx`, trainer pack | FA-03: a race-plan week never goes over its allowed minutes; the number shown is what the outings add up to; fewer outings when the minutes don't allow every chosen day, with the reason; the strength circuit is named as an extra day | Owner message 2026-12-23-02 | |
 | C-124 | Migration 20261223000300, `_shared/files.ts`, the four file functions, account deletion in app and website | FA-13: files that can't be deleted are written down and deleted by the daily purge, also after the account is gone; the person is told | Owner message 2026-12-23-02 | |
 | C-125 | Migration 20261223000400, `run.tsx` | FA-17: the unused weight columns can no longer be written by accounts (nothing deleted); the weight field says what stays on the phone and what is saved with the run | Owner message 2026-12-23-02 | |
+| C-126 | `appLinks.ts` | Q10, SIGNING-KEY-PLAN step 11 (code part): the old public key is out of assetlinks.json; the deploy check compares the live file with this list, so it follows. The APK check still refuses that key by name. Live only with the approved build 11 release | Owner message 2026-12-23-02 | |
+| C-127 | `race-notice-delivery.mjs`, `staging-diagnostics.yml` | T-1: read-only check of race notices (made, sent, receipts), kinds, times and counts only | Owner message 2026-12-23-02 | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

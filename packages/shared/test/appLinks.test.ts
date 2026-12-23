@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ANDROID_APPS, APP_ACTIONS, assetLinks, liveId, liveLink, openAppIntent, raceSlug, storeUrl } from '../src/community';
 
 describe('the website sends people to the app (21-12)', () => {
-  it('assetlinks names the app with its own key first and, during the change, the old public one', () => {
-    expect(assetLinks()[0]).toEqual({ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'tt.runlime.app.dev', sha256_cert_fingerprints: [expect.stringMatching(/^95:E3:92:6F:.*:CD:7A$/), expect.stringMatching(/^FA:C6:17:45:.*:3B:9C$/)] } });
+  it('assetlinks names the app with its own key only; the old public key is gone (Q10, SIGNING-KEY-PLAN step 11)', () => {
+    expect(assetLinks()[0]).toEqual({ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'tt.runlime.app.dev', sha256_cert_fingerprints: [expect.stringMatching(/^95:E3:92:6F:.*:CD:7A$/)] } });
+    expect(JSON.stringify(assetLinks())).not.toContain('FA:C6:17:45');
     for (const f of ANDROID_APPS.flatMap((a) => a.sha256)) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
   });
   it('the store link is used only when it is a Play Store address', () => {

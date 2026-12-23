@@ -12,3 +12,7 @@
 | L-R4 | The two items Claude Code lists before any merge (the attorney-note test, and two files that stop the publishing script) | Confirmed for the script. Do both before a merge |
 
 **Recommended answers to L-1 to L-7:** C, B, A, B, A, B, A. Reason: they keep build 11 small under the feature freeze.
+
+## Update, 23 Dec 10:45 TT: 6d45220, PASS for sending to the lawyer
+
+The owner's seven answers are in the drafts, the feature list and the questions. PDF: 38 pages; no private details or unfilled placeholders found; every document marked as a draft; ambulance number is 811. L-R1 to L-R3 are done in the text. **This is not a pass to merge or publish:** L-R4 stays open, build 11 must match `BUILD-11-CHECK.md`, and the lawyer has not reviewed it. The files were given to the owner in the planning chat.

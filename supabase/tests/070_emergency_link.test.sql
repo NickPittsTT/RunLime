@@ -17,7 +17,7 @@ select tests.authenticate_as(:'runner');
 select public.open_emergency_link() as opened \gset
 select :'opened'::jsonb ->> 'id' as id, :'opened'::jsonb ->> 'token' as token \gset
 select ok(:'token' ~ '^[0-9a-f]{64}$', 'the link is long and random');
-select ok((:'opened'::jsonb ->> 'expires')::timestamptz between now() + interval '5 hours 59 minutes' and now() + interval '6 hours', 'it lasts 6 hours');
+select is((:'opened'::jsonb ->> 'seconds')::int, 6 * 3600, 'it lasts 6 hours');
 select tests.clear_authentication();
 select is((select count(*)::int from public.emergency_links l where position(:'token' in l::text) > 0), 0, 'the link itself is not stored');
 select is((select token_hash from public.emergency_links where id = :'id'), sha256(convert_to(:'token', 'UTF8')), 'only its hash is');

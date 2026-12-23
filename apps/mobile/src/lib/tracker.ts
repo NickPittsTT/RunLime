@@ -1,6 +1,8 @@
 import { linkRun } from './planStore';
 import { coachRules, nextCue } from '@runlime/shared/training';
 import type { Guided } from './guided';
+import { linkNeedsLocation, linkOn, sendLinkFix } from './emergencyLink';
+import { showLinkCard } from './linkNotices';
 import { sendPosition, stopSharing } from './livePosition';
 import { GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
@@ -73,6 +75,8 @@ export function placeFix(a: { startedAt: number; oldFix?: { t: number; at: numbe
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
   if (error || !data?.locations?.length) return;
+  // The emergency link uses the same positions, with or without a run (it returns at once when there is none).
+  void sendLinkFix(data.locations.at(-1)!).catch(() => undefined);
   // After Stop (or with no run at all) late fixes are dropped, even if the location service hasn't stopped yet.
   let a = activeRun();
   if (!a || a.stopRequestedAt) return;
@@ -225,9 +229,40 @@ const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
     killServiceOnDestroy: false,
   },
 });
-function startUpdates() {
-  return Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
+async function startUpdates() {
+  await Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
+  const link = linkOn();
+  if (link) void showLinkCard(true, link.expires);
 }
+
+/**
+ * Build 11, item 9: Android gives RunLime one location service, and the run has it. Without a run the emergency link uses
+ * the same one with its own words; its positions are never stored. distanceInterval 0: someone lying still keeps sending.
+ */
+const LINK_OPTIONS: Location.LocationTaskOptions = {
+  accuracy: Location.Accuracy.High,
+  timeInterval: 10_000,
+  distanceInterval: 0,
+  activityType: Location.ActivityType.Fitness,
+  pausesUpdatesAutomatically: false,
+  showsBackgroundLocationIndicator: true,
+  foregroundService: {
+    notificationTitle: 'You are sharing where you are',
+    notificationBody: 'Your emergency link is on. It ends after 6 hours, or when you stop it. Open RunLime to stop sharing.',
+    notificationColor: '#B91C1C',
+    killServiceOnDestroy: false,
+  },
+};
+const recording = () => {
+  const a = activeRun();
+  return !!a && !a.stopRequestedAt;
+};
+linkNeedsLocation(async () => {
+  const link = linkOn();
+  if (recording()) return showLinkCard(!!link, link?.expires);
+  if (!link) return void (await stopLocationUpdatesSafely());
+  await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
+});
 
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };
 
@@ -419,7 +454,8 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     const a = activeRun();
     if (!a) {
       // Recording still on with no run (a Stop whose service stop failed or hung, then Save or Discard): stop it now.
-      if (await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false)) await stopLocationUpdatesSafely();
+      // An emergency link that is on gets its service back, also after the phone ended the app.
+      if (linkOn() || (await Location.hasStartedLocationUpdatesAsync(RUN_TASK).catch(() => false))) await stopLocationUpdatesSafely();
       return 'none';
     }
     // Stop was confirmed but the run wasn't saved or discarded (app closed in between): make sure recording is off.
@@ -436,7 +472,7 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     if (running && now - lastFix <= LAUNCH_STALE_MS) return 'live';
     // Device log only (no personal data): why a run in progress was judged stopped.
     console.warn(`run tracker: launch check says unfinished (recording service on: ${running}, seconds since last fix: ${Math.round((now - lastFix) / 1000)})`);
-    if (await TaskManager.isTaskRegisteredAsync(RUN_TASK).catch(() => false)) await Location.stopLocationUpdatesAsync(RUN_TASK).catch(() => undefined);
+    await stopLocationUpdatesSafely();
     return 'unfinished';
   })();
   return launchCheck;
@@ -520,13 +556,21 @@ export function stopRun(opts: { steps: number | null; weightKg: number | null })
   return toLocalRun(a, s, now, opts);
 }
 
-/** Stops the location service; never throws and never waits longer than STOP_TIMEOUT_MS. true = stopped. */
+/**
+ * The run no longer needs the location service: it stops, or goes on for the emergency link alone. Never throws and never
+ * waits longer than STOP_TIMEOUT_MS. true = done.
+ */
 export async function stopLocationUpdatesSafely(timeoutMs = STOP_TIMEOUT_MS): Promise<boolean> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<'timeout'>((resolve) => {
     timer = setTimeout(() => resolve('timeout'), timeoutMs);
   });
   const stop = (async () => {
+    if (linkOn()) {
+      await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
+      void showLinkCard(false);
+      return 'stopped' as const;
+    }
     if (await TaskManager.isTaskRegisteredAsync(RUN_TASK)) await Location.stopLocationUpdatesAsync(RUN_TASK);
     return 'stopped' as const;
   })();

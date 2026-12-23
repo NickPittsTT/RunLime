@@ -161,7 +161,10 @@ export async function sendPosition(run: string, fix: { timestamp:number; coords:
   setState('share',{ ...before,sent:fix.timestamp });
   const owner = await currentOwner();
   if (currentShare()?.id !== s.id || currentShare()?.sent !== fix.timestamp) return;
-  if (!owner || owner !== s.owner) return stopSharing(s.id);
+  // Nobody for a moment: a sign-in that could not be renewed without a connection. That is a gap too (MR7-01); a real
+  // sign-out stops the sharing itself (session.tsx).
+  if (!owner) return;
+  if (owner !== s.owner) return stopSharing(s.id);
   const { data,error } = await supabase.rpc('live_fix',{ p_id:s.id, p_lat:fix.coords.latitude, p_lng:fix.coords.longitude, p_at:new Date(fix.timestamp).toISOString() });
   const latest = currentShare();
   if (latest?.id !== s.id || latest.sent !== fix.timestamp) return;

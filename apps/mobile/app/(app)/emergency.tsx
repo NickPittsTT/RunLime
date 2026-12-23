@@ -1,15 +1,17 @@
 import { liveLink } from '@runlime/shared/community';
-import { contactMessage, describeWhere, emergencyShareMessage, locationMessage, mapLink, OSM_CREDIT, smsLink, whatsappLink, type FoundAddress, type WherePlace } from '@runlime/shared/location';
+import { contactMessage, describeWhere, emergencyShareMessage, locationMessage, mapLink, OSM_CREDIT, smsLink, whatsappLink, withEmergencyLink, type FoundAddress, type WherePlace } from '@runlime/shared/location';
 import { coachRules } from '@runlime/shared/training';
 import type { EmergencyContact } from '@runlime/shared/schemas';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
+import { useLinkNotice } from '@/components/EmergencyLinkNotice';
 import { SharingNotice } from '@/components/SharingNotice';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
 import { config } from '@/lib/config';
 import { loadRaceEmergency, sharePlan, shareWithFollowers, useWhereAmI, type SharePlan, type ShownRace } from '@/lib/emergency';
 import { contactsOnPhone, fetchContacts } from '@/lib/emergencyContacts';
+import { startLink } from '@/lib/emergencyLink';
 import { stopSharing } from '@/lib/livePosition';
 import { useTheme } from '@/lib/theme';
 
@@ -65,9 +67,26 @@ export default function EmergencyScreen() {
     void fetchContacts().then((l) => { fresh = true; if (on) setContacts(l); }, () => undefined);
     return () => { on = false; };
   }, []));
+  // Item 9: the link works without a run. While it is on, every message from this screen carries it.
+  const shown = useLinkNotice()?.link;
+  const link = shown?.state === 'on' ? shown : null;
+  const [linkBusy, setLinkBusy] = useState(false);
+  const [linkFailed, setLinkFailed] = useState(false);
+  const message = (url = link?.url) => (url ? withEmergencyLink(whereNow(here.current), url) : whereNow(here.current));
+  const send = (url?: string) => void Share.share({ message: message(url) }).catch(() => undefined);
+  const begin = async () => {
+    setLinkBusy(true);
+    setLinkFailed(false);
+    try {
+      send(await startLink(here.current.place, here.current.found));
+    } catch {
+      setLinkFailed(true);
+    }
+    setLinkBusy(false);
+  };
   /** Opens a message to that person with the place typed in. RunLime sends nothing itself. */
   const tell = async (p: EmergencyContact, by: 'whatsapp' | 'sms') => {
-    const text = whereNow(here.current);
+    const text = message();
     const sms = smsLink(p.phone, text, Platform.OS);
     setNoApp('');
     try {
@@ -119,6 +138,7 @@ export default function EmergencyScreen() {
         </View>
       ) : null}
 
+      <SharingNotice />
       <T>Tap a number to open your phone&apos;s dialler, then press call. RunLime never calls for you.</T>
       <View style={{ gap: spacing.sm }}>
         {call('Ambulance', NUMBERS.ambulance)}
@@ -167,6 +187,18 @@ export default function EmergencyScreen() {
         {contacts && !contacts.length ? <LinkRow label="Save up to three emergency contacts" onPress={() => router.push('/emergency-contact')} /> : null}
       </View>
 
+      <View testID="emergency-link" style={{ gap: spacing.sm }}>
+        {link ? (
+          <Button label="Send the emergency link" onPress={() => send()} />
+        ) : (
+          <>
+            <Button label="Start an emergency link" busy={linkBusy} onPress={() => void begin()} accessibilityHint="Makes a link that shows where you are, then opens a message for you to send" />
+            {linkFailed ? <Notice tone="danger">The link could not be started. It needs a connection and your location. Send your place by SMS instead: that works without data.</Notice> : null}
+            <T variant="muted">Anyone who has the link can see where you are in a web browser, without RunLime. It updates while your phone has power and a connection, for 6 hours or until you stop it. You choose who gets it, and you press send. Use it only in an emergency.</T>
+          </>
+        )}
+      </View>
+
       <View style={{ gap: spacing.sm }}>
         <Button label="Share my location with followers" busy={busy} onPress={() => void share()} accessibilityHint="Starts live sharing with your approved followers" />
         {failed ? <Notice tone="danger">Live sharing could not start. Send your location by message (SMS works without data).</Notice> : null}
@@ -184,8 +216,7 @@ export default function EmergencyScreen() {
           </T>
         ) : null}
         {plan?.state === 'on' ? <Button label="Stop sharing" variant="danger" onPress={() => void stop()} /> : null}
-        <SharingNotice />
-        <T variant="caption">Anyone who gets one of these messages, or has it forwarded, can read where you are now. Only the followers named here can open the live link.</T>
+        <T variant="caption">Anyone who gets one of these messages, or has it forwarded, can read where you are now. Only the followers named here can open the live link. Anyone can open an emergency link.</T>
         {place ? <Button label="Send my location by message" variant="secondary" onPress={() => void Share.share({ message: locationMessage(place, found, Date.now()) }).catch(() => undefined)} /> : null}
       </View>
       <T variant="caption">

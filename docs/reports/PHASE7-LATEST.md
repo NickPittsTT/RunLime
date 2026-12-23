@@ -13,8 +13,8 @@ partly checked; **Low** = not checked.
 
 ## Build 11 corrections (messages 2026-12-23-02 and -03), 23 Dec 2026
 
-**Part 1 is coded and ready for review. Part 3 and Part 2 item 7 are coded too.** Nothing merged, deployed or built. The four new
-migrations ran only on CI's throwaway database. "Fails before" = the new test was run on the old source and failed.
+**Parts 1, 3 and 2 are coded, the emergency link last. Ready for review.** Nothing merged, deployed or built. The seven new
+migrations ran only on throwaway databases. "Fails before" = the new test was run on the old source and failed.
 
 Review from the commit before the corrections to the newest one:
 
@@ -84,9 +84,22 @@ and "is cancelled". Then once more with **Going**: expect "is postponed to", "is
 | Item 7 (D1) | One tap opens the Emergency screen. It calls nobody and shares nothing. It stays in the bar at the bottom, apart from Pause and Stop | Emergency |
 | Item 8, three contacts (L-3) | Up to three people. On the Emergency screen, SMS or WhatsApp opens with your place typed in; you press send. Works without a connection (SMS). A new person can be saved only after you tick that they agreed | Emergency, AccountData, emergencyContacts |
 | L-5 | A race's medical tent and contact are deleted 2 days after its current date, by an hourly job. The phone's copy already ends on race day (FA-14) | 067 (12 new checks) |
-| Item 9, emergency link (L-3, L-4) | Last. One-page design first | |
+| Item 9, emergency link (L-3, L-4) | "Start an emergency link" on the Emergency screen, with or without a run. Opens in any browser, no account. Street first, time, map link. 6 hours or until **Stop sharing**; asks at 3 hours; reminds 15 minutes before the end; last street for 24 hours only if nobody stopped it. Design: `docs/phase-7/EMERGENCY-LINK.md` | EmergencyLink (20), emergencyLink (4), 070 (45), web app-first |
+| Found on the way (MR7-01), fixed | Live sharing with followers could end by itself in a long dead spot, when the phone's sign-in expired there. Now it is a gap like any other | EmergencyLink; fails before |
+
+**Phone tests for the emergency link** (needs staging with the new migrations, so after the release step you approve):
+
+1. Without a run: start the link, send it to yourself, open it on another phone in a private browser window.
+2. Lock the phone, walk 200 m. The page must follow, with the right street.
+3. Start and end a run. The link must stay on.
+4. Turn on airplane mode, press Stop sharing, turn it off again. The page must go empty.
+5. Leave one link on for 6 hours: question at 3 hours, reminder, end, last street.
+
 
 ### Known limits
+
+- **Emergency link, stopped with no connection:** the phone stops sending at once, but the link closes only when RunLime is open and has a connection. The app says so.
+- **Emergency link and phone makers' battery savers** (Xiaomi and others): the maker can stop the app in the background. The page then shows the last place and its age. Phone test 2 shows it.
 
 - FA-14: if the app is never opened again, an expired forecast place stays on the phone until the next opening.
 - IR-09: the app can tell when Android has no recording notification, not when the phone itself hides one.

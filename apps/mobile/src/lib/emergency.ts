@@ -1,11 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 import * as Location from 'expo-location';
-import { distanceM, nominatimReverseUrl, parseNominatimReverse, SAME_STREET_M, type FoundAddress, type WherePlace } from '@runlime/shared/location';
+import { distanceM, SAME_STREET_M, type FoundAddress, type WherePlace } from '@runlime/shared/location';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { z } from 'zod';
 import { beginSharing, currentShare, lastPeople } from './livePosition';
+import { nearbyAddress } from './nearbyAddress';
 import { checkRaceDay } from './raceDay';
 import { getState } from './runDb';
 import { readPublicSetting } from './settings';
@@ -96,20 +97,6 @@ export async function loadRaceEmergency(eventId?: string, now = Date.now()): Pro
 }
 
 // ---------- where am I ----------
-/** Address or landmark near a point, or null (offline, slow or nothing near). Only the position goes to OpenStreetMap. */
-export async function nearbyAddress(p: { lat: number; lng: number }): Promise<string | null> {
-  const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), 8000);
-  try {
-    const r = await fetch(nominatimReverseUrl(p.lat, p.lng), { signal: stop.signal, headers: { Accept: 'application/json', 'User-Agent': 'RunLime-app' } });
-    return r.ok ? parseNominatimReverse(await r.json()) : null;
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 const toPlace = (l: Location.LocationObject): WherePlace => ({ lat: l.coords.latitude, lng: l.coords.longitude, accuracyM: l.coords.accuracy ?? null, at: l.timestamp ?? Date.now() });
 /** A failed look-up waits this long before it asks again (Nominatim allows few requests). */
 const RETRY_MS = 15_000;

@@ -204,6 +204,41 @@ if see "Recording continues with the screen locked.*" 60000; then
   check "the unfinished run is discarded" discard_run
 else fail "second run did not start"; shot 59-second-run-stopped; fi
 
+# ---- 3c. The emergency link (build 11, item 9): without a run, with the app away and the phone locked, through a run, Stop
+link_row() { rest GET 'emergency_links?select=lat,fixed_at,street'; }
+fixed() { link_row | grep -oE '"fixed_at":"[^"]+"' | head -1; }
+shows() { adb shell dumpsys notification --noredact 2>/dev/null | grep -a -A60 "pkg=$APP" | grep -a -q "$1"; }
+flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: emergency-screen" "    timeout: 30000" >/dev/null
+at 10.6560 -61.5170
+if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency link\"" "    direction: DOWN" "    timeout: 25000" "    centerElement: true" "- tapOn: \"Start an emergency link\""; then
+  sleep 8; shot 61-link-share-window
+  adb shell input keyevent KEYCODE_BACK; sleep 2
+  for i in 1 2 3 4 5 6; do at 10.6561 -61.5170; sleep 3; done
+  check "the link is on without a run" see_id link-on 15000
+  both 62-link-on
+  a=$(fixed); [ -n "$a" ] && pass "a position reached the server" || fail "no position reached the server: $(link_row)"
+  shows 'You are sharing where you are' && pass "the phone shows that you are sharing" || fail "no notification that you are sharing"
+  adb shell input keyevent KEYCODE_HOME; adb shell input keyevent KEYCODE_SLEEP
+  for i in $(seq 1 14); do at "$(awk -v i="$i" 'BEGIN{printf "%.5f", 10.6561 + i*0.00005}')" -61.5170; sleep 3; done
+  b=$(fixed); [ -n "$b" ] && [ "$a" != "$b" ] && pass "positions go on with the app away and the screen off" || fail "positions stopped with the app away ($a, $b)"
+  adb shell input keyevent KEYCODE_WAKEUP; adb shell wm dismiss-keyguard; sleep 2
+  flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 30000" "- tapOn: \"Start\"" >/dev/null
+  if see "Recording continues with the screen locked.*" 60000; then
+    walk 0 8
+    shows 'RunLime is recording your run' && shows 'You are sharing where you are' && pass "during a run both are shown" || fail "during a run one of the two notifications is missing"
+    tap "Stop" >/dev/null; tap "Stop run" >/dev/null; see "Run finished" 20000 >/dev/null
+    c=$(fixed); for i in 1 2 3 4 5 6 7 8; do at 10.6570 -61.5165; sleep 3; done; d=$(fixed)
+    [ -n "$d" ] && [ "$c" != "$d" ] && pass "the link goes on after the run ends" || fail "the link stopped with the run ($c, $d)"
+    shows 'You are sharing where you are' && pass "and the phone still shows it" || fail "the sharing notification went with the run"
+    discard_run || fail "the run was not discarded"
+  else fail "the run with a link did not start"; shot 63-link-run-stopped; fi
+  flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: stop-link" "    timeout: 30000" "- tapOn:" "    id: stop-link" >/dev/null
+  check "Stop sharing says the link is closed" see "Your emergency link is closed.*" 20000
+  shot 64-link-closed
+  [ "$(link_row | tr -d ' \r\n')" = "[]" ] && pass "nothing about the link is left on the server" || fail "the link is still on the server: $(link_row)"
+  sleep 3; shows 'You are sharing where you are' && fail "the sharing notification is still there after Stop" || pass "the sharing notification goes with Stop"
+else fail "no button for the emergency link"; shot 61-link-stopped; fi
+
 # ---- 4. Coach after six months and gamification (2026-12-21-11 §7, §9)
 if flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible: \"Before you use Coach\"" "    timeout: 30000"; then
   flow "- tapOn:" "    id: coach-caveat-tick" "- tapOn: Continue" "- extendedWaitUntil:" "    visible: \"Your Coach plan\"" "    timeout: 20000" "- tapOn: \"Start running\"" "- tapOn: \"I can run for 1 minute\"" >/dev/null

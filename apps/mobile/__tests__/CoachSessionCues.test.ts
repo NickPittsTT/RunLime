@@ -2,6 +2,7 @@
 // (so they work with the screen locked), even with spoken updates turned off.
 import { coachRules, sessionWorkout, type Session } from '@runlime/shared/training';
 
+jest.mock('@/lib/config', () => ({ config: { webUrl: '' } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 jest.mock('@/lib/planStore', () => ({ linkRun: jest.fn() }));

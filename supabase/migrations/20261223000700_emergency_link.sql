@@ -37,7 +37,8 @@ begin
   insert into public.emergency_links (owner_id, token_hash, expires_at)
   values (auth.uid(), sha256(convert_to(v_token, 'UTF8')), now() + make_interval(hours => public.setting_int('emergency_link.hours', 6)))
   returning * into v_row;
-  return jsonb_build_object('id', v_row.id, 'token', v_token, 'expires', v_row.expires_at);
+  -- seconds and not a time: the phone counts them on its own clock, which may be wrong
+  return jsonb_build_object('id', v_row.id, 'token', v_token, 'seconds', extract(epoch from v_row.expires_at - now())::integer);
 end $$;
 
 -- p_age: how old the position is, in seconds. The phone sends the age and not the time, so a phone whose clock is wrong

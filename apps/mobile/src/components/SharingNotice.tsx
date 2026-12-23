@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { closingNotice, dismissClosed, onClosingChange, RETRY_CLOSE_MS, retryClosing } from '@/lib/livePosition';
+import { retryLinkClosing, tidyLink } from '@/lib/emergencyLink';
+import { EmergencyLinkNotice } from './EmergencyLinkNotice';
 import { Button, Notice, T } from './ui';
 
 /** Storage that can't be opened must never take Home or a race page down with it. */
@@ -17,6 +19,14 @@ function notice() {
  * until the link is confirmed closed and the runner has pressed OK.
  */
 export function SharingNotice() {
+  return (
+    <>
+      <EmergencyLinkNotice />
+      <LiveNotice />
+    </>
+  );
+}
+function LiveNotice() {
   const [, redraw] = useState(0);
   useEffect(() => onClosingChange(() => redraw((n) => n + 1)), []);
   const n = notice();
@@ -44,9 +54,19 @@ export function SharingNotice() {
 export function useCloseLinks(user: string | undefined) {
   useEffect(() => {
     if (!user) return;
-    const go = () => void retryClosing().catch(() => undefined);
+    const goLink = () => {
+      tidyLink();
+      void retryLinkClosing().catch(() => undefined);
+    };
+    const go = () => {
+      void retryClosing().catch(() => undefined);
+      goLink();
+    };
     go();
-    const timer = setInterval(() => notice()?.state === 'waiting' && go(), RETRY_CLOSE_MS);
+    const timer = setInterval(() => {
+      if (notice()?.state === 'waiting') void retryClosing().catch(() => undefined);
+      goLink();
+    }, RETRY_CLOSE_MS);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && go());
     return () => {
       clearInterval(timer);

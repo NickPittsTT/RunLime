@@ -1,4 +1,5 @@
 import { forgetRaceEmergency } from '@/lib/emergency';
+import { stopLink } from '@/lib/emergencyLink';
 import { stopSharing } from '@/lib/livePosition';
 import { accountLeaves, onlyAccount } from '@/lib/accountData';
 import { forgetSteps } from '@/lib/stepPrefs';
@@ -93,6 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       if (previous && previous !== s?.user.id) {
         void stopSharing().catch(() => undefined);
+        void stopLink().catch(() => undefined);
         void forgetSteps(previous).catch(() => undefined);
         void forgetRain().catch(() => undefined);
         void forgetRaceEmergency().catch(() => undefined);
@@ -125,9 +127,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       refreshProfile: () => loadProfile(session),
       signOut: async () => {
         setPassedDob(null);
-        // FA-05: only this account can close its live link, so give that a moment before the sign-in goes. If it does not
+        // FA-05: only this account can close its live link and its emergency link, so give that a moment before the sign-in goes. If it does not
         // work, the link stays on the list for this account and ends at its own time at the latest.
-        await Promise.race([stopSharing().catch(() => false), new Promise((r) => setTimeout(r, 5000))]);
+        await Promise.race([Promise.all([stopSharing().catch(() => false), stopLink().catch(() => false)]), new Promise((r) => setTimeout(r, 5000))]);
         // This phone stops getting the account's push notifications (retried later if offline), and the next
         // Google sign-in shows the account chooser. Neither may block signing out.
         await disablePushForThisPhone();

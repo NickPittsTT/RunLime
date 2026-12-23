@@ -1,3 +1,5 @@
+> **Superseded 22 December 2026.** These texts are merged into the drafts in `docs/legal/` and `docs/legal/drafts/phase-7/`. Kept as history.
+
 # Phase 6 legal drafts (not published)
 
 **DRAFT FOR LEGAL REVIEW. Not legal advice.** These texts describe Phase 6 features (photos, cheers, comments, community times, leaderboards, finisher card, sharing) that are **not built yet**.

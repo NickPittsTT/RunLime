@@ -8,8 +8,8 @@ Checked on 2026-10-11 against public sources (Apple App Store Connect help/guide
 Apple's tiers are 4+ / 9+ / 13+ / 16+ / 18+.
 1. **Answer every content question truthfully** for what's actually in the app:
    - violence, sexual content, profanity, gambling, alcohol, medical: **None**
-   - **User-generated content: Yes.** That covers nicknames, community times and follows.
-   - **Messaging/chat: No.** There's no direct messaging in v1.
+   - **User-generated content: Yes.** That covers nicknames, photos, comments, chat, community times and follows.
+   - **Messaging/chat: Yes.** RunLime has one-to-one and group chat. *(Corrected 22 Dec 2026; it said No.)*
    - **Unrestricted web access: No.** Only links to organisers' registration pages open in the system browser.
    - **Social media capability** (UGC surfaced through a feed or discovery mechanism, mandatory since Sept 2026): **Yes**. Community boards, discoverable public profiles and followers count as discovery. This sets a 13+ floor.
 2. Then **override the rating to 18+**. Apple's guidance says that if your terms set a minimum age above the calculated rating, you must override to a rating that matches. Our Terms say 18+, so choose **18+**.
@@ -21,7 +21,7 @@ Apple's tiers are 4+ / 9+ / 13+ / 16+ / 18+.
    - category: Social / Lifestyle
    - violence, sexuality, language, drugs, gambling: none
    - **users can interact or exchange content: Yes** (follows, community times)
-   - **shares user location with other users: No** (we never share precise location; check-ins are not shown with coordinates)
+   - **shares user location with other users: Yes** (live sharing with chosen followers; emergency messages; from build 11, an emergency link that anyone who has it can open). *(Corrected 22 Dec 2026; it said No. The owner confirms the final answers at submission.)*
    - **digital purchases: Yes** (Premium subscription)
    - unrestricted internet: No
    The IARC rating will probably come out low (e.g. Everyone/Teen with "Users Interact"). That's fine, because the target audience setting (18+) plus our in-app gate is what enforces adults-only.

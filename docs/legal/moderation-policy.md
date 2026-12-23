@@ -1,52 +1,64 @@
 ---
 slug: moderation
 title: Moderation Policy
-version: 2026-12-11-draft4
+version: 2026-12-22-draft5
 ---
 # RunLime Moderation Policy
 
-RunLime is a friendly lime for runners. This policy explains what's allowed and what we do when something isn't.
+**DRAFT, pending legal review.** Last updated: 22 December 2026
 
-**How moderation works:** we don't approve content before it appears. Each person is responsible for what they post, and we act on reports, as described below.
+RunLime is a friendly lime for runners. This policy says what is allowed and what we do when something isn't.
 
-## What can be posted
-Runners can post a display name, a nickname, a profile photo, a runner level and community times, and can ask for a new club to be added. Club leaders approve who joins their club. Organisers post event information and can send short updates about a race to the people going to it (at most the number set by RunLime per race: currently 3 in any 7 days, or 10 in the 7 days before the race; automatic notices that a race is postponed, cancelled or back on are not counted). Everything must be accurate, respectful and lawful.
+## How it works
+**We don't approve content before it appears.** Each person is responsible for what they post, and we act on reports. We check comments, captions and some other text for blocked words, and we limit how often people can post and message.
 
-## Profile photos
-- Use a photo of yourself, or an image that doesn't identify anyone else (for example a logo or a running shoe).
-- No nudity or sexual content, no violence, hate symbols, drugs or weapons, no text with contact details or advertising.
-- No photos where a child is the main subject. RunLime is for adults.
-- No photos of other people without their permission.
-- We remove location and other hidden details from photos when you upload them.
+## What you can post
+- Your name, nickname, profile photo and runner level
+- Photos in the gallery of a race you checked in to, and on your profile. Comments and cheers on photos
+- Chat messages and chat photos
+- Race times
+
+Clubs, club leaders and organisers can also post club, race and results information. An organiser can send at most 3 updates about a race in any 7 days, or 10 in the 7 days before the race. Notices that a race is postponed, cancelled or back on don't count.
+
+## Photos
+- Post only photos you took or may share. **Everyone shown must have agreed.**
+- Don't post a photo where a **child** can be identified unless their parent or guardian has agreed. A child must never be the main subject.
+- No nudity, sexual content, violence, hate symbols, drugs or weapons.
+- No documents, number plates, home addresses, contact details or advertising.
+- Your profile photo should show you, or something that identifies nobody else, such as a running shoe.
 
 ## Not allowed
-- Harassment, threats, hate speech or bullying
-- Sexual content of any kind, and any content that sexualises, exploits or endangers children (see the [Child Safety Policy](/legal/child-safety)). Zero tolerance
-- Impersonation, false or misleading event information, spam or scams
-- Offensive or misleading nicknames, photos or club names
-- Organiser messages that are advertising, unrelated to the race, or sent to get around the limit
-- Times that are impossible or clearly false (we also automatically reject paces faster than the configured limit)
-- Personal information about other people
-- Attempts to get around blocks, suspensions or the 18+ rule
+- Harassment, threats, bullying or hate speech
+- Sexual content, and anything that sexualises, exploits or endangers a child (see the [Child Safety Policy](/legal/child-safety))
+- Pretending to be someone else, false race information or results, spam or scams
+- Clearly false times
+- Other people's personal information, including where someone is or lives
+- **Using live sharing, an emergency link or any other part of RunLime to track or harass someone**
+- False emergency messages or false reports
+- Adding a person as an emergency contact or race contact without their agreement
+- Advertising in race or club messages
+- Trying to get around a block, a suspension or the 18+ rule
 
-## Your tools
-- **Report** a profile photo, profile, club, community time or race listing with the **Report** button next to it.
-- **Report a safety concern** at any time from Help & legal or your Profile. Choose "A child may be at risk" for anything that could harm a child.
-- **Block** any user. They can no longer follow you, and you won't see each other's content.
-- **Remove followers** or switch your account to Private at any time.
-- The person you report is never told who reported them.
+## What you can do
+- **Report** a photo, comment, chat, profile, club, time, result or race with the **Report** button. Use "Report a safety concern" for anything else.
+- For photos, "This is a photo of me" and "A child is identifiable in this photo" **hide the photo straight away** until we review it.
+- **Block** anyone. They can't follow or message you, and you won't see each other's content. A blocked person can't open your live sharing link in the app. **A block can't stop someone who has an emergency link. To do that, stop the link.**
+- Delete comments on your photos, turn comments off, or remove followers.
+- We don't tell the person you report who reported them.
+
+Without an account, write to {{support_email}}.
 
 ## What we do
-1. Every report goes to a moderation queue that RunLime administrators review, and every administrator is alerted at once in the app (and on their phone). Reports that a child may be at risk are also emailed to our support address immediately; other reports are emailed in a daily summary. We aim to review every report **within 48 hours**. **Child-safety reports are always handled first**: they go to the top of the queue, ahead of every other report, and content that may put a child at risk is removed as soon as an administrator confirms it.
-2. Child sexual abuse material: we remove it, keep the records the law requires, and report it to the Trinidad and Tobago Police Service and to the US National Center for Missing & Exploited Children (CyberTipline). We never share such material except with the authorities as required.
-3. Possible actions: no action, removal of content (for example a photo), removal of a club leader's role, a warning, temporary suspension, or permanent account closure. Serious or repeated breaches lead to closure.
-4. If content may break the law, we preserve the relevant records and report to the authorities where required.
-5. Every moderation action is recorded in our audit log.
+1. We aim to review every report **within 48 hours**. **Child-safety reports are always handled first**. Administrators are alerted when a report arrives, and the most urgent reports are also emailed to our support address.
+2. **Chat reports:** the administrator sees the reported messages and up to 20 before them, not the rest of the chat. Each view is recorded. We keep a copy for 12 months after the report is closed.
+3. We may take no action, remove content, warn someone, remove a club leader's role, suspend chat, or suspend or close an account. Serious or repeated breaches lead to closure.
+4. If something may be a crime, we may keep the evidence and report it to the authorities. Child sexual abuse material is always reported.
+5. We record what administrators do.
 
-_Draft notes for the attorney: (1) the CSAM reporting route (TTPS and NCMEC) for an operator based in Trinidad and Tobago; (2) whether "no photos where a child is the main subject" is appropriate; (3) the organiser message limit is a setting._
+**RunLime reports are not an emergency service.** If someone is in danger, call 999.
 
 ## Appeals
-If you think we got it wrong, email {{support_email}} within 30 days. Include your account email and what happened. A different administrator will review the decision where possible.
+If you think we got it wrong, email {{support_email}} within 30 days. Tell us your account email and what happened. A different administrator will review it where possible.
 
 ## Contact
 {{support_email}}

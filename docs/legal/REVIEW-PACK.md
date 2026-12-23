@@ -1,5 +1,7 @@
 # RunLime legal review pack
 
+> **The current pack is [`lawyer-pack-2026-12-22/`](lawyer-pack-2026-12-22/) (22 December 2026).** Both this file and the 14 December pack are history.
+
 > **Superseded for the reviewer by the consolidated pack in [`lawyer-pack-2026-12/`](lawyer-pack-2026-12/00-READ-ME-FIRST.md)** (14 December 2026, owner message 2026-12-14-01), which merges these drafts and carries the updated questions (1–33). This file stays as the working record.
 
 **DRAFT FOR LEGAL REVIEW. Nothing in this pack or the documents it lists is legal advice.** It was prepared by the software team (Claude, working for the owner) so that the owner's lawyer friends can review RunLime's legal documents in one go. Owner message 2026-12-11-03 §4; prepared 11 December 2026.

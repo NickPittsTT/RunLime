@@ -1,37 +1,38 @@
 ---
 slug: child-safety
 title: Child Safety Policy
-version: 2026-12-14-draft2
+version: 2026-12-22-draft3
 ---
-# RunLime Child Safety Policy (CSAE Standards)
+# RunLime Child Safety Policy
 
-RunLime has **zero tolerance** for child sexual abuse and exploitation (CSAE), including child sexual abuse material (CSAM), grooming, sextortion, trafficking, and any content or behaviour that sexualises or endangers children.
+**DRAFT, pending legal review.** Last updated: 22 December 2026
+
+RunLime has **zero tolerance** for child sexual abuse and exploitation (CSAE). This includes child sexual abuse material (CSAM), grooming, sextortion, trafficking, and anything that sexualises or endangers a child.
+
+## If a child is in danger now
+**Call 999 (police)**, or the Children's Authority of Trinidad and Tobago on **996** or **800-2014**. Don't wait for RunLime to answer a report.
 
 ## Our standards
-1. **Adults only.** RunLime accounts are for people aged 18 and over.
-   - An age gate runs before sign-in, and our servers enforce the rule again.
-   - Children don't have accounts. They attend events only with an adult, who records them as a **number** in their group. No child's name, photo or details are collected.
-2. **Prohibited content and conduct.** Any CSAE content or behaviour is forbidden anywhere in RunLime: nicknames, photos, comments, **chat messages and chat photos**, community times, reports, organiser event information, and any other content.
-3. **Reporting in the app.** Every profile, photo, comment, community time and event has a **Report** option, including a "child safety" reason, and a photo can be reported as "A child is identifiable in this photo" (it is hidden at once until reviewed). Child-safety reports are handled before any other report, and always within our 48-hour review target.
-3a. **Chat.** Chats are private to the people in them and are **not end-to-end encrypted**. Any message or conversation can be reported (long-press a message, or the chat's options → Report), with the reasons **"May involve a minor"** and **"Sexual content"**.
-   - These reports go to the **top of the moderation queue**, and an **urgent alert** is emailed to our support address and sent to every administrator at once.
-   - The reviewing administrator sees only the reported messages and up to the 20 messages before them. Each view is recorded in our audit log.
-   - A copy of the reported messages is **preserved** from the moment of the report, even if the users delete them, so that evidence is not lost. It is kept for a set period after the report is closed (stated in the Privacy Policy), or longer where the law or the authorities require it.
-   - Where a report shows possible CSAE, we act as in points 4 and 5: remove the content, suspend the account(s), preserve the evidence and report to the authorities.
-4. **Action.** When we become aware of CSAM or CSAE:
-   - we remove the content
-   - we suspend the account(s) involved
-   - we preserve the evidence securely
-   - we report to the appropriate authorities, as described below
-5. **Reporting to authorities.** We report confirmed CSAM to the National Center for Missing & Exploited Children (NCMEC) through its CyberTipline, and to the appropriate authorities in Trinidad and Tobago:
-   - the Trinidad and Tobago Police Service, Child Protection Unit
-   - the Children's Authority of Trinidad and Tobago
-6. **Compliance.** We comply with applicable child-safety laws, including the Children Act of Trinidad and Tobago.
+1. **Adults only.** RunLime accounts are for people aged 18 and over. We ask for a date of birth before sign-in, and our servers check it again. Children don't have accounts. An adult can add children to their group at a race as a **number** only.
+2. **Never allowed.** Sexual or exploitative content or behaviour involving a child is forbidden everywhere in RunLime, including photos, comments, names, chats and race information.
+3. **Children in photos.** Don't post a photo where a child can be identified unless their parent or guardian has agreed. A child must never be the main subject.
+4. **Live position.** Live sharing and emergency links are for the adult who has the account. Don't use them to share a child's position.
 
-## Designated child-safety contact
-{{child_safety_contact_email}}. This person can speak to our CSAE prevention, review and enforcement practices.
+## How to report
+- **In the app:** choose **Report** on a photo, comment, profile, time, result, race or chat message. Choose the child-safety reason.
+- **A photo:** choose "A child is identifiable in this photo". The photo is hidden straight away until we review it.
+- **A chat:** press and hold a message, or open the chat's options, then choose Report. The reasons include "May involve a minor" and "Sexual content".
+- **Anything else:** use "Report a safety concern" in Help & legal, or write to {{child_safety_contact_email}}. You don't need an account to write to us.
 
-## If a child is in immediate danger
-Call **999** (Police) or the Children's Authority hotline **996** / **800-2014** in Trinidad and Tobago.
+We don't tell the person you report who reported them.
 
-_The hotline numbers must be confirmed by the attorney review before launch._
+## What we do
+- Child-safety reports are reviewed before all others, and we aim to review them within 48 hours at most. Administrators are alerted when one arrives.
+- **Chat:** chats are private and are **not end-to-end encrypted**. We see a chat only when someone reports it. The administrator sees the reported messages and up to 20 before them, and each view is recorded. We keep a copy of those messages even if someone deletes them.
+- When we find CSAM or CSAE, we remove it, suspend the accounts involved, keep the evidence securely and report it to the authorities.
+- We report to the Trinidad and Tobago Police Service, the Children's Authority of Trinidad and Tobago and, for CSAM, the National Center for Missing & Exploited Children (NCMEC) in the United States.
+
+Please don't copy or forward material that shows child abuse, even to report it. Tell us where it is.
+
+## Child-safety contact
+{{child_safety_contact_email}}

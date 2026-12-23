@@ -1,129 +1,233 @@
 ---
 slug: privacy
 title: Privacy Policy
-version: 2026-12-14-draft8
+version: 2026-12-22-draft9
 ---
 # RunLime Privacy Policy
 
-**Last updated:** 14 December 2026 (draft)
+**DRAFT, pending legal review.** Last updated: 22 December 2026
 
-RunLime is a calendar for 5K and similar road races in Trinidad and Tobago, with tools to RSVP, check in on race day, track your own runs and follow other runners. RunLime is operated by {{operator_name}} ("RunLime", "we", "us"). Contact us at {{support_email}}.
+This policy says what RunLime knows about you, why, who can see it and how to remove it. RunLime is a race calendar, run and walk tracker and runners' community for Trinidad and Tobago. It is operated by {{operator_name}} ("RunLime", "we", "us"). Contact us at {{support_email}}.
 
-We follow the General Privacy Principles of the Trinidad and Tobago Data Protection Act. We collect the minimum we need, keep your account private by default, and ask for your consent before using location, health-related data, or sharing anything publicly.
+**The short version**
+- Your account starts **Private**. Your routes are never shown to other people.
+- Your **live position** is shared only when you choose to share it. An **emergency link** works differently: anyone who has it can see where you are.
+- Coach answers, weight, height, step readings and heart rate **stay on your phone**.
+- We don't sell your data, show ads or use third-party analytics.
+- Your account data is stored in the United States.
 
 ## 1. Who can use RunLime
-RunLime accounts are only for adults aged **18 and over**. When you first open the app we ask for your date of birth before you choose how to sign in. If you are under 18, the app stops and nothing is sent to us. Children can come to events only with an adult. The adult can add them to their group as a **number** (we never collect children's names or other details).
+RunLime accounts are only for adults aged **18 and over**. We ask for your date of birth before you choose how to sign in. If you are under 18, the app stops and sends us nothing. Children can come to events with an adult, who adds them to their group as a **number**. We never ask for a child's name or details.
 
 ## 2. What we collect and why
 
-| Data | When | Why | Legal basis / choice |
-|---|---|---|---|
-| Email address, or your Google/Apple account identifier | Sign-in | To create and secure your account | Needed for the service |
-| Date of birth | Sign-up | To confirm you are 18+ | Needed for the service; it can't be changed in the app |
-| Display name, optional nickname, home area | Sign-up / profile | To show your profile and suggest nearby races | Needed for the service |
-| Profile photo (optional) | When you add one | To show with your name. On a Private account only you, people you have approved as followers and RunLime admins (for moderation) see it; everyone else sees your initials. On a Public account, all signed-in users see it. We remove location and other hidden details (EXIF data) from the file before it is stored | Your choice; you can change or remove it at any time |
-| Runner level (optional: Casual, Club runner or Competitive) | Sign-up / profile | Shown on your profile. It never changes how runs or times are checked | Your choice |
-| Account privacy setting (Private by default, or Public) | Settings | To control who can see your race passport and the races you are attending | Your choice |
-| Consent records (terms, privacy, location, health data, public sharing) | When you agree | To show what you agreed to and when | Legal obligation / your consent |
-| Emergency contact (optional) | Profile | So you have it on hand on race day | Your choice; it's encrypted before it is stored |
-| Followers, follow requests, blocks | When you use social features | To run followers and safety tools | Needed for those features |
-| Club memberships | When you join a club | To show club activity you opted into | Your choice |
-| RSVPs (status, number of adults and **number** of children in your group) | When you RSVP | Reminders; organisers see totals only | Needed for the feature |
-| Race-day check-ins (time and approximate location, rounded to about 100 m, with your phone's reported accuracy) | When you check in | To confirm you attended; check-ins count as races attended | Your choice, with location consent |
-| Failed check-in attempts (time, race, approximate location rounded to about 100 m, accuracy, result) and "I'm here but can't check in" requests (with any note you add) | When a check-in doesn't succeed, or you ask for help | So an admin can confirm you were there, and so a corrected race pin can approve your check-in later | Legitimate interest (fair check-ins). Attempts are deleted after 30 days |
-| Runs you record (GPS route, distance, duration, pace, splits, step count, estimated calories) | When you use the run tracker | Your private history and totals | Your choice, with location consent; private by default. Routes are never shown to anyone else; if we ever add a way to share one, the first and last 200 m will be hidden |
-| Body weight (optional, for calorie estimates) | Only if you enter it | To estimate calories | **Stays on your phone; never sent to RunLime.** Without it, calories are a general estimate, labelled as such |
-| Steps during a run | Only if you allow "physical activity" | To show steps for that run | Read from your phone's step counter during the run; only the run's total is saved with the run |
-| Community times you choose to share | When you share a result | To show it on that race's community board | Your choice; you can withdraw it at any time |
-| Reports you make and moderation records | When you report something, or something is reported | To keep the community safe. The person you report is never told who reported them | Legitimate interest / legal obligation |
-| In-app notifications, push notification token and notification preferences | When you use RunLime; the token only if you allow notifications | To tell you about follow requests, club approvals, changes to races you're going to (for example a new date), reminders and organiser updates about those races | Your choice; you can turn each type off |
-| Support messages | When you contact us | To help you | Needed to answer you |
-| Feedback you send (what it's about, your message, an optional screenshot, the screen you sent it from, app version, phone model) | When you use **Send feedback** | To fix problems and improve RunLime | Your choice. We remove location and other hidden details from the screenshot before it is stored. Never your location |
-| Survey answers | If you answer an optional survey in the app | To decide what to improve and what to build next | Your choice. Results are reviewed as a table without names; after the review, answers are unlinked from your account |
-| Usage counts (daily totals of which screens and features are used, such as "runs started: 12") | While you use the app | To see which features are used, so we improve the right things | Legitimate interest. These are totals only: no name, account, phone id, advertising id or location is sent with them, and they can't be linked to you. You can turn them off in Settings |
-| Subscription status (from Apple or Google, via RevenueCat) | If you subscribe | To unlock Premium | Needed for the service. We never see your card details |
-| Organiser details (organisation name, contact email and phone, website, description) and payment records for listings | If you apply as an organiser | To verify organisers and invoice listings | Contract / legal obligation (tax records) |
-| Crash reports (only once crash reporting is added; see section 4) | If the app crashes | To fix bugs | Legitimate interest. No advertising IDs, no session recordings, no location |
+### 2.1 Your account
+| What | Why | Your choice |
+|---|---|---|
+| Email address, or your Google or Apple account identifier | To create your account and sign you in | Needed |
+| Date of birth | To check that you are 18 or over | Needed. You can't change it in the app |
+| Display name, optional nickname, home area | To show your profile and suggest nearby races | Needed (nickname optional) |
+| Profile photo, runner level, profile style and a badge you choose to show | To show on your profile. We remove location and other hidden details from the photo before it is stored | Optional |
+| Privacy setting, followers, follow requests, blocks and club memberships | To control who sees what, and to run follows and clubs | Your account is Private unless you change it |
+| The versions and dates of the terms and notices you accepted | To show what you agreed to and when | Needed |
+| Emergency contacts: name, phone number and, if you add it, relationship (up to three people) | So you can quickly send them your location in an emergency | Optional. See section 4 |
 
-**Location.** We ask for location only "while using the app". Check-in reads your position once, when you tap **Check in**. If you start a run, tracking continues with the screen off and a visible notification (Android) or location indicator (iOS) for as long as the run lasts. We never track you in the background at any other time.
+### 2.2 Races, runs and walks
+| What | Why | Your choice |
+|---|---|---|
+| Whether you are going to a race, and the number of adults and children in your group | Reminders, and totals for the organiser | When you RSVP |
+| Race check-in: time and your position rounded to about 100 m | To confirm that you attended | When you tap **Check in** |
+| Check-ins that failed, and requests for help with a check-in | So we can put a mistake right | When it happens |
+| Runs and walks you record: route, times, distance, pace, steps, estimated calories, shoes | Your own history and statistics | When you record. Private |
+| Speed checks on runs and shared times | To keep boards fair. Reviewers see pace and split numbers, not your route | Applies to runs and times you save |
 
-**What we don't do:** we don't sell your data, we don't show ads, we don't use your data for advertising, and we don't share your precise location with other users.
+**Boards and badges** count race activity only: a recorded run linked to a race you checked in to, or an official result you confirm is yours. Everyday runs and walks never appear on them. Leaderboards are opt-in.
 
-## 3. Who can see what
-- **Other RunLime users:** your display name or nickname and runner level, and any community time you choose to share. On public accounts, also your profile photo, race passport and the races you are attending. On Private accounts, only the followers you approve see your photo, passport and races attending; others see your initials instead of your photo.
-- **Your approved followers** (private accounts): your race passport (races attended, total km) and the races you are attending.
-- **Club leaders:** that you asked to join their club, and your display name (your photo only if your account is Public or they are an approved follower). Everyone who opens a club page sees its leaders' display names. If someone names you as the leader of a new club, we use the sign-in email they type only to find your account, and tell you if you're appointed. Club turnout shows only counts of opted-in members, and is hidden below a minimum number.
-- **Organisers:** totals and trends for their own events (including the total number of children, never their names or ages) and counts of opted-in club members. They don't see who is going, and never see your email, date of birth or contact details.
-- **Our administrators:** only what they need to run and moderate the service. They can't read your emergency contact. Every administrator action is recorded in an audit log.
-- Your runs, routes, times and history are **private** unless you share a result.
+### 2.3 Photos, comments, times and chat
+| What | Why | Your choice |
+|---|---|---|
+| Photos, captions, cheers and comments | To show them to the people your privacy setting allows. We remove location and other hidden details from photos before storing them | When you post |
+| The photo statement you tick, with its version and time | To show that you confirmed you may share the photo | Each time you post |
+| Race times you share, recorded or typed in | To show on that race's community board | When you share. You can withdraw a time |
+| Chat messages and chat photos, the time, and whether they were delivered and read | To deliver your chats and act on reports | When you chat |
+| Chat settings | To follow your choices | You can change them |
 
-## 4. Service providers
-We use trusted providers that process data on our behalf under contract:
-- Supabase (database, authentication, file storage). **Your data is stored in {{hosting_region}}.**
-- Cloudflare (website hosting)
-- Google (Gmail) for sign-in emails (your email address and the one-time code) and for report alerts to our own support inbox (the report category and time only, never the report text or anyone's name)
-- Nominatim (OpenStreetMap Foundation), only for organisers and admins: when they press **Search** to find a race venue, our server sends the search words (for example "Queen's Park Savannah") to Nominatim. It receives no account details and not your device's address; results are cached.
-- Google Maps (link only), only for organisers and admins: the race-editing pages have an "Open in Google Maps (satellite)" link. Nothing is sent to Google unless you tap it. If you do, Google Maps opens in a new tab or app with the race pin's location, and Google receives what any visit to its site sends (such as your IP address) under Google's own privacy policy. Runners' data is never sent.
-- OpenFreeMap (map tiles). Like any website your device loads, it receives your device's IP address and the map area being shown. It receives no account details.
-- Apple and Google (sign-in, app stores, in-app purchases)
-- Expo (app builds and push notification delivery: your phone's push token and the notification text)
-- Google Firebase Cloud Messaging (delivers push notifications to Android phones: the push token and the notification text)
-- When these features are added: RevenueCat (subscription status) and Sentry (crash reports). We will update this list before either receives any data.
+### 2.4 Official race results
+A race's organiser, or RunLime with the organiser's permission, can publish official results: names, bib numbers, categories and times. If you tap "This is me", we link that line to your account. **Anyone can ask for their line to be removed**, with or without an account.
 
-We use **no third-party analytics or advertising service** in the app or on the website.
+### 2.5 Alerts, support, feedback and usage counts
+| What | Why | Your choice |
+|---|---|---|
+| Notifications, your phone's push token and your notification settings | To tell you about races, follows, clubs and messages | You can turn types off |
+| The areas and distances you choose for race alerts | To tell you about matching races and closing dates. Alerts don't use your current position | Optional |
+| Support messages, the app version and whether your phone is Android or iPhone | To answer you | When you write to us. No location is added |
+| Feedback, an optional screenshot you can check first, the screen you were on, the app version and phone model | To fix and improve RunLime | Optional. No location is added |
+| Survey answers | To learn what pilot runners want. They are linked to your account so nobody answers twice | Optional |
+| Usage counts: how many times each screen or feature is used per day | To see what people use. Stored only as daily totals, with no link to you or your phone | On unless you turn it off in Settings. When you turn it off, counts not yet sent are deleted |
+| Reports, and what we decided | To keep people safe. We don't tell the person you report who reported them | When a report is made |
 
-This means your data is transferred to and stored outside Trinidad and Tobago, mainly in the United States. Where it is, we rely on our providers' contractual safeguards.
+### 2.6 Organisers
+If you apply as an organiser, we keep the organisation's name, contact email and phone, website and description. If you ask for a free Featured listing, we keep that request. The pilot takes no payments.
 
-## 5. How long we keep data
-| Data | Kept for |
+## 3. Your location
+RunLime asks for location only while you use the app. If you start a run or walk, recording continues with the screen off, and your phone shows that it is recording. This is when your location is used:
+
+| When | What happens | Who can see it |
+|---|---|---|
+| **Near me** | Your phone sorts races by distance | Only you. It stays on your phone |
+| **Check in** | One position, rounded to about 100 m, is saved | RunLime administrators |
+| **Recording a run or walk** | Your route is saved to your account | Only you. We don't show it to other people |
+| **Live sharing** | Your latest position is sent to RunLime while you share | The approved followers you choose, inside the app (section 3.1) |
+| **Emergency screen** | Your position is shown on your phone and sent to an address service to find the street (section 4) | Anyone holding your phone. Nobody else unless you send it |
+| **Emergency link or message** | Your street and position are shared | **Anyone who has the link or message** (section 4) |
+| **Weather** | A rough position is sent to a weather service (section 3.2) | The weather service |
+
+### 3.1 Live sharing with followers
+- It starts only when you choose to share during a run or walk. You choose up to five approved followers, and the app shows you who they are.
+- Only those followers can open the link, signed in to the RunLime app. The person must still be your approved follower, and not blocked.
+- We keep only your latest position and its time. Live sharing does not build a history of where you went.
+- If your phone loses signal, followers see your last position and its time, marked as not current. After about two minutes your phone tells you.
+- It ends when you stop it, when the run ends or after 4 hours, whichever comes first. When you stop, your phone stops sending at once. If your phone has no connection at that moment, followers may still see your last position until your phone reconnects or the 4 hours end. The app tells you while this is still being closed, and keeps trying.
+- A follower can save or pass on what they saw. Share only with people you trust.
+
+### 3.2 Weather
+RunLime uses the weather service **Open-Meteo**. It receives a rough position and your phone's internet address, but nothing about your account.
+- **Heat guide:** when you open it, the app sends the centre of the town you pick, or your position rounded to about 11 km if you choose "Near me".
+- **Rain and storm messages for training:** the app sends your phone's last known position rounded to about 5 km, if you already allow location. Otherwise it sends the centre of your home area. You can turn this message off on the Coach screen.
+
+For training messages, the forecast and rough position are kept on your phone for up to 12 hours, then deleted. We don't store weather or these positions on our servers.
+
+## 4. Emergencies
+**RunLime is not an emergency service. It does not watch over you, detect emergencies, or call or alert anyone for you.** You make the call and you press send.
+
+**On the Emergency screen.** While it is open, your phone finds your position and sends it, to about 1 metre, to OpenStreetMap's address service (Nominatim) to look up the street or address. That service also receives your internet address. It does not get your name or account. If there is no connection or no address is found, the app tells you to say the street, junction or landmark you can see.
+
+**On a locked phone.** While you are recording on an Android phone, the run notification lets anyone holding your phone open the emergency numbers, the race's emergency details and where you are, without unlocking it. This is so that someone can help you. It does not show your name, runs, profile or messages.
+
+**Sending a message.** An emergency message you send includes your street or address, the time of that position, and a map link. **Anyone who receives it, or has it forwarded to them, can read it.** It goes through the messaging app you choose, under that app's own terms.
+
+**The emergency link.** This is for emergencies only.
+- It opens in any web browser. The person doesn't need RunLime or an account. **Anyone who has the link can see your location, including people it is forwarded to.**
+- It shows your street or address first, with the time, and a map link. It updates while your phone has power and a connection.
+- It lasts **6 hours, or until you stop it**. After 3 hours the app asks if you still need it. If you don't answer, it stays on.
+- While it is on, your phone shows that you are sharing.
+- When you stop it, the link stops showing your location. If your phone has no connection when you stop, this may take until your phone reconnects.
+- If nobody stops it, the link shows your last known street and its time for **24 hours after it ends**. Then it is removed.
+
+**Emergency sharing with followers.** You can also share your live position with followers from the Emergency screen during a run. The app shows you who can see it. It stays on if you close the message window without sending, until you stop it or it ends as in section 3.1.
+
+### 4.1 If a runner has saved you as an emergency contact
+Runners can save up to three people's names and phone numbers. **We ask runners to tell you, and get your agreement, before they save you.** RunLime does not contact you itself. You would hear from the runner, by a message they send.
+- Your details are encrypted, and no RunLime page shows them to our administrators. They are used only when the runner chooses to message you.
+- You can ask the runner to remove you at any time. They can do it in the app.
+- You can also write to {{support_email}} and tell us the runner's name. Because your details are encrypted, we can't search for you by name or number. We will ask the runner to remove you. If they don't, we will delete the emergency contacts saved on their account.
+- If the runner deletes their account, your details are deleted with it.
+
+### 4.2 Race medical details
+An organiser can add the medical tent's location and an emergency contact's name and phone number for a race. **On race day these are public**, in the app and on the race's web page. They are shown on the day of the race, and up to 12 hours after the start. At other times only the race's team and our administrators can see them.
+- Your phone keeps a copy for that time so that it works without signal.
+- The organiser must have the person's agreement, and can change or remove the details at any time. They stay saved until the organiser removes them or the race is deleted.
+- If your number is shown and you want it removed, ask the organiser or write to {{support_email}}.
+
+## 5. Coach, plans, steps and heart rate
+Some information never leaves your phone to go to RunLime.
+
+**Coach.** Coach keeps your goal, age band, health answers, weight and height if you give them, weekly check-ins, how each outing felt, and your plan. It uses them to suggest and adjust your plan. They are **encrypted on your phone and never sent to RunLime**, so we can't see them or recover them. They don't move to a new phone. An outing you record is saved to your account like any other, but not its link to Coach or how it felt.
+
+**Weight and calories.** You can enter your weight in the tracker and, separately, in Coach. Both stay on your phone. We use weight only to estimate calories and shape your plan. When you save a run, the estimated calories are saved with it, and whether your weight was used. The weight itself is not.
+
+**Race plans and guided workouts.** Your plan and the runs you link to it stay on your phone.
+
+**Daily steps.** You choose whether to turn this on, and where steps come from:
+- **Health Connect (Android) or Apple Health (iPhone):** the app reads daily totals for up to 30 days while the steps screen is open. It doesn't keep them.
+- **Your Android phone's own step sensor:** the app takes a reading about every 15 minutes, including when RunLime is closed. It doesn't use your location for this. Readings stay on your phone for up to 31 days.
+
+Steps are never sent to RunLime, except the step total of a run you record, which is saved with that run. If you use the phone's sensor and rain messages, the same reading also checks the weather on training mornings. A small file on your phone holds your next training dates, a rough position and the message for up to 7 days.
+
+**Workouts and heart rate.** You can choose to view recent workouts from Health Connect or Apple Health, for the last 14 days. Heart rate is a separate choice. RunLime shows it to you, then forgets it. It is not uploaded, and not used for Coach, boards, sharing or anything else. RunLime never writes to your health records.
+
+**Monthly challenges.** Your progress stays on your phone. If you choose "Let friends see I joined", we store your account and the month. Friends are people you follow who follow you back. If they also chose this, they see your name and photo, never your progress. We remove the entry when you turn it off or leave the challenge, or after the month ends. If your phone has no connection when you leave, the app shows that this is still waiting and tries again.
+
+**Voice coach.** Your phone's own speech software reads the words aloud. RunLime doesn't record you or use the microphone.
+
+## 6. Who can see what
+- **Anyone signed in to RunLime:** your name, runner level, and race times you share. If your account is **Public**: also your photos, race history, total distance and the races you are going to.
+- **Your approved followers:** if your account is **Private**, only they see your photo, race photos, race history, total distance and the races you are going to.
+- **Photos you post:** the same people. They never appear on the public website. Everyone who can see a photo sees its comments and the number of cheers. Nobody sees a list of who cheered.
+- **Leaderboards:** if you opt in, your chosen name, distance and races.
+- **Official results:** everyone, including people without an account.
+- **Chat:** the people in the chat. **Chat is not end-to-end encrypted**, so our systems could technically read messages. We don't read chats as a routine. If a message is reported, an administrator sees the reported messages and up to 20 before them, and each view is recorded.
+- **Club leaders:** that you asked to join, and your name. If you lead a club, everyone who opens its page sees your name. Clubs, teams and employers see only group totals, shown as ranges and hidden for small groups.
+- **Organisers:** totals for their own race: how many people are going, may go or checked in, and the number of children. These are exact, even for one person. They don't see names.
+- **Sponsors:** nothing about you.
+- **Our administrators:** what they need to run RunLime, answer you and act on reports. No RunLime page shows them your routes or your emergency contacts, and they can't see anything that stays on your phone. Their actions are recorded. The person who runs our database could technically reach data stored there.
+
+If you share a finisher card, a "Your year" picture, a run file or a link through another app, that app and the people you send it to receive it. Alerts on your lock screen can be read by people near your phone.
+
+## 7. Companies we use
+| Service | What it does | What it receives |
+|---|---|---|
+| **Supabase** | Database, sign-in and file storage | Your account data |
+| **Cloudflare** | Runs our website | Visits to the website, including internet addresses |
+| Google (Gmail) for sign-in emails | Sends codes, and report alerts to our support inbox | Your email address and code. Alerts give only the type of report and the time |
+| **Google or Apple sign-in** | Signs you in, if you choose it | Your sign-in with them |
+| **Expo** and **Google Firebase** | Deliver notifications to your phone | Your phone's push token and the notification text |
+| **OpenStreetMap (Nominatim)** | Finds the street on the Emergency screen | Your position to about 1 metre and your internet address |
+| **Open-Meteo** | Weather | A rough position and your internet address |
+| **OpenFreeMap** | Map pictures | The map area shown and your internet address |
+| **Google Maps** | Opens only if someone taps a map link | The position in the link, and what any website visit sends |
+| **Health Connect** or **Apple Health** | Gives RunLime steps and workouts, if you allow it | Nothing from RunLime |
+
+Organisers can also search for a venue. Our server sends the words they type to Nominatim, with nothing about any runner.
+
+**Your data is stored in {{hosting_region}}.** That means it leaves Trinidad and Tobago. Some of these companies may also handle data in other countries.
+
+We use **no third-party analytics or advertising service**. We will update this policy before we add crash reporting or paid subscriptions.
+
+## 8. How long we keep things
+| What | How long |
 |---|---|
-| Account and profile | Until you delete your account |
-| Profile photo | Until you replace or remove it, delete your account, or we remove it for breaking our rules. The file itself is deleted |
-| Incomplete sign-ups (age gate not finished) | Deleted automatically within about 1 hour |
-| Runs, RSVPs, check-ins, follows | Until you delete them or your account (you can download any run as a GPX file, and all of it is in "Download my data") |
-| Failed check-in attempts | 30 days |
-| "I'm here but can't check in" requests | Until you delete your account |
-| Shared community times | Until you withdraw them or delete your account |
-| Feedback and its screenshot | 12 months after we close it, or until you delete your account |
-| Survey answers | Until you delete your account; after the review they are kept only without any link to you |
-| Usage counts | Totals only, not linked to anyone |
-| In-app notifications | 90 days |
-| Push delivery records | 90 days |
-| Moderation records | Up to 2 years after the case closes |
-| Organiser payment records and invoices | 7 years (tax law), with the person detached after account deletion |
-| Audit log of administrator and organiser actions | Kept for accountability. It never contains personal fields, and entries become unlinkable to you once your account is deleted |
+| Account, profile, runs, walks, RSVPs, check-ins, follows and emergency contacts | Until you delete them or your account |
+| Sign-ups that were never finished | About 1 hour |
+| Failed check-ins | 30 days |
+| Live sharing position | Until sharing ends |
+| Emergency link position | Until you stop it. If nobody stops it, until 24 hours after it ends |
+| Photos | Until you delete them, or 12 months after posting |
+| Shared race times | Until you withdraw them |
+| Official results | Until the organiser or we remove them |
+| Chat messages | Until they are deleted. You can delete a message for everyone within 15 minutes of sending it |
+| Copies of reported chat messages | 12 months after the report is closed, even if the message or account is deleted |
+| Notifications | 90 days |
+| Support messages and feedback | 12 months after we close them. We may take a little longer to remove feedback that has a screenshot |
+| Survey answers | Until the pilot review ends. Then we delete them or remove the link to you |
+| Reports and moderation decisions | While we need them to keep people safe. There is no fixed end date yet. Reports about you are deleted with your account, apart from copies of reported chat messages |
+| Record of administrator and organiser actions | Kept, with no names. After you delete your account it can't be linked to you |
+| Usage counts | Daily totals, not linked to anyone |
+| Pilot data | We may delete it when the pilot ends. We will tell you first |
 
-## 6. Your rights and choices
-- **See and download your data:** Profile → Your data → Download (in the app or on the web).
+**Backups.** We are setting up encrypted backups of our database, kept for 30 days with GitHub. Once they start, data you delete can stay in a backup until that backup expires. If we ever restore a backup, deleted data can come back until we remove it again.
+
+## 9. Your choices
+- **Download your data:** Menu → Your data. The file includes your emergency contacts and links to your photos that work for 24 hours for anyone who has them, so keep it safe. After you save or share it, the app deletes its own copy. The download doesn't include things kept only on your phone.
+- **Export Coach data:** on the Coach screen. The copy you save is yours to look after.
 - **Correct your data:** edit your profile. To correct your date of birth, contact support.
-- **Withdraw consent:** turn off location, health data, notifications or public sharing in Settings at any time.
-- **Delete your account:** in the app (Profile → Delete account) or at {{website}}/delete-account. Deletion is immediate and permanent, apart from the records we must keep by law (section 5).
-- **Complain:** contact us first at {{support_email}}. You may also contact the Office of the Information Commissioner of Trinidad and Tobago once that office is operating.
+- **Change your mind:** turn off location, notifications, steps, health access, usage counts, alerts, leaderboards or live sharing at any time in the app or your phone's settings.
+- **Delete your Coach data:** on the Coach screen. This clears your phone only, so turn off "Let friends see I joined" separately.
+- **Sign out or switch account:** this removes Coach data, plans, weight, step readings and rain messages from the phone. Runs still waiting to upload stay on the phone for your account only.
+- **Delete your account:** in the app or at {{website}}/delete-account. See [Delete your RunLime account](/delete-account) for what is deleted, what is kept and how long it can take.
+- **Ask or complain:** write to {{support_email}}. You may also be able to complain to the data protection authority in Trinidad and Tobago.
 
-## 7. Security
-Data is encrypted in transit (HTTPS) and at rest. Your emergency contact is also encrypted with a separate key before it is stored. Access is controlled by row-level security in our database. Administrators must use two-factor authentication.
+## 10. Security
+Data is encrypted while it travels and while it is stored. Emergency contacts have an extra layer of encryption. Our administrators must use two-step sign-in. No system is perfectly secure.
 
-## 8. Cookies and similar technologies
-**The only cookie the website sets is the sign-in cookie.** It is set by our authentication provider (Supabase) when you sign in, keeps you signed in, and is deleted when you sign out. Without it, sign-in can't work, so it is strictly necessary. If you never sign in, the website sets no cookie of its own.
+## 11. Cookies
+**The only cookie the website sets is the sign-in cookie.** It keeps you signed in and goes when you sign out. Our website host, Cloudflare, may also set a security cookie.
 
-The website also stores two small items in your browser (not cookies), both needed for the 18+ age check:
-- your date of birth, kept only until you close the browser tab, so you don't have to type it twice while signing up;
-- if you are under 18, a note of the time the age check stopped you (no date of birth, nothing else), so the website keeps showing the block for 24 hours. It is never sent to us.
+The website keeps two small notes in your browser for the age check: your date of birth, until you close the tab, and, if you are under 18, the time you were stopped, so that the block lasts a day. The second note is never sent to us.
 
-We use **no analytics or advertising cookies**, and no tracking pixels. If we add website analytics, it will be **cookieless** (no cookies and no device identifiers stored in your browser). Our hosting provider, Cloudflare, may set a strictly necessary security cookie to protect the website from attacks.
+We use **no analytics or advertising cookies**. If we add website analytics, it will be cookieless. Because of this, we do not show a cookie banner.
 
-Because we only use strictly necessary cookies and storage, we **do not show a cookie banner**. You can still block or delete cookies in your browser settings; if you block the sign-in cookie you won't be able to sign in.
+## 12. Changes and contact
+If we make an important change, we will tell you in the app before it takes effect. The version is shown at the top of this page.
 
-The mobile app does not use cookies. It keeps your sign-in securely on your device.
-
-_Draft note for the attorney: please confirm that no cookie consent banner is needed for strictly necessary cookies and storage under Trinidad and Tobago law, and for visitors from other countries (for example the EU ePrivacy rules)._
-
-## 9. Changes
-If we make material changes, we'll tell you in the app before they take effect. The version and date are shown at the top of this page.
-
-## 10. Contact
 {{operator_name}} · {{support_email}}
-
-_Draft notes for the attorney (Phase 3): (1) [resolved 30 October 2026: photos on Private accounts are now shown only to approved followers, the person and admins] (2) reporters are not identified to the reported person but reports are kept up to 2 years; (3) organisers see a children total per race, never names or ages; (4) naming another person as a new club's leader looks up their account by the email typed, so the requester learns whether an account exists for that email (limited to 3 requests a week); please confirm this is acceptable._
-
-_Draft note for the attorney: RunLime identifies its operator by name and contact email only; the operator's residential address is deliberately not published here (owner decision, 15 October 2026). Please confirm that no postal address is legally required on this page._

@@ -1,19 +1,46 @@
 ---
 slug: health
 title: Health Disclaimer
-version: 2026-12-14-draft2
+version: 2026-12-22-draft3
 ---
 # Health Disclaimer
 
-- RunLime is a fitness and event app. **It isn't a medical device and doesn't give medical advice.**
-- Talk to a doctor before starting a new exercise programme, especially if you have a heart condition, high blood pressure, diabetes, asthma, are pregnant, or have any other health concern.
-- **Distance, pace, splits, steps and calories are estimates.** They depend on your phone's GPS and motion sensors, and may be inaccurate.
-  - Calories are estimated from your weight (if you choose to add it), your pace and published activity values. They aren't a measurement.
-- Stop running and get help if you feel chest pain, faintness, severe breathlessness or dizziness.
-- **Guidance features are general, not personal medical advice.** This includes the **heat guide** (weather-based suggestions for pace and drinking), the **voice coach** (spoken updates and encouragement during a run or walk), and any **guided workouts or training plans** we add. They don't know your health and can't tell whether a run is safe for you.
-  - **Talk to a doctor before starting a training plan** or any new or harder exercise.
-  - **Stop at once if you feel unwell**, whatever the app, a plan or the voice coach says.
-  - Weather data can be wrong or out of date. Judge the conditions yourself.
-- Trinidad and Tobago is hot and humid. Hydrate, use sun protection, and avoid running in extreme heat.
-- Stay aware of traffic. Follow marshal instructions and the law. Don't look at your phone while crossing roads.
-- Emergency: call **990** (ambulance) or **999** (police).
+**DRAFT, pending legal review.** Last updated: 22 December 2026
+
+**RunLime is not a doctor, a medical service or a medical device. It does not give medical advice.**
+
+## Stop if something feels wrong
+**Stop and get medical help if you feel pain, chest discomfort, dizziness, faintness or shortness of breath**, whatever the app, a plan or the voice coach says.
+
+In an emergency in Trinidad and Tobago, call:
+- **811** for an ambulance
+- **999** for the police
+- **990** for the fire service, or as a backup for an ambulance
+
+RunLime does not detect emergencies and does not call anyone for you.
+
+## Before you start
+Check with a doctor before you start or increase activity, especially if you:
+- have a heart condition, high blood pressure, diabetes, asthma or another health condition
+- are pregnant
+- take medication for your heart or blood pressure
+- have a joint or bone problem
+- have not been active for a long time
+
+Coach asks a few health questions. If you answer yes to any, it asks you to check with a doctor first. Your answers stay on your phone, so nobody at RunLime sees them or checks them.
+
+## What RunLime suggests is general
+- Coach, training plans, guided workouts, step goals, challenges, the heat guide and the voice coach use general fitness guidance and the answers you give. **They can't tell whether an activity is safe for you.**
+- If you tell Coach that an outing caused pain or made you unwell, it pauses your plan. Only start again when you feel well, ideally after a check with a doctor.
+- The weight-loss goal suggests activity only. RunLime does not give diets or calorie targets. Get advice from a doctor before you try to lose weight.
+- You can always walk, slow down, skip a day or stop.
+
+## Numbers are estimates
+- Distance, pace, steps, calories, heart rate and predicted times can be wrong. They depend on your phone, your watch and what you enter.
+- Calories are estimated from your activity and your weight, if you enter it. They are not a measurement.
+- Weather information can be wrong or out of date. Judge the conditions yourself.
+
+## Look after yourself
+- Trinidad and Tobago is hot and humid. Drink water, protect yourself from the sun, and avoid hard exercise in extreme heat, storms and lightning.
+- Watch for traffic. Don't look at your phone while you cross a road. Keep the volume low enough to hear what is around you.
+- Follow the law and the marshals.

@@ -30,7 +30,7 @@
 | **Apple: Sign in with Apple** | When the Apple account is paid for | Sign-in on iOS | Name (first sign-in only), email or private relay email, Apple user ID | Apple | Code exists; deferred |
 | **RevenueCat** | 7 | Premium subscription status | App user ID, store purchase receipts, subscription status. No card details | United States | Apple/Google take the payment |
 | **Apple App Store / Google Play Billing** | 7 | Premium purchases | Handled by the stores; we receive the subscription status only | Apple / Google | Refunds follow store rules (Refund Policy §2) |
-| **Sentry** (crash reports) | 8 | App and web crash reports | Stack traces, device model and OS, app version. No names or emails (scrubbed) | To choose: EU or US data region | Opt-out in Settings (Privacy Policy table) |
+| **Sentry** (crash reports; not in the app today) | 8 | App and web crash reports | Stack traces, device model and OS, app version. No names or emails (scrubbed) | To choose: EU or US data region | Opt-out in Settings (Privacy Policy table) |
 | **PostHog** (analytics) | 8 | Privacy-respecting usage analytics | Anonymous events. **Cookieless on the web** (memory persistence), no advertising IDs, no session recordings | To choose: EU or US cloud | Opt-out in Settings. Must stay cookieless (Privacy Policy §8) |
 | **Domain email service** (e.g. a transactional email provider) | Before public launch | Sign-in emails from the RunLime domain | Recipient email and the code | To choose | Replaces Gmail SMTP |
 
@@ -38,3 +38,10 @@
 - No advertising networks, no advertising IDs, no data brokers, no session-replay tools.
 - No Google Maps / Apple Maps SDKs (MapLibre + OpenFreeMap, owner decision 2026-10-15).
 - No card payment gateway (organiser payments by bank transfer only).
+
+## Changes since this table was written (22 December 2026)
+- **Nominatim** also gets a runner's position to about 1 metre, straight from the phone, while the Emergency screen or the lock-screen sheet is open. The public server allows about one request a second for the whole app, so check this before public launch.
+- **Google Maps** links are also in emergency messages, and in the emergency link from build 11.
+- **Open-Meteo** also supplies rain and storm messages for training (position rounded to about 5 km, or the home area). Its free service is for non-commercial use.
+- **Health Connect / Apple Health** give steps and workouts to the phone only.
+- **The phone's own speech software** reads the voice coach aloud.

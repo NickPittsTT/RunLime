@@ -2,7 +2,7 @@
 # Runs inside an emulator step of "Android UI check" (flow: phase7-restart). Owner's walk of 23 Dec 2026 (T-4; message
 # 2026-12-23-05): the phone ends RunLime's process during a run (not a force stop), RunLime is swiped away, positions go on
 # arriving, RunLime is opened, the phone is locked. Expected: the run card with moving time is back by itself, and the
-# Emergency card never stands alone. Then the same with an emergency link and no run. Synthetic data on the runner's own
+# Emergency card does not stay alone. Then the same with an emergency link and no run. Synthetic data on the runner's own
 # database only.
 #   $1 = a14 | a16
 set -u
@@ -43,6 +43,40 @@ end_app() {
   adb shell "su 0 kill -9 $p"; sleep 1
   state "process ended (was $p)"
   adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; adb shell input swipe 540 1300 540 150 200; sleep 3; adb shell input keyevent KEYCODE_HOME
+}
+# BR-5: in deep sleep an app's own timers stand still while Android's clock goes on. An emulator never sleeps, so the process is
+# stopped for 75 s: the same for its timers. The recording is fine, so both cards must still be there.
+asleep() { # $1 = run | link, $2 = title of its card
+  local p; adb shell input keyevent KEYCODE_HOME; sleep 2; p=$(adb shell pidof $APP | tr -d '\r')
+  adb shell "su 0 kill -STOP $p"; sleep 75; state "$1, 75 s asleep"; adb shell "su 0 kill -CONT $p"; sleep 2
+  [ "$(adb shell pidof $APP | tr -d '\r')" = "$p" ] || say "INFO  $M: $1: the process did not live through the sleep"
+  shows '(Emergency)' && shows "$2" && pass "$1: both cards stay while the phone sleeps" || fail "$1: a card left while the phone slept"
+  # The alarm that keeps the card in sleep, rung by hand while the recording is fine: it renews the card and says nothing.
+  adb logcat -c; adb shell "su 0 am broadcast -n $APP/expo.modules.location.services.RunLimeCardAlarm" >/dev/null 2>&1; sleep 3; notes "$1, alarm"
+  adb logcat -d 2>/dev/null | grep -a -q 'RunLimeEmergency.*kept by the alarm' && shows '(Emergency)' && shows "$2" && ! shows 'Your phone closed RunLime' \
+    && pass "$1: the alarm keeps the Emergency card" || fail "$1: the alarm does not keep the Emergency card"
+}
+# T-4 with BR-5: nothing runs any more, Android does not start it again, no position comes and nobody opens RunLime. The
+# Emergency card may stay some minutes; then the notice must take its place, also with the phone in deep sleep (Doze).
+drop() { # ends the process and drops the service Android would start again
+  local i p
+  for i in 1 2 3 4 5; do
+    p=$(adb shell pidof $APP | tr -d '\r'); [ -z "$p" ] && [ $i -gt 1 ] && break
+    adb shell "su 0 kill -9 $p; su 0 am stopservice -n $APP/expo.modules.location.services.LocationTaskService" >/dev/null 2>&1; sleep 3
+  done
+}
+replaced() { # $1 = run | link
+  local i ok=no; adb shell input keyevent KEYCODE_HOME; sleep 2; drop; adb logcat -c; state "$1, nothing left"
+  adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep 2
+  echo "    deep sleep: $(adb shell dumpsys deviceidle force-idle | tr -d '\r')"
+  for i in $(seq 1 48); do
+    sleep 15; notes "$1, waiting" >/dev/null; shows 'Your phone closed RunLime' && { ok=yes; break; }
+  done
+  echo "    still: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"
+  adb logcat -d 2>/dev/null | grep -a -E 'RunLimeEmergency|LocationTaskConsumer' | tail -5
+  adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset; adb shell input keyevent KEYCODE_WAKEUP; sleep 2
+  [ $ok = yes ] && pass "$1: nothing left, phone in deep sleep: the notice came after about $((i * 15)) s" || fail "$1: nothing left, phone in deep sleep: no notice within 12 minutes"
+  alone && fail "$1: the Emergency card stands alone" || pass "$1: the Emergency card does not stand alone"
 }
 # With a PIN: without one the emulator has no lock screen at all.
 locked() { adb shell dumpsys activity activities 2>/dev/null | grep -a -q -i 'KeyguardShowing=true'; }
@@ -101,10 +135,10 @@ flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\""
 if see "Recording continues with the screen locked.*" 60000; then
   walk 0 10; state "run recording"
   service && shows 'RunLime is recording your run' && pass "run: the service and its card are there before" || fail "run: no service or card before the process ended"
+  asleep run 'RunLime is recording your run'
   end_app
   walk 11 30 # about a minute
   state "run, a minute later"
-  alone && fail "run: the Emergency card stands alone while nothing is recorded" || pass "run: the Emergency card does not stand alone"
   adb logcat -d 2>/dev/null | grep -a -E 'LocationTaskConsumer|RunLimeEmergency|RunLimeLock' | tail -15
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 12
   walk 31 36
@@ -144,14 +178,12 @@ position() {
   adb shell "su 0 am broadcast -a expo.modules.taskManager.TaskBroadcastReceiver -n $APP/expo.modules.taskManager.TaskBroadcastReceiver -d '?appId=$key&taskName=runlime-run-tracker'" 2>&1 | tail -1
 }
 silent() { # $1 = run | link, $2 = first screenshot number, $3 = title of its card
-  local i p
+  local i
   adb shell input keyevent KEYCODE_HOME; sleep 2
-  for i in 1 2 3 4 5; do
-    p=$(adb shell pidof $APP | tr -d '\r'); [ -z "$p" ] && [ $i -gt 1 ] && break
-    adb shell "su 0 kill -9 $p; su 0 am stopservice -n $APP/expo.modules.location.services.LocationTaskService" >/dev/null 2>&1; sleep 3
-  done
-  state "$1, service dropped"; adb logcat -c
+  drop; state "$1, service dropped"; adb logcat -c
   for i in 1 2 3 4; do position; sleep 4; done
+  # Longer than the Emergency card's old time limit of 60 s: it must not take the notice along (run 51426116903, Android 14).
+  sleep 45
   state "$1, positions without the service"
   adb logcat -d 2>/dev/null | grep -a -E 'TaskService|LocationTaskConsumer|RunLimeEmergency' | tail -8
   adb logcat -d 2>/dev/null | grep -a -q "Handling intent with task name 'runlime-run-tracker'" && [ -n "$(adb shell pidof $APP | tr -d '\r')" ] && ! service \
@@ -184,10 +216,11 @@ if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency
   for i in 1 2 3 4; do at 10.6561 -61.5170; sleep 3; done
   state "link on"
   service && shows 'You are sharing where you are' && pass "link: the service and its card are there before" || fail "link: no service or card before the process ended"
+  asleep link 'You are sharing where you are'
   end_app
   for i in $(seq 1 15); do at 10.6562 -61.5170; sleep 3; done
   state "link, a minute later"
-  alone && fail "link: the Emergency card stands alone while nothing is shared" || pass "link: the Emergency card does not stand alone"
+  replaced link
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 12
   for i in $(seq 1 6); do at 10.6564 -61.5170; sleep 3; done
   shot 75-link-reopened; state "link, opened again"

@@ -64,5 +64,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 56 | [2026-12-23-01](history/2026-12-23-01.md) | OWNER LOG (no instruction): legal drafts reviewed, answers to L-1 to L-7 to follow | Info |
 | 57 | [2026-12-23-02](history/2026-12-23-02.md) | **Start the build 11 corrections** on `claude/phase-7-integration`. No merge, deploy or build | For Claude Code |
 | 58 | [2026-12-23-03](history/2026-12-23-03.md) | **Answers to L-1 to L-7.** Update the lawyer pack first (writing only, no merge), then carry on with build 11 | For Claude Code |
+| 59 | [2026-12-23-04](history/2026-12-23-04.md) | **Legal drafts, writing only:** replace "marshals" with the organiser's team, TTPS and TTFS; rebuild the lawyer pack | For Claude Code |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

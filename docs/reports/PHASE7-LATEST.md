@@ -73,8 +73,8 @@ before any review; the newer commit takes that service over instead.
 | CI on `ee288ae` | Passed, run 51391250028 |
 | CI on `5167046` (database tests, website) | Passed, run 51394567329 |
 | Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Failed, as it must: cause above |
-| Emulator, T-4 on the fixed app, run 51394571196 | Running |
-| Emulator, emergency link and one-tap Emergency, run 51394575425 | Running |
+| Emulator, T-4 on the fixed app (`3c4b5c2`), run 51400668869 | Running |
+| Emulator, emergency link and one-tap Emergency (`3c4b5c2`), run 51400673686 | Running |
 | Emulator, daily steps, plans paused after pain, library, run 51394579686 | Running |
 | iPhone | Not tested |
 

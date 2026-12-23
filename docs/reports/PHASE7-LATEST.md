@@ -13,8 +13,8 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: NOT READY.** Coded and pushed; the last emulator checks on the newest app commit `0ff01be` are still running (table below). When every
-check is green this line changes to "STATUS: READY FOR THE MAIN REVIEWER". Nothing merged,
+**STATUS: NOT READY.** The restart check on the fixed app failed on Android 14 (below). The app changed after that, so all three emulator checks run
+again on the newest commit. When every check is green this line changes to "STATUS: READY FOR THE MAIN REVIEWER". Nothing merged,
 deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
@@ -25,6 +25,8 @@ git diff bbcb1e9..origin/claude/phase-7-integration
 |---|---|---|---|
 | **BR-5** | The Emergency card stays while a run or link has its service, also when the phone sleeps and when no position arrives | ServiceBack, `phase7-restart` | Yes in ServiceBack; emulator run on the old app: table below |
 | BR-5, link | A request that hangs while the phone sleeps no longer holds up the emergency link's next positions | EmergencyLink | Yes |
+| T-4, words | When Android starts the service again by itself, the card says what is on now. Seen in run 51435612868: "RunLime is recording your run" while only an emergency link was on | ServiceBack, `phase7-restart` | Yes |
+| T-4, service | If Android ends only the service, "Your phone closed RunLime" is shown. Before, both cards went without a word | ServiceBack | Yes |
 | **BR-6** | Missing time and Moving time never share a second. No position for more than 3 minutes from Start is said, and left out of Moving time, pace and the first km | runs | Yes |
 | **BR-7** | The question after an hour always comes. An old run waiting for its answer no longer keeps an emergency link from its service | ServiceBack (5) | Yes |
 | **CI** | Test only | Emergency | Cause reproduced |
@@ -90,12 +92,15 @@ shows it, and the test now checks that.
 
 | Check | Commit | Result |
 |---|---|---|
-| App 773, shared 487, types, lint, secret scan | `0ff01be` | Passed here |
-| CI with database and website | `7fdfbe4` | **Passed:** 51436927093 |
+| App 775, shared 487, types, lint, secret scan | newest | Passed here |
+| CI with database and website | `d921e3d` | **Passed:** 51454724717. Repeat on the newest commit running |
 | Restart, **old app with the new checks**: must fail | `f09397a` | **Failed as it must:** 51435612868. Android 14 and 16: with RunLime asleep for 75 s the service was in front and the Emergency card was gone (BR-5). Android 14 only: "Your phone closed RunLime" gone again after a minute, for a run and for a link |
-| Restart, fixed app | `0ff01be` | Running: 51436722982 |
-| Emergency | `7fdfbe4` (same app code) | Android 14: all 52 checks passed (51439793627). Android 16 tested nothing: the emulator went "device offline" while RunLime was being opened. **Repeat running**; the script now tries the sign-in once more, only for that message. The first try (51436726802) tested nothing: Gradle could not download a plugin |
-| Daily steps | `0ff01be` | Android 14 and 16 passed, Android 11 running: 51436730738 |
+| Restart, fixed app | `0ff01be` | **Failed on Android 14:** 51436722982. Which check failed is not known: I cancelled the run to read it sooner, and GitHub then lost its log. My mistake. The step took 12 minutes longer than on the old app, so probably "nothing left, phone in deep sleep" found no notice within 12 minutes (Medium). Android 16 did not finish |
+| Restart | newest | Running; the Android 14 log is now kept as soon as it is done |
+| Emergency | `7fdfbe4` | Android 14: all 52 checks passed (51439793627). Android 16 tested nothing: the emulator went "device offline". Repeat on the newest commit running |
+| Daily steps | `0ff01be` | **Passed** on Android 11, 14 and 16: 51436730738. Repeat on the newest commit running |
+
+Two runs (51436726802, 51454720597) tested nothing: Maven Central refused the build's downloads (429). A second try now uses Google's copy of it.
 
 iOS: not tested.
 

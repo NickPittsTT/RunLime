@@ -9,6 +9,7 @@
 set -u
 M="${1:-a14}"; APP=tt.runlime.app.dev; PIN=1234
 mkdir -p /tmp/ui && cd /tmp/ui
+exec > >(tee -a "/tmp/ui/log-$M.txt") 2>&1 # also an artifact, readable while the next Android version still runs
 status=0
 say() { echo "$1" | tee -a result.txt; }
 pass() { say "PASS  $M: $1"; }

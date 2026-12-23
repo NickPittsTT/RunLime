@@ -36,7 +36,7 @@ index b286ea277f3658b62ab9fd9ed1df67359cea46fc..fff650eb0a2d555a39b3a6860cee526a
        mTaskManager.unregisterTask(taskName, LocationTaskConsumer::class.java)
        return@AsyncFunction
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702e1697058 100644
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..4f0bb36693335d0d61ada78c4fc61bd3625a5e5a 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 @@ -1,11 +1,13 @@
@@ -126,7 +126,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702
      stopForeground(true)
      stopSelf()
    }
-@@ -62,6 +108,126 @@ class LocationTaskService : Service() {
+@@ -62,6 +108,128 @@ class LocationTaskService : Service() {
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
      startForeground(mServiceId, notification)
@@ -142,11 +142,13 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702
 +  }
 +
 +  override fun onDestroy() {
++    val ended = runLimeInFront // nobody called stop(): Android ended the service, so recording or sharing stops here
 +    runLimeInFront = false
 +    runLimeTimer.removeCallbacks(runLimeRefresh)
 +    if (runLimeLive === this || runLimeLive == null) {
 +      runLimeAlarm(this, null)
 +      runLimeEmergencyNotice(false)
++      if (ended) runLimeServiceGone(applicationContext)
 +    }
 +    if (runLimeLive === this) runLimeLive = null
 +    super.onDestroy()
@@ -253,7 +255,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702
    }
  
    //region private
-@@ -106,6 +272,11 @@ class LocationTaskService : Service() {
+@@ -106,6 +274,11 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
@@ -265,7 +267,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702
        .setSmallIcon(iconsResId)
        .build()
    }
-@@ -114,11 +285,16 @@ class LocationTaskService : Service() {
+@@ -114,11 +287,16 @@ class LocationTaskService : Service() {
    private fun prepareChannel(id: String?) {
      val notificationManager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager
        ?: return
@@ -285,7 +287,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702
        notificationManager.createNotificationChannel(channel)
      }
    }
-@@ -143,6 +319,71 @@ class LocationTaskService : Service() {
+@@ -143,6 +321,71 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {

@@ -434,6 +434,13 @@ jobs:
           disable-animations: true
           ram-size: 2048M
           script: bash scripts/android-phase7-emergency.sh a14
+      - name: Log of Android 14 at once (emergency)
+        if: always() && inputs.flow == 'phase7-emergency'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: log-emergency-a14
+          path: /tmp/ui/log-*.txt
+          retention-days: 14
       - name: Fresh one-time code for the Android 16 emulator (emergency)
         if: always() && inputs.flow == 'phase7-emergency'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
@@ -462,6 +469,13 @@ jobs:
           disable-animations: true
           ram-size: 2048M
           script: bash scripts/android-phase7-restart.sh a14
+      - name: Log of Android 14 at once (restart)
+        if: always() && inputs.flow == 'phase7-restart'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: log-restart-a14
+          path: /tmp/ui/log-*.txt
+          retention-days: 14
       - name: Fresh one-time code for the Android 16 emulator (restart)
         if: always() && inputs.flow == 'phase7-restart'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp

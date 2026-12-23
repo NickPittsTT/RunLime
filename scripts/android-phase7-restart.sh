@@ -8,6 +8,7 @@
 set -u
 M="${1:-a14}"; APP=tt.runlime.app.dev
 mkdir -p /tmp/ui && cd /tmp/ui
+exec > >(tee -a "/tmp/ui/log-$M.txt") 2>&1 # also an artifact, readable while the next Android version still runs
 status=0
 say() { echo "$1" | tee -a result.txt; }
 pass() { say "PASS  $M: $1"; }
@@ -67,13 +68,15 @@ drop() { # ends the process and drops the service Android would start again
 }
 replaced() { # $1 = run | link
   local i ok=no; adb shell input keyevent KEYCODE_HOME; sleep 2; drop; adb logcat -c; state "$1, nothing left"
+  echo "    alarm set:"; adb shell dumpsys alarm | tr -d '\r' | grep -a -A3 'RunLimeCardAlarm' | head -12
   adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep 2
   echo "    deep sleep: $(adb shell dumpsys deviceidle force-idle | tr -d '\r')"
   for i in $(seq 1 48); do
     sleep 15; notes "$1, waiting" >/dev/null; shows 'Your phone closed RunLime' && { ok=yes; break; }
   done
   echo "    still: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"
-  adb logcat -d 2>/dev/null | grep -a -E 'RunLimeEmergency|LocationTaskConsumer' | tail -5
+  adb logcat -d 2>/dev/null | grep -a -E "RunLimeEmergency|LocationTaskConsumer|ActivityManager.*$APP|AlarmManager" | tail -15
+  [ $ok = yes ] || adb shell dumpsys alarm | tr -d '\r' | grep -a -A3 'RunLimeCardAlarm' | head -12
   adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset; adb shell input keyevent KEYCODE_WAKEUP; sleep 2
   [ $ok = yes ] && pass "$1: nothing left, phone in deep sleep: the notice came after about $((i * 15)) s" || fail "$1: nothing left, phone in deep sleep: no notice within 12 minutes"
   alone && fail "$1: the Emergency card stands alone" || pass "$1: the Emergency card does not stand alone"

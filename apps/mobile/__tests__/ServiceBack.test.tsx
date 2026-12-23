@@ -181,6 +181,9 @@ describe('the phone part (Kotlin, proved on the emulator: scripts/android-phase7
     expect(patch).toMatch(/LocationTaskConsumer\.runLimeOptions\(\) \?: extras\?\.getBundle\("runLimeOptions"\)/);
     expect(patch).toMatch(/if \(mService != null\) runLimeOptions\(\)\?\.let \{ mService\?\.startForeground\(it\) \}/);
   });
+  it('Android ends only the service: the notice says so', () => {
+    expect(patch).toMatch(/val ended = runLimeInFront[^\n]*\n(?:\+[^\n]*\n)*?\+ +if \(ended\) runLimeServiceGone\(applicationContext\)/);
+  });
   it('every screen asks for it, at the start and each time RunLime comes to the front', () => {
     const layout = readFileSync(join(__dirname, '../app/(app)/_layout.tsx'), 'utf8');
     expect(layout).toMatch(/useKeepRecording\(\);/);

@@ -1,3 +1,4 @@
+import { createHash, randomBytes } from 'node:crypto';
 import { devices, expect, test } from '@playwright/test';
 import { admin, createUserWithProfile, signInWithEmail, uniqueEmail } from './helpers';
 
@@ -55,7 +56,7 @@ test('app first (21-12): Android App Links file; one setting switches the join p
   expect(res.headers()['content-type']).toContain('application/json');
   const [link] = (await res.json()) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
   expect(link!.target.package_name).toBe('tt.runlime.app.dev');
-  expect(link!.target.sha256_cert_fingerprints).toHaveLength(2); // own key + the old public one (one after SIGNING-KEY-PLAN step 11)
+  expect(link!.target.sha256_cert_fingerprints).toHaveLength(1); // RunLime's own key only (Q10)
   for (const f of link!.target.sha256_cert_fingerprints) expect(f).toMatch(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
 
   const db = admin();
@@ -141,4 +142,44 @@ test('live-position link without the app (MR7-12): a page with no position, not 
   expect(asked.filter((u) => /read_live|live_positions/.test(u))).toEqual([]);
   expect((await page.request.get('/live/not-an-id')).status()).toBe(404);
   await ctx.close();
+});
+
+test('emergency link: anyone opens it in a browser, the website never receives the secret, and Stop kills it', async ({ browser }) => {
+  const db = admin();
+  const { data: made } = await db.auth.admin.createUser({ email: `elink.${Date.now()}@e2e.runlime.test`, email_confirm: true });
+  const owner = made.user!.id;
+  const { data: area } = await db.from('regions').select('id').eq('kind', 'area').limit(1).single();
+  await db.from('profiles').insert({ id: owner, display_name: 'Link Runner', date_of_birth: '1990-06-15', home_region_id: area!.id }).throwOnError();
+  const token = randomBytes(32).toString('hex');
+  const at = new Date().toISOString();
+  const { data: link } = await db
+    .from('emergency_links')
+    .insert({ owner_id: owner, token_hash: `\\x${createHash('sha256').update(token).digest('hex')}`, expires_at: new Date(Date.now() + 3600_000).toISOString(), lat: 10.66, lng: -61.51, accuracy_m: 12, fixed_at: at, street: 'Maraval Road, Port of Spain', street_at: at })
+    .select('id')
+    .single()
+    .throwOnError();
+  const ctx = await browser.newContext(); // no account, no cookies
+  const page = await ctx.newPage();
+  const asked: { url: string; referer: string | undefined }[] = [];
+  page.on('request', (r) => asked.push({ url: r.url(), referer: r.headers()['referer'] }));
+  const answer = await page.goto(`/where#${token}`);
+  await expect(page.getByText('Near Maraval Road, Port of Spain')).toBeVisible();
+  expect(answer!.headers()['x-robots-tag']).toContain('noindex');
+  expect(answer!.headers()['referrer-policy']).toBe('no-referrer');
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+  expect(await page.locator('body').innerText()).not.toMatch(/10\.66|61\.51|Link Runner/);
+  await expect(page.getByRole('link', { name: 'Open the map' })).toHaveAttribute('href', /10\.66/);
+  expect(asked.filter((r) => r.url.replace(/#.*$/, '').includes(token) || r.referer?.includes(token))).toEqual([]);
+
+  // Ended by itself: only the street.
+  await db.from('emergency_links').update({ expires_at: new Date(Date.now() - 1000).toISOString() }).eq('id', link!.id).throwOnError();
+  await expect(page.getByText('Last known street: Maraval Road, Port of Spain')).toBeVisible({ timeout: 25_000 });
+  await expect(page.getByRole('link', { name: 'Open the map' })).toHaveCount(0);
+
+  // Stopped: the open page empties itself, and a new visit shows nothing.
+  await db.from('emergency_links').delete().eq('id', link!.id).throwOnError();
+  await expect(page.getByTestId('link-ended')).toBeVisible({ timeout: 25_000 });
+  expect(await page.locator('body').innerText()).not.toContain('Maraval');
+  await ctx.close();
+  await db.auth.admin.deleteUser(owner);
 });

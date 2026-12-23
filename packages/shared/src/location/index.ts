@@ -171,3 +171,44 @@ export const smsLink = (phone: string, text: string, os: string): string =>
 export function emergencyShareMessage(p: WherePlace | null, found: FoundAddress | null, now: number, link: string): string {
   return `${contactMessage(p, found, now)}\n\nFollow my live position in RunLime (only the followers I chose can open it): ${link}`;
 }
+
+// ---------------------------------------------------------------------------
+// The emergency link (build 11, item 9; docs/phase-7/EMERGENCY-LINK.md)
+// ---------------------------------------------------------------------------
+/** What follows # is never sent to the website, so the link is in no server log and no referrer. */
+export const emergencyLink = (siteUrl: string, token: string): string => `${siteUrl.replace(/\/+$/, '')}/where#${token}`;
+/** The token in the address of the page, or null. */
+export const emergencyToken = (hash: string): string | null => /^#?([0-9a-f]{64})$/.exec(hash)?.[1] ?? null;
+/** The link in a message, under the place typed in. */
+export const withEmergencyLink = (message: string, link: string): string => `${message}\n\nSee where I am now, in any browser (no app or account needed): ${link}`;
+
+/** The answer of read_emergency_link. */
+export type EmergencyLinkView =
+  | { state: 'on'; lat: number | null; lng: number | null; accuracy: number | null; at: string | null; street: string | null; street_at: string | null; until: string }
+  | { state: 'ended'; street: string; street_at: string; until: string };
+
+/**
+ * What the web page says. The same rules as the Emergency screen (FA-04): the street leads and only when it belongs to
+ * the position shown; an old position says so; coordinates only inside the map link.
+ */
+export function describeLink(v: EmergencyLinkView, now: number): { lead: string; old: boolean; lines: string[]; map: string | null } {
+  if (v.state === 'ended') {
+    return { lead: `Last known street: ${v.street}`, old: true, lines: [`At ${clock(Date.parse(v.street_at))} (${ago(now - Date.parse(v.street_at))}).`, `This link has ended and shows no position any more. The street is removed at ${clock(Date.parse(v.until))}.`], map: null };
+  }
+  if (v.lat === null || v.lng === null || !v.at) return { lead: 'Waiting for the first position…', old: false, lines: ['The phone has not sent a position yet. This page updates by itself.'], map: null };
+  const at = Date.parse(v.at);
+  const p = { lat: v.lat, lng: v.lng, accuracyM: v.accuracy, at };
+  const age = now - at;
+  const old = age > OLD_PLACE_MS;
+  const here = v.street && v.street_at === v.at ? v.street : null;
+  return {
+    old,
+    lead: here ? (old ? `Last known place: near ${here}` : `Near ${here}`) : old ? 'Last known place: see the map' : 'Open the map to see the place',
+    lines: [
+      ...(v.street && !here && v.street_at ? [`Last known street, ${ago(now - Date.parse(v.street_at))}: ${v.street}`] : []),
+      [`Position at ${clock(at)} (${ago(age)})`, within(p)].filter(Boolean).join(', ') + '.',
+      ...(old ? ['The phone has not sent a newer position. It may have no signal or no power.'] : []),
+    ],
+    map: mapLink(p),
+  };
+}

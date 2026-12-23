@@ -2,7 +2,7 @@
 import { usePathname } from 'next/navigation';
 import { OpenAppButton } from './OpenAppButton';
 
-const WORK = ['/admin', '/organiser', '/account', '/sign-in', '/complete-profile', '/get-app', '/live'];
+const WORK = ['/admin', '/organiser', '/account', '/sign-in', '/complete-profile', '/get-app', '/live', '/where'];
 
 /** 21-12: sticky on every public page; not on the organiser, admin and account pages, or where the page has its own button. */
 export function AppBanner() {

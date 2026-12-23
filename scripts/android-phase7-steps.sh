@@ -284,6 +284,10 @@ if [ "$HC" = yes ]; then
   else
     say "FAIL  $MODE_RUN: no season card on Coach"; shot 34-season-stopped; status=1
   fi
+  # EM-1: the pain answer above must have paused every plan and the library before anything resumes them.
+  for s in event-plan coach library; do
+    if flow "- openLink: runlime://$s" "- extendedWaitUntil:" "    visible:" "      id: pain-pause" "    timeout: 30000"; then say "PASS  $MODE_RUN: $s is paused after pain"; else say "FAIL  $MODE_RUN: $s is not paused after pain"; shot "36-$s-not-paused"; status=1; fi
+  done
   # The pain answer above paused Coach, and only Resume ends that (FA-01: answering again does not).
   flow "- openLink: runlime://coach" "- extendedWaitUntil:" "    visible:" "      id: coach-plan" "    timeout: 30000" \
     "- scrollUntilVisible:" "    element:" "      text: \"Resume Coach\"" "    direction: DOWN" "    timeout: 20000" "- tapOn: \"Resume Coach\"" "- tapOn: \"(Resume|RESUME)\"" \

@@ -127,7 +127,9 @@ walk() { local i; for i in $(seq "$1" "$2"); do at "$(awk -v i="$i" 'BEGIN{print
 at 10.6549 -61.5190
 say "INFO  $M: Android $(adb shell getprop ro.build.version.release | tr -d '\r')"
 
-if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then fail "sign-in stopped"; shot 70-signin-stopped; fi
+sign_in() { maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP" 2>&1 | tee signin.log; return "${PIPESTATUS[0]}"; }
+# Once more only when the emulator itself was not there (run 51439793627: "device offline"), never when the app failed.
+if ! sign_in && ! { grep -q -E "device offline|Unable to launch app" signin.log && adb wait-for-device && sleep 20 && sign_in; }; then fail "sign-in stopped"; shot 70-signin-stopped; fi
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $APP android.permission.$p >/dev/null 2>&1 || true; done
 
 # ---- 1. During a run

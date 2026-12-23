@@ -67,7 +67,9 @@ say "INFO  $MODE_RUN: manifest permissions: $(adb shell dumpsys package $APP | g
 say "INFO  $MODE_RUN: background location requested: $(adb shell dumpsys package $APP | grep -a -c 'ACCESS_BACKGROUND_LOCATION' || true) mentions (must be 0)"
 
 night no
-if ! maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP"; then
+sign_in() { maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP" 2>&1 | tee signin.log; return "${PIPESTATUS[0]}"; }
+# Once more only when the emulator itself was not there (run 51439793627: "device offline"), never when the app failed.
+if ! sign_in && ! { grep -q -E "device offline|Unable to launch app" signin.log && adb wait-for-device && sleep 20 && sign_in; }; then
   say "FAIL  $MODE_RUN: sign-in stopped"; shot 00-signin-stopped; status=1
 elif ! { [ "$HC" != yes ] || revoke_health; } || ! open_steps; then
   say "FAIL  $MODE_RUN: Daily steps screen did not open"; shot 00-open-stopped; status=1

@@ -36,7 +36,7 @@ index b286ea277f3658b62ab9fd9ed1df67359cea46fc..fff650eb0a2d555a39b3a6860cee526a
        mTaskManager.unregisterTask(taskName, LocationTaskConsumer::class.java)
        return@AsyncFunction
 diff --git a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
-index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a7141e778 100644
+index 0019485f58ba2a6f33ca227a40c37355adabf0c6..1087e32bcd414b0e9bef3715409ec702e1697058 100644
 --- a/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 +++ b/android/src/main/java/expo/modules/location/services/LocationTaskService.kt
 @@ -1,11 +1,13 @@
@@ -53,11 +53,12 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
  import android.content.Context
  import android.content.Intent
  import android.content.pm.PackageManager
-@@ -14,10 +16,34 @@ import android.os.Binder
+@@ -14,10 +16,35 @@ import android.os.Binder
  import android.os.Build
  import android.os.Bundle
  import android.os.IBinder
 +import android.os.SystemClock
++import expo.modules.location.taskConsumers.LocationTaskConsumer
 +
 +/**
 + * RunLime patch (BR-5): Android's own clock wakes this, also in deep sleep and also after RunLime's process was ended. While the
@@ -88,7 +89,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
    private lateinit var mParentContext: Context
    private val mServiceId = sServiceId++
    private val mBinder: IBinder = ServiceBinder()
-@@ -35,9 +61,23 @@ class LocationTaskService : Service() {
+@@ -35,9 +62,24 @@ class LocationTaskService : Service() {
    override fun onStartCommand(intent: Intent, flags: Int, startId: Int): Int {
      val extras = intent.extras
      if (extras != null) {
@@ -103,7 +104,8 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
 +      runLimeLive = this
 +      setParentContext(applicationContext)
 +      try {
-+        extras?.getBundle("runLimeOptions")?.let { startForeground(it) }
++        // Android also hands back starts of earlier runs and links, oldest first: the task itself knows what is on now.
++        (LocationTaskConsumer.runLimeOptions() ?: extras?.getBundle("runLimeOptions"))?.let { startForeground(it) }
 +        android.util.Log.i("RunLimeEmergency", "service started again by Android: in front $runLimeInFront")
 +      } catch (e: Exception) {
 +        // Not allowed out of sight: opening RunLime starts it again; the Emergency card goes by itself.
@@ -113,7 +115,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
      return START_REDELIVER_INTENT
    }
  
-@@ -48,6 +88,10 @@ class LocationTaskService : Service() {
+@@ -48,6 +90,10 @@ class LocationTaskService : Service() {
    }
  
    fun stop() {
@@ -124,7 +126,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
      stopForeground(true)
      stopSelf()
    }
-@@ -62,6 +106,126 @@ class LocationTaskService : Service() {
+@@ -62,6 +108,126 @@ class LocationTaskService : Service() {
    fun startForeground(serviceOptions: Bundle) {
      val notification = buildServiceNotification(serviceOptions)
      startForeground(mServiceId, notification)
@@ -251,7 +253,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
    }
  
    //region private
-@@ -106,6 +270,11 @@ class LocationTaskService : Service() {
+@@ -106,6 +272,11 @@ class LocationTaskService : Service() {
      }
  
      return builder.setCategory(Notification.CATEGORY_SERVICE)
@@ -263,7 +265,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
        .setSmallIcon(iconsResId)
        .build()
    }
-@@ -114,11 +283,16 @@ class LocationTaskService : Service() {
+@@ -114,11 +285,16 @@ class LocationTaskService : Service() {
    private fun prepareChannel(id: String?) {
      val notificationManager = getSystemService(NOTIFICATION_SERVICE) as? NotificationManager
        ?: return
@@ -283,7 +285,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
        notificationManager.createNotificationChannel(channel)
      }
    }
-@@ -143,6 +317,71 @@ class LocationTaskService : Service() {
+@@ -143,6 +319,71 @@ class LocationTaskService : Service() {
    } //endregion
  
    companion object {
@@ -356,7 +358,7 @@ index 0019485f58ba2a6f33ca227a40c37355adabf0c6..c4d7c6d582388b3ccb50919d552d7e1a
      const val META_DATA_FOREGROUND_SERVICE_ICON_KEY: String =
        "expo.modules.location.foreground_service_icon"
 diff --git a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
-index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..789cb11cc6f93011b2e53b256710c9c59cc5580f 100644
+index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..bc6a2e1e3de294ef8981909eb5507b0fb579a2ba 100644
 --- a/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 +++ b/android/src/main/java/expo/modules/location/taskConsumers/LocationTaskConsumer.kt
 @@ -55,13 +55,16 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
@@ -384,19 +386,21 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..789cb11cc6f93011b2e53b256710c9c5
  
      // Foreground: report immediately for responsive UI (matches iOS behavior)
      if (!mIsHostPaused) {
-@@ -178,7 +182,11 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -178,7 +182,13 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
      if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
        return
      }
 +    // RunLime patch (T-4): a service that ended is started again; one that Android started again by itself is taken over.
 +    if (mService?.runLimeInFront != true) mService = LocationTaskService.runLimeLive?.takeIf { it.runLimeInFront }
      if (!AppForegroundedSingleton.isForegrounded) {
++      // RunLime patch: the service came first and may show the words of an earlier run or link.
++      if (mService != null) runLimeOptions()?.let { mService?.startForeground(it) }
 +      // RunLime patch (T-4): the task goes on without its service after the phone ended the app's process.
 +      if (mService == null && mTask?.let { shouldUseForegroundService(it.options) } == true) context?.let { LocationTaskService.runLimeServiceGone(it) }
        Log.w(TAG, "Foreground location task cannot be started while the app is in the background!")
        return
      }
-@@ -210,6 +218,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -210,6 +220,7 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
        extras.putString("appId", task.appScopeKey)
        extras.putString("taskName", task.name)
        extras.putBoolean("killService", serviceOptions.getBoolean("killServiceOnDestroy", false))
@@ -404,7 +408,7 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..789cb11cc6f93011b2e53b256710c9c5
        serviceIntent.putExtras(extras)
        context.startForegroundService(serviceIntent)
        context.bindService(
-@@ -237,9 +246,12 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -237,9 +248,12 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    }
  
    private fun stopForegroundService() {
@@ -418,7 +422,7 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..789cb11cc6f93011b2e53b256710c9c5
    /**
     * Reports locations immediately without deferred batching.
     * Used in foreground mode to provide responsive location updates (matches iOS behavior).
-@@ -352,6 +364,24 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
+@@ -352,6 +366,30 @@ class LocationTaskConsumer(context: Context, taskManagerUtils: TaskManagerUtilsI
    companion object {
      private const val TAG = "LocationTaskConsumer"
      private const val FOREGROUND_SERVICE_KEY = "foregroundService"
@@ -435,6 +439,12 @@ index b4f6c06ab28e48d377e7ae7e63f334792b2c9633..789cb11cc6f93011b2e53b256710c9c5
 +      val serviceOptions = MapArguments(task.options).getArguments(FOREGROUND_SERVICE_KEY).toBundle()
 +      serviceOptions.putString("notificationBody", body)
 +      return service.updateNotification(serviceOptions)
++    }
++
++    // RunLime patch: the words of the card for what is on now, or null when no task is there.
++    fun runLimeOptions(): Bundle? {
++      val options = sRunning?.get()?.mTask?.options ?: return null
++      return if (shouldUseForegroundService(options)) MapArguments(options).getArguments(FOREGROUND_SERVICE_KEY).toBundle() else null
 +    }
 +
 +    // RunLime patch (T-4): is the recording service there? Puts back a card that was removed; starts nothing.

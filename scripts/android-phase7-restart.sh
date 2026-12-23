@@ -222,6 +222,8 @@ if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency
   end_app
   for i in $(seq 1 15); do at 10.6562 -61.5170; sleep 3; done
   state "link, a minute later"
+  # Android 14 starts the service again by itself, also with the words of the run before it (seen in run 51435612868).
+  shows 'RunLime is recording your run' && fail "link: the card speaks of a run while only the link is on" || pass "link: the card does not speak of a run"
   replaced link
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 12
   for i in $(seq 1 6); do at 10.6564 -61.5170; sleep 3; done

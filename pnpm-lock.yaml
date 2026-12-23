@@ -19,7 +19,7 @@ overrides:
 
 patchedDependencies:
   expo-location@57.0.21:
-    hash: 3219d906a372918dfd2d05ffcb93ef96d62076ced0538d65dd0e713aae3d3368
+    hash: af07f72b7418ed98ea64efc2ec72eb942d670a2bddede4915bf5b7ea79d96524
     path: patches/expo-location@57.0.21.patch
   expo-speech@57.0.3:
     hash: 0ade997a33d683f723bf38b7435ba91fd3005b73b3a511a54de39d07324a4c31
@@ -112,7 +112,7 @@ importers:
         version: 57.0.12(expo@57.0.27)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/jest-preset@0.86.3(@babel/core@7.29.7)(react@19.2.3))(@react-native/metro-config@0.87.1(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)
       expo-location:
         specifier: ~57.0.21
-        version: 57.0.21(patch_hash=3219d906a372918dfd2d05ffcb93ef96d62076ced0538d65dd0e713aae3d3368)(expo@57.0.27)(typescript@5.9.3)
+        version: 57.0.21(patch_hash=af07f72b7418ed98ea64efc2ec72eb942d670a2bddede4915bf5b7ea79d96524)(expo@57.0.27)(typescript@5.9.3)
       expo-notifications:
         specifier: ~57.0.23
         version: 57.0.23(expo@57.0.27)(react-native@0.86.3(@babel/core@7.29.7)(@react-native/jest-preset@0.86.3(@babel/core@7.29.7)(react@19.2.3))(@react-native/metro-config@0.87.1(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@5.9.3)
@@ -12221,7 +12221,7 @@ snapshots:
       - expo
       - supports-color
 
-  expo-location@57.0.21(patch_hash=3219d906a372918dfd2d05ffcb93ef96d62076ced0538d65dd0e713aae3d3368)(expo@57.0.27)(typescript@5.9.3):
+  expo-location@57.0.21(patch_hash=af07f72b7418ed98ea64efc2ec72eb942d670a2bddede4915bf5b7ea79d96524)(expo@57.0.27)(typescript@5.9.3):
     dependencies:
       '@expo/image-utils': 0.11.6(typescript@5.9.3)
       expo: 57.0.27(@babel/core@7.29.7)(@expo/dom-webview@57.0.1)(@expo/metro-runtime@57.0.16)(expo-router@57.0.25)(react-dom@19.2.3(react@19.2.3))(react-native-worklets@0.13.0(@babel/core@7.29.7)(@react-native/metro-config@0.87.1(@babel/core@7.29.7))(react-native@0.86.3(@babel/core@7.29.7)(@react-native/jest-preset@0.86.3(@babel/core@7.29.7)(react@19.2.3))(@react-native/metro-config@0.87.1(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3))(react-native@0.86.3(@babel/core@7.29.7)(@react-native/jest-preset@0.86.3(@babel/core@7.29.7)(react@19.2.3))(@react-native/metro-config@0.87.1(@babel/core@7.29.7))(@types/react@19.2.18)(react@19.2.3))(react@19.2.3)(typescript@5.9.3)

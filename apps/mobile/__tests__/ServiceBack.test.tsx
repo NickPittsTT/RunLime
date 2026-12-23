@@ -177,6 +177,10 @@ describe('the phone part (Kotlin, proved on the emulator: scripts/android-phase7
     expect(patch).toMatch(/RUNLIME_GONE_ID, \/\/ its own number/);
     expect(ms('RUNLIME_GONE_ID')).not.toBe(ms('RUNLIME_EMERGENCY_ID'));
   });
+  it('a service that Android starts again shows what is on now, not the words of an earlier run or link', () => {
+    expect(patch).toMatch(/LocationTaskConsumer\.runLimeOptions\(\) \?: extras\?\.getBundle\("runLimeOptions"\)/);
+    expect(patch).toMatch(/if \(mService != null\) runLimeOptions\(\)\?\.let \{ mService\?\.startForeground\(it\) \}/);
+  });
   it('every screen asks for it, at the start and each time RunLime comes to the front', () => {
     const layout = readFileSync(join(__dirname, '../app/(app)/_layout.tsx'), 'utf8');
     expect(layout).toMatch(/useKeepRecording\(\);/);

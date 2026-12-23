@@ -1,0 +1,15 @@
+// GitHub's shared runners are sometimes refused by Maven Central (429, too many requests; runs 51422846778 and 51454720597).
+// The Android check then builds again with Google's own copy of Maven Central. Same files, same checks; test builds only.
+def swap = { repos ->
+  repos.withType(MavenArtifactRepository).configureEach { r ->
+    if (r.url.toString() ==~ $/https://repo1?\.maven(\.apache)?\.org/maven2/?/$) r.url = uri('https://maven-central.storage-download.googleapis.com/maven2/')
+  }
+}
+beforeSettings { s ->
+  swap(s.pluginManagement.repositories)
+  swap(s.dependencyResolutionManagement.repositories)
+}
+allprojects {
+  swap(buildscript.repositories)
+  swap(repositories)
+}

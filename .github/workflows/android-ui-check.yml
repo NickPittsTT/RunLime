@@ -329,8 +329,10 @@ jobs:
           cd android
           # Up to three tries. Gradle remembers a failed plugin lookup (14 Dec: the retry failed in 6 s), so its
           # download cache is cleared before each retry. A real build error fails all three.
+          mirror=()
           for try in 1 2 3; do
-            if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q; then break; fi
+            if ./gradlew assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon -q "${mirror[@]}"; then break; fi
+            mirror=(-I "$GITHUB_WORKSPACE/scripts/ci-maven-mirror.init.gradle") # Maven Central may be refusing this runner
             [ "$try" = 3 ] && exit 1
             echo "::warning::Gradle build failed (try $try of 3); clearing Gradle's download cache and retrying in 60 s"
             # What the plugin servers answer from this runner (status codes only).

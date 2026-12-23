@@ -85,10 +85,10 @@ A different, real fault in these notifications was found with T-4: they stayed a
 | Shared tests | 486 pass |
 | Lint, types, secret scan | 0 errors |
 | CI on `ee288ae` | Passed, run 51391250028 |
-| CI on `5167046` (database tests, website) | Passed, run 51394567329 |
+| CI on `5167046` and on `f13e167` (database tests, website) | Passed, runs 51394567329 and 51400736054 |
 | Emulator, T-4 on the **old** app (`3833b4b`), run 51392541375 | Failed, as it must: cause above |
 | Emulator, T-4 on the fixed app (`3c4b5c2`), run 51400668869 | Running |
-| Emulator, emergency link and one-tap Emergency (`3c4b5c2`), run 51400673686 | Running |
+| Emulator, emergency link and one-tap Emergency (`35b134a`), run 51405380365 | Running |
 | Emulator, daily steps, plans paused after pain, library, run 51394579686 | Running |
 | iPhone | Not tested |
 

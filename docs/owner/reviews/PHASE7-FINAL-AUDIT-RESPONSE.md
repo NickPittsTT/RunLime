@@ -55,7 +55,7 @@ Each fix needs a regression test that fails first, then an independent retest by
 
 ## Freeze check
 
-All 22 are corrections, evidence or wording. None adds a feature. The only new feature in build 11 is the emergency link the owner approved on 22 Dec. It rests on the live-sharing code that FA-05 and FA-06 must repair, so **I recommend moving the link to build 12**. Address first and the correct contact stay in build 11. Owner to decide.
+All 22 are corrections, evidence or wording. None adds a feature. The only new feature in build 11 is the emergency link the owner approved on 22 Dec. It rests on the live-sharing code that FA-05 and FA-06 must repair, so **I recommend moving the link to build 12**. Address first and the correct contact stay in build 11. **Owner decided, 21:43 TT: it stays in build 11**, after FA-04, FA-05 and FA-06 are fixed.
 
 ## Not checked
 

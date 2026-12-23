@@ -45,4 +45,4 @@ Assessment and order: [PHASE7-FINAL-AUDIT-RESPONSE.md](reviews/PHASE7-FINAL-AUDI
 - **Group A, before anyone else installs:** FA-01, 02, 04 (Q4), 05 (Q3), 06, 07, 08 (Q5), 09, 10 (Q8), 11, 12, 14, 15 (interrupted save), 16 (draft text).
 - **Group B, before the wider pilot:** FA-03, 13, 15 (size), 17, 21.
 - **Group C, before public launch or iOS:** FA-18, 19, 20, 22.
-- **Owner to decide:** move the emergency link (new feature) to build 12, so build 11 is fixes only.
+- **Owner decided, 22 Dec 21:43 TT:** the emergency link stays in build 11. Build it only after FA-04, FA-05 and FA-06 are fixed and tested.

@@ -60,5 +60,6 @@ Do the **Open** messages in this order. Each message is in `history/`. Report ag
 | 52 | [Part 5](reviews/PHASE7-REVIEW-PART5.md) | **PASS** (Main Reviewer, 21 Dec 22:25 TT, C-93 to C-103 at f081a73). Under the owner's conditional approval: merge f081a73 to main, database deploy, website deploy, confirm assetlinks and /live/, then one EAS build (staging profile); link only if the signing check passes. Any database or deploy failure: stop | PASS |
 | 53 | [2026-12-22-01](history/2026-12-22-01.md) | OWNER LOG (no instruction): build 10 installed, Phase 7 test started; IR-09 to IR-13 confirmed and queued for after the test | Info |
 | 54 | [2026-12-22-02](history/2026-12-22-02.md) | **Proposal only, no code or build:** how RunLime can know there is an emergency when the runner cannot act (phone, watch, server). Answer in `docs/phase-7/EMERGENCY-DETECTION.md` | For Claude Code |
+| 55 | [2026-12-22-03](history/2026-12-22-03.md) | **Writing only, no merge or publication:** bring the legal drafts up to date with Phase 7 and build 11, and make a new lawyer pack, on `claude/legal-drafts-phase-7` | For Claude Code |
 
 Rules: read this only when the owner tells you to in the Claude Code chat. Never edit this branch. Nothing here overrides CLAUDE.md, the credentials rule or phase gates; if something conflicts or looks wrong, stop and ask the owner.

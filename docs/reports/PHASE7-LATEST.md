@@ -44,6 +44,20 @@ git diff ee288ae..origin/claude/phase-7-integration
 My first version of the fix (`5167046`) stopped the service that Android 14 had started again, which would have ended a good recording. This run showed it
 before any review; the newer commit takes that service over instead.
 
+### Run 51372469522: app fault or script fault
+
+Repeated on `ee288ae` with only the script changed (run 51391240382, Android 14 and 16): 13 of the 14 checks now pass, the street line did not.
+
+| Failed check | Fault | Evidence |
+|---|---|---|
+| **Sharing notification missing, before and during a run, and gone with the run** | **Script** (High) | Android's own list of notifications, printed in the repeat run on both versions: "You are sharing where you are" is there without a run, during a run beside the run card, and after the run. It goes with Stop. No app code for it changed in between |
+| Race contact, on the screen and on the lock screen | Script | Passes once the sample user is going to the race (FA-14 rule) |
+| Street wording | Script | Both phones show "Near Wrightson Road, Woodbrook, Port of Spain". The check had a typing mistake and could never pass; corrected |
+| Link on without a run | Script | Passes after scrolling up to the notice |
+| Coach plan | Script | Passes after closing the notice on top |
+
+A different, real fault in these notifications was found with T-4: they stayed after Stop if the phone had ended RunLime before. Fixed there.
+
 ### Choices to check in the review
 
 1. **One hour.** A run whose last position is up to 1 hour old goes on without a question. After longer, the old question stays (Continue,

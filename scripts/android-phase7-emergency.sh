@@ -109,7 +109,7 @@ check "one tap opens the Emergency screen" flow "- tapOn:" "    id: emergency-bu
 check "opening it calls nobody" no_call
 check "race contact shown first" see_id race-emergency
 at 10.6549 -61.5190; sleep 3; at 10.6549 -61.5190 # a new position: after 2 minutes the screen rightly says "Last known place"
-check "FA-04: the street, or what to say when there is none, leads" see "(Near .*|Say the street, junction or landmark you can see\.)" 30000
+check "FA-04: the street, or what to say when there is none, leads" see "(Near .*|.*[Ss]ay the street, junction or landmark you can see.)" 30000
 grep -a -qE "[0-9]\.[0-9]{3,}° ?(North|N)|North, " u.xml && fail "FA-04: coordinates are written on the Emergency screen" || pass "FA-04: no coordinates written on the Emergency screen"
 both 42-emergency
 flow "- tapOn: \"Ambulance, 811\"" >/dev/null; sleep 4

@@ -510,33 +510,33 @@ A plan to a race date for 5 km, 10 km, 15 km, half marathon or marathon, at five
 | Week | Phase | Minutes | Sessions |
 |---|---|---|---|
 | 1 | base | 75 | Mon: Easy, walk-run 26 min (run 1 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 26 min (run 1 min, walk 2 min); Sat: Long, easy, walk-run 23 min (run 1 min, walk 2 min) |
-| 2 | base | 81 | Mon: Easy, walk-run 29 min (run 1 min, walk 1½ min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 29 min (run 1 min, walk 1½ min); Sat: Long, easy, walk-run 24 min (run 1 min, walk 1½ min) |
-| 3 | base | 87 | Mon: Easy, walk-run 31 min (run 2 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 31 min (run 2 min, walk 2 min); Sat: Long, easy, walk-run 26 min (run 2 min, walk 2 min) |
+| 2 | base | 80 | Mon: Easy, walk-run 28 min (run 1 min, walk 1½ min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 28 min (run 1 min, walk 1½ min); Sat: Long, easy, walk-run 24 min (run 1 min, walk 1½ min) |
+| 3 | base | 86 | Mon: Easy, walk-run 30 min (run 2 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 30 min (run 2 min, walk 2 min); Sat: Long, easy, walk-run 26 min (run 2 min, walk 2 min) |
 | 4 | base (lighter) | 75 | Mon: Easy, walk-run 26 min (run 3 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 26 min (run 3 min, walk 2 min); Sat: Long, easy, walk-run 23 min (run 3 min, walk 2 min) |
-| 5 | build | 102 | Mon: Easy, walk-run 36 min (run 5 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 36 min (run 5 min, walk 2 min); Sat: Long, easy, walk-run 31 min (run 5 min, walk 2 min) |
-| 6 | build | 110 | Mon: Easy, walk-run 39 min (run 8 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 39 min (run 8 min, walk 2 min); Sat: Long, easy, walk-run 33 min (run 8 min, walk 2 min) |
-| 7 | build | 119 | Mon: Easy, walk-run 42 min (run 10 min, walk 1 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 42 min (run 10 min, walk 1 min); Sat: Long, easy, walk-run 36 min (run 10 min, walk 1 min) |
-| 8 | build (lighter) | 96 | Mon: Easy, walk-run 34 min (run 15 min, walk 1 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 34 min (run 15 min, walk 1 min); Sat: Long, easy, walk-run 29 min (run 15 min, walk 1 min) |
+| 5 | build | 101 | Mon: Easy, walk-run 35 min (run 5 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 35 min (run 5 min, walk 2 min); Sat: Long, easy, walk-run 31 min (run 5 min, walk 2 min) |
+| 6 | build | 109 | Mon: Easy, walk-run 38 min (run 8 min, walk 2 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 38 min (run 8 min, walk 2 min); Sat: Long, easy, walk-run 33 min (run 8 min, walk 2 min) |
+| 7 | build | 118 | Mon: Easy, walk-run 41 min (run 10 min, walk 1 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 41 min (run 10 min, walk 1 min); Sat: Long, easy, walk-run 36 min (run 10 min, walk 1 min) |
+| 8 | build (lighter) | 95 | Mon: Easy, walk-run 33 min (run 15 min, walk 1 min); Tue: Strength circuit, 20 min; Wed: Easy, walk-run 33 min (run 15 min, walk 1 min); Sat: Long, easy, walk-run 29 min (run 15 min, walk 1 min) |
 | 9 | peak | 120 | Mon: Easy, walk-run 42 min (run 20 min without stopping); Wed: Easy, walk-run 42 min (run 20 min without stopping); Sat: Long, easy, walk-run 36 min (run 20 min without stopping) |
-| 10 | race | 72 | Mon: Easy, walk-run 24 min (continuous easy run); Wed: Easy, walk-run 24 min (continuous easy run); Sun: Race day: 5 km |
+| 10 | race | 48 | Mon: Easy, walk-run 24 min (continuous easy run); Wed: Easy, walk-run 24 min (continuous easy run); Sun: Race day: 5 km |
 | 11 | recovery | 30 | Tue: Easy walk, 15 min, as you feel; Thu: Easy walk, 15 min, as you feel |
 
 ### Example: Novice, 10 km in 12 weeks, 4 days
 
 | Week | Phase | Minutes | Sessions |
 |---|---|---|---|
-| 1 | base | 100 | Mon: Easy, 22 min; Tue: Easy, 22 min; Wed: Strength circuit, 20 min; Thu: Easy, 22 min; Sat: Long, easy, 33 min |
+| 1 | base | 99 | Mon: Easy, 22 min; Tue: Easy, 22 min; Wed: Strength circuit, 20 min; Thu: Easy, 22 min; Sat: Long, easy, 33 min |
 | 2 | base | 108 | Mon: Easy, 24 min; Tue: Easy, 24 min; Wed: Strength circuit, 20 min; Thu: Easy, 24 min; Sat: Long, easy, 36 min |
 | 3 | base | 117 | Mon: Easy, 26 min; Tue: Easy, 26 min; Wed: Strength circuit, 20 min; Thu: Easy, 26 min; Sat: Long, easy, 39 min |
-| 4 | base (lighter) | 101 | Mon: Easy, 23 min; Tue: Easy, 23 min; Wed: Strength circuit, 20 min; Thu: Easy, 23 min; Sat: Long, easy, 33 min |
+| 4 | base (lighter) | 99 | Mon: Easy, 22 min; Tue: Easy, 22 min; Wed: Strength circuit, 20 min; Thu: Easy, 22 min; Sat: Long, easy, 33 min |
 | 5 | build | 136 | Mon: Intervals, 27 min; Tue: Easy, 32 min; Wed: Strength circuit, 20 min; Thu: Easy, 32 min; Sat: Long, easy, 45 min |
-| 6 | build | 147 | Mon: Tempo run, 29 min; Tue: Easy, 35 min; Wed: Strength circuit, 20 min; Thu: Easy, 35 min; Sat: Long, easy, 49 min |
-| 7 | build | 159 | Mon: Hill repeats, 32 min; Tue: Easy, 38 min; Wed: Strength circuit, 20 min; Thu: Easy, 38 min; Sat: Long, easy, 52 min |
-| 8 | build (lighter) | 136 | Mon: Easy, 30 min; Tue: Easy, 30 min; Wed: Strength circuit, 20 min; Thu: Easy, 30 min; Sat: Long, easy, 45 min |
+| 6 | build | 146 | Mon: Tempo run, 29 min; Tue: Easy, 34 min; Wed: Strength circuit, 20 min; Thu: Easy, 34 min; Sat: Long, easy, 49 min |
+| 7 | build | 158 | Mon: Hill repeats, 32 min; Tue: Easy, 37 min; Wed: Strength circuit, 20 min; Thu: Easy, 37 min; Sat: Long, easy, 52 min |
+| 8 | build (lighter) | 135 | Mon: Easy, 30 min; Tue: Easy, 30 min; Wed: Strength circuit, 20 min; Thu: Easy, 30 min; Sat: Long, easy, 45 min |
 | 9 | peak | 170 | Mon: Fartlek, 34 min; Tue: Easy, 40 min; Thu: Easy, 40 min; Sat: Long, easy, 56 min |
 | 10 | peak | 170 | Mon: Intervals, 34 min; Tue: Easy, 40 min; Thu: Easy, 40 min; Sat: Long, easy, 56 min |
 | 11 | taper | 128 | Mon: Tempo run, 26 min; Tue: Easy, 30 min; Thu: Easy, 30 min; Sat: Long, easy, 42 min |
-| 12 | race | 85 | Tue: Easy, 28 min; Thu: Easy, 28 min; Sun: Race day: 10 km |
+| 12 | race | 56 | Tue: Easy, 28 min; Thu: Easy, 28 min; Sun: Race day: 10 km |
 | 13 | recovery | 34 | Tue: Easy walk, 17 min, as you feel; Thu: Easy walk, 17 min, as you feel |
 
 ### Example: Intermediate, half marathon in 16 weeks, 4 days, goal 2:05:00, a 10 km tune-up
@@ -546,21 +546,21 @@ Goal time 2:05:00: race pace about 5:55 a km. Race-pace sessions use it; easy ru
 | Week | Phase | Minutes | Sessions |
 |---|---|---|---|
 | 1 | base | 140 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Sat: Long, easy, 53 min |
-| 2 | base | 151 | Mon: Easy, 31 min; Tue: Easy, 31 min; Wed: Strength circuit, 20 min; Thu: Easy, 31 min; Sat: Long, easy, 57 min |
-| 3 | base | 163 | Mon: Easy, 34 min; Tue: Easy, 34 min; Wed: Strength circuit, 20 min; Thu: Easy, 34 min; Sat: Long, easy, 62 min |
+| 2 | base | 150 | Mon: Easy, 31 min; Tue: Easy, 31 min; Wed: Strength circuit, 20 min; Thu: Easy, 31 min; Sat: Long, easy, 57 min |
+| 3 | base | 161 | Mon: Easy, 33 min; Tue: Easy, 33 min; Wed: Strength circuit, 20 min; Thu: Easy, 33 min; Sat: Long, easy, 62 min |
 | 4 | base (lighter) | 141 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Sat: Long, easy, 54 min |
-| 5 | base | 190 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Sat: Long, easy, 72 min |
-| 6 | base | 205 | Mon: Easy, 42 min; Tue: Easy, 42 min; Wed: Strength circuit, 20 min; Thu: Easy, 42 min; Sat: Long, easy, 78 min |
-| 7 | build | 221 | Mon: Intervals, 44 min; Tue: Easy, 47 min; Wed: Strength circuit, 20 min; Thu: Easy, 47 min; Sat: Long, easy, 84 min |
-| 8 | build (lighter) | 191 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Sat: Long, easy, 73 min |
+| 5 | base | 189 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Sat: Long, easy, 72 min |
+| 6 | base | 204 | Mon: Easy, 42 min; Tue: Easy, 42 min; Wed: Strength circuit, 20 min; Thu: Easy, 42 min; Sat: Long, easy, 78 min |
+| 7 | build | 220 | Mon: Intervals, 44 min; Tue: Easy, 46 min; Wed: Strength circuit, 20 min; Thu: Easy, 46 min; Sat: Long, easy, 84 min |
+| 8 | build (lighter) | 190 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Sat: Long, easy, 73 min |
 | 9 | build | 258 | Mon: Tempo run, 52 min; Tue: Easy, 54 min; Wed: Strength circuit, 20 min; Thu: Easy, 54 min; Sat: Long, easy, 98 min |
 | 10 | build | 270 | Mon: Easy, 90 min; Tue: Easy, 90 min; Wed: Strength circuit, 20 min; Thu: Easy, 90 min; Sun: Tune-up race: 10 km. Run it at a comfortably hard effort, not flat out. |
 | 11 | build | 270 | Tue: Hill repeats, 54 min; Wed: Strength circuit, 20 min; Thu: Easy, 113 min; Sat: Long, easy, 103 min |
-| 12 | build (lighter) | 216 | Mon: Easy, 45 min; Tue: Easy, 45 min; Wed: Strength circuit, 20 min; Thu: Easy, 45 min; Sat: Long, easy, 82 min |
-| 13 | peak | 270 | Mon: Race-pace run, 54 min: short blocks at 5:55 a km with easy running between; Tue: Easy, 57 min; Thu: Easy, 57 min; Sat: Long, easy, 103 min |
-| 14 | peak | 270 | Mon: Intervals, 54 min; Tue: Easy, 57 min; Thu: Easy, 57 min; Sat: Long, easy, 103 min |
+| 12 | build (lighter) | 214 | Mon: Easy, 44 min; Tue: Easy, 44 min; Wed: Strength circuit, 20 min; Thu: Easy, 44 min; Sat: Long, easy, 82 min |
+| 13 | peak | 269 | Mon: Race-pace run, 54 min: short blocks at 5:55 a km with easy running between; Tue: Easy, 56 min; Thu: Easy, 56 min; Sat: Long, easy, 103 min |
+| 14 | peak | 269 | Mon: Intervals, 54 min; Tue: Easy, 56 min; Thu: Easy, 56 min; Sat: Long, easy, 103 min |
 | 15 | taper | 203 | Mon: Race-pace run, 30 min: short blocks at 5:55 a km with easy running between; Tue: Easy, 48 min; Thu: Easy, 48 min; Sat: Long, easy, 77 min |
-| 16 | race | 135 | Tue: Easy, 30 min; Thu: Easy, 30 min; Sun: Race day: Half marathon |
+| 16 | race | 60 | Tue: Easy, 30 min; Thu: Easy, 30 min; Sun: Race day: Half marathon |
 | 17 | recovery | 81 | Tue: Easy walk, 27 min, as you feel; Thu: Easy walk, 27 min, as you feel; Sat: Easy walk, 27 min, as you feel |
 | 18 | recovery | 54 | Mon: Easy walk, 27 min, as you feel; Wed: Easy walk, 27 min, as you feel |
 
@@ -569,25 +569,25 @@ Goal time 2:05:00: race pace about 5:55 a km. Race-pace sessions use it; easy ru
 | Week | Phase | Minutes | Sessions |
 |---|---|---|---|
 | 1 | base | 200 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Fri: Easy, 29 min; Sun: Long, easy, 84 min |
-| 2 | base | 216 | Mon: Easy, 31 min; Tue: Easy, 31 min; Wed: Strength circuit, 20 min; Thu: Easy, 31 min; Fri: Easy, 31 min; Sun: Long, easy, 91 min |
-| 3 | base | 233 | Mon: Easy, 34 min; Tue: Easy, 34 min; Wed: Strength circuit, 20 min; Thu: Easy, 34 min; Fri: Easy, 34 min; Sun: Long, easy, 98 min |
-| 4 | base (lighter) | 202 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Fri: Easy, 29 min; Sun: Long, easy, 85 min |
-| 5 | base | 272 | Mon: Easy, 40 min; Tue: Easy, 40 min; Wed: Strength circuit, 20 min; Thu: Easy, 40 min; Fri: Easy, 40 min; Sun: Long, easy, 114 min |
-| 6 | base | 294 | Mon: Easy, 43 min; Tue: Easy, 43 min; Wed: Strength circuit, 20 min; Thu: Easy, 43 min; Fri: Easy, 43 min; Sun: Long, easy, 123 min |
+| 2 | base | 215 | Mon: Easy, 31 min; Tue: Easy, 31 min; Wed: Strength circuit, 20 min; Thu: Easy, 31 min; Fri: Easy, 31 min; Sun: Long, easy, 91 min |
+| 3 | base | 230 | Mon: Easy, 33 min; Tue: Easy, 33 min; Wed: Strength circuit, 20 min; Thu: Easy, 33 min; Fri: Easy, 33 min; Sun: Long, easy, 98 min |
+| 4 | base (lighter) | 201 | Mon: Easy, 29 min; Tue: Easy, 29 min; Wed: Strength circuit, 20 min; Thu: Easy, 29 min; Fri: Easy, 29 min; Sun: Long, easy, 85 min |
+| 5 | base | 270 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Fri: Easy, 39 min; Sun: Long, easy, 114 min |
+| 6 | base | 291 | Mon: Easy, 42 min; Tue: Easy, 42 min; Wed: Strength circuit, 20 min; Thu: Easy, 42 min; Fri: Easy, 42 min; Sun: Long, easy, 123 min |
 | 7 | base | 318 | Mon: Easy, 46 min; Tue: Easy, 46 min; Wed: Strength circuit, 20 min; Thu: Easy, 46 min; Fri: Easy, 46 min; Sun: Long, easy, 134 min |
-| 8 | build (lighter) | 274 | Mon: Easy, 40 min; Tue: Easy, 40 min; Wed: Strength circuit, 20 min; Thu: Easy, 40 min; Fri: Easy, 40 min; Sun: Long, easy, 115 min |
-| 9 | build | 370 | Mon: Intervals, 60 min; Tue: Easy, 48 min; Thu: Tempo run, 60 min; Fri: Easy, 48 min; Sun: Long, easy, 155 min |
+| 8 | build (lighter) | 271 | Mon: Easy, 39 min; Tue: Easy, 39 min; Wed: Strength circuit, 20 min; Thu: Easy, 39 min; Fri: Easy, 39 min; Sun: Long, easy, 115 min |
+| 9 | build | 369 | Mon: Intervals, 60 min; Tue: Easy, 47 min; Thu: Tempo run, 60 min; Fri: Easy, 47 min; Sun: Long, easy, 155 min |
 | 10 | build | 390 | Mon: Hill repeats, 60 min; Tue: Easy, 53 min; Thu: Fartlek, 60 min; Fri: Easy, 53 min; Sun: Long, easy, 164 min |
 | 11 | build | 390 | Mon: Intervals, 60 min; Tue: Easy, 53 min; Thu: Tempo run, 60 min; Fri: Easy, 53 min; Sun: Long, easy, 164 min |
-| 12 | build (lighter) | 312 | Mon: Easy, 45 min; Tue: Easy, 45 min; Wed: Strength circuit, 20 min; Thu: Easy, 45 min; Fri: Easy, 45 min; Sun: Long, easy, 131 min |
+| 12 | build (lighter) | 311 | Mon: Easy, 45 min; Tue: Easy, 45 min; Wed: Strength circuit, 20 min; Thu: Easy, 45 min; Fri: Easy, 45 min; Sun: Long, easy, 131 min |
 | 13 | build | 390 | Mon: Hill repeats, 60 min; Tue: Easy, 53 min; Thu: Fartlek, 60 min; Fri: Easy, 53 min; Sun: Long, easy, 164 min |
 | 14 | build | 390 | Mon: Intervals, 60 min; Tue: Easy, 53 min; Thu: Tempo run, 60 min; Fri: Easy, 53 min; Sun: Long, easy, 164 min |
 | 15 | peak | 390 | Mon: Hill repeats, 60 min; Tue: Easy, 53 min; Thu: Fartlek, 60 min; Fri: Easy, 53 min; Sun: Long, easy, 164 min |
-| 16 | peak (lighter) | 312 | Mon: Easy, 45 min; Tue: Easy, 45 min; Thu: Easy, 45 min; Fri: Easy, 45 min; Sun: Long, easy, 131 min |
+| 16 | peak (lighter) | 311 | Mon: Easy, 45 min; Tue: Easy, 45 min; Thu: Easy, 45 min; Fri: Easy, 45 min; Sun: Long, easy, 131 min |
 | 17 | peak | 390 | Mon: Intervals, 60 min; Tue: Easy, 53 min; Thu: Tempo run, 60 min; Fri: Easy, 53 min; Sun: Long, easy, 164 min |
-| 18 | taper | 293 | Mon: Hill repeats, 30 min; Tue: Easy, 47 min; Thu: Easy, 47 min; Fri: Easy, 47 min; Sun: Long, easy, 123 min |
+| 18 | taper | 291 | Mon: Hill repeats, 30 min; Tue: Easy, 46 min; Thu: Easy, 46 min; Fri: Easy, 46 min; Sun: Long, easy, 123 min |
 | 19 | taper | 234 | Mon: Easy, 34 min; Tue: Easy, 34 min; Thu: Easy, 34 min; Fri: Easy, 34 min; Sun: Long, easy, 98 min |
-| 20 | race | 156 | Thu: Easy, 30 min; Fri: Easy, 30 min; Sun: Race day: Marathon |
+| 20 | race | 60 | Thu: Easy, 30 min; Fri: Easy, 30 min; Sun: Race day: Marathon |
 | 21 | recovery | 117 | Tue: Easy walk, 39 min, as you feel; Thu: Easy walk, 39 min, as you feel; Sat: Easy walk, 39 min, as you feel |
 | 22 | recovery | 156 | Mon: Easy walk, 39 min, as you feel; Wed: Easy walk, 39 min, as you feel; Fri: Easy walk, 39 min, as you feel; Sun: Easy walk, 39 min, as you feel |
 
@@ -2471,6 +2471,7 @@ The phone picks one line each time and avoids repeating the last one. {exercise}
 | eventResumed | Your race is back on. Your plan carries on from this week. | __________ |
 | eventNotifyTitle | Your race plan changed | __________ |
 | eventPostponed | Your race was postponed with no new date yet. Your plan is paused until it has one. | __________ |
+| eventFewerDays | Fewer outings than the days you chose: the minutes build up slowly, and very short outings are not worth it. The other days are rest. | __________ |
 | eventRaceWeek | Race week: short, easy outings and plenty of rest. Lay out your kit the night before. | __________ |
 | eventRecovery | Recovery week: easy walks or very easy runs only, as you feel. Well done. | __________ |
 | eventWhatsNext | What’s next? | __________ |

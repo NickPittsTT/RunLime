@@ -29,6 +29,9 @@ jest.mock('@/lib/tracker', () => ({
   runLooksStalled: () => mockStalled,
   lastPosition: () => ({ lat: 10.65, lng: -61.5, accuracyM: 8, stale: false }),
   continueRun: () => mockContinue(),
+  updateLockScreenStats: async () => !mockCardMissing,
+  recordingCardMissing: () => mockCardMissing,
+  restoreRecordingCard: () => mockRestore(),
   liveSummary: () => mockLive,
   activeRun: () => (mockLive || mockUnfinished ? { autoPause: true, ...(mockGuided ? { guided: mockGuided } : {}) } : null),
   pauseRun: jest.fn(),
@@ -38,6 +41,8 @@ jest.mock('@/lib/tracker', () => ({
   withActivity: (r: object, a: string) => ({ ...r, activity_type: a, calories_est: a === 'walk' ? 300 : 410 }),
 }));
 let mockGuided: unknown = null;
+let mockCardMissing = false;
+const mockRestore = jest.fn(async () => true);
 jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
 const mockLinkCoach = jest.fn(async () => undefined);
 jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])), reportPain: (u: string) => mockPain(u) }));
@@ -156,8 +161,26 @@ describe('run tracker (Phase 5)', () => {
 
   it('weight is optional and stays on the phone (never part of the run that is uploaded)', () => {
     render(<RunScreen />);
-    expect(screen.getByText('Only for calorie estimates. Stays on this phone; never sent to RunLime.')).toBeTruthy();
+    expect(screen.getByText(/Your weight stays on this phone, is never sent to RunLime.*calorie estimate is saved with your run\. Coach keeps its own weight/)).toBeTruthy();
     expect(Object.keys(finished)).not.toContain('weight');
+  });
+
+  it('IR-09: a missing recording notification is said on the screen, with a button to show it again', async () => {
+    jest.useFakeTimers();
+    mockLive = { distanceM: 1234, movingS: 400, elapsedS: 420, avgPaceSPerKm: 324, splits: [], route: [], paused: false };
+    mockLaunch = 'live';
+    mockCardMissing = true;
+    render(<RunScreen />);
+    await act(async () => jest.advanceTimersByTimeAsync(9_000));
+    expect(screen.queryByTestId('card-missing')).toBeNull();
+    await act(async () => jest.advanceTimersByTimeAsync(2_000));
+    expect(screen.getByTestId('card-missing')).toBeTruthy();
+    mockCardMissing = false;
+    fireEvent.press(screen.getByText('Show it again'));
+    await act(async () => jest.advanceTimersByTimeAsync(0));
+    expect(mockRestore).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('card-missing')).toBeNull();
+    jest.useRealTimers();
   });
 
   it('C5 (message 2026-12-13-01): the header says "Auto-paused" while auto-paused, "Running" when moving again', async () => {

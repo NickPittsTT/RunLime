@@ -453,6 +453,7 @@ export const coachRules = {
     eventResumed: 'Your race is back on. Your plan carries on from this week.',
     eventNotifyTitle: 'Your race plan changed',
     eventPostponed: 'Your race was postponed with no new date yet. Your plan is paused until it has one.',
+    eventFewerDays: 'Fewer outings than the days you chose: the minutes build up slowly, and very short outings are not worth it. The other days are rest.',
     eventRaceWeek: 'Race week: short, easy outings and plenty of rest. Lay out your kit the night before.',
     eventRecovery: 'Recovery week: easy walks or very easy runs only, as you feel. Well done.',
     eventWhatsNext: 'What’s next?',

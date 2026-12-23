@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Alert } from 'react-native';
 import { Button, Notice, Screen, T, TextField } from '@/components/ui';
 import { deleteAllChatImages } from '@/lib/chat';
 import { deleteAllFeedbackScreenshots } from '@/lib/feedback';
@@ -32,12 +33,9 @@ export default function DeleteAccountScreen() {
         onPress={async () => {
           setBusy(true);
           setError(undefined);
-          // The photo file is deleted first (files are not removed by the database).
-          await removePhoto();
-          // Shared photos (6.7): their files too, before the account and its rows go.
-          await deleteAllPhotos();
-          await deleteAllChatImages();
-          await deleteAllFeedbackScreenshots();
+          // Stored files go first. FA-13: what can't be deleted now is written down by the server and deleted by its
+          // daily job; the person is told.
+          const files = await Promise.all([removePhoto(), deleteAllPhotos(), deleteAllChatImages(), deleteAllFeedbackScreenshots()]);
           const { error: err } = await supabase.rpc('delete_my_account');
           setBusy(false);
           if (err) return setError('We could not delete your account. Please try again or contact support.');
@@ -46,6 +44,9 @@ export default function DeleteAccountScreen() {
             try { wipeAccountRuns(session.user.id); } catch { /* no local run store */ }
           }
           await signOut();
+          if (!files.every(Boolean)) {
+            Alert.alert('Your account is deleted', 'Some of your photos or screenshots could not be removed straight away. They can no longer be seen in RunLime, and they are deleted automatically, usually within a day.');
+          }
         }}
       />
     </Screen>

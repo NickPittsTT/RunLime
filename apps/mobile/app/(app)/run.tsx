@@ -31,6 +31,9 @@ import {
   setAutoPause,
   startRun,
   stopRun,
+  recordingCardMissing,
+  restoreRecordingCard,
+  updateLockScreenStats,
   unfinishedSummary,
   preflightStart,
   lastPosition,
@@ -93,6 +96,7 @@ export default function RunScreen() {
   // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)
   const [launch, setLaunch] = useState<LaunchState | null>(null);
   const [stalled, setStalled] = useState(false);
+  const [cardMissing, setCardMissing] = useState(false);
   // Owner A5.2: checked in to a race today → "Link this run to [race]", on by default.
   const [race, setRace] = useState<{ eventId: string; name: string } | null>(null);
   const [linkOn, setLinkOn] = useState(true);
@@ -128,6 +132,7 @@ export default function RunScreen() {
 
   // Live numbers once a second while a run is in progress (also after the app was reopened mid-run).
   useEffect(() => {
+    let ticks = 0;
     const t = setInterval(() => {
       const s = liveSummary();
       setLive(s);
@@ -142,6 +147,8 @@ export default function RunScreen() {
       });
       // Watchdog: a "live" run with no fix for 30 s (STALE_AFTER_MS, C2) has stopped recording (or the phone lost GPS).
       setStalled(runLooksStalled());
+      // IR-09: every 10 s, is the recording notification still there? Its text is brought up to date at the same time.
+      if (s && ++ticks % 10 === 0) void updateLockScreenStats(now, true).then(() => setCardMissing(recordingCardMissing()));
     }, 1000);
     // Back from the lock screen or another app: refresh at once (owner 2026-12-12-03 R3: the timer must never look stuck).
     const sub = AppState.addEventListener('change', (st) => {
@@ -370,6 +377,14 @@ export default function RunScreen() {
         {activeRun()?.guided && <GuidedProgress />}
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
         <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while you are recording.'}</T>
+        {cardMissing ? (
+          <Notice tone="danger" testID="card-missing">
+            <View style={{ gap: 8 }}>
+              <T>The recording notification is missing. Android may stop recording when the screen is locked. Keep RunLime open, or show the notification again.</T>
+              <Button variant="secondary" label="Show it again" onPress={() => void restoreRecordingCard().then((ok) => setCardMissing(!ok))} />
+            </View>
+          </Notice>
+        ) : null}
         <RaceMap label="Your route so far" height={activeRun()?.guided ? 200 : 260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
         {/* Pause and Stop right under the map: in a Coach session they were below the screen (emulator, 22 Dec 2026). */}
         {confirmStop ? (
@@ -497,7 +512,7 @@ export default function RunScreen() {
       </T>
       <TextField
         label="Body weight in kg (optional)"
-        hint="Only for calorie estimates. Stays on this phone; never sent to RunLime."
+        hint="Only for calorie estimates. Your weight stays on this phone, is never sent to RunLime, and is removed when you sign out. The calorie estimate is saved with your run. Coach keeps its own weight, also only on this phone."
         value={weight}
         onChangeText={setWeight}
         keyboardType="numeric"

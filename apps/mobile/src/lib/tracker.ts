@@ -45,22 +45,30 @@ interface ActiveRun {
   /** Set the moment the runner confirms Stop (message 2026-12-12-03): no more points are kept after it, and the next
    *  app start stops the location service again if stopping it failed or hung this time. */
   stopRequestedAt?: number;
-  /** Time of an old position dropped at Start (see `isOldPosition`). */
-  oldFix?: number;
+  /** The last position from before Start: its own time, and when it reached us (see `placeFix`). */
+  oldFix?: { t: number; at: number };
+  /** How far the phone's clock is ahead of GPS time, when that was seen at Start. */
+  clockAheadMs?: number;
   /** When "Continue recording" was last tapped (external review T1): the stall watchdog measures from here too. */
   continuedAt?: number;
 }
 
-/** Older than Start by more than this = where the phone was before the run. */
-export const OLD_FIX_MS = 5_000;
+/** A position up to this much older than Start still counts as Start (the two clocks are never exactly equal). */
+export const OLD_FIX_MS = 2_000;
 /**
- * Android can hand over its last known position first, minutes old and perhaps kilometres away (Android 14 emulator,
- * 22 Dec 2026: "Unfinished run" right after Start, total time 0:00). It is not part of the run and is never shared.
- * A second, newer position that is still before Start means the phone's clock differs from GPS time: those are kept.
+ * Android can hand over its last known positions first, minutes old and perhaps kilometres away, one or a whole batch
+ * (IR-13; Android 14 emulator, 22 Dec 2026). They are not part of the run and are never shared.
+ *
+ * A phone clock that is ahead of GPS time makes live positions look old too. Those are told apart by their pace: live
+ * ones arrive as far apart as they were taken, stored ones arrive together. Once that is seen, positions are kept with
+ * their time moved to the phone's clock, which Start, Pause and Stop use as well.
  */
-export function isOldPosition(a: { startedAt: number; oldFix?: number }, t: number): 'old' | 'keep' {
-  if (t >= a.startedAt - OLD_FIX_MS) return 'keep';
-  return a.oldFix !== undefined && t > a.oldFix ? 'keep' : 'old';
+export function placeFix(a: { startedAt: number; oldFix?: { t: number; at: number }; clockAheadMs?: number }, t: number, now: number): { t: number; clockAheadMs?: number } | 'old' {
+  const local = t + (a.clockAheadMs ?? 0);
+  if (local >= a.startedAt - OLD_FIX_MS) return { t: local };
+  const apart = a.oldFix ? t - a.oldFix.t : 0;
+  if (!a.oldFix || apart < 500 || Math.abs(now - a.oldFix.at - apart) > Math.max(500, apart * 0.25) || now < a.startedAt) return 'old';
+  return { t: now, clockAheadMs: now - t };
 }
 
 TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async ({ data, error }) => {
@@ -69,9 +77,15 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
   let a = activeRun();
   if (!a || a.stopRequestedAt) return;
   const locations: Location.LocationObject[] = [];
+  const now = Date.now();
   for (const l of data.locations) {
-    if (isOldPosition(a, l.timestamp) === 'keep') locations.push(l);
-    else if (a.oldFix !== l.timestamp) setState('active', (a = { ...a, oldFix: l.timestamp }) satisfies ActiveRun);
+    const place = placeFix(a, l.timestamp, now);
+    if (place === 'old') {
+      if (!a.oldFix || l.timestamp > a.oldFix.t) setState('active', (a = { ...a, oldFix: { t: l.timestamp, at: now } }) satisfies ActiveRun);
+      continue;
+    }
+    if (place.clockAheadMs !== undefined) setState('active', (a = { ...a, clockAheadMs: place.clockAheadMs }) satisfies ActiveRun);
+    locations.push(place.t === l.timestamp ? l : { ...l, timestamp: place.t });
   }
   if (!locations.length) return;
   appendPoints(locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
@@ -144,28 +158,52 @@ export function lockScreenNative(): LockScreenNative | null {
   }
 }
 let lastLockScreenUpdate = 0;
+/**
+ * IR-09: does Android have the recording notification? null = not known (yet). Two failed updates in a row = missing.
+ * It cannot see a notification that the phone itself hides, only that Android has no recording service to show one for.
+ */
+let cardFailures = 0;
+export const recordingCardMissing = (): boolean => cardFailures >= 2;
 /** "12:34 · 2.35 km · 5:20 /km" (time, distance, average pace), then "· Paused" or "· Auto-paused" when stopped. */
 export function lockScreenText(s: { movingS: number; distanceM: number; avgPaceSPerKm: number | null; paused: boolean; autoPaused?: boolean }): string {
   const pace = s.avgPaceSPerKm === null ? '' : ` · ${formatPace(s.avgPaceSPerKm)} /km`;
   const state = s.paused ? ' · Paused' : s.autoPaused ? ' · Auto-paused' : '';
   return `${formatDuration(s.movingS)} · ${(s.distanceM / 1000).toFixed(2)} km${pace}${state}`;
 }
-export async function updateLockScreenStats(now = Date.now()): Promise<boolean> {
-  if (Platform.OS !== 'android' || AppState.currentState === 'active') return false;
+/** `force`: at once, also with the app open (Pause, Resume, Stop and the run screen's check). */
+export async function updateLockScreenStats(now = Date.now(), force = false): Promise<boolean> {
+  if (Platform.OS !== 'android' || (!force && AppState.currentState === 'active')) return false;
   if (activeRun()?.lockScreen === false) return false;
-  if (now - lastLockScreenUpdate < LOCK_SCREEN_EVERY_MS) return false;
+  if (!force && now - lastLockScreenUpdate < LOCK_SCREEN_EVERY_MS) return false;
   const live = liveSummary(now);
   if (!live) return false;
-  lastLockScreenUpdate = now;
   try {
     const native = lockScreenNative();
     if (!native) throw new Error('notification update unavailable (unpatched build)');
-    return await native.runLimeUpdateNotificationAsync(lockScreenText(live));
+    const text = lockScreenText(live) + (activeRun()?.stopRequestedAt ? ' · Stopped' : '');
+    const shown = await native.runLimeUpdateNotificationAsync(text);
+    // IR-09: only an update that worked counts, so a failed one is tried again with the next position.
+    cardFailures = shown ? 0 : cardFailures + 1;
+    if (shown) lastLockScreenUpdate = now;
+    return shown;
   } catch (e) {
     // Recording never depends on this; the warning shows in the device log for the emulator check.
     console.warn(`lock-screen stats: ${(e instanceof Error ? e.message : String(e)).replace(/\s*\n\s*/g, ' | ')}`); // one line, cause included
     return false;
   }
+}
+
+/** "Show it again" on the run screen: asks Android to put the recording service and its notification back. */
+export async function restoreRecordingCard(): Promise<boolean> {
+  const a = activeRun();
+  if (!a || a.stopRequestedAt) return false;
+  try {
+    await startUpdates();
+  } catch {
+    return false;
+  }
+  await new Promise((r) => setTimeout(r, 1_500)); // Android starts the service in its own time
+  return updateLockScreenStats(Date.now(), true);
 }
 
 export function activeRun(): ActiveRun | null {
@@ -218,6 +256,7 @@ export async function startRun(
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
   const lockScreen = LOCK_SCREEN_IN_BUILD && Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
   clearActive();
+  cardFailures = 0;
   const defaultKg = await defaultKgP;
   resetCoach();
   setState('active', {
@@ -247,10 +286,12 @@ export function pauseRun() {
   quietCoach();
   const a = activeRun();
   if (a && !a.pausedSince) setState('active', { ...a, pausedSince: Date.now() });
+  void updateLockScreenStats(Date.now(), true);
 }
 export function resumeRun() {
   const a = activeRun();
   if (a?.pausedSince) setState('active', { ...a, pauses: [...a.pauses, [a.pausedSince, Date.now()]], pausedSince: null });
+  void updateLockScreenStats(Date.now(), true);
 }
 /**
  * C1 (owner retest, message 2026-12-13-02): switching auto-pause during a run applies from that moment only. The
@@ -473,6 +514,8 @@ export function stopRun(opts: { steps: number | null; weightKg: number | null })
   setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
   const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, ...autoPauseOpts(a) });
+  // If Android is slow to stop the service, its notification says Stopped meanwhile.
+  void updateLockScreenStats(now, true);
   void stopLocationUpdatesSafely();
   return toLocalRun(a, s, now, opts);
 }

@@ -581,7 +581,10 @@ export function paceCalc(input: PaceInput): PaceResult | null {
   const splits: PaceResult['splits'] = [];
   for (let k = 1; k <= Math.min(whole, PACE_MAX_ROWS); k++) splits.push({ km: k, atS: Math.round(k * paceS) });
   const cut = whole > PACE_MAX_ROWS;
-  if (cut || distanceKm - whole > 0.001) splits.push({ km: Math.round(distanceKm * 1000) / 1000, atS: Math.round(timeS), finish: true });
+  // The finish row always shows the total time; less than half a metre over a whole km is that km's own row.
+  const km = Math.max(0.001, Math.round(distanceKm * 1000) / 1000);
+  if (!cut && km === whole) splits[whole - 1] = { km, atS: Math.round(timeS) };
+  else splits.push({ km, atS: Math.round(timeS), finish: true });
   return { distanceKm, timeS: Math.round(timeS), paceS: Math.round(paceS), splits, shownKm: cut ? PACE_MAX_ROWS : null };
 }
 

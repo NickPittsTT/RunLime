@@ -176,11 +176,33 @@ describe('Stop always finishes', () => {
     await send(1_002_000);
     expect(db.appendPoints).toHaveBeenCalledTimes(2);
     db.appendPoints.mockClear();
+    // Phone clock 2 minutes ahead of GPS: only the first position is lost, the others get the phone's time.
+    const clock = jest.spyOn(Date, 'now');
     mockState = { ...run(), startedAt: 1_000_000, lockScreen: false };
-    await send(880_000); // clock 2 minutes ahead of GPS: only the first position is lost
-    await send(882_000);
-    await send(884_000);
-    expect(db.appendPoints).toHaveBeenCalledTimes(2);
+    for (const at of [1_000_000, 1_002_000, 1_004_100]) {
+      clock.mockReturnValue(at);
+      await send(at - 120_000);
+    }
+    expect(db.appendPoints.mock.calls.map(([p]) => p[0].t)).toEqual([1_002_000, 1_004_100]);
+    clock.mockRestore();
+  });
+  it('IR-13: a batch of stored positions adds no distance, route or time before Start', async () => {
+    const db = jest.requireMock('@/lib/runDb') as { appendPoints: jest.Mock };
+    db.appendPoints.mockClear();
+    const clock = jest.spyOn(Date, 'now').mockReturnValue(102_000);
+    const batch = (...ts: number[]) => onLocations({ data: { locations: ts.map((t) => ({ timestamp: t, coords: { latitude: 10 + t / 1e9, longitude: -61, accuracy: 3 } })) } });
+    mockState = { ...run(), startedAt: 100_000, lockScreen: false };
+    await batch(40_000, 50_000, 60_000, 100_000, 102_000); // the reviewer's case
+    expect(db.appendPoints.mock.calls.flatMap(([p]) => p.map((x: { t: number }) => x.t))).toEqual([100_000, 102_000]);
+    // The same stored ones again in separate deliveries, moments apart, then live ones.
+    db.appendPoints.mockClear();
+    mockState = { ...run(), startedAt: 100_000, lockScreen: false };
+    for (const [at, t] of [[100_100, 40_000], [100_150, 50_000], [100_200, 50_000], [100_300, 60_000], [104_000, 104_000]] as const) {
+      clock.mockReturnValue(at);
+      await batch(t);
+    }
+    expect(db.appendPoints.mock.calls.flatMap(([p]) => p.map((x: { t: number }) => x.t))).toEqual([104_000]);
+    clock.mockRestore();
   });
   it('Q1: the map dot is the newest point; grey after 30 s without one; none without a run', () => {
     expect(lastPosition(302_000)).toEqual({ lat: 10.6635, lng: -61.5, accuracyM: 5, stale: false });

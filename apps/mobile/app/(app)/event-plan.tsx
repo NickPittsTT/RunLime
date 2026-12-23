@@ -85,7 +85,8 @@ function Setup({ preset, pick, onDone }: { preset?: Extract<CataloguePlan, { kin
       <View style={{ gap: 8 }}>
         {ABILITIES.map(([k, v]) => <Chip key={k} testID={`event-ability-${k}`} label={v} selected={ability === k} onPress={() => setAbility(k)} />)}
       </View>
-      <T variant="title">Days a week</T>
+      <T variant="title">Days a week to run or walk</T>
+      <T variant="caption">At most. In the first weeks there can also be one short strength circuit on another day. There is always a full rest day.</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
         {[3, 4, 5, 6].map((n) => <Chip key={n} testID={`event-days-${n}`} label={String(n)} selected={days === n} onPress={() => setDays(n)} />)}
       </View>
@@ -119,6 +120,7 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
   const current = Math.max(0, plan.weeks.findIndex((x) => x.from <= today && today < dateOf(day.parse(x.from) + 7)));
   const [index, setIndex] = useState(current);
   const week = plan.weeks[Math.min(index, plan.weeks.length - 1)]!;
+  const strength = week.sessions.find((x) => x.kind === 'strength');
   const start = (x: EventSession) => {
     if (x.kind === 'strength') return router.push({ pathname: '/session-timer', params: { module: x.module, level: String(x.level), coach: x.date, seed: String(todayTT()) } });
     chooseWorkout({ title: `Race plan · ${label(x.date)} · ${x.text}`, workout: eventWorkout(x), coach: { date: x.date }, activity: x.kind === 'recovery' ? 'walk' : 'run' });
@@ -156,7 +158,7 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
         <Button label="Previous" variant="secondary" testID="event-prev" disabled={index === 0} onPress={() => setIndex(index - 1)} />
         <Button label="Next" variant="secondary" testID="event-next" disabled={index >= plan.weeks.length - 1} onPress={() => setIndex(index + 1)} />
       </View>
-      {week.minutes ? <T variant="muted">About {week.minutes} minutes this week</T> : null}
+      {week.minutes ? <T testID="event-minutes" variant="muted">About {week.minutes} minutes this week{strength ? `, plus a ${strength.minutes}-minute strength circuit on a day of its own` : ''}</T> : null}
       {week.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
       {stage !== 'active' ? null : week.sessions.map((x) => (
         <SessionRow key={x.date} x={x} today={today} done={!!data.sessions[x.date] || x.date in data.linked} onStart={() => start(x)} onTick={(f) => update(recordFeel(data, x.date, f))} weather={rain(x)} />

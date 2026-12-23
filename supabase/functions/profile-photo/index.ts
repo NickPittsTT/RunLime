@@ -3,6 +3,7 @@
 //   DELETE                       → remove the caller's photo (also used before account deletion)
 //   POST  {"action":"admin_remove","userId":…,"reportId"?:…,"note"?:…} → admin (MFA) removes someone's photo
 // Old files are deleted when replaced or removed, so a removed photo stops being served.
+import { deleteStoredFiles } from '../_shared/files.ts';
 import { stripJpegMetadata } from '../_shared/jpeg.ts';
 import { corsHeaders, expectOk, json, userSession } from '../_shared/http.ts';
 
@@ -31,15 +32,7 @@ async function setPath(userId: string, path: string | null): Promise<void> {
   );
 }
 
-async function deleteFile(path: string | null): Promise<void> {
-  if (!path) return;
-  const res = await service('/storage/v1/object/avatars', {
-    method: 'DELETE',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ prefixes: [path] }),
-  });
-  if (!res.ok) console.error('profile-photo: file delete failed', res.status);
-}
+const deleteFile = (path: string | null) => deleteStoredFiles(service, 'avatars', [path]);
 
 function randomName(): string {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');

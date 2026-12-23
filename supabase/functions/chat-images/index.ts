@@ -6,6 +6,7 @@
 //                                                    for everyone (unless a report snapshot still needs it).
 //   POST {"action":"delete_all"}                   → delete the caller's chat image files (before account deletion).
 import { stripJpegMetadata } from '../_shared/jpeg.ts';
+import { deleteStoredFiles } from '../_shared/files.ts';
 import { corsHeaders, expectOk, json, userSession } from '../_shared/http.ts';
 
 const BUCKET = 'chat-images';
@@ -19,12 +20,7 @@ const serviceKey = () => Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const service = (path: string, init: RequestInit = {}) =>
   fetch(`${url()}${path}`, { ...init, headers: { authorization: `Bearer ${serviceKey()}`, apikey: serviceKey(), ...(init.headers ?? {}) } });
 
-async function deleteFiles(paths: (string | null | undefined)[]): Promise<void> {
-  const prefixes = paths.filter((p): p is string => typeof p === 'string' && p.length > 0);
-  if (prefixes.length === 0) return;
-  const res = await service(`/storage/v1/object/${BUCKET}`, { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes }) });
-  if (!res.ok) console.error('chat-images: file delete failed', res.status);
-}
+const deleteFiles = (paths: (string | null | undefined)[]) => deleteStoredFiles(service, BUCKET, paths);
 
 /** Errors from our own database functions are written for people; pass them on (never anything else). */
 async function rpcError(res: Response): Promise<{ status: number; body: { error: string; message?: string; hint?: string } }> {
@@ -65,8 +61,8 @@ Deno.serve(async (req) => {
       const res = await rest('rpc/my_chat_image_files', { method: 'POST', body: '{}' });
       if (!res.ok) return json(req, { error: 'failed' }, 400);
       const rows = (await res.json()) as { path: string }[];
-      await deleteFiles(rows.map((r) => r.path));
-      return json(req, { ok: true, deleted: rows.length });
+      const gone = await deleteFiles(rows.map((r) => r.path));
+      return gone ? json(req, { ok: true, deleted: rows.length }) : json(req, { error: 'files_later' }, 502);
     }
 
     if (!type.startsWith('multipart/form-data')) return json(req, { error: 'bad_request' }, 415);

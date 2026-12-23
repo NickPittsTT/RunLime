@@ -43,7 +43,7 @@ jest.mock('react-native', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { continueRun, LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
+import { continueRun, pauseRun, recordingCardMissing, restoreRecordingCard, resumeRun, LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
 
 beforeEach(() => (mockStart.mockClear(), mockNotify.mockClear()));
 
@@ -81,6 +81,41 @@ describe('lock-screen stats', () => {
     mockNative = { runLimeUpdateNotificationAsync: (b: string) => mockNotify(b) };
     warn.mockRestore();
     expect(mockStart).not.toHaveBeenCalled();
+  });
+
+  it('IR-09: a failed update is tried again with the next position; two in a row = missing; one that works = back', async () => {
+    mockNotify.mockResolvedValueOnce(true);
+    expect(await updateLockScreenStats(3_000_000)).toBe(true);
+    expect(recordingCardMissing()).toBe(false);
+    mockNotify.mockResolvedValueOnce(false).mockResolvedValueOnce(false);
+    expect(await updateLockScreenStats(3_006_000)).toBe(false);
+    expect(recordingCardMissing()).toBe(false);
+    expect(await updateLockScreenStats(3_008_000)).toBe(false); // 2 s later, not 5
+    expect(recordingCardMissing()).toBe(true);
+    expect(await updateLockScreenStats(3_010_000)).toBe(true);
+    expect(recordingCardMissing()).toBe(false);
+  });
+
+  it('IR-09: Pause and Resume bring the notification up to date at once, also with the app open', async () => {
+    mockAppState = 'active';
+    const db = jest.requireMock('@/lib/runDb') as { setState: jest.Mock };
+    db.setState.mockImplementation((_k: string, v: object) => Object.assign(mockActive, v));
+    pauseRun();
+    expect(mockNotify).toHaveBeenCalledTimes(1);
+    expect(mockNotify.mock.calls[0]![0]).toMatch(/· Paused$/);
+    resumeRun();
+    expect(mockNotify).toHaveBeenCalledTimes(2);
+    expect(mockNotify.mock.calls[1]![0]).not.toMatch(/Paused/);
+    db.setState.mockReset();
+    Object.assign(mockActive, { pauses: [], pausedSince: null });
+    mockAppState = 'background';
+  });
+
+  it('IR-09: "Show it again" asks Android for the recording service once and checks the result', async () => {
+    expect(await restoreRecordingCard()).toBe(true);
+    expect(mockStart).toHaveBeenCalledTimes(1);
+    mockNotify.mockResolvedValueOnce(false);
+    expect(await restoreRecordingCard()).toBe(false);
   });
 
   it('off switch: tracker.lockscreen_stats_enabled false → the notification is never touched (message 2026-12-12-02)', async () => {

@@ -8,6 +8,7 @@
 //   POST {"action":"purge"} with x-dispatch-secret     → delete expired photos (photos.retention_months). Off until the
 //        PHOTOS_PURGE_SECRET function secret is set (owner decision; the scheduler needs the same secret).
 import { stripJpegMetadata } from '../_shared/jpeg.ts';
+import { deleteQueuedFiles, deleteStoredFiles } from '../_shared/files.ts';
 import { corsHeaders, expectOk, json, userSession } from '../_shared/http.ts';
 
 const MAX_BYTES = 1536 * 1024;
@@ -22,12 +23,7 @@ const serviceKey = () => Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
 const service = (path: string, init: RequestInit = {}) =>
   fetch(`${url()}${path}`, { ...init, headers: { authorization: `Bearer ${serviceKey()}`, apikey: serviceKey(), ...(init.headers ?? {}) } });
 
-async function deleteFiles(paths: (string | null | undefined)[]): Promise<void> {
-  const prefixes = paths.filter((p): p is string => typeof p === 'string' && p.length > 0);
-  if (prefixes.length === 0) return;
-  const res = await service('/storage/v1/object/photos', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes }) });
-  if (!res.ok) console.error('photos: file delete failed', res.status);
-}
+const deleteFiles = (paths: (string | null | undefined)[]) => deleteStoredFiles(service, 'photos', paths);
 
 async function upload(path: string, bytes: Uint8Array): Promise<void> {
   await expectOk(
@@ -63,10 +59,11 @@ async function purge(req: Request): Promise<Response> {
     path: string;
     thumb_path: string;
   }[];
-  if (rows.length === 0) return json(req, { purged: 0 });
+  const queued = await deleteQueuedFiles(service); // FA-13: files an earlier try could not delete
+  if (rows.length === 0) return json(req, { purged: 0, queued });
   await deleteFiles(rows.flatMap((r) => [r.path, r.thumb_path]));
   await expectOk(await service(`/rest/v1/photos?id=in.(${rows.map((r) => r.id).join(',')})`, { method: 'DELETE', headers: { prefer: 'return=minimal' } }));
-  return json(req, { purged: rows.length });
+  return json(req, { purged: rows.length, queued });
 }
 
 Deno.serve(async (req) => {
@@ -101,9 +98,9 @@ Deno.serve(async (req) => {
         const res = await rest('rpc/my_photo_files', { method: 'POST', body: '{}' });
         if (!res.ok) return json(req, { error: 'failed' }, 400);
         const rows = (await res.json()) as { path: string; thumb_path: string }[];
-        await deleteFiles(rows.flatMap((r) => [r.path, r.thumb_path]));
+        const gone = await deleteFiles(rows.flatMap((r) => [r.path, r.thumb_path]));
         await expectOk(await service(`/rest/v1/photos?user_id=eq.${userId}`, { method: 'DELETE', headers: { prefer: 'return=minimal' } }));
-        return json(req, { ok: true, deleted: rows.length });
+        return gone ? json(req, { ok: true, deleted: rows.length }) : json(req, { error: 'files_later' }, 502);
       }
       if (body.action !== 'admin_remove' || !body.photoId || !UUID.test(body.photoId) || (body.reportId && !UUID.test(body.reportId))) {
         return json(req, { error: 'bad_request' }, 400);

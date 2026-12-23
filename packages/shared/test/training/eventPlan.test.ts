@@ -32,6 +32,13 @@ function check(p: EventPlan) {
   const strong = (e.strongAbilities as readonly string[]).includes(p.input.ability);
   let last: { minutes: number; index: number } | undefined;
   for (const w of p.weeks) {
+    // FA-03: the minutes shown are what the sessions add up to, and never more than the rules allow this week.
+    const outings = w.sessions.filter((s) => s.kind !== 'strength');
+    expect(w.minutes).toBe(outings.reduce((t, s) => t + s.minutes, 0));
+    if (w.phase !== 'recovery' && !outings.some((s) => s.kind === 'recovery')) expect(w.minutes, `${JSON.stringify(p.input)} week ${w.index} ${w.phase}`).toBeLessThanOrEqual(w.budget);
+    // Running days never exceed the choice; strength is at most one more date.
+    if (w.phase !== 'recovery' && w.phase !== 'race' && !p.input.tuneUps?.length) expect(outings.length).toBeLessThanOrEqual(p.input.days);
+    expect(w.sessions.length - outings.length).toBeLessThanOrEqual(1);
     const hard = w.sessions.filter((s) => s.kind === 'hard' || s.kind === 'race-pace');
     const weekNo = p.input.weeksDone + w.index;
     expect(hard.length).toBeLessThanOrEqual(strong && weekNo >= e.strongSecondFromWeek ? 2 : 1);
@@ -40,8 +47,8 @@ function check(p: EventPlan) {
     if (w.from >= p.input.today && w.phase !== 'race') expect(new Set(w.sessions.map((s) => s.date)).size).toBeLessThanOrEqual(6);
     for (const s of w.sessions) if (s.kind === 'easy' || s.kind === 'long') expect(s.walkRun !== undefined).toBe(walkRun);
     if (!['base', 'build', 'peak'].includes(w.phase) || w.lighter) continue;
-    if (last !== undefined) expect(w.minutes).toBeLessThanOrEqual(Math.round(last.minutes * (1 + e.growth) ** (w.index - last.index)) + 2);
-    last = { minutes: w.minutes, index: w.index };
+    if (last !== undefined) expect(w.budget).toBeLessThanOrEqual(Math.round(last.minutes * (1 + e.growth) ** (w.index - last.index)) + 2);
+    last = { minutes: w.budget, index: w.index };
   }
   // Back-to-back only in advanced/expert marathon plans (CX-33).
   const b2b = all.some((s) => s.kind === 'back-to-back');
@@ -88,7 +95,8 @@ describe('train for an event (message 2026-12-21-11 §5)', () => {
     expect(lighter.map((w) => w.index)).toEqual(p.weeks.filter((w) => w.index % 4 === 0 && ['base', 'build', 'peak'].includes(w.phase)).map((w) => w.index));
     for (const w of lighter) {
       const before = p.weeks[w.index - 2]!;
-      expect(w.minutes).toBeLessThanOrEqual(Math.round(before.minutes * 1.08 * 0.8) + 1);
+      expect(w.minutes).toBeLessThanOrEqual(w.budget);
+      expect(w.budget).toBeLessThanOrEqual(Math.round(before.budget * 1.08 * 0.8) + 1);
       expect(w.notes).toContain(coachRules.wording.lighterWeek);
     }
   });
@@ -238,5 +246,23 @@ describe('FA-02: a recovery walk is a walk in every step', () => {
           }
         }
     expect(seen).toBeGreaterThan(300);
+  });
+});
+
+describe('FA-03: the minutes and days shown are what the plan asks for', () => {
+  const beginner = (days: number, distance: EventDistance) => eventPlan({ today: '2027-01-04', raceDate: '2027-06-20', distance, ability: 'beginner', days } as Parameters<typeof eventPlan>[0]).weeks[0]!;
+  it('a beginner marathon on 6 days: not 107 minutes under a headline of 75, but fewer outings that fit, and the reason', () => {
+    const w = beginner(6, 'marathon');
+    const outings = w.sessions.filter((s) => s.kind !== 'strength');
+    expect(w.minutes).toBeLessThanOrEqual(75);
+    expect(outings.reduce((t, s) => t + s.minutes, 0)).toBe(w.minutes);
+    expect(outings.every((s) => s.minutes >= e.minSessionMinutes)).toBe(true);
+    expect(w.notes).toContain(coachRules.wording.eventFewerDays);
+  });
+  it('a beginner 5 km on 3 days: three outings, and the one extra date is the strength circuit', () => {
+    const w = beginner(3, '5k');
+    expect(w.sessions.filter((s) => s.kind !== 'strength')).toHaveLength(3);
+    expect(w.sessions.filter((s) => s.kind === 'strength')).toHaveLength(1);
+    expect(w.notes).not.toContain(coachRules.wording.eventFewerDays);
   });
 });

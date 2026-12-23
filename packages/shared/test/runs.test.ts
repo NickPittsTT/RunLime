@@ -572,6 +572,13 @@ describe('IR-04: paused stretches are left out of the map and GPX, one line per 
 });
 
 describe('IR-07: the pace calculator always shows the finish', () => {
+  it('the last row is always the total time, also for tiny fractions of a km', () => {
+    for (const km of [0.0001, 0.001, 0.5, 1.0004, 4.9999, 5.0001, 5.0009, 5.001, 21.0975, 200.0004, 250.5]) {
+      const r = paceCalc({ distanceKm: km, paceS: 600 })!;
+      expect(r.splits.at(-1)!.atS, `${km}`).toBe(r.timeS);
+      expect(new Set(r.splits.map((x) => x.km)).size, `${km}`).toBe(r.splits.length);
+    }
+  });
   const at = (km: number) => paceCalc({ distanceKm: km, paceS: 360 })!;
   const finish = (km: number) => at(km).splits.filter((s) => s.finish);
 

@@ -54,7 +54,12 @@ export interface EventSession {
   distance?: EventDistance;
   text: string;
 }
-export interface EventWeek { index: number; from: string; phase: Phase; lighter: boolean; minutes: number; sessions: EventSession[]; notes: string[] }
+export interface EventWeek { index: number; from: string; phase: Phase; lighter: boolean;
+  /** What the sessions add up to, without strength (FA-03: the number shown). */
+  minutes: number;
+  /** What the growth, lighter-week and taper rules allow this week. */
+  budget: number;
+  sessions: EventSession[]; notes: string[] }
 export interface EventPlan {
   input: z.output<typeof eventInput>;
   weeks: EventWeek[];
@@ -68,6 +73,10 @@ export interface EventPlan {
 const HARD_ROTATION: HardKind[] = ['intervals', 'tempo', 'hills', 'fartlek'];
 const HARD_MODULE: Record<HardKind, string> = { intervals: 'timed-intervals', tempo: 'tempo', hills: 'hill-repeats', fartlek: 'fartlek' };
 const weekday = (d: number) => ((d + 3) % 7 + 7) % 7; // Monday = 0 (calendar.ts day 0 is a Thursday)
+/** Running and walking minutes: what the week shows (FA-03). Strength is said separately. */
+const moving = (sessions: EventSession[]) => sessions.reduce((s, x) => s + (x.kind === 'strength' ? 0 : x.minutes), 0);
+/** n of the days, evenly spread, in order. */
+const spread = (days: number[], n: number) => n >= days.length ? days : Array.from({ length: n }, (_, k) => days[Math.floor((k + 0.5) * days.length / n)]!);
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 /** 1:52:30 or 24:30 */
 export const hms = (s: number) => { const h = Math.floor(s / 3600); const m = Math.floor(s % 3600 / 60); const sec = String(Math.round(s % 60)).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`; };
@@ -154,11 +163,11 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
     if (phase === 'race') {
       weekNotes.push(r.wording.eventRaceWeek);
       // Up to two short easy outings, never the day before the race; then the race.
-      const before = days.filter((d) => d < R - 1).slice(-2);
+      const before = days.filter((d) => d < R - 1).slice(-Math.min(2, Math.max(1, Math.floor(minutes / e.minSessionMinutes) - 1)));
       const each = Math.max(e.minSessionMinutes, Math.round(minutes / Math.max(1, before.length + 1)));
       for (const d of before) sessions.push({ date: dateOf(d), kind: 'easy', minutes: Math.min(30, each), module: walkRun ? 'walk-run' : 'easy-run', level: 1, ...(stage ? { walkRun: stage } : {}), text: runText(Math.min(30, each), 'Easy') });
       sessions.push({ date: dateOf(R), kind: 'race', minutes: 0, module: '', level: 1, distance: input.distance, text: `Race day: ${dist.label}` });
-      return { index: i + 1, from: dateOf(monday), phase, lighter: false, minutes, sessions, notes: weekNotes };
+      return { index: i + 1, from: dateOf(monday), phase, lighter: false, minutes: moving(sessions), budget: minutes, sessions, notes: weekNotes };
     }
 
     // Long run on the last training day of the week; with a tune-up that week, the tune-up replaces it.
@@ -182,8 +191,11 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
       if (busy.has(d) || (longDay !== undefined && d === longDay - 1) || hardDays.some((h) => Math.abs(h - d) <= 1)) continue;
       hardDays.push(d);
     }
+    const left = () => minutes - sessions.reduce((s, x) => s + x.minutes, 0);
     const hardMinutes = Math.max(20, Math.min(60, Math.round(minutes * e.hardShare)));
     for (const d of hardDays) {
+      // FA-03: a week never goes over its minutes for a harder run; the day is an easy one or rest instead.
+      if (left() < (phase === 'taper' ? Math.min(30, hardMinutes) : hardMinutes)) continue;
       const racePace = goalPaceSPerKm !== undefined && (phase === 'peak' || phase === 'taper') && hardTurn % 2 === 1;
       const type = HARD_ROTATION[hardTurn % HARD_ROTATION.length]!;
       hardTurn++;
@@ -196,15 +208,20 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
     // Back-to-back long outings (CX-33): advanced/expert marathon, peak weeks, the day before the long run.
     const b2b = (e.backToBack.distances as readonly string[]).includes(input.distance) && (e.backToBack.abilities as readonly string[]).includes(input.ability)
       && phase === 'peak' && !lighter && !tune && longDay !== undefined && days.includes(longDay - 1) && !busy.has(longDay - 1);
-    if (b2b) {
-      const m = Math.round(shareLong * 0.5);
+    const second = Math.min(Math.round(shareLong * 0.5), left());
+    if (b2b && second >= e.minSessionMinutes) {
+      const m = second;
       sessions.push({ date: dateOf(longDay! - 1), kind: 'back-to-back', minutes: m, module: 'second-day', level, text: `Easy run, ${m} min (back-to-back with tomorrow's long run)` });
       busy.add(longDay! - 1);
     }
     // Easy runs share what is left of the week's minutes.
-    const easyDays = days.filter((d) => !busy.has(d));
-    const used = sessions.reduce((s, x) => s + x.minutes, 0);
-    const each = easyDays.length ? Math.max(e.minSessionMinutes, Math.round((minutes - used) / easyDays.length)) : 0;
+    // FA-03: only as many as those minutes allow at the shortest useful length, spread over the free days. Before, six
+    // days on 75 minutes a week became 107 minutes.
+    const used = minutes - left();
+    const freeDays = days.filter((d) => !busy.has(d));
+    const easyDays = spread(freeDays, Math.max(0, Math.floor((minutes - used) / e.minSessionMinutes)));
+    if (easyDays.length < freeDays.length && !tune) weekNotes.push(r.wording.eventFewerDays);
+    const each = easyDays.length ? Math.floor((minutes - used) / easyDays.length) : 0;
     for (const d of easyDays) sessions.push({ date: dateOf(d), kind: 'easy', minutes: each, module: walkRun ? 'walk-run' : 'easy-run', level, ...(stage ? { walkRun: stage } : {}), text: runText(each, 'Easy') });
     // One strength circuit a week in base and build, on a free day that is not the day before a long or hard run,
     // keeping at least one full rest day.
@@ -220,7 +237,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
     }
     if (lighter) weekNotes.push(r.wording.lighterWeek);
     sessions.sort((a, b) => a.date.localeCompare(b.date));
-    return { index: i + 1, from: dateOf(monday), phase, lighter, minutes, sessions, notes: weekNotes };
+    return { index: i + 1, from: dateOf(monday), phase, lighter, minutes: moving(sessions), budget: minutes, sessions, notes: weekNotes };
   });
 
   // Recovery: easy walks every other day from two days after the race, then "What's next?".
@@ -229,10 +246,11 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
   for (let d = R + 2; d <= recoveryUntil; d += 2) {
     const monday = d - weekday(d);
     let w = weeks.find((x) => x.from === dateOf(monday));
-    if (!w) { w = { index: weeks.length + 1, from: dateOf(monday), phase: 'recovery', lighter: false, minutes: 0, sessions: [], notes: [r.wording.eventRecovery] }; weeks.push(w); }
+    if (!w) { w = { index: weeks.length + 1, from: dateOf(monday), phase: 'recovery', lighter: false, minutes: 0, budget: 0, sessions: [], notes: [r.wording.eventRecovery] }; weeks.push(w); }
     else if (!w.notes.includes(r.wording.eventRecovery)) w.notes.push(r.wording.eventRecovery);
     w.sessions.push({ date: dateOf(d), kind: 'recovery', minutes: walk, module: 'easy-walk', level: 1, text: `Easy walk, ${walk} min, as you feel` });
-    if (w.phase === 'recovery') w.minutes += walk;
+    w.minutes += walk;
+    if (w.phase === 'recovery') w.budget += walk;
   }
   return { input, weeks, short, ...(goalPaceSPerKm ? { goalPaceSPerKm } : {}), recoveryUntil: dateOf(recoveryUntil), notes };
 }

@@ -232,7 +232,7 @@ const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
 async function startUpdates() {
   await Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
   const link = linkOn();
-  if (link) void showLinkCard(true, link.expires);
+  if (link) void linkCard(link.expires);
 }
 
 /**
@@ -253,13 +253,15 @@ const LINK_OPTIONS: Location.LocationTaskOptions = {
     killServiceOnDestroy: false,
   },
 };
+/** Shown, and taken away again if the link was stopped meanwhile. */
+const linkCard = (expires: number) => showLinkCard(true, expires).then(() => (linkOn() ? undefined : showLinkCard(false)));
 const recording = () => {
   const a = activeRun();
   return !!a && !a.stopRequestedAt;
 };
 linkNeedsLocation(async () => {
   const link = linkOn();
-  if (recording()) return showLinkCard(!!link, link?.expires);
+  if (recording()) return link ? linkCard(link.expires) : showLinkCard(false);
   if (!link) return void (await stopLocationUpdatesSafely());
   await Location.startLocationUpdatesAsync(RUN_TASK, LINK_OPTIONS);
 });

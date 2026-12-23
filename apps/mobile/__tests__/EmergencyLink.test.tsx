@@ -241,7 +241,7 @@ describe('stop', () => {
     fireEvent.press(screen.getByTestId('stop-link'));
     expect(await screen.findByText(/Your emergency link is closed/)).toBeTruthy();
     expect(row).toBeNull();
-    expect(mockUnbook.mock.calls.map((c) => c[0]).sort()).toEqual(['runlime-elink-ask', 'runlime-elink-ending']);
+    expect([...new Set(mockUnbook.mock.calls.map((c) => c[0]))].sort()).toEqual(['runlime-elink-ask', 'runlime-elink-ending']);
     clock += SEND_EVERY_MS; await gps();
     expect(fixes()).toHaveLength(0);
   });
@@ -273,6 +273,25 @@ describe('stop', () => {
     mockUser = 'me';
     await retryLinkClosing();
     expect(row).toBeNull();
+  });
+  it('a stop in the moment of starting leaves no service and no reminder behind', async () => {
+    let free: () => void = () => undefined;
+    mockUpdates.start.mockImplementationOnce(() => new Promise<undefined>((r) => { free = () => r(undefined); }));
+    const going = startLink(null, null);
+    await waitFor(() => expect(linkOn()).not.toBeNull());
+    await stopLink();
+    free();
+    await expect(going).rejects.toThrow();
+    await waitFor(() => expect(mockUpdates.on).toBe(false));
+    // and just after starting, while the reminders are still being booked
+    let booked: () => void = () => undefined;
+    mockBook.mockImplementationOnce(() => new Promise<string>((r) => { booked = () => r('x'); }));
+    await startLink(null, null);
+    await waitFor(() => expect(mockBook).toHaveBeenCalled());
+    await stopLink();
+    mockUnbook.mockClear();
+    booked();
+    await waitFor(() => expect(mockUnbook).toHaveBeenCalledWith('runlime-elink-ending'));
   });
   it('a stop while a position is on its way wins', async () => {
     await startLink(null, null);

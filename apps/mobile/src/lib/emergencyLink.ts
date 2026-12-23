@@ -97,7 +97,12 @@ async function begin(place: WherePlace | null, found: FoundAddress | null): Prom
     await stopLink();
     throw e;
   }
-  void bookLinkNotices(l.started, l.expires);
+  if (token !== generation) {
+    // Stopped while the location service was starting: it goes off again.
+    await followLocation().catch(() => undefined);
+    throw new Error('Stopped');
+  }
+  void bookLinkNotices(l.started, l.expires).then(() => (kept() ? undefined : dropLinkNotices())); // stopped meanwhile
   changed();
   if (place) void sendLinkFix({ timestamp: place.at, coords: { latitude: place.lat, longitude: place.lng, accuracy: place.accuracyM } });
   return linkUrl(l);

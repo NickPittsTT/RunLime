@@ -43,7 +43,7 @@ jest.mock('react-native', () => ({
 }));
 
 // eslint-disable-next-line import/first
-import { LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
+import { continueRun, LOCK_SCREEN_EVERY_MS, lockScreenStatsEnabled, lockScreenText, updateLockScreenStats } from '@/lib/tracker';
 
 beforeEach(() => (mockStart.mockClear(), mockNotify.mockClear()));
 
@@ -99,4 +99,16 @@ describe('lock-screen stats', () => {
     expect(await lockScreenStatsEnabled()).toBe(false);
     mockSetting = true;
   });
+});
+
+it('FA-02: the recording notification names what is recorded; a walk never says run', async () => {
+  for (const [activity, title] of [['walk', 'RunLime is recording your walk'], ['run', 'RunLime is recording your run']]) {
+    mockStart.mockClear();
+    mockActive.activity = activity;
+    await continueRun().catch(() => undefined);
+    const service = (mockStart.mock.calls as unknown as [string, { foregroundService: { notificationTitle: string; notificationBody: string } }][])[0]![1].foregroundService;
+    expect(service.notificationTitle).toBe(title);
+    if (activity === 'walk') expect(service.notificationBody).not.toMatch(/\brun/);
+  }
+  delete mockActive.activity;
 });

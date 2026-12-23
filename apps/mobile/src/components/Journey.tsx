@@ -3,9 +3,10 @@ import * as Speech from 'expo-speech';
 import { useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { coachLibrary, coachRules, moduleById, moduleMinutes, sessionMode, speechesFor, themedAfter, type CoachGoal } from '@runlime/shared/training';
+import { DoneAndFeel, PainPause } from '@/components/PainPause';
 import { Button, LinkRow, Notice, T } from '@/components/ui';
 import { closeOffer, longTermOpen, moveThemed, reviewsDue, startThemed, themedProgramme, tickThemed } from '@/lib/coachJourney';
-import { todayTT, type CoachData } from '@/lib/coachStore';
+import { painPaused, pauseForPain, todayTT, type CoachData } from '@/lib/coachStore';
 import { openModule } from '@/lib/openModule';
 import { useTheme } from '@/lib/theme';
 
@@ -95,14 +96,13 @@ export function FocusWeek({ data, update }: { data: CoachData; update: Update })
   if (!p || !t) return null;
   const week = p.outline.find((x) => x.week === t.week)!;
   const last = t.week >= p.weeks;
-  const lastFeel = data.extras.filter((x) => x.date >= t.from).at(-1)?.feel;
+  const paused = painPaused(data);
   return (
     <View testID="focus-week" style={{ gap: 10 }}>
       <T variant="headline">{p.name}</T>
       <T testID="focus-week-title" variant="title">Week {t.week} of {p.weeks}{week.lighter ? ' · lighter' : ''}</T>
-      {lastFeel === 'pain' ? <Notice tone="danger">{w.pain}</Notice> : null}
-      <T>{week.focus}</T>
-      {week.sessions.map((s, i) => {
+      {paused ? <PainPause data={data} update={update} /> : <T>{week.focus}</T>}
+      {paused ? null : week.sessions.map((s, i) => {
         const m = moduleById(s.module);
         if (!m) return null;
         const done = t.done.includes(`${t.week}:${i}`);
@@ -112,12 +112,12 @@ export function FocusWeek({ data, update }: { data: CoachData; update: Update })
             <T style={{ fontWeight: '800' }}>{m.name} · level {s.level} · {moduleMinutes(m, s.level)} min{done ? ' · done' : ''}</T>
             {s.note ? <T variant="muted">{s.note}</T> : null}
             {done ? null : <Button testID={`focus-open-${i}`} label={log ? 'Log it afterwards' : 'Start'} onPress={() => (log ? router.push('/library') : openModule(router, m, s.level, todayTT()))} />}
-            {done ? null : <Button testID={`focus-tick-${i}`} variant="secondary" label="Mark as done" onPress={() => update(tickThemed(data, i))} />}
+            {done ? null : <DoneAndFeel testID={`focus-tick-${i}`} onDone={(f) => update(f === 'pain' ? pauseForPain(tickThemed(data, i)) : tickThemed(data, i))} />}
           </View>
         );
       })}
-      <Button testID="focus-next" label={last ? 'Finish this programme' : 'That felt comfortable: next week'} onPress={() => update(moveThemed(data, 'next'))} />
-      <Button testID="focus-repeat" variant="secondary" label="Repeat this week" onPress={() => update(moveThemed(data, 'repeat'))} />
+      {paused ? null : <Button testID="focus-next" label={last ? 'Finish this programme' : 'That felt comfortable: next week'} onPress={() => update(moveThemed(data, 'next'))} />}
+      {paused ? null : <Button testID="focus-repeat" variant="secondary" label="Repeat this week" onPress={() => update(moveThemed(data, 'repeat'))} />}
       <LinkRow label="End this programme" danger onPress={() => Alert.alert('End this programme?', 'What you have done stays in your history.', [
         { text: 'Keep going', style: 'cancel' }, { text: 'End', style: 'destructive', onPress: () => update(moveThemed(data, 'end')) },
       ])} />

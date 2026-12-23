@@ -8,7 +8,7 @@ type Router = { push: (href: string | { pathname: string; params: Record<string,
 export function openModule(router: Router, m: CoachModule, level: 1 | 2 | 3, seed: number, coachDate?: string): boolean {
   const mode = sessionMode(m);
   if (mode === 'route') {
-    chooseWorkout({ title: `${m.name} · level ${level}`, workout: moduleWorkout(m, level, seed), activity: m.type === 'run' ? 'run' : 'walk', ...(coachDate ? { coach: { date: coachDate } } : {}) });
+    chooseWorkout({ title: `${m.name} · level ${level}`, workout: moduleWorkout(m, level, seed), activity: m.type === 'run' ? 'run' : 'walk', askFeel: true, ...(coachDate ? { coach: { date: coachDate } } : {}) });
     router.push('/run');
     return true;
   }

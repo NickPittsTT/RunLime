@@ -172,7 +172,8 @@ export function activeRun(): ActiveRun | null {
   return getState<ActiveRun>('active');
 }
 
-const UPDATE_OPTIONS: Location.LocationTaskOptions = {
+/** The words of the recording notification follow what is recorded: a walk never says run (FA-02). */
+const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
   accuracy: Location.Accuracy.High,
   timeInterval: SAMPLING.timeIntervalMs,
   distanceInterval: SAMPLING.distanceIntervalM,
@@ -180,14 +181,14 @@ const UPDATE_OPTIONS: Location.LocationTaskOptions = {
   pausesUpdatesAutomatically: false,
   showsBackgroundLocationIndicator: true,
   foregroundService: {
-    notificationTitle: 'RunLime is recording your run',
-    notificationBody: 'Tap to see your run. Stop the run in the app to end recording.',
+    notificationTitle: `RunLime is recording your ${what}`,
+    notificationBody: `Tap to see your ${what}. Stop the ${what} in the app to end recording.`,
     notificationColor: '#3F7D0F',
     killServiceOnDestroy: false,
   },
-};
+});
 function startUpdates() {
-  return Location.startLocationUpdatesAsync(RUN_TASK, UPDATE_OPTIONS);
+  return Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
 }
 
 export type StartResult = { ok: true } | { ok: false; reason: 'denied' | 'services_off' | 'failed' | 'unfinished' };

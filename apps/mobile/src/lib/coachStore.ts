@@ -72,6 +72,9 @@ export const coachData = z.object({
   weightLog: z.record(z.iso.date(), z.number().min(30).max(300)).default({}),
   /** When Resume was last pressed after a pause ("first outing after resume"). */
   resumedAt: z.iso.datetime({ offset: true }).optional(),
+  /** "Pain or unwell" was the last answer (FA-01): one pause over every plan (goal, race, focus programme). Only Resume
+   *  clears it: never a new plan, a changed race date or a restart of the app. */
+  painAt: z.iso.datetime({ offset: true }).optional(),
   /** Personal milestones (CX-32): off unless turned on. `totals` = the last totals seen, `reached` = id → TT date (empty:
    *  before Coach first looked), `offer` = the one note waiting. Never queued, never given later. */
   milestones: z.object({
@@ -110,7 +113,7 @@ export function loadCoach(user: string): Promise<CoachData> {
     try {
       const d = coachData.parse(JSON.parse(raw));
       const first = d.firstDay ?? [d.start, d.event?.input.today].filter((x) => x !== undefined).sort()[0];
-      return first ? { ...d, firstDay: first } : d;
+      return carryPain(first ? { ...d, firstDay: first } : d);
     } catch {
       return emptyCoach();
     }
@@ -122,6 +125,28 @@ export function saveCoach(user: string, data: CoachData) {
 /** "Delete my Coach data", sign-out, account switch and account deletion. */
 export function clearCoach(user: string) {
   return queue(() => store.removeItem(key(user)));
+}
+
+/** Is Coach paused after "Pain or unwell"? Covers the goal plan, the race plan, the older race plans and focus programmes. */
+export const painPaused = (data: CoachData) => data.painAt !== undefined || data.state?.status === 'paused';
+export function pauseForPain(data: CoachData, now = new Date()): CoachData {
+  return {
+    ...data, painAt: data.painAt ?? now.toISOString(),
+    ...(data.state?.status === 'active' ? { state: { ...data.state, status: 'paused' as const } } : {}),
+  };
+}
+/** Data saved before the shared pause existed: a pain answer that was the last word, and never resumed, still counts. */
+function carryPain(data: CoachData): CoachData {
+  if (data.painAt) return data;
+  if (data.state?.status === 'paused') return pauseForPain(data);
+  const answers = [...Object.entries(data.sessions), ...data.extras.flatMap((x) => (x.feel ? [[x.date, x.feel] as const] : []))];
+  const last = answers.map(([d]) => d).sort().at(-1);
+  if (!last || !answers.some(([d, f]) => d === last && f === 'pain')) return data;
+  return data.resumedAt && dateOf(day.parse(data.resumedAt)) >= last ? data : pauseForPain(data);
+}
+/** Pain reported after an outing that belongs to no plan day (a focus session, the library or an older race plan). */
+export function reportPain(user: string) {
+  return loadCoach(user).then((d) => saveCoach(user, pauseForPain(d)));
 }
 
 const monday = (d: number) => d - ((d + 3) % 7 + 7) % 7;
@@ -163,7 +188,7 @@ export function blocksDone(data: CoachData): number {
 
 /** Close every plan week that has ended since the last open (no back-filling of missed sessions). */
 export function advance(data: CoachData, today = todayTT()): CoachData {
-  if (!data.setup || !data.state || !data.start) return data;
+  if (!data.setup || !data.state || !data.start || painPaused(data)) return data;
   let st: CoachState = data.state;
   const notes: Note[] = [];
   const planLog = { ...data.planLog };
@@ -324,8 +349,7 @@ export function logSession(data: CoachData, id: string, date: string, log: Sessi
   const { min, max } = coachRules.journey.logMinutes;
   const entry: Extra = { id, date, kind: log.kind, minutes: Math.round(Math.min(max, Math.max(plan ? 1 : min, log.minutes))), feel: answer, ...(log.module ? { module: log.module } : {}), ...(plan ? { plan } : {}) };
   const next = { ...data, extras: [...data.extras.filter((x) => x.id !== id), entry] };
-  if (answer === 'pain' && next.state?.status === 'active') next.state = { ...next.state, status: 'paused' };
-  return next;
+  return answer === 'pain' ? pauseForPain(next) : next;
 }
 export const removeSession = (data: CoachData, id: string): CoachData => ({ ...data, extras: data.extras.filter((x) => x.id !== id) });
 
@@ -346,13 +370,17 @@ export function finishTimerSession(user: string, date: string | null, answer: Fe
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */
 export function recordFeel(data: CoachData, date: string, answer: Feel): CoachData {
   const next = { ...data, sessions: { ...data.sessions, [date]: answer } };
-  if (answer === 'pain' && next.state) next.state = { ...next.state, status: 'paused' };
-  return next;
+  return answer === 'pain' ? pauseForPain(next) : next;
 }
-/** Resume after a pain pause: one week back, starting this week. */
+/** Resume after a pain pause: the goal plan goes one week back, starting this week; a race plan or focus programme
+ *  carries on from its own week. */
 export function resumeCoach(data: CoachData, today = todayTT()): CoachData {
-  if (!data.state) return data;
-  return { ...data, state: { ...resume(data.state), week: weekOf(data, today) }, notes: [], resumedAt: new Date().toISOString() };
+  const { painAt: _, ...rest } = data;
+  const running = data.state?.status === 'paused' || data.state?.status === 'active';
+  return {
+    ...rest, notes: [], resumedAt: new Date().toISOString(),
+    ...(data.state && running ? { state: { ...resume(data.state), week: weekOf(data, today) } } : {}),
+  };
 }
 export function recordWeek(data: CoachData, week: number, answer: Feel | undefined, weightKg: number | undefined): CoachData {
   const weekFeel = { ...data.weekFeel };
@@ -363,8 +391,7 @@ export function recordWeek(data: CoachData, week: number, answer: Feel | undefin
   const date = data.start ? dateOf(day.parse(data.start) + (week - 1) * 7) : undefined;
   if (date) { if (weightKg !== undefined) weightLog[date] = weightKg; else delete weightLog[date]; }
   const next = { ...data, weekFeel, weights, weightLog };
-  if (answer === 'pain' && next.state) next.state = { ...next.state, status: 'paused' };
-  return next;
+  return answer === 'pain' ? pauseForPain(next) : next;
 }
 
 export const LB_PER_KG = 2.20462;
@@ -396,12 +423,14 @@ export function endEvent(data: CoachData): CoachData {
 export function currentEvent(data: CoachData): EventPlan | undefined {
   return data.event ? eventPlan(data.event.input) : undefined;
 }
-/** none · active · paused (race cancelled or postponed without a date) · next (recovery over: "What's next?"). */
-export function eventStage(data: CoachData, today = todayTT()): 'none' | 'active' | 'paused' | 'next' {
+/** pain (see painPaused) comes before everything else. none · active · paused (race cancelled or postponed without a date) · next (recovery over: "What's next?"). */
+export function eventStage(data: CoachData, today = todayTT()): 'none' | 'pain' | 'active' | 'paused' | 'next' {
   if (!data.event) return 'none';
+  if (painPaused(data)) return 'pain';
   if (data.event.paused) return 'paused';
-  return dateOf(today) > eventPlan(data.event.input).recoveryUntil ? 'next' : 'active';
+  return eventOver(data, today) ? 'next' : 'active';
 }
+export const eventOver = (data: CoachData, today = todayTT()) => !!data.event && !data.event.paused && dateOf(today) > eventPlan(data.event.input).recoveryUntil;
 /**
  * A change to the calendar race: re-date the plan around a new date (weeks already done carried over) or pause it.
  * Returns the message for the notification when something changed. A race back on after a pause resumes the plan.

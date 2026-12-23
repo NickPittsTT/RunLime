@@ -284,6 +284,7 @@ describe('six-week focus programmes', () => {
     render(<CoachScreen />);
     expect(await screen.findByTestId('focus-week-title')).toHaveTextContent('Week 1 of 6');
     fireEvent.press(screen.getByTestId('focus-tick-0'));
+    fireEvent.press(screen.getByTestId('focus-tick-0-easy'));
     expect((await loadCoach('alice')).themed!.done).toEqual(['1:0']);
     fireEvent.press(screen.getByTestId('focus-next'));
     expect(screen.getByTestId('focus-week-title')).toHaveTextContent('Week 2 of 6');

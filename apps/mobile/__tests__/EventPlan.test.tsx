@@ -1,9 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { coachRules, day, eventPlan } from '@runlime/shared/training';
+import { Alert } from 'react-native';
+import { coachLibrary, coachRules, day, eventPlan } from '@runlime/shared/training';
 import EventPlanScreen from '../app/(app)/event-plan';
 import CoachScreen from '../app/(app)/coach';
+import Training from '../app/(app)/training';
 import { loadForecast } from '@/lib/coachWeather';
-import { applyRaceChange, beginEvent, beginPlan, emptyCoach, eventStage, finishTimerSession, linkCoachOuting, loadCoach, saveCoach, type CoachData } from '@/lib/coachStore';
+import { applyRaceChange, beginEvent, beginPlan, emptyCoach, eventStage, finishTimerSession, linkCoachOuting, loadCoach, painPaused, recordFeel, recordOuting, reportPain, resumeCoach, saveCoach, type CoachData } from '@/lib/coachStore';
+import { nudgeDate, startThemed } from '@/lib/coachJourney';
+import { trainingDates } from '@/lib/coachRain';
+import { FocusWeek } from '@/components/Journey';
 
 // Train for an event (message 2026-12-21-11 §5, map C-45): the plan on this phone, re-dated or paused when the race
 // in the calendar moves, with a local notification; the race plan leads over the weight goal.
@@ -37,7 +42,7 @@ jest.mock('@/lib/calendar', () => ({
 const mockAlert = jest.fn();
 jest.mock('@/lib/coachAlerts', () => ({ coachAlert: (...a: unknown[]) => mockAlert(...a) }));
 const mockChoose = jest.fn();
-jest.mock('@/lib/guided', () => ({ chooseWorkout: (x: unknown) => mockChoose(x) }));
+jest.mock('@/lib/guided', () => ({ ...jest.requireActual('@/lib/guided'), chooseWorkout: (x: unknown) => mockChoose(x) }));
 jest.mock('@/lib/runDb', () => ({ localRuns: () => [] }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({ Paths: { cache: 'cache' }, File: class {} }));
@@ -200,5 +205,86 @@ describe('W-2 (owner message 2026-12-21-18): rain and thunderstorm messages on r
     await linkCoachOuting('alice', x.date, 'run-1');
     render(<EventPlanScreen />);
     expect(await screen.findByTestId(`event-session-${x.date}`)).toHaveTextContent(/done/);
+  });
+});
+
+describe('FA-01: "Pain or unwell" pauses every plan until Resume', () => {
+  const START = '2027-03-03';
+  it('race plan only: an outing or a timer answer pauses it, through a save, a new race date and another plan', async () => {
+    const outing = recordOuting(withEvent(), START, 'run-1', 'pain');
+    expect(eventStage(outing, TODAY)).toBe('pain');
+    expect(trainingDates(outing, TODAY)).toEqual([]);
+    await saveCoach('alice', withEvent());
+    await finishTimerSession('alice', START, 'pain');
+    const stored = await loadCoach('alice');
+    expect(eventStage(stored, TODAY)).toBe('pain');
+    // A different race date, the race cancelled and back on, or another plan on top never lifts the pause.
+    const moved = applyRaceChange(stored, { date: '2027-07-04', status: 'scheduled' }, TODAY).data;
+    expect(eventStage(moved, TODAY)).toBe('pain');
+    const setup = { goal: 'maintenance', days: 3, sessionMinutes: 30, level: 'walk_30', readiness: {}, acceptedRisk: false };
+    const goal = beginPlan(moved, setup as never, TODAY);
+    expect(painPaused(goal)).toBe(true);
+    expect(nudgeDate(goal, [], TODAY)).toBeNull();
+    expect(painPaused(beginEvent(goal, input))).toBe(true);
+    expect(painPaused(startThemed({ ...goal, ability: 'expert' }, 'none', TODAY))).toBe(true);
+    // Later good answers do not lift it either; Resume does.
+    expect(painPaused(recordFeel(stored, '2027-03-05', 'easy'))).toBe(true);
+    expect(eventStage(resumeCoach(moved, TODAY), TODAY)).toBe('active');
+  });
+  it('pain saved by build 10 on a race plan pauses it when the new version opens, unless it was resumed or followed by a good outing', async () => {
+    const old = { ...withEvent(), sessions: { [START]: 'pain' as const } };
+    await saveCoach('alice', old);
+    expect(painPaused(await loadCoach('alice'))).toBe(true);
+    await saveCoach('alice', { ...old, resumedAt: '2027-03-03T18:00:00Z' });
+    expect(painPaused(await loadCoach('alice'))).toBe(false);
+    await saveCoach('alice', { ...old, sessions: { [START]: 'pain', '2027-03-05': 'easy' } });
+    expect(painPaused(await loadCoach('alice'))).toBe(false);
+  });
+  it('an outing outside any plan can report pain, even with no Coach data', async () => {
+    await reportPain('alice');
+    expect(painPaused(await loadCoach('alice'))).toBe(true);
+  });
+  it('the race plan screen offers no session while paused, only the warning and Resume', async () => {
+    await saveCoach('alice', recordFeel(withEvent(), START, 'pain'));
+    render(<EventPlanScreen />);
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    expect(screen.getByText(w.pain)).toBeTruthy();
+    expect(screen.queryByTestId(/^event-(session|start|tick)-/)).toBeNull();
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, b) => b?.find((x) => x.text === 'Resume')?.onPress?.());
+    fireEvent.press(screen.getByRole('button', { name: 'Resume Coach' }));
+    alert.mockRestore();
+    expect((await screen.findAllByTestId(/^event-session-/)).length).toBeGreaterThan(0);
+    await waitFor(async () => expect(painPaused(await loadCoach('alice'))).toBe(false));
+  });
+  it('"Mark as done" asks how it felt; pain pauses the race plan', async () => {
+    const first = eventPlan(input).weeks[0]!.sessions.find((x) => x.minutes > 0)!;
+    jest.setSystemTime(new Date(`${first.date}T15:00:00Z`));
+    await saveCoach('alice', withEvent());
+    render(<EventPlanScreen />);
+    fireEvent.press(await screen.findByTestId(`event-tick-${first.date}`));
+    fireEvent.press(screen.getByTestId(`event-tick-${first.date}-pain`));
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    jest.setSystemTime(new Date(NOW));
+  });
+  it('First 5K and guided workouts ask how it felt, and offer no session while paused', async () => {
+    await saveCoach('alice', accepted());
+    const first = render(<Training />);
+    fireEvent.press(await screen.findByText('Choose outing 1'));
+    expect(mockChoose).toHaveBeenCalledWith(expect.objectContaining({ askFeel: true }));
+    first.unmount();
+    await reportPain('alice');
+    render(<Training />);
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    expect(screen.queryByText('Choose outing 1')).toBeNull();
+    expect(screen.queryByText(/^Tempo/)).toBeNull();
+  });
+  it('a focus programme shows no Start, Next or Repeat while paused', () => {
+    const id = coachLibrary().programmes[0]!.id;
+    const d = { ...accepted(), ability: 'expert' as const, themed: { id, from: START, week: 1, done: [] } };
+    const { rerender } = render(<FocusWeek data={d} update={jest.fn()} />);
+    expect(screen.getByTestId('focus-next')).toBeTruthy();
+    rerender(<FocusWeek data={recordFeel(d, START, 'pain')} update={jest.fn()} />);
+    expect(screen.getByTestId('pain-pause')).toBeTruthy();
+    for (const x of ['focus-next', 'focus-repeat', 'focus-open-0', 'focus-tick-0']) expect(screen.queryByTestId(x)).toBeNull();
   });
 });

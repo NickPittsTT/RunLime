@@ -13,7 +13,7 @@ import { RouteReplay } from '@/components/RouteReplay';
 import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { coachRules, type Feel } from '@runlime/shared/training';
 import { loadRaceEmergency } from '@/lib/emergency';
-import { linkCoachOuting } from '@/lib/coachStore';
+import { linkCoachOuting, reportPain } from '@/lib/coachStore';
 import { useSession } from '@/state/session';
 import { useEntitlement } from '@/lib/entitlements';
 import { MOTIVATION_APPROVED_SETTING, effectiveVoiceMode, getActivity, getAutoPause, getVoicePrefs, getWeightKg, markStepsPermissionAsked, setActivity, setAutoPausePref, setVoicePrefs, setWeightKg, stepsPermissionAsked, voiceModesOffered, type VoicePrefs } from '@/lib/runPrefs';
@@ -78,9 +78,16 @@ export default function RunScreen() {
   const [replay, setReplay] = useState(false);
   const [coachDate, setCoachDate] = useState<string | null>(null);
   const [feel, setFeel] = useState<Feel | undefined>();
+  const [askFeel, setAskFeel] = useState(false);
   const linkCoach = (kept: { coachDate?: string } | undefined, runId: string) => {
     const user = session?.user.id;
     if (kept?.coachDate && user) void linkCoachOuting(user, kept.coachDate, runId, feel).catch(() => undefined);
+    else painNow();
+  };
+  // FA-01: "Pain or unwell" pauses every plan, also after an outing with no Coach day and when the outing is discarded.
+  const painNow = () => {
+    const user = session?.user.id;
+    if (feel === 'pain' && user) void reportPain(user).catch(() => undefined);
   };
   const [busy, setBusy] = useState(false);
   // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)
@@ -207,7 +214,9 @@ export default function RunScreen() {
     stepSub.current?.remove();
     const kg = weight.trim() === '' ? null : Number(weight);
     const coach = activeRun()?.coach;
-    setCoachDate(activeRun()?.guided?.coach?.date ?? null);
+    const from = activeRun()?.guided;
+    setCoachDate(from?.coach?.date ?? null);
+    setAskFeel(!!(from?.coach || from?.askFeel || from?.plan));
     const run = stopRun({ steps: steps.current, weightKg: kg !== null && kg >= 30 && kg <= 250 ? kg : null });
     if (run) coachOnStop(coach, { distanceM: run.distance_m, movingS: run.moving_seconds, avgPaceSPerKm: run.avg_pace_sec_per_km });
     setFinished(run);
@@ -234,6 +243,7 @@ export default function RunScreen() {
   const recover = (launch === 'unfinished' || (stalled && launch !== null)) && !finished ? unfinishedSummary() : null;
   if (recover) {
     const ended = new Date(recover.endedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    const was = activeRun()?.activity ?? 'run';
     const onSaveUnfinished = () => {
       void (async () => {
         const run = finishUnfinishedRun(await getWeightKg());
@@ -245,11 +255,11 @@ export default function RunScreen() {
     };
     return (
       <Screen footer={<EmergencyButton />}>
-        <Stack.Screen options={{ title: 'Unfinished run', headerBackVisible: false, gestureEnabled: false }} />
+        <Stack.Screen options={{ title: `Unfinished ${was}`, headerBackVisible: false, gestureEnabled: false }} />
         <View testID="run-unfinished" style={{ gap: 6 }}>
-          <T variant="headline">You have an unfinished run</T>
+          <T variant="headline">{`You have an unfinished ${was}`}</T>
           <T>{`${(recover.distanceM / 1000).toFixed(2)} km · ${formatDuration(recover.movingS)}`}</T>
-          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed, your phone's battery saver stopped it, or the phone lost GPS. Distance and time are up to that point. Continue recording to carry on with this run (the gap counts as a pause).`}</T>
+          <T variant="muted">{`Recording stopped at ${ended}, probably because the app was closed, your phone's battery saver stopped it, or the phone lost GPS. Distance and time are up to that point. Continue recording to carry on with this ${was} (the gap counts as a pause).`}</T>
         </View>
         {recover.route.length > 1 ? (
           <RaceMap label="Your route" height={220} route={recover.route.map((p) => [p.lng, p.lat] as [number, number])} breaks={recover.routeBreaks} showLabels={false} />
@@ -260,7 +270,7 @@ export default function RunScreen() {
           variant="secondary"
           onPress={() =>
             void continueRun().then((ok) => {
-              if (!ok) return setMessage('Recording could not restart. Save the run, then start a new one.');
+              if (!ok) return setMessage('Recording could not restart. Save it, then start a new one.');
               setLaunch('live');
               setStalled(false);
             })
@@ -271,7 +281,7 @@ export default function RunScreen() {
           label="Discard"
           variant="danger"
           onPress={() =>
-            Alert.alert('Discard this run?', 'It will be deleted from this phone.', [
+            Alert.alert(`Discard this ${was}?`, 'It will be deleted from this phone.', [
               { text: 'Cancel', style: 'cancel' },
               { text: 'Discard', style: 'destructive', onPress: () => (discardActiveRun(), setLaunch('none'), setLive(null)) },
             ])
@@ -288,7 +298,7 @@ export default function RunScreen() {
     if (replay) return <RouteReplay route={finishedLine} breaks={finished.route_breaks} run={finished} onClose={() => setReplay(false)} />;
     return (
       <Screen footer={<EmergencyButton />}>
-        <Stack.Screen options={{ title: 'Run finished', headerBackVisible: false }} />
+        <Stack.Screen options={{ title: finished.activity_type === 'walk' ? 'Walk finished' : 'Run finished', headerBackVisible: false }} />
         <View testID="run-summary" style={{ gap: 6 }}>
           <Segmented<ActivityType>
             label="This was a"
@@ -303,10 +313,10 @@ export default function RunScreen() {
           <RunStats run={finished} />
           {finished.steps !== null ? <T variant="muted">{`${finished.steps} steps`}</T> : null}
         </View>
-        {coachDate ? (
+        {askFeel ? (
           <View testID="coach-summary-feel" style={{ gap: 6 }}>
             <T style={{ fontWeight: '700' }}>{coachRules.wording.feelQuestion}</T>
-            <T variant="caption">Saved to your Coach plan on this phone.</T>
+            <T variant="caption">{coachDate ? 'Saved to your Coach plan on this phone.' : 'Stays on this phone. If you were in pain or unwell, your plans pause.'}</T>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
               {(Object.entries(coachRules.wording.feelOptions) as [Feel, string][]).map(([f, text]) => (
                 <Chip key={f} label={text} selected={feel === f} onPress={() => setFeel(feel === f ? undefined : f)} />
@@ -324,9 +334,9 @@ export default function RunScreen() {
           label="Discard"
           variant="danger"
           onPress={() =>
-            Alert.alert('Discard this run?', 'It will be deleted from this phone.', [
+            Alert.alert(finished.activity_type === 'walk' ? 'Discard this walk?' : 'Discard this run?', 'It will be deleted from this phone.', [
               { text: 'Cancel', style: 'cancel' },
-              { text: 'Discard', style: 'destructive', onPress: () => (discardActiveRun(), router.back()) },
+              { text: 'Discard', style: 'destructive', onPress: () => (painNow(), discardActiveRun(), router.back()) },
             ])
           }
         />
@@ -336,6 +346,7 @@ export default function RunScreen() {
 
   if (live) {
     const route = mapRoute;
+    const walking = activeRun()?.activity === 'walk';
     return (
       <Screen footer={<EmergencyButton />}>
         <Stack.Screen options={{ title: live.paused ? 'Paused' : live.autoPaused ? 'Auto-paused' : (activeRun()?.activity ?? 'run') === 'walk' ? 'Walking' : 'Running', headerBackVisible: false, gestureEnabled: false }} />
@@ -354,16 +365,16 @@ export default function RunScreen() {
         {/* What to do now and next sits right under the numbers, visible without scrolling (emulator check, map C-37). */}
         {activeRun()?.guided && <GuidedProgress />}
         {live.paused ? <Notice tone="info">Paused. Time and distance aren&apos;t counting.</Notice> : live.autoPaused ? <Notice tone="info">Auto-paused while you&apos;re stopped.</Notice> : null}
-        <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while the run is on.'}</T>
+        <T variant="caption">{Platform.OS==='ios' ? 'Keep RunLime open for recording. Lock-screen stats are unavailable on iPhone. Check the location indicator.' : 'Recording continues with the screen locked. A notification shows while you are recording.'}</T>
         {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <RaceMap label="Your route so far" height={activeRun()?.guided ? 200 : 260} route={route.route} breaks={route.breaks} showLabels={false} me={here} mapSwitch />
         {/* Pause and Stop right under the map: in a Coach session they were below the screen (emulator, 22 Dec 2026). */}
         {confirmStop ? (
           <View testID="stop-confirm" accessibilityLiveRegion="polite" style={{ gap: 8, padding: 12, borderRadius: 12, borderWidth: 2, borderColor: c.danger }}>
-            <T style={{ fontWeight: '800' }}>Stop this run?</T>
+            <T style={{ fontWeight: '800' }}>{walking ? 'Stop this walk?' : 'Stop this run?'}</T>
             <T variant="muted">You can save it or discard it next.</T>
-            <Button label="Stop run" variant="danger" onPress={onConfirmStop} />
-            <Button label="Keep running" variant="secondary" onPress={() => setConfirmStop(false)} />
+            <Button label={walking ? 'Stop walk' : 'Stop run'} variant="danger" onPress={onConfirmStop} />
+            <Button label={walking ? 'Keep walking' : 'Keep running'} variant="secondary" onPress={() => setConfirmStop(false)} />
           </View>
         ) : (
           <View style={{ flexDirection: 'row', gap: 12 }}>
@@ -394,9 +405,9 @@ export default function RunScreen() {
 
   return (
     <Screen footer={<EmergencyButton />}>
-      <Stack.Screen options={{ title: 'Start run' }} />
+      <Stack.Screen options={{ title: activity === 'walk' ? 'Start walk' : 'Start run' }} />
       {guided && <><T variant="title">{guided.title}</T><Button variant="secondary" label="Remove workout" onPress={() => setGuided(undefined)} /></>}
-      <T>Your run is private: only you see it. It works offline and uploads when you&apos;re back online.</T>
+      <T>{activity === 'walk' ? 'Your walk' : 'Your run'} is private: only you see it. It works offline and uploads when you&apos;re back online.</T>
       <Segmented<ActivityType>
         label="Activity"
         options={(['run', 'walk'] as const).map((a) => ({ value: a, label: ACTIVITY_LABEL[a] }))}
@@ -415,7 +426,7 @@ export default function RunScreen() {
       ) : null}
       {message ? <Notice tone="danger">{message}</Notice> : null}
       <Button label="Start" onPress={() => void onStart()} busy={busy} />
-      <T style={{ fontWeight: '700', marginTop: 8 }}>Settings for this run</T>
+      <T style={{ fontWeight: '700', marginTop: 8 }}>{activity === 'walk' ? 'Settings for this walk' : 'Settings for this run'}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
           <T style={{ fontWeight: '700' }}>Auto-pause</T>

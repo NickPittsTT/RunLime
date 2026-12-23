@@ -8,6 +8,7 @@ import {
   blockStarts, parseSeasonOverrides, type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
 } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
+import { PainPause } from '@/components/PainPause';
 import { FocusWeek, JourneyLinks, MilestoneOffer } from '@/components/Journey';
 import { SeasonCard } from '@/components/SeasonCard';
 import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
@@ -15,7 +16,7 @@ import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
   actualDays, advance, allOutings, answerOffer, beginPlan, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
-  recordWeek, resumeCoach, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
+  recordWeek, painPaused, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
 import { forgetRain } from '@/lib/coachWeather';
@@ -276,15 +277,8 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
   return (
     <View testID="coach-plan" style={{ gap: 12 }}>
       <Caveat />
-      {plan.status === 'paused' ? (
-        <>
-          <Notice tone="danger">{w.pain}</Notice>
-          <T>{w.paused}</T>
-          <Button label="Resume Coach" variant="secondary" onPress={() => Alert.alert('Resume Coach?', 'Only resume when you feel well. Coach restarts one week back.', [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Resume', onPress: () => update(resumeCoach(data, today)) },
-          ])} />
-        </>
+      {painPaused(data) ? (
+        <PainPause data={data} update={update} />
       ) : plan.status === 'complete' ? (
         <View testID="coach-complete" style={{ gap: 8 }}>
           <T variant="headline">{coachRules.goals[setup.goal].name}</T>
@@ -446,7 +440,7 @@ export default function CoachScreen() {
     stage = 'first';
     body = <FirstOpen onAccept={() => update({ ...data, caveat: { version: w.caveatVersion, at: new Date().toISOString() } })} />;
   }
-  else if (race) body = <><Caveat /><Notice tone="info">{w.racePriority}</Notice></>;
+  else if (race) body = <><Caveat />{painPaused(data) ? <PainPause data={data} update={update} /> : null}<Notice tone="info">{w.racePriority}</Notice></>;
   else if (data.themed && !editing && !preset && !next) {
     stage = 'focus';
     body = <><Caveat /><MilestoneOffer data={data} update={update} /><FocusWeek data={data} update={update} /><JourneyLinks data={data} /><LinkRow label="Workout library" onPress={() => router.push('/library')} /></>;
@@ -454,7 +448,7 @@ export default function CoachScreen() {
   else if (data.setup && !data.start && !editing && !preset && !next) {
     // A focus programme has ended: no plan is running.
     stage = 'next';
-    body = <><Caveat /><MilestoneOffer data={data} update={update} /><Notice tone="success">{w.programmeEnd}</Notice><Button testID="coach-whats-next" label={w.whatsNext} onPress={() => router.push('/whats-next')} /><JourneyLinks data={data} /></>;
+    body = <><Caveat />{painPaused(data) ? <PainPause data={data} update={update} /> : null}<MilestoneOffer data={data} update={update} /><Notice tone="success">{w.programmeEnd}</Notice><Button testID="coach-whats-next" label={w.whatsNext} onPress={() => router.push('/whats-next')} /><JourneyLinks data={data} /></>;
   }
   else if (!data.setup || editing || preset || next || data.state?.status === 'restart') {
     stage = 'setup';
@@ -471,7 +465,7 @@ export default function CoachScreen() {
       update(checkJourney(beginPlan({ ...data, units }, setup, undefined, !!next?.carry && setup.level === next.level), phoneRuns()));
     }} /></>;
   } else {
-    stage = data.state?.status === 'paused' ? 'paused' : 'plan';
+    stage = painPaused(data) ? 'paused' : 'plan';
     body = <><MilestoneOffer data={data} update={update} /><SeasonCard data={data} update={update} overrides={settings?.['coach.season_overrides']} /><Plan data={data} update={update} onEdit={() => setEditing(true)} onDelete={() => {
       void clearCoach(user);
       void forgetRain();

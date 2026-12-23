@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import Preparation from '../app/(app)/race-training';
 import { savedPlan, writePlan, loadPlan, linkRun, raceTakesPriority, clearPlans } from '@/lib/planStore';
 import { takeWorkout } from '@/lib/guided';
+import { reportPain } from '@/lib/coachStore';
 
 const mockStore = new Map<string,string>();
 const mockPush=jest.fn();
@@ -36,6 +37,13 @@ beforeEach(async ()=>{
   await writePlan('alice',key,plan);
 });
 afterEach(()=>{jest.useRealTimers();});
+it('FA-01: a pain answer anywhere holds the race plan too, until Resume',async ()=>{
+  await reportPain('alice');
+  render(<Preparation/>);
+  expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+  await waitFor(()=>expect(screen.getByText(/Week 1 of/)).toBeTruthy());
+  expect(screen.queryByText(/^Start /)).toBeNull();
+});
 it('carries the right saved plan and slot into the guided run',async ()=>{
   render(<Preparation/>);
   fireEvent.press(await screen.findByText(/^Start 2024-03-04/));

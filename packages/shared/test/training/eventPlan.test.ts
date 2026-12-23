@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dateOf, day } from '../../src/training/calendar';
 import { coachRules } from '../../src/training/coachRules';
 import { eventChange, eventPlan, eventWorkout, redate, type EventAbility, type EventDistance, type EventPlan } from '../../src/training/eventPlan';
+import { nextCue } from '../../src/training/workouts';
 
 const e = coachRules.event;
 const DISTANCES = Object.keys(e.distances) as EventDistance[];
@@ -211,5 +212,31 @@ describe('calendar races', () => {
     expect(liveRace({ starts_at: '2027-07-04T10:00:00Z', original_starts_at: '2027-06-13T10:00:00Z', status: 'postponed' })).toEqual({ date: '2027-07-04', status: 'postponed' });
     expect(liveRace({ starts_at: '2027-06-13T10:00:00Z', original_starts_at: null, status: 'postponed' })).toEqual({ date: null, status: 'postponed' });
     expect(liveRace({ starts_at: '2027-06-13T10:00:00Z', status: 'cancelled' }).status).toBe('cancelled');
+  });
+});
+
+describe('FA-02: a recovery walk is a walk in every step', () => {
+  it('no running step, cue or label in any recovery session, for every distance, ability and number of days', () => {
+    let seen = 0;
+    const played = new Set<string>(); // the cues depend only on the steps: play each different workout once
+    for (const distance of Object.keys(coachRules.event.distances) as EventDistance[])
+      for (const ability of coachRules.event.abilities)
+        for (const days of [3, 4, 5, 6]) {
+          const plan = eventPlan({ today: '2027-01-04', raceDate: '2027-06-20', distance, ability, days });
+          for (const x of plan.weeks.flatMap((k) => k.sessions).filter((s) => s.kind === 'recovery')) {
+            const workout = eventWorkout(x);
+            seen++;
+            expect(workout.steps.every((s) => ['warm-up', 'walk', 'cool-down'].includes(s.type))).toBe(true);
+            const key = JSON.stringify(workout);
+            if (played.has(key)) continue;
+            played.add(key);
+            let run = nextCue(workout, 0, 0);
+            const said = run.cues.map((c) => c.text);
+            for (let t = 10; t <= x.minutes * 60; t += 10) { run = nextCue(run.workout, t, t); said.push(...run.cues.map((c) => c.text)); }
+            expect(said.join(' ')).not.toMatch(/\brun/i);
+            expect(said.at(-1)).toBe(coachRules.wording.cues.complete);
+          }
+        }
+    expect(seen).toBeGreaterThan(300);
   });
 });

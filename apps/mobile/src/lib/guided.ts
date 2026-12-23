@@ -3,8 +3,10 @@ import type { ActivityType } from '@runlime/shared/runs';
 import { first5K, shorterOuting, intervals, tempo, type Workout } from '@runlime/shared/training';
 
 /** `coach`: a Personal Coach session started from the plan (message 2026-12-21-09): the saved outing links to that
- *  session date and the summary asks "How did that feel?". `activity` preselects Run or Walk. */
-export type Guided = { title: string; workout: Workout; plan?:PlanLink; coach?: { date: string }; activity?: ActivityType };
+ *  session date and the summary asks "How did that feel?". `activity` preselects Run or Walk.
+ *  `askFeel`: a planned session that is not a Coach day (focus programme, library): the summary still asks, so pain can
+ *  pause every plan (FA-01). Older race plans (`plan`) ask too. */
+export type Guided = { title: string; workout: Workout; plan?:PlanLink; coach?: { date: string }; askFeel?: boolean; activity?: ActivityType };
 // One selection for the next visit to Start. Running progress lives in run_state.
 let selection: Guided | undefined;
 export function chooseWorkout(value?: Guided) { selection = value; }

@@ -40,7 +40,8 @@ jest.mock('@/lib/tracker', () => ({
 let mockGuided: unknown = null;
 jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
 const mockLinkCoach = jest.fn(async () => undefined);
-jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])) }));
+jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])), reportPain: (u: string) => mockPain(u) }));
+const mockPain = jest.fn(async (_u: string) => undefined);
 const mockCoachStop = jest.fn();
 jest.mock('@/lib/voiceCoach', () => ({ coachOnStop: (...a: unknown[]) => mockCoachStop(...a) }));
 const mockReqSteps = jest.fn();
@@ -316,6 +317,25 @@ describe('run tracker (Phase 5)', () => {
     expect(mockLinkCoach).toHaveBeenCalledWith('alice', '2027-01-04', 'r1', undefined);
   });
 
+  it.each(['Save run', 'Discard'])('FA-01: a focus or library outing asks how it felt; pain pauses the plans (%s)', async (end) => {
+    mockLive = { distanceM: 2000, movingS: 1200, elapsedS: 1200, avgPaceSPerKm: 600, splits: [], route: [], autoPaused: false, paused: false };
+    mockGuided = { title: 'Easy run · level 1', workout: { steps: [] }, askFeel: true };
+    mockStop.mockReturnValue(finished);
+    mockKeep.mockReturnValue({});
+    mockLaunch = 'live';
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
+    act(() => {
+      mockLive = null;
+    });
+    fireEvent.press(await screen.findByRole('checkbox', { name: 'Pain or unwell' }));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, b) => b?.find((x) => x.text === 'Discard')?.onPress?.());
+    fireEvent.press(screen.getByRole('button', { name: end }));
+    alert.mockRestore();
+    expect(mockPain).toHaveBeenCalledWith('alice');
+    expect(mockLinkCoach).not.toHaveBeenCalled();
+  });
   it('21-09: a guided session shows what to do now and next in plain words', async () => {
     mockLive = { distanceM: 200, movingS: 120, elapsedS: 120, avgPaceSPerKm: 600, splits: [], route: [], autoPaused: false, paused: false };
     mockGuided = { title: 'Coach · Mon 4 Jan', coach: { date: '2027-01-04' }, workout: {

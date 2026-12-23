@@ -1,5 +1,5 @@
 import { coachRules, indoorEventSessions, dateOf, day, type Hourly } from '@runlime/shared/training';
-import { advance, currentEvent, eventStage, loadCoach, thisWeek, todayTT, type CoachData } from './coachStore';
+import { advance, currentEvent, eventStage, loadCoach, painPaused, thisWeek, todayTT, type CoachData } from './coachStore';
 import { forgetRain, loadForecast, scheduleWeatherNotices, setBackgroundRain } from './coachWeather';
 import { raceTakesPriority } from './planStore';
 import { loadSteps } from './stepPrefs';
@@ -16,7 +16,7 @@ const DAYS_AHEAD = 7;
 export function trainingDates(data: CoachData, today = todayTT(), days = DAYS_AHEAD, goalHidden = false): string[] {
   const want = new Set(Array.from({ length: days }, (_, i) => dateOf(today + i)));
   const stage = eventStage(data, today);
-  if (stage === 'paused') return [];
+  if (stage === 'paused' || painPaused(data)) return [];
   if (stage === 'active') return indoorEventSessions(currentEvent(data)!).map((x) => x.date).filter((d) => want.has(d));
   if (goalHidden || data.state?.status !== 'active') return [];
   return [...want].filter((iso) => {

@@ -4,10 +4,11 @@ import { View } from 'react-native';
 import { coachRules, dateOf, eventDistanceFor, levelToday, levelUpGoal, racesNear, readyDistance, type CoachGoal, type EventDistance } from '@runlime/shared/training';
 import { Feature } from '@/components/Feature';
 import { FocusProgrammes } from '@/components/Journey';
-import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
+import { PainPause } from '@/components/PainPause';
+import { Button, LinkRow, Screen, T } from '@/components/ui';
 import { useCalendar } from '@/lib/calendar';
 import { roughPlace } from '@/lib/coachWeather';
-import { endEvent, eventStage, todayTT } from '@/lib/coachStore';
+import { endEvent, eventOver, painPaused, todayTT } from '@/lib/coachStore';
 import { chooseNext, chooseRace } from '@/lib/planPreset';
 import { useCoach } from '@/lib/useCoach';
 import { useSession } from '@/state/session';
@@ -59,9 +60,9 @@ export default function WhatsNext() {
   const goal = data.setup?.goal;
   const st = data.state;
   const level = st && goal !== 'train_for_event' ? levelToday(st) : undefined;
-  const fresh = st?.status === 'restart' || st?.status === 'paused';
+  const fresh = st?.status === 'restart' || painPaused(data);
   const go = (next: CoachGoal | undefined, carry: boolean) => {
-    if (eventStage(data) === 'next') update(endEvent(data));
+    if (eventOver(data)) update(endEvent(data));
     if (next === 'train_for_event') return router.push('/event-plan');
     chooseNext({ goal: next, carry: carry && !fresh, ...(level && carry && !fresh ? { level } : {}) });
     router.navigate('/coach');
@@ -74,7 +75,7 @@ export default function WhatsNext() {
       <Feature id="coach" title="Coach">
         <T variant="caption">{w.everyScreen}</T>
         <T variant="headline">{w.whatsNext}</T>
-        {st?.status === 'paused' ? <Notice tone="danger">{w.pain}</Notice> : null}
+        {painPaused(data) ? <PainPause data={data} update={update} /> : null}
         <Option testID="next-keep" title={w.keepGoing} detail={w.keepGoingDetail} button={w.keepGoing} onPress={() => go('maintenance', true)} />
         {up && up !== 'train_for_event' ? <Option testID="next-level" title={w.levelUp} detail={fill(w.levelUpDetail, { name: coachRules.goals[up].name })} button={w.levelUp} onPress={() => go(up, true)} /> : null}
         <View style={{ gap: 6 }}>

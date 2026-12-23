@@ -2,7 +2,7 @@ import {
   activityDropped, blocksIn, challengeFor, challengeProgress, coachRules, coachLibrary, dateOf, day, lookBack, milestonesCrossed, monthOf, pastWeeks, progress, reviewYear, seasonWindows,
   unlocked, type Outing, type SeasonOverride,
 } from '@runlime/shared/training';
-import { allOutings, archive, blocksDone, coachDays, todayTT, type CoachData, type PhoneOuting } from './coachStore';
+import { allOutings, archive, blocksDone, coachDays, painPaused, todayTT, type CoachData, type PhoneOuting } from './coachStore';
 
 /**
  * After 6 months and long-term extras (message 2026-12-21-11 §7, §9; dispositions CX-32, CX-34): works on the Coach data
@@ -103,11 +103,11 @@ export function checkJourney(data: CoachData, runs: PhoneOuting[], today = today
 
 // ---------------------------------------------------------------- Keep it going
 export function nudgeDue(data: CoachData, outings: Outing[], today = todayTT()): boolean {
-  return data.setup?.goal === 'maintenance' && data.state?.status === 'active' && !!data.firstDay && activityDropped(pastWeeks(outings, data.firstDay, dateOf(today)));
+  return data.setup?.goal === 'maintenance' && data.state?.status === 'active' && !painPaused(data) && !!data.firstDay && activityDropped(pastWeeks(outings, data.firstDay, dateOf(today)));
 }
 /** The day of the quiet-weeks notice if nothing more is recorded: 3 weeks after the last activity. */
 export function nudgeDate(data: CoachData, outings: Outing[], today = todayTT()): string | null {
-  if (data.setup?.goal !== 'maintenance' || data.state?.status !== 'active' || !data.start) return null;
+  if (data.setup?.goal !== 'maintenance' || data.state?.status !== 'active' || painPaused(data) || !data.start) return null;
   const last = Math.max(day.parse(data.start), ...outings.map((o) => day.parse(o.startedAt)));
   const d = last + j.dropWeeks * 7;
   return d > today ? dateOf(d) : null;

@@ -279,7 +279,7 @@ export function eventWorkout(x: EventSession, r: CoachRules = coachRules): Worko
     else while (used + h.fast + h.easy <= mid - easy) { steps.push({ type: 'fast', durationS: h.fast }, { type: 'easy', durationS: h.easy }); used += h.fast + h.easy; }
     if (mid - used > 0) steps.push({ type: 'easy', durationS: mid - used });
     return { steps: [...hardRunCues(steps, x.hard ?? 'tempo'), { type: 'cool-down', durationS: warm }], ...style };
-  } else if (mid > 0) steps.push({ type: 'easy', durationS: mid });
+  } else if (mid > 0) steps.push({ type: x.kind === 'recovery' ? 'walk' : 'easy', durationS: mid }); // FA-02: a recovery walk never says run
   steps.push({ type: 'cool-down', durationS: warm });
   return { steps, ...style };
 }

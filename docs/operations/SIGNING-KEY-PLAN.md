@@ -62,7 +62,7 @@ runs, races, clubs, chats, photos. **Before uninstalling:** open the app online 
 | 8 | Claude | After approval: website deploy, then build 10 | one EAS build, already planned |
 | 9 | Claude | Check build 10's certificate is the new one before sending the link | |
 | 10 | Owner | Uninstall build 9, install build 10. Check: Google sign-in, email code, one notification, a race link and a live link opening the app | 15 min |
-| 11 | Claude, Owner | Remove the public key from the link file (deploy) and delete the old Google client, **before any tester installs** | 5 min |
+| 11 | Claude, Owner | Remove the public key from the link file (code ready on `claude/phase-7-integration`, 23 Dec 2026; live with the approved build 11 release) and delete the old Google client (owner), **before any tester installs** | 5 min |
 
 **Going back:** until step 11, nothing old has been removed. If build 10 fails, build 9 still works and `eas.json` can be
 switched back (the build check then has to be changed too, on purpose).

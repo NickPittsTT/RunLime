@@ -1,7 +1,7 @@
 -- Independent review 2026-12-24-01, finding 1: a race's emergency details past midnight.
 begin;
 \ir _helpers.psql
-select plan(26);
+select plan(40);
 
 -- The deployed functions with a clock the test can set: their own text, with now() replaced.
 create or replace function tests.now() returns timestamptz language sql stable as $$ select current_setting('tests.now')::timestamptz $$;
@@ -101,6 +101,57 @@ select tests.at('2031-12-24 19:59:59') \g /dev/null
 select is(tests.shown(), 'Night A', 'to its own next midnight');
 select tests.at('2031-12-24 20:00') \g /dev/null
 select is(tests.shown(), 'Morning B', 'and no longer');
+
+-- MN-1 (Main Reviewer) and the owner's answer, 24 Dec 2026: the race the runner has checked in to comes first, the latest start
+-- first. Check-in needs GPS at the start area, so it is the best evidence of where the runner is.
+select tests.clear_authentication();
+update public.events set starts_at = '2031-12-23T23:00:00-04:00', timezone = 'America/Port_of_Spain' where id = :'a';
+update public.events set starts_at = '2031-12-24T06:00:00-04:00' where id = :'b';
+select tests.authenticate_as(:'ana');
+select tests.at('2031-12-24 06:30') \g /dev/null
+select is(tests.shown(), 'Night A', 'checked in nowhere: the first race until its 12 hours are over');
+select tests.clear_authentication();
+insert into public.check_ins (event_id, user_id) values (:'b', :'bob');
+select tests.authenticate_as(:'ana');
+select is(tests.shown(), 'Night A', 'somebody else''s check-in changes nothing');
+select tests.clear_authentication();
+insert into public.check_ins (event_id, user_id) values (:'b', :'ana');
+select tests.authenticate_as(:'ana');
+select is(tests.shown(), 'Morning B', 'checked in at the next race only: that race, at 06:30');
+select is(public.my_race_day() ->> 'checked_in', 'true', 'and the card on Home is of the same race');
+select tests.at('2031-12-24 05:30') \g /dev/null
+select is(tests.shown(), 'Morning B', 'also before its start');
+select tests.at('2031-12-24 10:59:59') \g /dev/null
+select is(tests.shown(), 'Morning B', 'and after the finish');
+select is(tests.shown(null, :'a'), 'Night A', 'the race of the run still comes before it');
+select is(tests.shown(:'a', :'b'), 'Night A', 'and a chosen race before both');
+select tests.clear_authentication();
+insert into public.check_ins (event_id, user_id) values (:'a', :'ana');
+select tests.authenticate_as(:'ana');
+select tests.at('2031-12-24 06:30') \g /dev/null
+select is(tests.shown(), 'Morning B', 'checked in at both: the latest start');
+select tests.clear_authentication();
+delete from public.check_ins where event_id = :'b' and user_id = :'ana';
+select tests.authenticate_as(:'ana');
+select is(tests.shown(), 'Night A', 'checked in at the first only: it stays');
+select tests.at('2031-12-24 11:00') \g /dev/null
+select is(tests.shown(), 'Morning B', 'and a check-in does not keep it past its 12 hours');
+-- Two races on one day.
+select tests.clear_authentication();
+delete from public.check_ins where user_id = :'ana';
+update public.events set starts_at = '2031-12-24T05:00:00-04:00' where id = :'a';
+update public.events set starts_at = '2031-12-24T18:00:00-04:00' where id = :'b';
+select tests.authenticate_as(:'ana');
+select tests.at('2031-12-24 17:30') \g /dev/null
+select is(tests.shown(), 'Night A', 'two races on one day: the first, as before');
+select tests.clear_authentication();
+insert into public.check_ins (event_id, user_id) values (:'a', :'ana');
+select tests.authenticate_as(:'ana');
+select is(tests.shown(), 'Night A', 'checked in at the first: the first');
+select tests.clear_authentication();
+insert into public.check_ins (event_id, user_id) values (:'b', :'ana');
+select tests.authenticate_as(:'ana');
+select is(tests.shown(), 'Morning B', 'and at the second too: the second');
 
 select * from finish();
 rollback;

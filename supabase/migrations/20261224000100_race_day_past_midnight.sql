@@ -2,7 +2,8 @@
 -- app's daily choice (race-day card on Home, and the Emergency screen when no race is chosen and the run has none). It went by
 -- calendar day alone, so at 00:00 the race and its medical tent and contact were gone, or the next day's race took their place,
 -- while event_emergency_today still gave them for 12 hours after the start. Now both use the same window. The earliest start
--- still comes first, so a race inside its window is not replaced by a later one. At exactly 12 hours it is over, as on the
+-- still comes first, so a race inside its window is not replaced by a later one, with one exception (owner, 24 Dec 2026): a race
+-- the runner has checked in to comes first, the latest start first, because check-in is made at the start area. At exactly 12 hours it is over, as on the
 -- phone (FA-14). Who may see it does not change.
 create or replace function public.my_race_day() returns jsonb
 language sql stable security definer set search_path = '' as $$
@@ -23,5 +24,7 @@ language sql stable security definer set search_path = '' as $$
           or (e.starts_at <= now() and now() < e.starts_at + interval '12 hours'))
      and (exists (select 1 from public.rsvps v where v.event_id = e.id and v.user_id = auth.uid() and v.status = 'going')
           or exists (select 1 from public.check_ins c where c.event_id = e.id and c.user_id = auth.uid()))
-   order by e.starts_at limit 1
+   order by case when exists (select 1 from public.check_ins c where c.event_id = e.id and c.user_id = auth.uid()) then e.starts_at end desc nulls last,
+            e.starts_at
+   limit 1
 $$;

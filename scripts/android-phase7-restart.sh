@@ -56,6 +56,9 @@ asleep() { # $1 = run | link, $2 = title of its card
   adb logcat -c; adb shell "su 0 am broadcast -n $APP/expo.modules.location.services.RunLimeCardAlarm" >/dev/null 2>&1; sleep 3; notes "$1, alarm"
   adb logcat -d 2>/dev/null | grep -a -q 'RunLimeEmergency.*kept by the alarm' && shows '(Emergency)' && shows "$2" && ! shows 'Your phone closed RunLime' \
     && pass "$1: the alarm keeps the Emergency card" || fail "$1: the alarm does not keep the Emergency card"
+  # That ring asked for the next one in 10 minutes (up to 17.5), as in real sleep. Awake, the timer asks for 5 again (up to 8.75)
+  # within 20 s: wait for it, or the check on the lone card stops before Android has to ring (run 51459565780).
+  sleep 25
 }
 # T-4 with BR-5: nothing runs any more, Android does not start it again, no position comes and nobody opens RunLime. The
 # Emergency card may stay some minutes; then the notice must take its place, also with the phone in deep sleep (Doze).

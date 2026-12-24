@@ -13,8 +13,8 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: NOT READY.** The restart check on the fixed app failed on Android 14 (below). The app changed after that, so all three emulator checks run
-again on the newest commit. When every check is green this line changes to "STATUS: READY FOR THE MAIN REVIEWER". Nothing merged,
+**STATUS: NOT READY.** The app code is finished as far as known (`c5e0851`); the restart check runs once more with a corrected script (below).
+When every check is green this line changes to "STATUS: READY FOR THE MAIN REVIEWER". Nothing merged,
 deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
@@ -38,7 +38,7 @@ git diff bbcb1e9..origin/claude/phase-7-integration
 | Phone awake | The 20-second timer, as before |
 | Positions arrive | Every position (at most one renewal in 19 s) |
 | Asleep, no positions (someone lying still) | Android's alarm clock, which also rings in deep sleep: 5 minutes after the last renewal, then every 10 minutes |
-| RunLime's process has ended | The same alarm: it finds no service and puts "Your phone closed RunLime" in place of the card. Asked for after 5 minutes; Android may take up to about 9 |
+| RunLime's process has ended | The same alarm: it finds no service and puts "Your phone closed RunLime" in place of the card. If RunLime was awake just before: after 5 to about 9 minutes. If the phone was already asleep: after 10 to 17.5 minutes |
 | The phone stops the alarm too | The card's own limit: **45 minutes** (was 60 seconds) |
 
 - **Why 45 minutes.** Android may ring up to 75% late, and in deep sleep it allows about 7 of these alarms an hour. 45 minutes outlasts two late alarms in a row, and the
@@ -93,10 +93,11 @@ shows it, and the test now checks that.
 | Check | Commit | Result |
 |---|---|---|
 | App 775, shared 487, types, lint, secret scan | newest | Passed here |
-| CI with database and website | `d921e3d` | **Passed:** 51454724717. Repeat on the newest commit running |
+| CI with database and website | `c5e0851` | **Passed:** 51459577553 |
 | Restart, **old app with the new checks**: must fail | `f09397a` | **Failed as it must:** 51435612868. Android 14 and 16: with RunLime asleep for 75 s the service was in front and the Emergency card was gone (BR-5). Android 14 only: "Your phone closed RunLime" gone again after a minute, for a run and for a link |
-| Restart, fixed app | `0ff01be` | **Failed on Android 14:** 51436722982. Which check failed is not known: I cancelled the run to read it sooner, and GitHub then lost its log. My mistake. The step took 12 minutes longer than on the old app, so probably "nothing left, phone in deep sleep" found no notice within 12 minutes (Medium). Android 16 did not finish |
-| Restart | newest | Running; the Android 14 log is now kept as soon as it is done |
+| Restart, fixed app | `c5e0851` | 51459565780: 43 checks passed on Android 14 and on 16, 2 failed on each. **BR-5 is proved:** with RunLime asleep for 75 s both cards stay, for a run and for a link. The Android 14 fault is gone: "Your phone closed RunLime" stays. **The 2 failures are the script's** (High): Android's alarm list shows the alarm set and still inside its allowed time when the check stopped waiting. The script had rung it by hand just before, which asks for the next ring in 10 minutes (up to 17.5), and waited 12 |
+| The same, first try | `0ff01be` | 51436722982, failed on Android 14. I cancelled the run to read it sooner and GitHub lost its log: my mistake. Same 33 minutes, so very likely the same cause |
+| Restart, script corrected | same app code | Running |
 | Emergency | `7fdfbe4` | Android 14: all 52 checks passed (51439793627). Android 16 tested nothing: the emulator went "device offline". Repeat on the newest commit running |
 | Daily steps | `0ff01be` | **Passed** on Android 11, 14 and 16: 51436730738. Repeat on the newest commit running |
 

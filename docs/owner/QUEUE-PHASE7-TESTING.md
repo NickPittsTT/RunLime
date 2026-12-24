@@ -108,3 +108,14 @@ Counted 6.95 km in 12 min 46 s, about 1:50 per km, as a normal outing, with no q
 | Race page (`RaceDetailView.tsx`) | Flyer and photos, Sponsors | After pilot feedback |
 
   Never folded: Emergency and emergency contacts, pain or unwell, the run screen, check-in, race cancelled or postponed notices, the weekly check-in, safety and sharing notices.
+
+## Build 12 list (owner agreed 24 Dec 17:25 TT; closed except for faults his build 11 tests find)
+
+1. "Show it again" fix (independent review 2026-12-24-01, finding 2).
+2. Coach as a folding menu group (Q17), with the Coach caveat first for anyone going straight to the library or a plan.
+3. Beginner labels in the library: "Walk and short jog" first, continuous runs marked (Q18).
+4. Plans folds (Q22).
+5. Training and insights folds; Daily steps history folds (Q24).
+6. Autostart help text: the right Xiaomi path (A2).
+
+Waiting on his tests: C3 distance, Q20 step totals, Q21 map on the saved walk. One message for Claude Code goes out only when the build 11 tests are done.

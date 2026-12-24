@@ -80,3 +80,18 @@ Counted 6.95 km in 12 min 46 s, about 1:50 per km, as a normal outing, with no q
 - Code read at 40c494d: `RunLimeHealthModule.kt` `steps` asks Health Connect for one total per Trinidad and Tobago day and shows it unchanged. RunLime adds nothing itself. The day limits are right.
 - Not known which number is right. Possible causes: Health Connect merges several step sources (on Android 14 and up it can also count steps itself once an app may read them), or Map Runner missed steps while HyperOS had it closed.
 - Next: owner looks at the sources and total in Health Connect for 23 Dec, then does a counted 200-step walk. Severity: Medium (personal only; not on boards, badges or runs), to settle before the pilot. Likely fix if sources are merged: show the source and let the person choose one.
+
+## Build 11, owner's walk of 24 Dec (13:16 to 14:37 TT)
+
+| Step | Result | Evidence |
+|---|---|---|
+| A1 | Pass | Owner |
+| A2 | Open | No Autostart under Apps › RunLime on his phone. Xiaomi's own help puts it under Settings › Apps › Permissions › Background autostart. `STOPPED_HELP` in `apps/mobile/src/lib/stepSensor.ts` gives the old path: wording fix for build 12 |
+| C1 | Pass | Owner, and the GPX: no recording gap over 30 s in 81 minutes (one line break, at his 5 s pause). Yesterday about 24 minutes were lost |
+| C2 | Pass on the data (owner has not ticked it) | Total time 1:21:02, Map Runner 1:20:54 |
+| C3 | Open | 3.06 km against 2.08 miles (3.35 km): RunLime 8.6% lower. Not a fair C3: apps cleared, and about 31 minutes with hardly any movement. GPX length 3.07 km agrees with the app |
+| C4, C6, D1, D2, D3 | Pass | Owner |
+| C7 | Half | Owner ticked it, but the walk has only one pause, of 5 s, so "Show it again" while paused may not have been done, or was done on another walk |
+
+- **Q21, to check:** in his screenshot of the saved walk the map shows an area without the route line. Either the map was dragged while scrolling the page, or it did not open on the route. Owner to look at the same walk in Run history. No coordinates are kept here.
+- Auto-pause was off, so Moving time (1:20:57) includes the standing time.

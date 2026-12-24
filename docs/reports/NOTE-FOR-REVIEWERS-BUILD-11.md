@@ -26,7 +26,7 @@ git diff 409ef27..40d3e5e          only the emulator workflow, one emulator scri
 |---|---|
 | CI with database and website | 51503169846 |
 | Restart, Android 14 / 16 | 51503036819 / 51503054251 |
-| Emergency, Android 14 / 16 | 51503071598 / 51503091639 |
+| Emergency, Android 14 / 16 | 51503071598 (first try failed 2 checks at midnight, second try on the same commit; see Checks in PHASE7-LATEST.md) / 51503091639 |
 | Daily steps, Android 11 / 14 / 16 | 51503111242 / 51503130840 / 51503150409 |
 | Database rehearsal, 9 of 9 changes, same migrations | 51475212583, passed |
 
@@ -71,4 +71,7 @@ Thank you. Every point was checked against the code before use.
 
 1. The alarm replacing a lone card in forced deep sleep: shown on Android 16 (51489920945, after about 401 s). On Android 14 the run above must show it.
 2. Emergency on Android 16: one tap on Close did not close the route replay once (51476181414). On `409ef27` it closed at the first tap on both versions. Cause not known.
-3. Real deep sleep on the owner's phone (HyperOS), real network changes, iPhone: not tested. They stay for the phone walk on build 11.
+3. **A small gap in the app, for your decision (not fixed).** On a race that runs past midnight, a run that is not linked to the race loses the race's medical tent and
+   contact on the Emergency screen from 00:00. `my_race_day` compares calendar days only, while `event_emergency_today` allows 12 hours after the start. 811, 999, 990, the
+   place, the race page and linked runs are not affected. My advice: fix it after build 11 (it needs a new migration, so a new rehearsal). If you want it in build 11, write HOLD.
+4. Real deep sleep on the owner's phone (HyperOS), real network changes, iPhone: not tested. They stay for the phone walk on build 11.

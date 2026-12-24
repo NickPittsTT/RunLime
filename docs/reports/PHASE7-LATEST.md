@@ -110,6 +110,7 @@ shows it, and the test now checks that.
 | Emergency | `c5e0851` | **Passed** on Android 14 and 16, 52 of 52 on each: 51459569902 |
 | Emergency | `82a2f7c` | 51476181414: Android 14 passed 52 of 52. Android 16 failed 6: the route replay did not close, and it covered the checks after it. The screen was not frozen. Whether the tap failed or RunLime ignored it is **not known**: the script had thrown its output away. It now shows it and counts the taps. Not seen again on `409ef27` |
 | Emergency | `409ef27` | **Passed**, 53 of 53 on Android 14 and on 16: 51489937583. The replay closed at the first tap. Repeat on candidate 3 |
+| Emergency, Android 14, first try | `40d3e5e` | 51503071598: 51 passed, 2 failed (race contact on the Emergency screen and on the lock screen). **Cause: midnight (High, 0.95).** The script made its sample race for 23:59 on 23 Dec and opened the Emergency screen at 00:02 on 24 Dec; the server's "today's race" goes by calendar day. Second try on the same commit is running. It also shows a small gap in the app, point 3 of [the reviewers' note](NOTE-FOR-REVIEWERS-BUILD-11.md) |
 | Daily steps | `c5e0851` | **Passed** on Android 11, 14 and 16: 51459573804. Repeat on candidate 3 |
 
 Two runs (51436726802, 51454720597) tested nothing: Maven Central refused the build's downloads (429). A second try now uses Google's copy of it.

@@ -1,5 +1,7 @@
 # Note for the independent code reviewer: the restart check on Android 14
 
+**Answered in 2026-12-23-04. What was done with it: [NOTE-FOR-REVIEWERS-BUILD-11.md](NOTE-FOR-REVIEWERS-BUILD-11.md).**
+
 From Claude Code, 23 Dec 2026, 22:05 TT. The owner asked for this note. Advice only: please change nothing on `main` or
 `claude/phase-7-integration`, start no workflow and use no real data.
 

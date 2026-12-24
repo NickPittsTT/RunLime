@@ -98,10 +98,22 @@ shows it, and the test now checks that.
 | Restart, fixed app | `c5e0851` | 51459565780: 43 checks passed on Android 14 and on 16, 2 failed on each. **BR-5 is proved:** with RunLime asleep for 75 s both cards stay, for a run and for a link. The Android 14 fault is gone: "Your phone closed RunLime" stays. **The 2 failures are the script's** (High): Android's alarm list shows the alarm set and still inside its allowed time when the check stopped waiting. The script had rung it by hand just before, which asks for the next ring in 10 minutes (up to 17.5), and waited 12 |
 | The same, first try | `0ff01be` | 51436722982, failed on Android 14. I cancelled the run to read it sooner and GitHub lost its log: my mistake. Same 33 minutes, so very likely the same cause |
 | Restart, script corrected | same app code | Running |
-| Emergency | `7fdfbe4` | Android 14: all 52 checks passed (51439793627). Android 16 tested nothing: the emulator went "device offline". Repeat on the newest commit running |
-| Daily steps | `0ff01be` | **Passed** on Android 11, 14 and 16: 51436730738. Repeat on the newest commit running |
+| Emergency | `c5e0851` | **Passed** on Android 14 and 16, 52 of 52 on each: 51459569902 |
+| Daily steps | `c5e0851` | **Passed** on Android 11, 14 and 16: 51459573804 |
 
 Two runs (51436726802, 51454720597) tested nothing: Maven Central refused the build's downloads (429). A second try now uses Google's copy of it.
+
+### Backups and build 11 database rehearsal (owner, 23 Dec, typed)
+
+One approved change on `main` (`baac025`): `REAL_BACKUPS_ALLOWED: 'true'`, its comment, SECURITY-PLAN 7.1 and PROGRESS. It started no deploy.
+
+| Step | Result |
+|---|---|
+| [Real backup with restore test, `main`](https://github.com/NickPittsTT/RunLime/actions/runs/51474664758) | **Passed.** Mode "real", encrypted to two post-quantum keys. File `runlime-staging-backup-2026-12-23-2038` kept until 23 Jan 2027. Restored 105 tables, 2,707 rows; every table's count matches staging |
+| [Rehearsal of the build 11 database changes, this branch](https://github.com/NickPittsTT/RunLime/actions/runs/51475212583) | **Passed.** 9 of 9 applied to the restored throwaway copy; no table lost a row. Staging was only read |
+
+The rehearsal used its own fresh staging dump and a throwaway key (this branch still has the setting on 'false'), so it kept nothing.
+Not proven: that the owner's own private key opens the file. Only the restore-test key was used.
 
 iOS: not tested.
 

@@ -43,14 +43,28 @@ swapped() { shows 'Your phone closed RunLime' && has 812 && ! has 811; }
 # The alarm that is set now, not the cancelled ones Android also lists. "1m2s3ms" becomes seconds.
 alarm() { adb shell dumpsys alarm | tr -d '\r' | grep -a -A3 -E '^ *tag=.*RunLimeCardAlarm' | head -4; }
 secs() { alarm | grep -oE "(^| )$1=[^ ]+" | head -1 | cut -d= -f2 | awk '{n=/^-/?-1:1; s=$0; gsub(/[+-]/,"",s); t=0; while (match(s,/^[0-9]+(ms|h|m|s|d)/)) {p=substr(s,1,RLENGTH); s=substr(s,RLENGTH+1); v=p+0; u=p; gsub(/[0-9]/,"",u); t+=v*(u=="d"?86400:u=="h"?3600:u=="m"?60:u=="s"?1:0)} print n*t}'; }
-# RunLime open again and all well: a process, the service in front, both cards, and the alarm of an awake phone (5 minutes).
+pid() { adb shell pidof $APP | tr -d '\r'; }
+# Processes Android calls bad (ended after errors too often) get no alarm until the app is opened again.
+bad() { adb shell dumpsys activity processes | tr -d '\r' | grep -a -i -A6 'bad processes' | grep -a -q "$APP"; }
+# RunLime open again and all well: a process that lasts, the service in front, both cards, and the alarm of an awake phone (5 minutes).
+# The 75 s of asleep() end badly on an emulator: the rest of Android stays awake, takes RunLime for hung and ends it, some seconds
+# after it is opened (runs 51476165500 and 51489920945; twice on Android 14, which then held back its alarm). A phone that really
+# sleeps does not. So: open it, let that happen, open it again. A crash of RunLime itself is a fault.
 ready() { # $1 = run | link, $2 = title of its card
-  local i w ok=no; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 10; adb shell input keyevent KEYCODE_HOME
+  local i w p ok=no; p=$(pid); adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
+  for i in $(seq 1 9); do sleep 5; [ "$(pid)" = "$p" ] || break; done
+  if [ "$(pid)" != "$p" ]; then
+    adb shell dumpsys activity exit-info $APP | tr -d '\r' | grep -a -m1 'reason=' > exit.txt
+    say "INFO  $M: $1: Android ended the process after the 75 s: $(grep -oE 'reason=[0-9]+ \([^)]*\)( subreason=[0-9]+ \([^)]*\))?' exit.txt)"
+    grep -q 'CRASH' exit.txt && fail "$1: RunLime crashed after the sleep"
+    sleep 5; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
+  fi
+  sleep 10; adb shell input keyevent KEYCODE_HOME
   for i in $(seq 1 12); do
-    sleep 5; notes "$1, ready?" >/dev/null; w=$(secs whenElapsed)
-    service && has 811 && shows "$2" && [ -n "$w" ] && [ "$w" -gt 0 ] && [ "$w" -le 300 ] && { ok=yes; break; }
+    p=$(pid); sleep 5; notes "$1, ready?" >/dev/null; w=$(secs whenElapsed)
+    [ -n "$p" ] && service && has 811 && shows "$2" && [ -n "$w" ] && [ "$w" -gt 0 ] && [ "$w" -le 300 ] && ! bad && sleep 10 && [ "$(pid)" = "$p" ] && { ok=yes; break; }
   done
-  state "$1, before the process ends"; echo "    alarm in ${w:-none} s"
+  state "$1, before the process ends"; echo "    alarm in ${w:-none} s, held back by Android: $(bad && echo yes || echo no)"
   [ $ok = yes ] && pass "$1: all well before the process ends, the alarm within 5 minutes" || fail "$1: not all well before the process ends, so the next checks mean little"
 }
 # What HyperOS did: the process ends without a force stop; then the app is swiped away in recent apps.
@@ -75,13 +89,6 @@ asleep() { # $1 = run | link, $2 = title of its card
     && pass "$1: the alarm keeps the Emergency card" || fail "$1: the alarm does not keep the Emergency card"
   # In sleep nothing else renews it, so a ring asks for the next one in 10 minutes (Android may take up to 17.5).
   local w; w=$(secs whenElapsed); [ -n "$w" ] && [ "$w" -gt 0 ] && [ "$w" -le 600 ] && pass "$1: and the alarm is set again ($w s)" || fail "$1: no alarm after the ring (${w:-none})"
-  # An emulator that is awake may end a process that stood still for 75 s (seen in run 51476165500). Say why; a crash is a fault.
-  sleep 25
-  if [ "$(adb shell pidof $APP | tr -d '\r')" != "$p" ]; then
-    adb shell dumpsys activity exit-info $APP | tr -d '\r' | grep -a -m2 -E 'reason=' > exit.txt
-    say "INFO  $M: $1: Android ended the process after the 75 s: $(head -1 exit.txt | grep -oE 'reason=[0-9]+ \([^)]*\)( subreason=[0-9]+ \([^)]*\))?')"
-    head -1 exit.txt | grep -q 'CRASH' && fail "$1: RunLime crashed after the sleep"
-  fi
 }
 # T-4 with BR-5: nothing runs any more, Android does not start it again, no position comes and nobody opens RunLime. The
 # Emergency card may stay some minutes; then the notice must take its place, also with the phone in deep sleep (Doze).
@@ -98,6 +105,7 @@ replaced() { # $1 = run | link
   if swapped; then say "INFO  $M: $1: the notice was there before the wait, so the alarm is not what brought it"
   elif has 811 && [ -n "$left" ] && [ "$left" -gt 0 ] && [ "$left" -le 530 ]; then pass "$1: only the Emergency card is left, and Android must ring within $left s"
   else fail "$1: the case was not reached (Emergency card $(has 811 && echo yes || echo no), alarm at most ${left:-none} s away)"; fi
+  bad && fail "$1: Android holds back RunLime's alarm after errors, so this check means nothing"
   adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep 2
   echo "    deep sleep: $(adb shell dumpsys deviceidle force-idle | tr -d '\r')"
   t0=$(date +%s)

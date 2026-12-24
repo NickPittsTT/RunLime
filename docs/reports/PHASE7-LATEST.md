@@ -13,7 +13,7 @@ partly checked; **Low** = not checked.
 
 ## Races that run past midnight (independent review 2026-12-24-01, finding 1), 24 Dec 2026
 
-**STATUS: CI RUNNING, one question open with the owner.** Not merged, not deployed. Candidate:
+**STATUS: READY FOR THE MAIN REVIEWER; the merge also waits for the owner's answer on the Home card.** CI passed (51649905555). Not merged, not deployed. Candidate:
 
 ```
 8e801a8fe9507914fe65a2dd284f460d7814a7f8

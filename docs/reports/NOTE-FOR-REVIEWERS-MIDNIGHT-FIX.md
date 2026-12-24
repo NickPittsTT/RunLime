@@ -2,7 +2,19 @@
 
 From Claude Code, 24 Dec 2026. Approved by the owner on 24 Dec: a database change and its tests only.
 
-**STATUS: CI RUNNING, one question open with the owner (the Home card, below).** Please do not pass it before this line says READY.
+**STATUS: READY FOR THE MAIN REVIEWER.** The merge also waits for the owner's answer on the Home card (below). If the owner chooses to leave the card as it is, this candidate is dropped.
+
+Verdict on `owner-inbox`, one of:
+
+```
+MAIN REVIEWER: PASS 8e801a8fe9507914fe65a2dd284f460d7814a7f8
+```
+
+```
+MAIN REVIEWER: HOLD 8e801a8fe9507914fe65a2dd284f460d7814a7f8
+```
+
+Then a fresh real backup with restore test, `main` to exactly this commit, staging database deploy. No APK.
 
 ```
 Candidate: 8e801a8fe9507914fe65a2dd284f460d7814a7f8
@@ -36,7 +48,7 @@ card comes only then. Its own page, check-in and linked runs work all morning. T
 | How time is tested | The deployed functions' own text with only `now()` replaced by a test clock, so exact instants are tested: 23:59:59.999999, 00:00, 10:59:59.999999 and 11:00 |
 | Also tested | Not going, "maybe", cancelled race, a morning race (whole day, as before), a race in another time zone |
 | Rehearsal on a restored copy of staging | 51649088113, passed: 1 of 1 change, no table lost a row (the migration is the same in the candidate) |
-| CI on `8e801a8` with the real tables | 51649905555, running |
+| CI on `8e801a8` with the real tables | 51649905555, **passed**: all 78 database test files (1,354 checks, 072 among them), app, shared and website tests |
 | App, shared tests, types, lint, here | 780 and 487 pass, no errors |
 
 **One app test file is in the diff** (`EmergencyLink.test.tsx`, one line; it is not part of the app). CI was red on `99a2e5b` without any app change: the test mixed its made-up day with the real

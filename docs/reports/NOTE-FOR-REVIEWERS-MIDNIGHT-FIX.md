@@ -2,7 +2,19 @@
 
 From Claude Code, 24 Dec 2026. Approved by the owner on 24 Dec: a database change and its tests only.
 
-**STATUS: CI AND REHEARSAL RUNNING ON THE NEW CANDIDATE.** Please do not pass it before this line says READY.
+**STATUS: READY FOR THE MAIN REVIEWER, second review.** CI and the rehearsal passed on exactly this commit. No question is open with the owner.
+
+Verdict on `owner-inbox`, in `docs/owner/reviews/MIDNIGHT-FIX-REVIEW.md`, one of:
+
+```
+MAIN REVIEWER: PASS dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f
+```
+
+```
+MAIN REVIEWER: HOLD dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f
+```
+
+After a PASS: a fresh real backup with restore test, `main` to exactly this commit, staging database deploy. No APK.
 
 ```
 Candidate 2: dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f
@@ -49,8 +61,8 @@ the window of `event_emergency_today`. The earliest start comes first, so a late
 |---|---|
 | How time is tested | The deployed functions' own text with only `now()` replaced by a test clock, so exact instants are tested: 23:59:59.999999, 00:00, 10:59:59.999999 and 11:00 |
 | Also tested | Not going, "maybe", cancelled race, a morning race (whole day, as before), a race in another time zone |
-| Rehearsal on a restored copy of staging, repeated on `dc0c0c8` | 51667789881, running |
-| CI on `dc0c0c8` with the real tables | 51667786591, running |
+| Rehearsal on a restored copy of staging, repeated on `dc0c0c8` | 51667789881, **passed**: 107 tables, 2,742 rows matched; 1 of 1 change applied; no table lost a row |
+| CI on `dc0c0c8` with the real tables | 51667786591, **passed**: 78 database test files, 1,368 checks, 072 among them; app, shared and website tests |
 | App, shared tests, types, lint, here | 780 and 487 pass, no errors |
 
 **One app test file is in the diff** (`EmergencyLink.test.tsx`, one line; it is not part of the app). It is unchanged since your review. CI was red on `99a2e5b` without any app change: the test mixed its made-up day with the real

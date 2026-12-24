@@ -13,7 +13,7 @@ partly checked; **Low** = not checked.
 
 ## Races that run past midnight (independent review 2026-12-24-01, finding 1), 24 Dec 2026
 
-**STATUS: MN-1 FIXED, CI AND REHEARSAL RUNNING.** The Main Reviewer held `8e801a8` for MN-1; the owner answered both questions on 24 Dec. Not merged, not deployed. New candidate:
+**STATUS: READY FOR THE MAIN REVIEWER, second review.** MN-1 is fixed; CI (51667786591) and the rehearsal (51667789881) passed. The Main Reviewer held `8e801a8` for MN-1; the owner answered both questions on 24 Dec. Not merged, not deployed. New candidate:
 
 ```
 dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f

@@ -13,7 +13,7 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: MERGED AND DEPLOYED TO STAGING, APK BUILDING** (24 Dec 2026, 02:32 TT)
+**STATUS: BUILD 11 IS DONE: MERGED, DEPLOYED TO STAGING, APK READY** (24 Dec 2026, 02:50 TT)
 
 | Release step | Result |
 |---|---|
@@ -24,7 +24,7 @@ partly checked; **Low** = not checked.
 | `main` | Moved from `baac025` to exactly `40c494d` (fast-forward) |
 | Deploy database (staging) | 51526708796, passed: 9 of 9 changes, 9 functions, no ERROR in the Security Advisor |
 | Deploy web (staging) | 51526708827, passed |
-| Android build, the one approved | 51527239146, running |
+| Android build, the one approved | 51527239146, **passed**, signed with RunLime's own pilot key; the APK link is in the run's log and summary. Not yet installed on a phone |
 
 Two points of the Main Reviewer for after build 11: the race contact after midnight for a run not linked to the race (`my_race_day`), and "Show it again" (`restoreRecordingCard` in
 `tracker.ts`) while a run waits for its answer.

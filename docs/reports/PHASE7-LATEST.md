@@ -11,6 +11,18 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Races that run past midnight (independent review 2026-12-24-01, finding 1), 24 Dec 2026
+
+**STATUS: CI RUNNING, one question open with the owner.** Not merged, not deployed. Candidate:
+
+```
+8e801a8fe9507914fe65a2dd284f460d7814a7f8
+```
+
+Details, checks, limits and the question: [note for the reviewers](NOTE-FOR-REVIEWERS-MIDNIGHT-FIX.md). Rehearsal passed (51649088113). A fresh backup follows only after the Main Reviewer's PASS.
+
+---
+
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
 **STATUS: BUILD 11 IS DONE: MERGED, DEPLOYED TO STAGING, APK READY** (24 Dec 2026, 02:50 TT)

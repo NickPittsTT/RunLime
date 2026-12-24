@@ -272,7 +272,7 @@ describe('stop', () => {
     expect(linkOn()).toBeNull();
     expect(mockUpdates.on).toBe(false);
     function App() { useCloseLinks('me'); return <SharingNotice />; }
-    jest.useFakeTimers();
+    jest.useFakeTimers({ now: clock }); // the test's own day: on the real one this link ran out on 24 Dec 2026, 18:00 UTC
     try {
       render(<App />);
       await act(async () => { await jest.advanceTimersByTimeAsync(100); });

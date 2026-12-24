@@ -97,3 +97,14 @@ Counted 6.95 km in 12 min 46 s, about 1:50 per km, as a normal outing, with no q
 - Auto-pause was off, so Moving time (1:20:57) includes the standing time.
 - **Q22, Plans screen folds (owner, 24 Dec 17:23 TT).** `plans.tsx` shows the groups (Goals, then each race distance) as chips with one long list. He wants drop-downs like the Workout library. Main Reviewer: build 12, small, reuse `FoldHeader`; all closed at first, one open at a time.
 - **Q23, the owner's own voice (owner, 24 Dec 17:23 TT; not decided).** Today every spoken line is the phone's own text-to-speech (`expo-speech` in `voiceCoach.ts`, `Journey.tsx`, `session-timer.tsx`); it is free, works offline and says changing numbers. Options: (A) he records the fixed coach and workout lines, the phone's voice keeps the numbers; (B) a cloned voice for all lines, needs a paid service. Main Reviewer: A, after the pilot and after the lines are final. No voice sample goes in the public repository. Voice files in an app can be copied and cloned, so he should accept that first.
+- **Q24, more drop-downs (owner, 24 Dec 17:23 TT; not decided).** Screens read at 40c494d. Proposed, all with `FoldHeader`:
+
+| Screen | Fold | When |
+|---|---|---|
+| Training and insights (`training.tsx`) | Guided workouts; First 5K | Build 12 |
+| Daily steps (`steps.tsx`) | History (up to 30 rows); today and the goal stay open | Build 12 |
+| Settings (`settings.tsx`) | Account, Notifications, Your data, Help | After pilot feedback |
+| Profile (`profile.tsx`) | Nine links under the badges, most of them also in Settings; better removed than folded | After pilot feedback |
+| Race page (`RaceDetailView.tsx`) | Flyer and photos, Sponsors | After pilot feedback |
+
+  Never folded: Emergency and emergency contacts, pain or unwell, the run screen, check-in, race cancelled or postponed notices, the weekly check-in, safety and sharing notices.

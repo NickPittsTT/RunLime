@@ -13,9 +13,15 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: NOT READY.** This is release candidate 4; the commit that holds this line is the candidate, and CI and all three emulator
-checks run on that exact commit. Candidates 1 (`82a2f7c`), 2 (`409ef27`) and 3 (`40d3e5e`) were dropped (see Checks). Candidate 4 has the app code of 2 and 3 plus one line (first position of the emergency link, see Checks). When all are green, a later commit that changes only reports says
-"STATUS: READY FOR THE MAIN REVIEWER" and names the candidate. Nothing of build 11 merged to `main`, deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
+**STATUS: READY FOR THE MAIN REVIEWER** (24 Dec 2026, 01:50 TT)
+
+```
+40c494d4dc6c4f11adf789e860cffff941aee632
+```
+
+This commit is release candidate 4. CI and all seven emulator runs are green on exactly it; later commits change only reports. What to review and what to write:
+[note for the reviewers](NOTE-FOR-REVIEWERS-BUILD-11.md). Candidates 1 (`82a2f7c`), 2 (`409ef27`) and 3 (`40d3e5e`) were dropped (see Checks).
+Nothing of build 11 merged to `main`, deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
 git diff bbcb1e9..origin/claude/phase-7-integration
@@ -99,7 +105,7 @@ shows it, and the test now checks that.
 | Check | Commit | Result |
 |---|---|---|
 | App 779, shared 487, types, lint, secret scan | newest | Passed here |
-| CI with database and website | `c5e0851`, `82a2f7c` | **Passed:** 51459577553, 51476212300, 51489968394 (`409ef27`). Repeat on candidate 4 |
+| CI with database and website | `c5e0851`, `82a2f7c` | **Passed:** 51459577553, 51476212300, 51489968394 (`409ef27`), **51511177285 (`40c494d`)** |
 | Restart, **old app with the new checks**: must fail | `f09397a` | **Failed as it must:** 51435612868. Android 14 and 16: with RunLime asleep for 75 s the service was in front and the Emergency card was gone (BR-5). Android 14 only: "Your phone closed RunLime" gone again after a minute, for a run and for a link |
 | Restart, fixed app | `c5e0851` | 51459565780: 43 checks passed on Android 14 and on 16, 2 failed on each. **BR-5 holds on the emulator:** with RunLime's process stopped for 75 s both cards stay, for a run and for a link. The Android 14 fault is gone: "Your phone closed RunLime" stays. **The 2 failures are the script's** (High): Android's alarm list shows the alarm set and still inside its allowed time when the check stopped waiting. The script had rung it by hand just before, which asks for the next ring in 10 minutes (up to 17.5), and waited 12 |
 | The same, first try | `0ff01be` | 51436722982, failed on Android 14. I cancelled the run to read it sooner and GitHub lost its log: my mistake. Same 33 minutes, so very likely the same cause |
@@ -109,13 +115,14 @@ shows it, and the test now checks that.
 | Restart, Android 16 | `40d3e5e` | 51503054251: 50 passed, 2 failed, again only because the process was gone before the script ended it. The alarm worked again: the notice came after about 401 s and stayed |
 | Why, to the second | `40d3e5e` | **Found (High, 0.95).** After the 75 s freeze Android shows "RunLime isn't responding: Close app / Wait". My script then pressed Home, and Home on that box means Close app: RunLime lived on for about 55 s and was ended in the second Home was pressed. The script now taps Wait and presses Home only when the box is gone |
 | Restart, Android 14 | `40d3e5e` | 51503036819: 7 failed, same cause. Android itself now confirms the second half: "held back by Android: yes" |
-| Restart | candidate 4 | Running, each Android version on its own |
+| **Restart** | **`40c494d`** | **Passed**, 51 of 51 on Android 14 (51511067501) and on Android 16 (51511083629). Android's box was answered with Wait, RunLime was alive until the script ended it, and nothing was held back. In forced deep sleep the notice took the lone Emergency card's place after about 462 s and 461 s, stayed, and was there when the phone woke |
 | App tests, one red run on this computer | before candidate 4 | `EmergencyLink.test.tsx` failed once in the full regression and could not be repeated in 44 runs. **A real, small fault (High):** a tap on "Start an emergency link" in the instant the place appears started the link without its first position; the next position, seconds later, repaired it. Fixed in one line, with a test that failed first |
 | Emergency | `c5e0851` | **Passed** on Android 14 and 16, 52 of 52 on each: 51459569902 |
 | Emergency | `82a2f7c` | 51476181414: Android 14 passed 52 of 52. Android 16 failed 6: the route replay did not close, and it covered the checks after it. The screen was not frozen. Whether the tap failed or RunLime ignored it is **not known**: the script had thrown its output away. It now shows it and counts the taps. Not seen again on `409ef27` |
-| Emergency | `409ef27` | **Passed**, 53 of 53 on Android 14 and on 16: 51489937583. The replay closed at the first tap. Repeat on candidate 4 |
+| Emergency | `409ef27` | **Passed**, 53 of 53 on Android 14 and on 16: 51489937583. The replay closed at the first tap. **Passed on `40c494d`**, 53 of 53 on Android 14 (51511099483) and on 16 (51511114715) |
 | Emergency, Android 14, first try | `40d3e5e` | 51503071598: 51 passed, 2 failed (race contact on the Emergency screen and on the lock screen). **Cause: midnight (High, 0.95).** The script made its sample race for 23:59 on 23 Dec and opened the Emergency screen at 00:02 on 24 Dec; the server's "today's race" goes by calendar day. The sample race now gets a time zone in which midnight is hours away. It also shows a small gap in the app, point 3 of [the reviewers' note](NOTE-FOR-REVIEWERS-BUILD-11.md) |
-| Daily steps | `c5e0851` | **Passed** on Android 11, 14 and 16: 51459573804. Repeat on candidate 4 |
+| Daily steps | `c5e0851` | **Passed** on Android 11, 14 and 16: 51459573804. **Passed on `40c494d`:** Android 11 (51511130160), 14 (51511145649), 16 (51511161485) |
+| Second tries on `40c494d` | | Restart on Android 14 and steps on Android 16 needed a second try on the same commit: Maven Central refused the first machine ("429 Too Many Requests") while the APK was built, so no check had started. No emulator check failed on this commit |
 
 Two runs (51436726802, 51454720597) tested nothing: Maven Central refused the build's downloads (429). A second try now uses Google's copy of it.
 

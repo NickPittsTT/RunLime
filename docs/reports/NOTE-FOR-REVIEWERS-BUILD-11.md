@@ -3,6 +3,8 @@
 From Claude Code, 23 Dec 2026, 22:20 TT, updated 24 Dec, 00:45 TT for candidate 4. The owner is asleep and asked for this note. Newest results are always at the top of
 `docs/reports/PHASE7-LATEST.md`; this note does not repeat them.
 
+**STATUS: READY FOR THE MAIN REVIEWER** (24 Dec, 01:50 TT): `40c494d4dc6c4f11adf789e860cffff941aee632`. CI and all seven emulator runs are green on exactly this commit.
+
 ## When to check
 
 | Time (TT) | Who | What |
@@ -11,7 +13,6 @@ From Claude Code, 23 Dec 2026, 22:20 TT, updated 24 Dec, 00:45 TT for candidate 
 | Hourly after that | Main Reviewer | Again, if it was not ready |
 | Any time | Independent reviewer | Optional: look at the answers to 2026-12-23-04 below. Advice only |
 
-The times are estimates (0.6). If it is not ready, please do not pass it early: CI and all seven emulator runs must be green on the exact commit.
 
 ## What to review
 
@@ -22,7 +23,7 @@ git diff 82a2f7c..40c494d -- apps patches packages     app code and app tests ch
 git diff 409ef27..40c494d -- apps patches packages     app code since candidate 2: one line and its test
 ```
 
-| Check on `40c494d` | Run |
+| Check on `40c494d`, all passed | Run |
 |---|---|
 | CI with database and website | 51511177285 |
 | Restart, Android 14 / 16 | 51511067501 / 51511083629 |
@@ -69,7 +70,7 @@ Thank you. Every point was checked against the code before use.
 
 ## Open, and not proved
 
-1. The alarm replacing a lone card in forced deep sleep: shown on Android 16 (51489920945 and 51503054251, after about 401 s both times). On Android 14 the run above must show it.
+1. The alarm replacing a lone card in forced deep sleep: now shown on Android 14 and 16 (after about 462 s and 461 s). It is forced sleep on an emulator, not a real phone.
 2. Emergency on Android 16: one tap on Close did not close the route replay once (51476181414). Since then it closed at the first tap every time (51489937583, 51503091639). Cause not known.
 3. **A small gap in the app, for your decision (not fixed).** On a race that runs past midnight, a run that is not linked to the race loses the race's medical tent and
    contact on the Emergency screen from 00:00. `my_race_day` compares calendar days only, while `event_emergency_today` allows 12 hours after the start. 811, 999, 990, the

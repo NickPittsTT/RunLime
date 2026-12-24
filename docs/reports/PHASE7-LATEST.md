@@ -13,13 +13,13 @@ partly checked; **Low** = not checked.
 
 ## Races that run past midnight (independent review 2026-12-24-01, finding 1), 24 Dec 2026
 
-**STATUS: READY FOR THE MAIN REVIEWER; the merge also waits for the owner's answer on the Home card.** CI passed (51649905555). Not merged, not deployed. Candidate:
+**STATUS: MN-1 FIXED, CI AND REHEARSAL RUNNING.** The Main Reviewer held `8e801a8` for MN-1; the owner answered both questions on 24 Dec. Not merged, not deployed. New candidate:
 
 ```
-8e801a8fe9507914fe65a2dd284f460d7814a7f8
+dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f
 ```
 
-Details, checks, limits and the question: [note for the reviewers](NOTE-FOR-REVIEWERS-MIDNIGHT-FIX.md). Rehearsal passed (51649088113). A fresh backup follows only after the Main Reviewer's PASS.
+Details, checks, limits and the owner's answers: [note for the reviewers](NOTE-FOR-REVIEWERS-MIDNIGHT-FIX.md). A fresh backup follows only after the Main Reviewer's PASS.
 
 ---
 

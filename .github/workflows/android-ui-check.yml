@@ -37,9 +37,14 @@ on:
         type: choice
         options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart]
         default: report-keyboard
+      android:
+        description: "phase7-* only: one Android version per run, so each has its own log and they run side by side"
+        type: choice
+        options: [all, '11', '14', '16']
+        default: all
 
 concurrency:
-  group: android-ui-check-${{ inputs.flow }}-${{ inputs.apk }}
+  group: android-ui-check-${{ inputs.flow }}-${{ inputs.apk }}-${{ inputs.android }}
   cancel-in-progress: false
 
 jobs:
@@ -378,7 +383,7 @@ jobs:
       # flow=phase7-steps (owner messages 2026-12-20-02 §4, 2026-12-20-04 §2): daily steps on Android 14 with Health
       # Connect built in, then on Android 11 without it (install panel; sensor path if the image has a step counter).
       - name: Emulator (Android 14, Health Connect built in) — Phase 7 daily steps
-        if: inputs.flow == 'phase7-steps'
+        if: inputs.flow == 'phase7-steps' && contains(fromJSON('["all", "14"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -395,7 +400,7 @@ jobs:
         if: always() && inputs.flow == 'phase7-steps'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 16, Health Connect built in) — Phase 7 daily steps
-        if: always() && inputs.flow == 'phase7-steps'
+        if: always() && inputs.flow == 'phase7-steps' && contains(fromJSON('["all", "16"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -410,7 +415,7 @@ jobs:
         if: always() && inputs.flow == 'phase7-steps'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 11, no Health Connect) — Phase 7 daily steps fallback
-        if: always() && inputs.flow == 'phase7-steps'
+        if: always() && inputs.flow == 'phase7-steps' && contains(fromJSON('["all", "11"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -423,7 +428,7 @@ jobs:
           script: bash scripts/android-phase7-steps.sh nohc
       # flow=phase7-emergency (owner message 2026-12-21-12 §1, 2026-12-21-11 §7 and §9).
       - name: Emulator (Android 14) — emergency button, lock screen, race links and the newer Coach screens
-        if: inputs.flow == 'phase7-emergency'
+        if: inputs.flow == 'phase7-emergency' && contains(fromJSON('["all", "14"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -435,7 +440,7 @@ jobs:
           ram-size: 2048M
           script: bash scripts/android-phase7-emergency.sh a14
       - name: Log of Android 14 at once (emergency)
-        if: always() && inputs.flow == 'phase7-emergency'
+        if: always() && inputs.flow == 'phase7-emergency' && contains(fromJSON('["all", "14"]'), inputs.android)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: log-emergency-a14
@@ -445,7 +450,7 @@ jobs:
         if: always() && inputs.flow == 'phase7-emergency'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 16) — emergency button, lock screen, race links and the newer Coach screens
-        if: always() && inputs.flow == 'phase7-emergency'
+        if: always() && inputs.flow == 'phase7-emergency' && contains(fromJSON('["all", "16"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -458,7 +463,7 @@ jobs:
           script: bash scripts/android-phase7-emergency.sh a16
       # flow=phase7-restart (owner message 2026-12-23-05, T-4).
       - name: Emulator (Android 14) — the phone ends RunLime during a run and during an emergency link
-        if: inputs.flow == 'phase7-restart'
+        if: inputs.flow == 'phase7-restart' && contains(fromJSON('["all", "14"]'), inputs.android)
         timeout-minutes: 60
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -470,7 +475,7 @@ jobs:
           ram-size: 2048M
           script: bash scripts/android-phase7-restart.sh a14
       - name: Log of Android 14 at once (restart)
-        if: always() && inputs.flow == 'phase7-restart'
+        if: always() && inputs.flow == 'phase7-restart' && contains(fromJSON('["all", "14"]'), inputs.android)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: log-restart-a14
@@ -480,7 +485,7 @@ jobs:
         if: always() && inputs.flow == 'phase7-restart'
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 16) — the phone ends RunLime during a run and during an emergency link
-        if: always() && inputs.flow == 'phase7-restart'
+        if: always() && inputs.flow == 'phase7-restart' && contains(fromJSON('["all", "16"]'), inputs.android)
         timeout-minutes: 60
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:

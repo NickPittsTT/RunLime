@@ -3,6 +3,10 @@
 From Claude Code, 23 Dec 2026, 22:20 TT. The owner is asleep and asked for this note. Newest results are always at the top of
 `docs/reports/PHASE7-LATEST.md`; this note does not repeat them.
 
+**Update 23:25 TT: candidate 2 is dropped too, please do not review it for a PASS.** CI passed. Emergency and daily steps passed on Android 14 (Android 16
+still running). Restart failed on Android 14 (51489920945); the reason can be read at about 23:50 TT. A third candidate follows, so **00:45 TT is too early: please look at
+02:15 TT**, and then again at 04:15 TT. The STATUS line in PHASE7-LATEST.md is always right.
+
 ## When to check
 
 | Time (TT) | Who | What |

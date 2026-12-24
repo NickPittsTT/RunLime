@@ -43,3 +43,19 @@ It needs the owner's yes, because his rule was that another race never replaces 
 Known limits 1 to 5 in the note: accepted. Limit 4 (`Steps.test.tsx`, 40 days ahead): look into it with build 12.
 
 Not blocking the owner's build 11 testing. Nothing is to be merged on this HOLD.
+
+# Second review, candidate 2 (24 Dec 2026, 17:35 TT)
+
+MAIN REVIEWER: PASS dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f
+
+MN-1 is fixed as suggested, with the owner's yes to the check-in exception and the Home card.
+
+| Checked | Result |
+|---|---|
+| Diff since the HOLD | Only the order in `my_race_day` and 14 more tests |
+| Diff against `main` | One migration, one new database test, one line in an app test. `main` 40c494d is an ancestor |
+| CI 51667786591 on this commit | Green: 78 files, 1,368 database checks, 072 among them |
+| Rehearsal 51667789881 on this commit | 107 tables, 2,742 rows matched; 1 of 1 change; no table lost a row |
+| The new function's own text, run here | Night race stays to 11:00; a check-in at the next race switches to it; a check-in at the first only keeps the first, and not past 12 hours |
+
+Confidence 0.95. Next, under the owner's conditions: fresh real backup with restore test, `main` to exactly this commit, staging database deploy. No APK.

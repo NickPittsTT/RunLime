@@ -88,3 +88,27 @@ Read whole: the patched Android service and consumer, the run recorder, every ap
 | Stop in reach after a gap | Sound | Read |
 
 **HOLD:** BR-5 (High), BR-6, BR-7 (Low), CI red, emulators running. Message 2026-12-23-07.
+
+## Release candidate 4 (24 Dec, 02:25 TT)
+
+MAIN REVIEWER: PASS 40c494d4dc6c4f11adf789e860cffff941aee632
+
+Scope: `bbcb1e9..40c494d`. BR-5, BR-6, BR-7, the T-4 wording and service fixes, the independent review 2026-12-23-04 points.
+
+| Checked | Result |
+|---|---|
+| CI and seven emulator runs on this commit | All green; four restart and emergency logs read, no FAIL lines |
+| Old app with the new checks (51435612868) | Red, as it must be |
+| App tests, run by me | 780 of 780 |
+| Shared tests, run by me | 487 of 487 |
+| 20,000 made outings, four modes each | No negative times, no second counted as both moving and missing |
+| Database rehearsal (51475212583) and first real backup (51474664758) | Passed |
+| `main` (baac025) is an ancestor; legal drafts branch | Yes; not included |
+
+Confidence in the pass: 0.85. Not proved, for the phone walk: the Emergency card through real deep sleep on HyperOS, real network changes, battery. iPhone not tested.
+
+Not blocking, after build 11:
+1. A race running past midnight: an unlinked run loses the race's tent and contact on the Emergency screen from 00:00 (`my_race_day` compares calendar days). Emergency numbers and the place are unaffected. Needs a migration. No pilot race falls before that fix can be made.
+2. `apps/mobile/src/lib/tracker.ts` `restoreRecordingCard` (line 211) starts the service without checking `askedAt`, so "Show it again" on a run waiting for its answer would resume recording. It takes the runner's own tap; tidy later.
+
+Merge, deploy and build still rest on the owner's conditions: fresh real backup with restore test just before the merge, `main` moved to exactly this commit, one Android build.

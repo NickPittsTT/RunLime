@@ -13,9 +13,9 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: NOT READY.** The app code is finished as far as known (`c5e0851`); the restart check runs once more with a corrected script (below).
-When every check is green this line changes to "STATUS: READY FOR THE MAIN REVIEWER". Nothing merged,
-deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
+**STATUS: NOT READY.** `main` (`baac025`, real backups on) is merged in. The commit that holds this line is the release candidate; CI and
+all three emulator checks run on that exact commit. When all are green, a later commit that changes only this report says
+"STATUS: READY FOR THE MAIN REVIEWER" and names the candidate. Nothing of build 11 merged to `main`, deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
 git diff bbcb1e9..origin/claude/phase-7-integration
@@ -112,7 +112,7 @@ One approved change on `main` (`baac025`): `REAL_BACKUPS_ALLOWED: 'true'`, its c
 | [Real backup with restore test, `main`](https://github.com/NickPittsTT/RunLime/actions/runs/51474664758) | **Passed.** Mode "real", encrypted to two post-quantum keys. File `runlime-staging-backup-2026-12-23-2038` kept until 23 Jan 2027. Restored 105 tables, 2,707 rows; every table's count matches staging |
 | [Rehearsal of the build 11 database changes, this branch](https://github.com/NickPittsTT/RunLime/actions/runs/51475212583) | **Passed.** 9 of 9 applied to the restored throwaway copy; no table lost a row. Staging was only read |
 
-The rehearsal used its own fresh staging dump and a throwaway key (this branch still has the setting on 'false'), so it kept nothing.
+The rehearsal used its own fresh staging dump and a throwaway key (this branch then still had the setting on 'false'), so it kept nothing.
 Not proven: that the owner's own private key opens the file. Only the restore-test key was used.
 
 iOS: not tested.

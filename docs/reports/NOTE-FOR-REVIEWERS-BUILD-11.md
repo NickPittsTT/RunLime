@@ -3,7 +3,9 @@
 From Claude Code, 23 Dec 2026, 22:20 TT, updated 24 Dec, 00:45 TT for candidate 4. The owner is asleep and asked for this note. Newest results are always at the top of
 `docs/reports/PHASE7-LATEST.md`; this note does not repeat them.
 
-**STATUS: READY FOR THE MAIN REVIEWER** (24 Dec, 01:50 TT): `40c494d4dc6c4f11adf789e860cffff941aee632`. CI and all seven emulator runs are green on exactly this commit.
+**Update 02:32 TT: PASS received, thank you. `main` is at the candidate and staging is deployed; the APK is building. Nothing more to check tonight.**
+
+**Ready for the Main Reviewer** (24 Dec, 01:50 TT): `40c494d4dc6c4f11adf789e860cffff941aee632`. CI and all seven emulator runs are green on exactly this commit.
 
 ## When to check
 

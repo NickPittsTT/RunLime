@@ -13,7 +13,25 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: READY FOR THE MAIN REVIEWER** (24 Dec 2026, 01:50 TT)
+**STATUS: MERGED AND DEPLOYED TO STAGING, APK BUILDING** (24 Dec 2026, 02:32 TT)
+
+| Release step | Result |
+|---|---|
+| Main Reviewer | **PASS** for `40c494d4dc6c4f11adf789e860cffff941aee632` (02:25 TT) |
+| CI and seven emulator runs on that commit | All green |
+| Rehearsal on a restored copy | 51475212583, passed; the 9 changes are the same since |
+| Fresh real backup with restore test, just before the merge | 51526160608, passed: 105 tables, 2,707 rows, every count matches; kept to 23 Jan 2027 |
+| `main` | Moved from `baac025` to exactly `40c494d` (fast-forward) |
+| Deploy database (staging) | 51526708796, passed: 9 of 9 changes, 9 functions, no ERROR in the Security Advisor |
+| Deploy web (staging) | 51526708827, passed |
+| Android build, the one approved | 51527239146, running |
+
+Two points of the Main Reviewer for after build 11: the race contact after midnight for a run not linked to the race (`my_race_day`), and "Show it again" (`restoreRecordingCard` in
+`tracker.ts`) while a run waits for its answer.
+
+What was reviewed:
+
+**Ready for the Main Reviewer** (24 Dec 2026, 01:50 TT)
 
 ```
 40c494d4dc6c4f11adf789e860cffff941aee632
@@ -21,7 +39,7 @@ partly checked; **Low** = not checked.
 
 This commit is release candidate 4. CI and all seven emulator runs are green on exactly it; later commits change only reports. What to review and what to write:
 [note for the reviewers](NOTE-FOR-REVIEWERS-BUILD-11.md). Candidates 1 (`82a2f7c`), 2 (`409ef27`) and 3 (`40d3e5e`) were dropped (see Checks).
-Nothing of build 11 merged to `main`, deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
+No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
 git diff bbcb1e9..origin/claude/phase-7-integration

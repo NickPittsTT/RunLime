@@ -192,7 +192,11 @@ if tap_id route-replay-open >/dev/null && see_id route-replay 10000; then
   pass "route replay opens from the run summary"; sleep 4; shot 57-replay-1; sleep 4; shot 57-replay-2
   tap "Skip" >/dev/null; sleep 3; shot 57-replay-end
   check "Skip shows the whole route" see "Play again"
-  tap "Close" >/dev/null
+  # The screen must really go: in run 51476181414 (Android 16) one tap did not close it, unseen, and it covered the six checks after it.
+  # Each tap's own output is shown, and the number of taps is reported.
+  closed=no; for n in 1 2 3; do tap "Close"; flow "- extendedWaitUntil:" "    notVisible:" "      id: route-replay" "    timeout: 8000" && { closed=yes; break; }; done
+  say "INFO  $M: taps on Close until the replay closed: $n (closed: $closed)"
+  [ $closed = yes ] && pass "Close leaves the route replay" || { fail "Close does not leave the route replay"; shot 57-replay-not-closed; }
 else fail "route replay did not open"; shot 57-replay-stopped; fi
 for v in Light Dark Outdoors; do
   flow "- scrollUntilVisible:" "    element:" "      text: \"$v\"" "    direction: DOWN" "    timeout: 15000" "- tapOn: \"$v\"" >/dev/null && sleep 5 && shot "58-map-$v" || fail "map view $v"

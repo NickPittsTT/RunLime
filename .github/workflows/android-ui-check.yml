@@ -459,7 +459,7 @@ jobs:
       # flow=phase7-restart (owner message 2026-12-23-05, T-4).
       - name: Emulator (Android 14) — the phone ends RunLime during a run and during an emergency link
         if: inputs.flow == 'phase7-restart'
-        timeout-minutes: 45
+        timeout-minutes: 60
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
@@ -481,7 +481,7 @@ jobs:
         run: SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY="$LOCAL_ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$LOCAL_SERVICE_ROLE_KEY" node scripts/graphics-screens-seed.mjs otp
       - name: Emulator (Android 16) — the phone ends RunLime during a run and during an emergency link
         if: always() && inputs.flow == 'phase7-restart'
-        timeout-minutes: 45
+        timeout-minutes: 60
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 36

@@ -37,10 +37,27 @@ service() { [ -n "$(adb shell pidof $APP | tr -d '\r')" ] && adb shell dumpsys a
 # Notifications are recognised by their title. The Emergency card may only stand beside the card of a run that is being recorded.
 alone() { shows '(Emergency)' && ! shows 'RunLime is recording your run' && ! shows 'You are sharing where you are'; }
 state() { notes "$1"; say "INFO  $M: $1: process $(adb shell pidof $APP | tr -d '\r' | grep . || echo none), service in front: $(service && echo yes || echo no), emergency card: $(shows '(Emergency)' && echo yes || echo no)"; }
+# By package and number, both read from the same list: 811 = Emergency card, 812 = "Your phone closed RunLime".
+has() { grep -a -q -E "NotificationRecord\(.*pkg=$APP .*id=$1 " notes.txt; }
+swapped() { shows 'Your phone closed RunLime' && has 812 && ! has 811; }
+# The alarm that is set now, not the cancelled ones Android also lists. "1m2s3ms" becomes seconds.
+alarm() { adb shell dumpsys alarm | tr -d '\r' | grep -a -A3 -E '^ *tag=.*RunLimeCardAlarm' | head -4; }
+secs() { alarm | grep -oE "(^| )$1=[^ ]+" | head -1 | cut -d= -f2 | awk '{n=/^-/?-1:1; s=$0; gsub(/[+-]/,"",s); t=0; while (match(s,/^[0-9]+(ms|h|m|s|d)/)) {p=substr(s,1,RLENGTH); s=substr(s,RLENGTH+1); v=p+0; u=p; gsub(/[0-9]/,"",u); t+=v*(u=="d"?86400:u=="h"?3600:u=="m"?60:u=="s"?1:0)} print n*t}'; }
+# RunLime open again and all well: a process, the service in front, both cards, and the alarm of an awake phone (5 minutes).
+ready() { # $1 = run | link, $2 = title of its card
+  local i w ok=no; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 10; adb shell input keyevent KEYCODE_HOME
+  for i in $(seq 1 12); do
+    sleep 5; notes "$1, ready?" >/dev/null; w=$(secs whenElapsed)
+    service && has 811 && shows "$2" && [ -n "$w" ] && [ "$w" -gt 0 ] && [ "$w" -le 300 ] && { ok=yes; break; }
+  done
+  state "$1, before the process ends"; echo "    alarm in ${w:-none} s"
+  [ $ok = yes ] && pass "$1: all well before the process ends, the alarm within 5 minutes" || fail "$1: not all well before the process ends, so the next checks mean little"
+}
 # What HyperOS did: the process ends without a force stop; then the app is swiped away in recent apps.
 end_app() {
   adb shell input keyevent KEYCODE_HOME; sleep 2
   local p; p=$(adb shell pidof $APP | tr -d '\r')
+  [ -n "$p" ] || fail "no process was there to end"
   adb shell "su 0 kill -9 $p"; sleep 1
   state "process ended (was $p)"
   adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; adb shell input swipe 540 1300 540 150 200; sleep 3; adb shell input keyevent KEYCODE_HOME
@@ -56,9 +73,15 @@ asleep() { # $1 = run | link, $2 = title of its card
   adb logcat -c; adb shell "su 0 am broadcast -n $APP/expo.modules.location.services.RunLimeCardAlarm" >/dev/null 2>&1; sleep 3; notes "$1, alarm"
   adb logcat -d 2>/dev/null | grep -a -q 'RunLimeEmergency.*kept by the alarm' && shows '(Emergency)' && shows "$2" && ! shows 'Your phone closed RunLime' \
     && pass "$1: the alarm keeps the Emergency card" || fail "$1: the alarm does not keep the Emergency card"
-  # That ring asked for the next one in 10 minutes (up to 17.5), as in real sleep. Awake, the timer asks for 5 again (up to 8.75)
-  # within 20 s: wait for it, or the check on the lone card stops before Android has to ring (run 51459565780).
+  # In sleep nothing else renews it, so a ring asks for the next one in 10 minutes (Android may take up to 17.5).
+  local w; w=$(secs whenElapsed); [ -n "$w" ] && [ "$w" -gt 0 ] && [ "$w" -le 600 ] && pass "$1: and the alarm is set again ($w s)" || fail "$1: no alarm after the ring (${w:-none})"
+  # An emulator that is awake may end a process that stood still for 75 s (seen in run 51476165500). Say why; a crash is a fault.
   sleep 25
+  if [ "$(adb shell pidof $APP | tr -d '\r')" != "$p" ]; then
+    adb shell dumpsys activity exit-info $APP | tr -d '\r' | grep -a -m2 -E 'reason=' > exit.txt
+    say "INFO  $M: $1: Android ended the process after the 75 s: $(head -1 exit.txt | grep -oE 'reason=[0-9]+ \([^)]*\)( subreason=[0-9]+ \([^)]*\))?')"
+    head -1 exit.txt | grep -q 'CRASH' && fail "$1: RunLime crashed after the sleep"
+  fi
 }
 # T-4 with BR-5: nothing runs any more, Android does not start it again, no position comes and nobody opens RunLime. The
 # Emergency card may stay some minutes; then the notice must take its place, also with the phone in deep sleep (Doze).
@@ -70,19 +93,27 @@ drop() { # ends the process and drops the service Android would start again
   done
 }
 replaced() { # $1 = run | link
-  local i ok=no; adb shell input keyevent KEYCODE_HOME; sleep 2; drop; adb logcat -c; state "$1, nothing left"
-  echo "    alarm set:"; adb shell dumpsys alarm | tr -d '\r' | grep -a -A3 'RunLimeCardAlarm' | head -12
+  local t0 now left ok=no late=no; adb shell input keyevent KEYCODE_HOME; sleep 2; drop; state "$1, nothing left"
+  echo "    alarm set:"; alarm; left=$(secs maxWhenElapsed)
+  if swapped; then say "INFO  $M: $1: the notice was there before the wait, so the alarm is not what brought it"
+  elif has 811 && [ -n "$left" ] && [ "$left" -gt 0 ] && [ "$left" -le 530 ]; then pass "$1: only the Emergency card is left, and Android must ring within $left s"
+  else fail "$1: the case was not reached (Emergency card $(has 811 && echo yes || echo no), alarm at most ${left:-none} s away)"; fi
   adb shell dumpsys battery unplug; adb shell input keyevent KEYCODE_SLEEP; sleep 2
   echo "    deep sleep: $(adb shell dumpsys deviceidle force-idle | tr -d '\r')"
-  for i in $(seq 1 48); do
-    sleep 15; notes "$1, waiting" >/dev/null; shows 'Your phone closed RunLime' && { ok=yes; break; }
-  done
+  t0=$(date +%s)
+  while now=$(( $(date +%s) - t0 )); [ $now -lt 720 ]; do sleep 10; notes "$1, waiting" >/dev/null; swapped && { ok=yes; break; }; done
+  now=$(( $(date +%s) - t0 ))
+  if [ $ok = no ]; then # a miss stays a miss; go on looking only to learn why
+    echo "    after $now s:"; alarm; left=$(secs maxWhenElapsed); left=$(( ${left:-0} > 0 ? left + 90 : 0 )); [ $left -gt 600 ] && left=600
+    while [ $(( $(date +%s) - t0 )) -lt $(( now + left )) ]; do sleep 10; notes "$1, late" >/dev/null; swapped && { late=yes; break; }; done
+    say "INFO  $M: $1: looked for $(( $(date +%s) - t0 )) s in all; notice at last: $late"
+  fi
   echo "    still: $(adb shell dumpsys deviceidle get deep | tr -d '\r')"
-  adb logcat -d 2>/dev/null | grep -a -E "RunLimeEmergency|LocationTaskConsumer|ActivityManager.*$APP|AlarmManager" | tail -15
-  [ $ok = yes ] || adb shell dumpsys alarm | tr -d '\r' | grep -a -A3 'RunLimeCardAlarm' | head -12
-  adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset; adb shell input keyevent KEYCODE_WAKEUP; sleep 2
-  [ $ok = yes ] && pass "$1: nothing left, phone in deep sleep: the notice came after about $((i * 15)) s" || fail "$1: nothing left, phone in deep sleep: no notice within 12 minutes"
-  alone && fail "$1: the Emergency card stands alone" || pass "$1: the Emergency card does not stand alone"
+  adb logcat -d 2>/dev/null | grep -a -E "RunLimeEmergency|LocationTaskConsumer|ActivityManager.*$APP" | tail -15
+  [ $ok = yes ] && pass "$1: nothing left, phone in deep sleep: the notice took the card's place after about $now s" || fail "$1: nothing left, phone in deep sleep: no notice within 12 minutes"
+  sleep 20; notes "$1, 20 s later"; swapped && pass "$1: and stays" || fail "$1: the notice does not stay, or the Emergency card is back"
+  adb shell dumpsys deviceidle unforce >/dev/null; adb shell dumpsys battery reset; adb shell input keyevent KEYCODE_WAKEUP; sleep 3
+  notes "$1, awake"; swapped && pass "$1: also when the phone is awake again" || fail "$1: gone or changed when the phone woke"
 }
 # With a PIN: without one the emulator has no lock screen at all.
 locked() { adb shell dumpsys activity activities 2>/dev/null | grep -a -q -i 'KeyguardShowing=true'; }
@@ -144,6 +175,7 @@ if see "Recording continues with the screen locked.*" 60000; then
   walk 0 10; state "run recording"
   service && shows 'RunLime is recording your run' && pass "run: the service and its card are there before" || fail "run: no service or card before the process ended"
   asleep run 'RunLime is recording your run'
+  ready run 'RunLime is recording your run'
   end_app
   walk 11 30 # about a minute
   state "run, a minute later"
@@ -197,7 +229,7 @@ silent() { # $1 = run | link, $2 = first screenshot number, $3 = title of its ca
   adb logcat -d 2>/dev/null | grep -a -q "Handling intent with task name 'runlime-run-tracker'" && [ -n "$(adb shell pidof $APP | tr -d '\r')" ] && ! service \
     && pass "$1, silent: positions started RunLime again, without its service" || fail "$1, silent: the phone's case was not reached"
   shows 'Your phone closed RunLime' && pass "$1, silent: it says that the phone closed RunLime" || fail "$1, silent: nothing says that the phone closed RunLime"
-  alone && fail "$1, silent: the Emergency card stands alone" || pass "$1, silent: no Emergency card alone"
+  has 811 && fail "$1, silent: the Emergency card is still there" || pass "$1, silent: no Emergency card alone"
   lock "$1, silent"; shot "$2-$1-silent-locked"
   grep -a -q 'Your phone closed RunLime' u.xml && pass "$1, silent: and on the lock screen" || fail "$1, silent: not on the lock screen"
   unlock; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 14
@@ -225,6 +257,7 @@ if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency
   state "link on"
   service && shows 'You are sharing where you are' && pass "link: the service and its card are there before" || fail "link: no service or card before the process ended"
   asleep link 'You are sharing where you are'
+  ready link 'You are sharing where you are'
   end_app
   for i in $(seq 1 15); do at 10.6562 -61.5170; sleep 3; done
   state "link, a minute later"

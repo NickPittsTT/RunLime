@@ -302,9 +302,11 @@ const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
 });
 async function startUpdates() {
   serviceAskedAt = Date.now();
-  const a = activeRun();
-  if (a?.askedAt) setState('active', { ...a, askedAt: undefined } satisfies ActiveRun);
+  const asked = activeRun()?.askedAt;
   await Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
+  // Only now, or a start that fails would leave a run that no longer waits for its answer and takes the link's positions.
+  const a = activeRun();
+  if (a?.askedAt && a.askedAt === asked) setState('active', { ...a, askedAt: undefined } satisfies ActiveRun);
   const link = linkOn();
   if (link) void linkCard(link.expires);
 }
@@ -490,11 +492,13 @@ export function runLooksStalled(now = Date.now()): boolean {
 
 /** Restart recording for the same run (the time without positions is said, T-5). Only from the open app (foreground service rule). */
 export async function continueRun(): Promise<boolean> {
-  const a = activeRun();
-  if (!a) return false;
-  if (a.stopRequestedAt) setState('active', { ...a, stopRequestedAt: undefined } satisfies ActiveRun);
+  const before = activeRun();
+  if (!before) return false;
   try {
     await startAgain('continuedAt', Date.now());
+    const a = activeRun();
+    // Only when it goes on, and never a new Stop pressed meanwhile.
+    if (a?.stopRequestedAt && a.stopRequestedAt === before.stopRequestedAt) setState('active', { ...a, stopRequestedAt: undefined } satisfies ActiveRun);
     return true;
   } catch {
     return false;
@@ -573,7 +577,8 @@ export function checkRunOnLaunch(now = Date.now()): Promise<LaunchState> {
     const points = activePoints();
     const resumedAt = a.pauses.length ? a.pauses[a.pauses.length - 1]![1] : 0;
     const lastFix = Math.max(points.length ? points[points.length - 1]!.t : a.startedAt, resumedAt, a.continuedAt ?? 0, a.broughtBackAt ?? 0);
-    if (running && !a.askedAt && now - lastFix <= LAUNCH_STALE_MS) return 'live';
+    // goesOn too: `broughtBackAt` gives time for a position, it does not move the hour after which RunLime asks (BR-7).
+    if (running && goesOn(a, now) && now - lastFix <= LAUNCH_STALE_MS) return 'live';
     if (goesOn(a, now) && (await startAgain('broughtBackAt', now).then(() => true, () => false))) return 'live';
     // Device log only (no personal data): why a run in progress was judged stopped.
     console.warn(`run tracker: launch check says unfinished (recording service on: ${running}, seconds since last fix: ${Math.round((now - lastFix) / 1000)})`);

@@ -4,27 +4,24 @@
  * network, could block the emergency link's next positions for minutes. The clock is therefore also read at every position
  * (tracker.ts), which is when the phone is awake.
  */
-const waiting = new Set<{ at: number; stop: () => void }>();
+const waiting = new Set<{ at: number; end: () => void }>();
 
 /** Calls `stop` after `ms`, by the timer or by the first position after that. Returns "it is done". */
 export function deadline(ms: number, stop: () => void): () => void {
-  const item = { at: Date.now() + ms, stop };
   const done = () => {
     clearTimeout(timer);
     waiting.delete(item);
   };
-  const timer = setTimeout(() => {
-    done();
+  const end = () => {
+    done(); // first: whichever clock comes second finds nothing left to end
     stop();
-  }, ms);
+  };
+  const item = { at: Date.now() + ms, end };
+  const timer = setTimeout(end, ms);
   waiting.add(item);
   return done;
 }
 /** Ends everything past its time. */
 export function stopOverdue(now = Date.now()): void {
-  for (const item of [...waiting]) {
-    if (now < item.at) continue;
-    waiting.delete(item);
-    item.stop();
-  }
+  for (const item of [...waiting]) if (now >= item.at) item.end();
 }

@@ -116,6 +116,40 @@ describe('BR-7: the question after an hour always comes, and never costs the eme
     newAppSession();
     await expect(checkRunOnLaunch(mockLast + 61 * min)).resolves.toBe('unfinished');
   }, 20_000);
+  it('brought back just before the hour and opened again just after it: the question comes', async () => {
+    await bringBackService(mockLast + GOES_ON_MS - 10_000); // the service is on again, but no position comes
+    newAppSession();
+    await expect(checkRunOnLaunch(mockLast + GOES_ON_MS + 10_000)).resolves.toBe('unfinished');
+    // A paused run stays live, however long ago the last position was.
+    mockState = { ...run(), pausedSince: mockLast };
+    mockService = true;
+    newAppSession();
+    await expect(checkRunOnLaunch(mockLast + 3 * GOES_ON_MS)).resolves.toBe('live');
+  });
+  it('a Continue that fails leaves the run waiting: positions of the link are not stored in it, during and after', async () => {
+    const l = { timestamp: mockLast + GOES_ON_MS, coords: { latitude: 10.7, longitude: -61.5, accuracy: 5 } };
+    for (const waits of [{ askedAt: mockLast + GOES_ON_MS }, { stopRequestedAt: mockLast + 1_000 }]) {
+      mockState = { ...run(), ...waits };
+      mockLink = { expires: Number.MAX_SAFE_INTEGER };
+      mockStart.mockImplementation(async () => { await mockTask({ data: { locations: [l] } }); throw new Error('not allowed'); });
+      await expect(continueRun()).resolves.toBe(false);
+      expect(mockState).toMatchObject(waits);
+      await mockTask({ data: { locations: [{ ...l, timestamp: l.timestamp + 5_000 }] } });
+    }
+    expect(mockSent).toHaveBeenCalledTimes(4);
+    expect(mockAppend).not.toHaveBeenCalled();
+    // Stop pressed while Continue is still starting: Stop wins.
+    mockStart.mockImplementation(async () => { stopRun({ steps: null, weightKg: null }); });
+    const at = mockState!.stopRequestedAt;
+    await continueRun();
+    expect(mockState!.stopRequestedAt).toBeDefined();
+    expect(mockState!.stopRequestedAt).not.toBe(at);
+    // A Continue that works ends the waiting.
+    mockStart.mockImplementation(async () => void (mockService = true));
+    await expect(continueRun()).resolves.toBe(true);
+    expect(mockState!.stopRequestedAt).toBeUndefined();
+    expect(mockState!.askedAt).toBeUndefined();
+  });
   it("a Continue that fails does not count as the runner's tap", async () => {
     mockStart.mockRejectedValue(new Error('not allowed'));
     await expect(continueRun()).resolves.toBe(false);

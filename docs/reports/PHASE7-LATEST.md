@@ -13,8 +13,8 @@ partly checked; **Low** = not checked.
 
 ## BR-5, BR-6, BR-7 and the red CI test (message 2026-12-23-07), 23 Dec 2026
 
-**STATUS: NOT READY.** `main` (`baac025`, real backups on) is merged in. The commit that holds this line is the release candidate; CI and
-all three emulator checks run on that exact commit. When all are green, a later commit that changes only this report says
+**STATUS: NOT READY.** This is release candidate 2; the commit that holds this line is the candidate, and CI and all three emulator
+checks run on that exact commit. Candidate 1 (`82a2f7c`) was dropped (see Checks). When all are green, a later commit that changes only reports says
 "STATUS: READY FOR THE MAIN REVIEWER" and names the candidate. Nothing of build 11 merged to `main`, deployed or built. No new features. "Fails before" = the new test was run on the old source and failed.
 
 ```
@@ -29,6 +29,9 @@ git diff bbcb1e9..origin/claude/phase-7-integration
 | T-4, service | If Android ends only the service, "Your phone closed RunLime" is shown. Before, both cards went without a word | ServiceBack | Yes |
 | **BR-6** | Missing time and Moving time never share a second. No position for more than 3 minutes from Start is said, and left out of Moving time, pace and the first km | runs | Yes |
 | **BR-7** | The question after an hour always comes. An old run waiting for its answer no longer keeps an emergency link from its service | ServiceBack (5) | Yes |
+| BR-7, independent review | Brought back by itself just before the hour and opened again just after it: the question still comes | ServiceBack | Yes |
+| BR-7, independent review | A Continue that fails leaves the run waiting for its answer (or stopped), so the emergency link's positions are not stored in it. A Stop pressed while Continue is starting wins | ServiceBack | Yes |
+| BR-5, independent review | A request past its time limit is ended once, not twice | deadline | Yes |
 | **CI** | Test only | Emergency | Cause reproduced |
 
 ### BR-5: how the card stays
@@ -70,7 +73,8 @@ git diff bbcb1e9..origin/claude/phase-7-integration
 
 1. A gap at the end now counts whole, like a gap in the middle. So after more than 30 s without a position at Stop, the saved Moving time can be lower than the timer
    showed: by 10 s with auto-pause on, more without it. One older test expected "saved = screen" there; I changed it, because both rules cannot hold.
-2. A run with no position at all: Moving time 0:00, all of it said as missing.
+2. A run with no position at all: after more than 3 minutes, Moving time is 0:00 and all of it is said as missing. Up to 3 minutes counts as Moving time and nothing is
+   said, because a phone may need that long for its first position.
 3. When RunLime itself puts the service back, the hour is not moved on. Only the runner's own Continue moves it.
 4. **Found while testing BR-7:** with an emergency link on, the link's positions were stored in an old run that was still waiting for its answer. Fixed: they go to the
    link only.
@@ -92,14 +96,16 @@ shows it, and the test now checks that.
 
 | Check | Commit | Result |
 |---|---|---|
-| App 775, shared 487, types, lint, secret scan | newest | Passed here |
-| CI with database and website | `c5e0851` | **Passed:** 51459577553 |
+| App 779, shared 487, types, lint, secret scan | newest | Passed here |
+| CI with database and website | `c5e0851`, `82a2f7c` | **Passed:** 51459577553, 51476212300. Repeat on candidate 2 |
 | Restart, **old app with the new checks**: must fail | `f09397a` | **Failed as it must:** 51435612868. Android 14 and 16: with RunLime asleep for 75 s the service was in front and the Emergency card was gone (BR-5). Android 14 only: "Your phone closed RunLime" gone again after a minute, for a run and for a link |
-| Restart, fixed app | `c5e0851` | 51459565780: 43 checks passed on Android 14 and on 16, 2 failed on each. **BR-5 is proved:** with RunLime asleep for 75 s both cards stay, for a run and for a link. The Android 14 fault is gone: "Your phone closed RunLime" stays. **The 2 failures are the script's** (High): Android's alarm list shows the alarm set and still inside its allowed time when the check stopped waiting. The script had rung it by hand just before, which asks for the next ring in 10 minutes (up to 17.5), and waited 12 |
+| Restart, fixed app | `c5e0851` | 51459565780: 43 checks passed on Android 14 and on 16, 2 failed on each. **BR-5 holds on the emulator:** with RunLime's process stopped for 75 s both cards stay, for a run and for a link. The Android 14 fault is gone: "Your phone closed RunLime" stays. **The 2 failures are the script's** (High): Android's alarm list shows the alarm set and still inside its allowed time when the check stopped waiting. The script had rung it by hand just before, which asks for the next ring in 10 minutes (up to 17.5), and waited 12 |
 | The same, first try | `0ff01be` | 51436722982, failed on Android 14. I cancelled the run to read it sooner and GitHub lost its log: my mistake. Same 33 minutes, so very likely the same cause |
-| Restart, script corrected | same app code | Running |
+| Restart, 25 s wait added | `82a2f7c` | 51476165500: on Android 14 the same 2 failures. My correction did not work: the independent reviewer read in the saved log that RunLime's process was already gone when the script came to end it, so the alarm still stood at 10 minutes. Why the process went is not known; the script now asks Android and fails on a crash |
+| Restart, check rewritten | candidate 2 | It starts from a clean state (process, service, both cards, alarm within 5 minutes), reads both notices by number from the same list, and tests the 10-minute alarm on its own |
 | Emergency | `c5e0851` | **Passed** on Android 14 and 16, 52 of 52 on each: 51459569902 |
-| Daily steps | `c5e0851` | **Passed** on Android 11, 14 and 16: 51459573804 |
+| Emergency | `82a2f7c` | 51476181414: Android 14 passed 52 of 52. Android 16 failed 6: the route replay did not close, and it covered the checks after it. The screen was not frozen. Whether the tap failed or RunLime ignored it is **not known**: the script had thrown its output away. It now shows it and counts the taps. Repeat on candidate 2 |
+| Daily steps | `c5e0851` | **Passed** on Android 11, 14 and 16: 51459573804. Repeat on candidate 2 |
 
 Two runs (51436726802, 51454720597) tested nothing: Maven Central refused the build's downloads (429). A second try now uses Google's copy of it.
 

@@ -122,7 +122,7 @@ Owner decisions: push = Expo Push + Firebase Cloud Messaging (inbox first, then 
 - **Owner tasks still open (not blocking the approval):**
   - [ ] Switch on Dependabot alerts + security updates (Settings → Advanced Security)
   - [ ] Restrict the Firebase Android API key (Google Cloud console; Android app + SHA-1 restriction)
-  - [ ] Backup keys (SECURITY-PLAN §7.1). **Reminder (10 Dec): not redone yet.** The workflow now uses age 1.3.1 (handles `age1pq1` post-quantum keys) and holds real backups (`REAL_BACKUPS_ALLOWED: 'false'`) until the owner confirms the redone keys
+  - [x] Backup keys (SECURITY-PLAN §7.1): redone by the owner on **23 Dec 2026**; real backups switched on the same day with the owner's approval (`REAL_BACKUPS_ALLOWED: 'true'`). The workflow uses age 1.3.1 (handles `age1pq1` post-quantum keys)
   - [ ] Make the repo private in the documented order (SECURITY-PLAN §7.2)
   - [ ] `SUPABASE_ACCESS_TOKEN`: replaced by the owner on **11 Dec 2026** (staging project only; earlier tokens deleted). Verified 12 Dec (Management API HTTP 200). **Expires about 10 Jan 2027; renewal reminder Sun 3 Jan 2027** (see item 8 below)
 - [x] **Palette unchanged (owner correction, 11 Dec 2026):** lime `#A3E635` stays. Only the half-lime image in the app icon/logo is replaced, with new artwork after design review and owner approval (slice 6.8); the current icon stays until then. Current icon/logo uses: `docs/reports/2026-12-10-0955-fresh-apk-and-maintenance.md` §IR-001

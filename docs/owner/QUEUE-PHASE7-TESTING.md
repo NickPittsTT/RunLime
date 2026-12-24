@@ -68,3 +68,15 @@ Counted 6.95 km in 12 min 46 s, about 1:50 per km, as a normal outing, with no q
 - **Q19, app language switch.** No translation support exists in the app or website today. Every screen, notice, spoken cue, workout, server message and legal text is English. Safety, emergency, health and legal wording needs a human translator. After the pilot; suggested first language: Spanish.
 - **Q19, owner decided 24 Dec 03:20 TT:** Spanish is the first extra language, and it is important to him because of the large Venezuelan community in Trinidad and Tobago. Timing not decided by him. Main Reviewer's proposal: first feature after the pilot, before public launch; order: emergency and safety screens, sign-up and legal, races and runs, then Coach and voice cues; Venezuelan Spanish speaker checks the emergency and health wording, the lawyer the legal text.
 - **Q19, pilot (owner's idea, 24 Dec 03:22 TT; not decided):** include a few Spanish speakers in the pilot to see whether they understand the app. Main Reviewer: yes, two or three of the ten or so. Condition: nobody joins without understanding the pilot notice, privacy, health questions and emergency screen. So either they read English well enough for those, or they first get a checked Spanish version of those texts as a document. The full language switch stays after the pilot; their notes on unclear words become its starting list.
+- **Q17, owner's design, 24 Dec 06:32 TT:** Coach becomes a folding group in the side menu, like Social. Inside: Coach building your exercise plan, and the existing Coach destinations (Workout library, Plans, Train for an event). Everything else stays the same. For build 12, with the labels of Q18 (his yes on Q18 not explicit). Main Reviewer's condition: someone who opens the library or a plan directly must first have accepted the Coach caveat, because today that comes with the set-up.
+
+## Q20 (owner, 24 Dec 06:32 TT): the daily step total looks wrong
+
+| Day | RunLime (from Health Connect) | Map Runner |
+|---|---|---|
+| 23 Dec | 9,782 | 7,961 (RunLime 1,821 or 23% higher) |
+| 24 Dec, 06:30 | 62 | 43 |
+
+- Code read at 40c494d: `RunLimeHealthModule.kt` `steps` asks Health Connect for one total per Trinidad and Tobago day and shows it unchanged. RunLime adds nothing itself. The day limits are right.
+- Not known which number is right. Possible causes: Health Connect merges several step sources (on Android 14 and up it can also count steps itself once an app may read them), or Map Runner missed steps while HyperOS had it closed.
+- Next: owner looks at the sources and total in Health Connect for 23 Dec, then does a counted 200-step walk. Severity: Medium (personal only; not on boards, badges or runs), to settle before the pilot. Likely fix if sources are merged: show the source and let the person choose one.

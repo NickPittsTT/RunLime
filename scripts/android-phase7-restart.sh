@@ -47,19 +47,34 @@ pid() { adb shell pidof $APP | tr -d '\r'; }
 # Processes Android calls bad (ended after errors too often) get no alarm until the app is opened again.
 bad() { adb shell dumpsys activity processes | tr -d '\r' | grep -a -i -A6 'bad processes' | grep -a -q "$APP"; }
 # RunLime open again and all well: a process that lasts, the service in front, both cards, and the alarm of an awake phone (5 minutes).
-# The 75 s of asleep() end badly on an emulator: the rest of Android stays awake, takes RunLime for hung and ends it, some seconds
-# after it is opened (runs 51476165500 and 51489920945; twice on Android 14, which then held back its alarm). A phone that really
-# sleeps does not. So: open it, let that happen, open it again. A crash of RunLime itself is a fault.
+# The 75 s of asleep() are only half a sleep: the rest of the emulator stays awake, takes RunLime for hung and asks "RunLime isn't
+# responding: Close app / Wait". Home on that box means Close app (runs 51476165500, 51489920945 and 51503054251: ended in the second
+# Home was pressed; twice on Android 14, which then held back the alarm). A phone that really sleeps asks nothing. So: tap Wait, and
+# press Home only when the box is gone. A crash of RunLime itself is a fault.
+hung() { adb shell dumpsys window windows 2>/dev/null | tr -d '\r' | grep -a -q "Application Not Responding: $APP"; }
+tap_wait() { # $1 = run | link
+  local i b
+  for i in 1 2 3; do
+    hung || return 0
+    adb shell uiautomator dump /sdcard/w.xml >/dev/null 2>&1
+    b=$(adb shell cat /sdcard/w.xml 2>/dev/null | tr '>' '\n' | grep -a -E 'resource-id="android:id/aerr_wait"|text="Wait"' | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' ')
+    say "INFO  $M: $1: Android asks whether to close RunLime after the 75 s; tapping Wait at ${b:-an unknown place}"
+    if [ -n "$b" ]; then set -- "$1" $b; adb shell input tap $(( ($2 + $4) / 2 )) $(( ($3 + $5) / 2 )); else flow '- tapOn: "Wait"' >/dev/null; fi
+    sleep 3
+  done
+  ! hung
+}
 ready() { # $1 = run | link, $2 = title of its card
   local i w p ok=no; p=$(pid); adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
-  for i in $(seq 1 9); do sleep 5; [ "$(pid)" = "$p" ] || break; done
+  for i in $(seq 1 6); do sleep 5; tap_wait "$1"; [ "$(pid)" = "$p" ] || break; done
   if [ "$(pid)" != "$p" ]; then
     adb shell dumpsys activity exit-info $APP | tr -d '\r' | grep -a -m1 'reason=' > exit.txt
     say "INFO  $M: $1: Android ended the process after the 75 s: $(grep -oE 'reason=[0-9]+ \([^)]*\)( subreason=[0-9]+ \([^)]*\))?' exit.txt)"
     grep -q 'CRASH' exit.txt && fail "$1: RunLime crashed after the sleep"
     sleep 5; adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1
   fi
-  sleep 10; adb shell input keyevent KEYCODE_HOME
+  sleep 10; tap_wait "$1" || fail "$1: the box \"RunLime isn't responding\" does not close"
+  adb shell input keyevent KEYCODE_HOME
   for i in $(seq 1 12); do
     p=$(pid); sleep 5; notes "$1, ready?" >/dev/null; w=$(secs whenElapsed)
     [ -n "$p" ] && service && has 811 && shows "$2" && [ -n "$w" ] && [ "$w" -gt 0 ] && [ "$w" -le 300 ] && ! bad && sleep 10 && [ "$(pid)" = "$p" ] && { ok=yes; break; }

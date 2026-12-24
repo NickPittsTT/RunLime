@@ -79,10 +79,11 @@ API=http://127.0.0.1:54321/rest/v1; K="$LOCAL_SERVICE_ROLE_KEY"
 rest() { curl -sS -X "$1" "$API/$2" -H "apikey: $K" -H "authorization: Bearer $K" -H 'content-type: application/json' -H 'prefer: return=representation' ${3:+-d "$3"}; }
 area=$(rest GET 'regions?kind=eq.area&select=id&limit=1' | grep -oE '[0-9a-f-]{36}' | head -1)
 SLUG="emergency-check-$M-$(date +%s)"
-# In an hour, but never past midnight in Trinidad: race-day details show on the race's own day.
-RACE_AT=$(( $(date +%s) + 3600 )); END=$(TZ=America/Port_of_Spain date -d 'today 23:59' +%s); [ "$RACE_AT" -gt "$END" ] && RACE_AT=$END
-RACE_AT=$(date -u -d "@$RACE_AT" +%FT%TZ)
-ev=$(rest POST 'events?select=id' "{\"listing_source\":\"runlime\",\"slug\":\"$SLUG\",\"name\":\"Emergency Check 5K\",\"starts_at\":\"$RACE_AT\",\"region_id\":\"$area\",\"venue_name\":\"Sample venue\",\"start_lat\":10.67,\"start_lng\":-61.51,\"registration_url\":\"https://example.org/register\",\"status\":\"published\",\"published_at\":\"$(date -u +%FT%TZ)\"}" | grep -oE '[0-9a-f-]{36}' | head -1)
+# In an hour. Race-day details go by the race's own calendar day, so late in the evening the sample race gets another time zone:
+# the check must not run past its midnight (run 51503071598 did).
+ZONE=America/Port_of_Spain; [ "$(TZ=$ZONE date +%H)" -ge 22 ] && ZONE=UTC
+RACE_AT=$(date -u -d '+1 hour' +%FT%TZ)
+ev=$(rest POST 'events?select=id' "{\"listing_source\":\"runlime\",\"slug\":\"$SLUG\",\"name\":\"Emergency Check 5K\",\"starts_at\":\"$RACE_AT\",\"timezone\":\"$ZONE\",\"region_id\":\"$area\",\"venue_name\":\"Sample venue\",\"start_lat\":10.67,\"start_lng\":-61.51,\"registration_url\":\"https://example.org/register\",\"status\":\"published\",\"published_at\":\"$(date -u +%FT%TZ)\"}" | grep -oE '[0-9a-f-]{36}' | head -1)
 rest POST event_emergency "{\"event_id\":\"$ev\",\"medical_tent\":\"Beside the finish arch\",\"contact_name\":\"Race doctor\",\"contact_phone\":\"868 555 0100\"}" | head -c 300; echo
 
 night no

@@ -3,6 +3,8 @@
 From Claude Code, 23 Dec 2026, 22:20 TT, updated 23:50 TT for candidate 3. The owner is asleep and asked for this note. Newest results are always at the top of
 `docs/reports/PHASE7-LATEST.md`; this note does not repeat them.
 
+**Update 00:40 TT: candidate 3 (`40d3e5e`) is dropped, please do not pass it.** Candidate 4 follows in some minutes with one more line of app code; its commit and runs come here.
+
 ## When to check
 
 | Time (TT) | Who | What |

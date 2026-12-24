@@ -101,6 +101,13 @@ describe('start and send', () => {
     fireEvent.press(screen.getByText('Send the emergency link'));
     expect((share.mock.lastCall![0] as { message: string }).message).toContain(token);
   });
+  it('a tap in the instant the place appears already sends that place', async () => {
+    render(<EmergencyScreen />);
+    for (let i = 0; i < 500 && !screen.queryByText('Near Maraval Road, Port of Spain'); i++) await new Promise((r) => setImmediate(r));
+    fireEvent.press(screen.getByText('Start an emergency link'));
+    await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(row?.street).toBe('Maraval Road, Port of Spain'));
+  });
   it('no connection: says so and names SMS; nothing is left running', async () => {
     online = false;
     render(<EmergencyScreen />);

@@ -78,7 +78,7 @@ export default function EmergencyScreen() {
     setLinkBusy(true);
     setLinkFailed(false);
     try {
-      send(await startLink(here.current.place, here.current.found));
+      send(await startLink(place, found)); // what the screen shows at the tap; the ref is one step behind it
     } catch {
       setLinkFailed(true);
     }

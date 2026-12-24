@@ -119,3 +119,11 @@ Counted 6.95 km in 12 min 46 s, about 1:50 per km, as a normal outing, with no q
 6. Autostart help text: the right Xiaomi path (A2).
 
 Waiting on his tests: C3 distance, Q20 step totals, Q21 map on the saved walk. One message for Claude Code goes out only when the build 11 tests are done.
+
+## Q25 (owner, G3 note, 24 Dec 17:44 TT): signing out clears the Coach plan
+
+- Works as designed: Coach answers, weights and progress are kept on the phone only and `accountData.ts` clears them on sign-out (rule in 2026-12-21-06 §4). The owner finds that counter-productive, and the app gives no warning first.
+- Main Reviewer's proposal, build 12: ask on sign-out, "Keep my Coach plan on this phone" or "Remove it". Kept data stays encrypted and tied to that account (`coach.v1.<user>`), so another account never sees it. Account deletion still removes everything. Race plans the same. A fault or an expired sign-in must never remove or show it wrongly.
+- Changes the privacy text (`docs/legal/drafts/phase-7/PRIVACY.md` "Your control"), which the lawyer is reading.
+- Keeping it on RunLime's server, so it also survives a new phone, would mean storing health data: after the pilot, with the lawyer.
+- Not decided.

@@ -18,7 +18,6 @@ export function NewRaceAlerts() {
   const wanted = useRef<RaceAlerts | null>(null);
   const saving = useRef(false);
   const load = useCallback(() => {
-    setS(undefined);
     void fetchRaceAlerts().then((r) => { stored.current = r; setS(r); });
   }, []);
   useEffect(load, [load]);
@@ -44,7 +43,7 @@ export function NewRaceAlerts() {
   if (s === null) return (
     <Notice tone="danger" testID="race-alerts-failed">
       <T>Could not load your new-race alerts.</T>
-      <Button label="Try again" variant="secondary" onPress={load} />
+      <Button label="Try again" variant="secondary" onPress={() => { setS(undefined); load(); }} />
     </Notice>
   );
   const choice = newRaceChoice(s);

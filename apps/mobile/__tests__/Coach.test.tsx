@@ -248,9 +248,9 @@ describe('Coach privacy (2026-12-21-06 §4)', () => {
     expect(config).toMatch(/'expo-secure-store',/);
     expect(config).not.toMatch(/configureAndroidBackup|fullBackupContent|dataExtractionRules/);
   });
-  it('Coach data is deleted on sign-out (also used by account switch and account deletion)', () => {
-    expect(read('src/state/session.tsx')).toMatch(/accountLeaves\(session\.user\.id\)/);
-    expect(read('src/lib/accountData.ts')).toMatch(/clearCoach\(user\), clearPlans\(user\), setWeightKg\(user, null\), forgetSteps\(user\)/);
+  it('Coach data is deleted on sign-out unless the person chose to keep it (Q25), and always on account deletion', () => {
+    expect(read('src/state/session.tsx')).toMatch(/accountLeaves\(session\.user\.id, keepPlan === true\)/);
+    expect(read('src/lib/accountData.ts')).toMatch(/keepPlan \? \[\] : \[clearCoach\(user\), clearPlans\(user\)\]\), setWeightKg\(user, null\), forgetSteps\(user\)/);
     expect(read('app/(app)/delete-account.tsx')).toMatch(/await signOut\(\)/);
   });
   it('Coach answers and weights never reach the server-side usage or export code', () => {

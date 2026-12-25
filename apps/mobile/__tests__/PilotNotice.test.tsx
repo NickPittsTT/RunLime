@@ -10,6 +10,8 @@ jest.mock('expo-router', () => ({
   Stack: { Screen: () => null },
 }));
 jest.mock('@/state/session', () => ({ useSession: () => ({ signOut: mockSignOut, session: { user: { id: 'me' } } }) }));
+jest.mock('expo-secure-store', () => ({ getItemAsync: async () => null, setItemAsync: async () => undefined, deleteItemAsync: async () => undefined }));
+jest.mock('@/lib/runDb', () => ({ runOwner: () => 'me', getKept: () => null, setKept: () => undefined, getState: () => null }));
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a) } }));
 
 const notice = {

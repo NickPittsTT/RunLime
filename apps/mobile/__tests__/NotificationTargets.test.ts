@@ -1,6 +1,7 @@
 import { notificationTarget, notificationUrl } from '@/lib/notifications';
 
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
+jest.mock('@/lib/keepFresh', () => ({ useKeepFresh: jest.fn() }));
 
 const n = (kind: string, data: Record<string, unknown>) => ({ id: '1', kind, title: 't', body: '', data, created_at: '', read_at: null });
 

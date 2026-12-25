@@ -69,7 +69,6 @@ import { EmergencyButton } from '@/components/EmergencyButton';
 import { forgetRaceEmergency, RACE_COPY_MS, loadRaceEmergency, tidyRaceEmergency } from '@/lib/emergency';
 
 const race = { event_id: 'e1', name: 'Savannah 5K', medical_tent: 'Beside the finish arch', contact_name: 'Race doctor', contact_phone: '868 555-0100' };
-const share = { id: 'd62a53f8-1e52-4676-9673-c68f4f023c16', expires: '2099-01-01T00:00:00Z' };
 let raceAnswer: { data: unknown; error: unknown };
 const SAY = 'Say the street, junction or landmark you can see.';
 const HERE = 'Near Whitehall, Maraval Road, Port of Spain';

@@ -175,3 +175,7 @@ Build 12, app:
 Server, no APK: midnight fix (PASS dc0c0c8, waiting to be merged); IR-N01, IR-N02, IR-N05; IR-N04 report; Q27 defaults and existing accounts.
 
 Lawyer: the privacy text changes in three places (Coach data at sign-out, live location, new-race alerts on by default).
+
+## F1 result (owner, 25 Dec 07:49 TT): half
+
+Notices after check-in only came **in the app** and on the phone once it was in use, but **not on the lock screen**. So the server part of T-1 works on a real phone. Lock screen: open. Phone settings allow it (screenshots 06:53), and the run card does show there. To find out: did the notices reach the phone while locked (time shown on them), and do other apps' notices show on his lock screen?

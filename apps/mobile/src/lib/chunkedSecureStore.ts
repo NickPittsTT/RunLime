@@ -42,6 +42,10 @@ function split(value: string): string[] {
 
 /** Something was saved here, but not all of it can be found. */
 export class DamagedCopy extends Error {}
+/** Removed, but the phone refused to be read, so it can't be told whether pieces past UNREAD_PIECES are left (unreadable without `<key>.n`). */
+export class RemovedUnread extends Error {}
+/** PC-5: pieces deleted without looking when the phone refuses reads: 115,200 characters, far more than any sign-in. */
+export const UNREAD_PIECES = 64;
 
 export function createChunkedStorage(store: KeyValueStore) {
   /** Deletes the pieces of one place from `from` on, last one first, so that what is left after a cut is still found next time. */
@@ -86,8 +90,20 @@ export function createChunkedStorage(store: KeyValueStore) {
     }
   }
   async function clear(k: string) {
-    const at = parsePointer((await store.getItemAsync(`${k}.n`)) ?? '');
+    // PC-5: a phone that refuses to be read must still lose the copy, so nothing is read before the first delete that counts.
+    let refused = false;
+    const raw = await store.getItemAsync(`${k}.n`).catch(() => { refused = true; return null; });
+    const at = parsePointer(raw ?? '');
     await store.deleteItemAsync(`${k}.n`);
+    if (refused) {
+      for (const place of PLACES) for (let i = UNREAD_PIECES; i > 0; ) await store.deleteItemAsync(`${k}.${place}${--i}`);
+      try {
+        for (const place of PLACES) await sweep(k, place, UNREAD_PIECES);
+      } catch {
+        throw new RemovedUnread();
+      }
+      return;
+    }
     // By number too: `sweep` stops at a missing piece, and what comes after it has to go as well.
     for (let i = at?.count ?? 0; i > 0; ) await store.deleteItemAsync(`${k}.${at!.place}${--i}`);
     for (const place of PLACES) await sweep(k, place);

@@ -15,7 +15,7 @@ import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
 import { coachAlert } from '@/lib/coachAlerts';
 import {
-  acceptCaveat, applyRaceChange, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
+  acceptCaveat, applyRaceChange, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, updateCoach, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
 import { takePlan, takeRace } from '@/lib/planPreset';
@@ -188,7 +188,8 @@ export default function EventPlanScreen() {
   const [failed, setFailed] = useState<CoachFailure>();
   const [tries, setTries] = useState(0);
   const check = () => { setFailed(undefined); setData(null); setTries((n) => n + 1); };
-  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).catch(() => undefined); };
+  // A pause that this screen did not know of shows at once.
+  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).then((kept) => { if (kept !== next) setData((now) => (now === next ? kept : now)); }, () => undefined); };
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
@@ -198,13 +199,22 @@ export default function EventPlanScreen() {
     if (chosen) setPick(chosen);
     void loadCoach(user).then(async (stored) => {
       let next = stored;
+      const raceId = stored.event?.raceId;
       // The calendar race moved or was cancelled: re-date or pause, and tell the person (21-11 §5).
-      if (stored.event?.raceId) {
-        const r = await fetchRace(stored.event.raceId).catch(() => null);
-        if (r?.race) {
-          const changed = applyRaceChange(stored, liveRace(r.race));
-          if (changed.message) { next = changed.data; void saveCoach(user, next).catch(() => undefined); void coachAlert(w.eventNotifyTitle, changed.message); }
-        }
+      if (raceId) {
+        const r = await fetchRace(raceId).catch(() => null);
+        // IR12-02: an answer that comes after the screen was left, or for another account, does nothing. The next visit asks again.
+        if (!active) return;
+        const race = r?.race;
+        let message: string | undefined;
+        // On what is stored now: the plan may have changed while the answer was on its way.
+        next = await updateCoach(user, (latest) => {
+          if (!active || !race || latest.event?.raceId !== raceId) return latest;
+          const changed = applyRaceChange(latest, liveRace(race));
+          message = changed.message;
+          return message ? changed.data : latest;
+        }).catch(() => { message = undefined; return loadCoach(user); }); // not saved: no notice, asked again at the next visit
+        if (message) void coachAlert(w.eventNotifyTitle, message);
       }
       if (active) { setFailed(undefined); setData(next); }
     }).catch((e: unknown) => { if (active) setFailed(coachFailure(e)); });

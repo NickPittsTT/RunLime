@@ -412,7 +412,8 @@ export default function CoachScreen() {
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `tries`: Try again
   }, [user, overrides, tries]));
-  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).catch(() => undefined); };
+  // A pause that this screen did not know of shows at once.
+  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).then((kept) => { if (kept !== next) setData((now) => (now === next ? kept : now)); }, () => undefined); };
 
   let body;
   // Each stage opens at the top: the plan used to keep the set-up form's scroll position and open at its bottom

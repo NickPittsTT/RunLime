@@ -238,8 +238,10 @@ describe('FA-01: "Pain or unwell" pauses every plan until Resume', () => {
     const old = { ...withEvent(), sessions: { [START]: 'pain' as const } };
     await saveCoach('alice', old);
     expect(painPaused(await loadCoach('alice'))).toBe(true);
+    mockStore.clear(); // each is what build 10 left on the phone
     await saveCoach('alice', { ...old, resumedAt: '2027-03-03T18:00:00Z' });
     expect(painPaused(await loadCoach('alice'))).toBe(false);
+    mockStore.clear();
     await saveCoach('alice', { ...old, sessions: { [START]: 'pain', '2027-03-05': 'easy' } });
     expect(painPaused(await loadCoach('alice'))).toBe(false);
   });

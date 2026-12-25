@@ -76,6 +76,8 @@ export const coachData = z.object({
   /** "Pain or unwell" was the last answer (FA-01): one pause over every plan (goal, race, focus programme). Only Resume
    *  clears it: never a new plan, a changed race date or a restart of the app. */
   painAt: z.iso.datetime({ offset: true }).optional(),
+  /** The pause (its painAt) that the last Resume ended: what tells a Resume from an older copy without the pause (IR12-02). */
+  resumedPain: z.iso.datetime({ offset: true }).optional(),
   /** Personal milestones (CX-32): off unless turned on. `totals` = the last totals seen, `reached` = id → TT date (empty:
    *  before Coach first looked), `offer` = the one note waiting. Never queued, never given later. */
   milestones: z.object({
@@ -116,9 +118,9 @@ export class CoachUnreadable extends Error {}
 
 /** IR12-02: pauses that could not be saved (account → since when). They hold until a save works or RunLime closes; the person is told. */
 const held = new Map<string, string>();
-function holdPain(user: string) {
+function holdPain(user: string, at = new Date().toISOString()) {
   if (held.has(user)) return;
-  held.set(user, new Date().toISOString());
+  held.set(user, at);
   Alert.alert('Your pause could not be saved', 'RunLime could not save on this phone that you felt pain or unwell. Guided workouts stay paused while RunLime is open. If RunLime closes, wait until you feel well before you start one.');
 }
 /** An answer that could not be saved: a pain answer still pauses. */
@@ -130,10 +132,12 @@ const keepingPain = <T>(user: string, answer: Feel | undefined, job: Promise<T>)
 
 /** Rejects when the phone could not read it (try again), or with CoachUnreadable; what is stored stays as it is. */
 export function loadCoach(user: string): Promise<CoachData> {
-  return queue(async () => {
-    const d = await readCoach(user);
-    return held.has(user) ? pauseForPain(d) : d;
-  });
+  return queue(() => latestCoach(user));
+}
+async function latestCoach(user: string): Promise<CoachData> {
+  const d = await readCoach(user);
+  const since = held.get(user);
+  return since ? pauseForPain(d, new Date(since)) : d;
 }
 async function readCoach(user: string): Promise<CoachData> {
   const raw = await store.getItemStrict(key(user)).catch((e: unknown) => {
@@ -148,17 +152,41 @@ async function readCoach(user: string): Promise<CoachData> {
     throw new CoachUnreadable();
   }
 }
-export function saveCoach(user: string, data: CoachData) {
+/**
+ * IR12-02: a saved pain pause ends only with a Resume of that very pause (or with the plan, clearCoach). Any other copy
+ * without the pause is older than the pain answer, whichever screen it comes from: it is saved with the pause. No clock is
+ * compared, so a phone whose time was changed neither loses a pause nor refuses a Resume.
+ */
+function keepPause(stored: CoachData, next: CoachData): CoachData {
+  const at = stored.painAt;
+  if (at === undefined || (next.painAt === undefined && next.resumedPain === at)) return next;
+  return next.painAt !== undefined && next.painAt >= at ? next : pauseForPain({ ...next, painAt: undefined, resumedPain: stored.resumedPain }, new Date(at));
+}
+/** Inside the queue: `stored` was read in the same turn, so nothing can come in between. */
+async function writeCoach(user: string, stored: CoachData, data: CoachData): Promise<CoachData> {
+  const next = keepPause(stored, data);
+  await store.setItem(key(user), JSON.stringify(coachData.parse(next)));
+  held.delete(user); // `stored` had the pause that was held here: it is saved now, or was resumed
+  return next;
+}
+/** Saves a screen's copy and gives back what was saved: `data` itself, or `data` with a pause that the screen did not know of.
+ *  What cannot be read is not overwritten. */
+export function saveCoach(user: string, data: CoachData): Promise<CoachData> {
   return queue(async () => {
     try {
-      await store.setItem(key(user), JSON.stringify(coachData.parse(data)));
+      return await writeCoach(user, await latestCoach(user), data);
     } catch (e) {
-      if (painPaused(data)) holdPain(user);
+      if (painPaused(data)) holdPain(user, data.painAt);
       throw e;
     }
-    const since = held.get(user);
-    // Saved now, or resumed after it: only then is the pause no longer held here.
-    if (since && (painPaused(data) || (data.resumedAt ?? '') >= since)) held.delete(user);
+  });
+}
+/** Changes what is stored now, not a copy that a screen read earlier. Return the same object to change nothing. */
+export function updateCoach(user: string, change: (latest: CoachData) => CoachData): Promise<CoachData> {
+  return queue(async () => {
+    const latest = await latestCoach(user);
+    const next = change(latest);
+    return next === latest ? latest : writeCoach(user, latest, next);
   });
 }
 /** Is anything of this person's own in Coach here (more than the accepted safety notice and the units)? Something that can't
@@ -184,19 +212,25 @@ export function clearCoach(user: string) {
 /** Is Coach paused after "Pain or unwell"? Covers the goal plan, the race plan, the older race plans and focus programmes. */
 export const painPaused = (data: CoachData) => data.painAt !== undefined || data.state?.status === 'paused';
 export function pauseForPain(data: CoachData, now = new Date()): CoachData {
+  // Never the name of a pause that was already resumed, also when the clock stands still or was set back.
+  const ended = data.resumedPain;
+  const at = ended && now.toISOString() <= ended ? new Date(Date.parse(ended) + 1) : now;
   return {
-    ...data, painAt: data.painAt ?? now.toISOString(),
+    ...data, painAt: data.painAt ?? at.toISOString(),
     ...(data.state?.status === 'active' ? { state: { ...data.state, status: 'paused' as const } } : {}),
   };
 }
 /** Data saved before the shared pause existed: a pain answer that was the last word, and never resumed, still counts. */
 function carryPain(data: CoachData): CoachData {
   if (data.painAt) return data;
-  if (data.state?.status === 'paused') return pauseForPain(data);
   const answers = [...Object.entries(data.sessions), ...data.extras.flatMap((x) => (x.feel ? [[x.date, x.feel] as const] : []))];
   const last = answers.map(([d]) => d).sort().at(-1);
+  // The same time at every read: a Resume names the pause that it ends.
+  const since = new Date(`${last ?? data.start ?? '2026-12-01'}T12:00:00Z`);
+  if (data.state?.status === 'paused') return pauseForPain(data, since);
+  if (data.resumedPain) return data; // since then every pain answer sets painAt itself
   if (!last || !answers.some(([d, f]) => d === last && f === 'pain')) return data;
-  return data.resumedAt && dateOf(day.parse(data.resumedAt)) >= last ? data : pauseForPain(data);
+  return data.resumedAt && dateOf(day.parse(data.resumedAt)) >= last ? data : pauseForPain(data, since);
 }
 /** Pain reported after an outing that belongs to no plan day (a focus session, the library or an older race plan). */
 export function reportPain(user: string) {
@@ -433,7 +467,7 @@ export function resumeCoach(data: CoachData, today = todayTT()): CoachData {
   const { painAt: _, ...rest } = data;
   const running = data.state?.status === 'paused' || data.state?.status === 'active';
   return {
-    ...rest, notes: [], resumedAt: new Date().toISOString(),
+    ...rest, notes: [], resumedAt: new Date().toISOString(), resumedPain: data.painAt,
     ...(data.state && running ? { state: { ...resume(data.state), week: weekOf(data, today) } } : {}),
   };
 }

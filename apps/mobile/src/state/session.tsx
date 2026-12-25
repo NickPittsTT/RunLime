@@ -14,7 +14,7 @@ import { syncRuns } from '@/lib/runSync';
 import { endRecordingForSignOut } from '@/lib/tracker';
 import { disablePushForThisPhone, retryPendingUnregister } from '@/lib/push';
 import { forgetGoogleAccount } from '@/lib/socialSignIn';
-import { supabase } from '@/lib/supabase';
+import { removeSignIn, supabase } from '@/lib/supabase';
 
 export interface Profile {
   id: string;
@@ -153,7 +153,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await forgetRaceEmergency().catch(() => undefined); // FA-14
         await clearRunPrefs().catch(() => undefined);
         await forgetGoogleAccount();
-        await supabase.auth.signOut();
+        try {
+          await supabase.auth.signOut();
+        } catch {
+          // PC-5: the phone's secure store refused a read. The saved sign-in goes all the same, and RunLime shows signed out.
+          await removeSignIn();
+          ownRuns(null);
+          setSession(null);
+          await loadProfile(null);
+        }
         forgetPhotoUrls();
       },
     }),

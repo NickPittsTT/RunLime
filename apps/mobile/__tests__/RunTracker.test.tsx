@@ -345,6 +345,19 @@ describe('run tracker (Phase 5)', () => {
       expect(mockCheck).not.toHaveBeenCalled();
       expect(mockCoachOn).toHaveBeenLastCalledWith(false);
     });
+    it('paused for pain: the guided workout waits, an ordinary run starts', async () => {
+      mockPaused = true;
+      try {
+        render(<RunScreen />);
+        await go();
+        expect(mockStart).not.toHaveBeenCalled();
+        fireEvent.press(screen.getByRole('button', { name: 'Remove workout' }));
+        await go();
+        expect(mockStart).toHaveBeenCalledTimes(1);
+      } finally {
+        mockPaused = false;
+      }
+    });
   });
 
   it('21-09: a Coach session asks "How did that feel?" on the summary and links the saved outing to its session', async () => {

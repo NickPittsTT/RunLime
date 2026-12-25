@@ -169,3 +169,22 @@ describe('IR12-02: Coach reads strictly', () => {
     expect(mem.map.size).toBe(0);
   });
 });
+
+// PC-5 (Main Reviewer, 2026-12-25-02-claude-02): a phone that refuses to be read must still lose the sign-in.
+describe('PC-5: the secure store refuses reads', () => {
+  const refusing = (reads: number) => {
+    const mem = memoryStore();
+    let left = reads;
+    return { mem, phone: { ...mem, getItemAsync: async (k: string) => { if (left-- > 0) throw new Error('keystore'); return mem.map.get(k) ?? null; } } };
+  };
+  it.each([['once', 1], ['always', Infinity]])('%s: a removal takes every piece, and what others saved stays', async (_, reads) => {
+    for (const saves of [1, 2]) { // place a, place b
+      const { mem, phone } = refusing(reads as number);
+      for (let i = 0; i < saves; i++) await createChunkedStorage(mem).setItem('k', 'a'.repeat(CHUNK_SIZE * 3));
+      await createChunkedStorage(mem).setItem('other', 'x');
+      await createChunkedStorage(phone).removeItem('k').catch(() => undefined);
+      expect([...mem.map.keys()].filter((k) => k.startsWith('k.'))).toEqual([]);
+      expect(await createChunkedStorage(mem).getItem('other')).toBe('x');
+    }
+  });
+});

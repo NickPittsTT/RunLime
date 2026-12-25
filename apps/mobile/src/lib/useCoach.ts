@@ -56,7 +56,12 @@ export function useCoach(on = true) {
     return () => { ++latest.current; };
   }, [user, on, check]));
   // An answer still on its way does not know about this change.
-  const update = (next: CoachData) => { ++latest.current; setData(next); void saveCoach(user, next).catch(() => undefined); };
+  const update = (next: CoachData) => {
+    const mine = ++latest.current;
+    setData(next);
+    // A pause that this screen did not know of shows at once.
+    void saveCoach(user, next).then((kept) => { if (kept !== next && mine === latest.current) setData(kept); }, () => undefined);
+  };
   return { user, data, failed, check, runs, update, outings: data ? allOutings(data, runs) : [] };
 }
 /** App open (app/(app)/_layout.tsx): move the "Keep it going" notice to 3 weeks after the last activity. */

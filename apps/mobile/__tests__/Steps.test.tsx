@@ -4,6 +4,8 @@ import Steps from '../app/(app)/steps';
 import { loadSteps,saveSteps,forgetSteps } from '@/lib/stepPrefs';
 import { stepWindow } from '@runlime/shared/training';
 
+/** Today in Trinidad: the screen shows only recent days, so a fixed date would fail as the calendar moves on. */
+const TODAY = new Date(Date.now()-4*3600_000).toISOString().slice(0,10);
 let mockUser='alice';
 const mockStore = new Map<string,string>();
 const mockWrite = jest.fn();
@@ -87,7 +89,7 @@ it('keeps the answer when the Health Connect screen sends the app to the backgro
 it('saves the connection after allowing even though the app was in the background',async ()=>{
   let answer:(v:unknown)=>void = ()=>undefined;
   mockReader.mockImplementationOnce(()=>new Promise(r=>{ answer=r; }));
-  mockRead.mockResolvedValue([{date:'2026-12-20',count:1234}]);
+  mockRead.mockResolvedValue([{date:TODAY,count:1234}]);
   render(<Steps/>);
   await allow();
   await waitFor(()=>expect(mockReader).toHaveBeenCalledWith('steps',true));

@@ -483,8 +483,7 @@ describe('run tracker (Phase 5)', () => {
   it('checked in to a race today: Start offers "Link this run to [race]", on by default (owner A5.2)', async () => {
     mockRace = { eventId: 'e1', name: 'Savannah 5K' };
     render(<RunScreen />);
-    const sw = await screen.findByLabelText('Link this run to Savannah 5K');
-    expect(sw.props.value).toBe(true);
+    await waitFor(() => expect(screen.getByLabelText('Link this run to Savannah 5K').props.value).toBe(true));
     fireEvent.press(screen.getByRole('button', { name: 'Start' }));
     await waitFor(() => expect(mockStart).toHaveBeenCalledWith(true, mockRace, expect.anything()));
   });

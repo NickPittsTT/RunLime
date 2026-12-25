@@ -100,6 +100,10 @@ export const coachData = z.object({
 export type CoachData = z.infer<typeof coachData>;
 export const emptyCoach = (): CoachData => coachData.parse({ rules: coachRules.version });
 
+/** The Coach safety notice: read and ticked once (again when its text changes) before Coach, the library, Plans or a race plan. */
+export const caveatAccepted = (data: CoachData) => data.caveat?.version === coachRules.wording.caveatVersion;
+export const acceptCaveat = (data: CoachData): CoachData => ({ ...data, caveat: { version: coachRules.wording.caveatVersion, at: new Date().toISOString() } });
+
 let pending = Promise.resolve();
 function queue<T>(operation: () => Promise<T>) {
   const next = pending.then(operation);

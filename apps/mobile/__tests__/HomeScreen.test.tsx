@@ -162,7 +162,8 @@ describe('home: race calendar', () => {
     const names = () => screen.getAllByRole('button').map((b) => String(b.props.accessibilityLabel ?? ''));
     const order = names().slice(names().lastIndexOf('My races'));
     expect(order.filter((n) => n !== 'Coach')).toEqual(['My races', 'Run history', 'Social', 'Races', 'Run', 'Me', 'Settings and help']);
-    if (order.includes('Coach')) expect(order.indexOf('Coach')).toBe(order.indexOf('Social') - 1);
+    expect(order.indexOf('Coach')).toBe(order.indexOf('Social') - 1);
+    expect(order.filter((n) => n === 'Coach')).toHaveLength(1);
     fireEvent.press(screen.getByRole('button', { name: 'Social' }));
     const inside = names().slice(names().lastIndexOf('Social') + 1, names().lastIndexOf('Races'));
     expect(inside.filter((n) => n !== 'Chat')).toEqual(['Race photos', 'Followers and following', 'Clubs', 'Leaderboards']);
@@ -172,6 +173,22 @@ describe('home: race calendar', () => {
       expect(mockPush).toHaveBeenLastCalledWith(path);
       fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
       fireEvent.press(screen.getByRole('button', { name: 'Social' }));
+    }
+    now.mockRestore();
+  });
+
+  it('Q17: Coach is a drop-down with the plan, the library, Plans and Train for an event', async () => {
+    let t = Date.now();
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => (t += 1000));
+    render(<HomeScreen />);
+    await screen.findByText('Savannah 5K');
+    const paths = [['Build my exercise plan', '/coach'], ['Workout library', '/library'], ['Plans', '/plans'], ['Train for an event', '/event-plan']] as const;
+    for (const [name, path] of paths) {
+      fireEvent.press(screen.getByRole('button', { name: 'Open menu' }));
+      expect(screen.queryByRole('button', { name })).toBeNull(); // closed at first
+      fireEvent.press(screen.getAllByRole('button', { name: 'Coach' }).at(-1)!);
+      fireEvent.press(screen.getByRole('button', { name }));
+      expect(mockPush).toHaveBeenLastCalledWith(path);
     }
     now.mockRestore();
   });

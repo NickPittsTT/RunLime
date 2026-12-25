@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { stepHistory, stepGoal, stepProgress, stepWindow } from '@runlime/shared/training';
+import { FoldHeader } from '@/components/FoldHeader';
 import { Button, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
 import { healthReader, healthStatus, openHealthConnectStore, provider } from '@/lib/healthReader';
 import { BATTERY_NOTE, SENSOR_LABEL, STOPPED_HELP, hasStepSensor, readingsStopped, samplingStatus, sensorAllowed, sensorHistory, startSensor, stopSensor } from '@/lib/stepSensor';
@@ -34,6 +35,7 @@ function Daily({ owner }: { owner:string }) {
   const [result,setResult] = useState<History>();
   const [partial,setPartial] = useState<string[]>([]);
   const [period,setPeriod] = useState<'daily'|'weekly'|'monthly'>('daily');
+  const [historyOpen,setHistoryOpen] = useState(false); // Q24 (owner, 24 Dec): up to 30 rows, closed at first
   const [status,setStatus] = useState('');
   const [notice,setNotice] = useState('');
   const [ask,setAsk] = useState<Ask>(null);
@@ -241,8 +243,8 @@ function Daily({ owner }: { owner:string }) {
     <Button label="Save goal" onPress={() => void save()} />
     {!!notice && <T>{notice}</T>}
     {(connected || goal || offFailed) && <Button variant="secondary" label="Turn steps off and clear" onPress={() => void disconnect()} />}
-    {result && <>
-      <T variant="title">History</T>
+    {result && <FoldHeader testID="steps-history" title="History" detail={days+' days'} expanded={historyOpen} onPress={() => setHistoryOpen(!historyOpen)} />}
+    {result && historyOpen && <>
       <T>Trinidad and Tobago time. Weeks start on Monday. Partial totals include available days only.</T>
       <Segmented label="Period" value={period} onChange={setPeriod} options={[{ value:'daily',label:'Day' },{ value:'weekly',label:'Week' },{ value:'monthly',label:'Month' }]} />
       {result[period].map(row => <Row key={row.date} label={row.date} value={row.count == null ? 'Unavailable' : String(row.count)+(isPartial(period,row,result.daily[0]?.date,partial) ? ' · partial' : '')} />)}

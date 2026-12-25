@@ -418,7 +418,7 @@ describe('run tracker (Phase 5)', () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     render(<RunScreen />);
     expect(await screen.findByTestId('missing-time')).toHaveTextContent('No position for 24 min. Distance may be too short.');
-    expect(screen.getByTestId('missing-help')).toHaveTextContent(/No restrictions.*Autostart/);
+    expect(screen.getByTestId('missing-help')).toHaveTextContent(/Settings → Apps → Permissions → Background autostart.*No restrictions/);
     // Emulator run 51411382205: with the help above the map, Stop slid under the Emergency bar and "Stop run" out of view.
     const order = () => JSON.stringify(screen.toJSON());
     expect(order().indexOf('missing-help')).toBeGreaterThan(order().indexOf('"Stop"'));
@@ -432,7 +432,7 @@ describe('run tracker (Phase 5)', () => {
   it('battery tip on the Start screen: lock is fine, no swipe-away, Xiaomi/Redmi settings, and a settings link (B5.6)', () => {
     render(<RunScreen />);
     expect(screen.getByText(/Don't swipe RunLime away while recording/)).toBeTruthy();
-    expect(screen.getByText(/Battery saver to "No restrictions" and turn on Autostart/)).toBeTruthy();
+    expect(screen.getByText(/Settings → Apps → Permissions → Background autostart, turn RunLime on/)).toBeTruthy();
     expect(screen.getByRole('button', { name: "Open RunLime's phone settings" })).toBeTruthy();
   });
 

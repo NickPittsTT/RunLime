@@ -53,7 +53,7 @@ type Live = NonNullable<ReturnType<typeof liveSummary>>;
 export const MAP_REDRAW_MS = 5_000;
 
 /** The one help line for phones that close apps by themselves (T-4). */
-const XIAOMI_HELP = 'Xiaomi, Redmi and POCO phones: in Settings → Apps → RunLime, set Battery saver to "No restrictions" and turn on Autostart, or the phone may stop recording and sharing.';
+const XIAOMI_HELP = 'Xiaomi, Redmi and POCO phones: in Settings → Apps → Permissions → Background autostart, turn RunLime on, and in Settings → Apps → RunLime, set Battery saver to "No restrictions". Otherwise the phone may stop recording and sharing.';
 
 /** M20–M22: Start run → live run (screen can lock) → summary (save or discard). */
 export default function RunScreen() {
@@ -385,7 +385,11 @@ export default function RunScreen() {
           <Notice tone="danger" testID="card-missing">
             <View style={{ gap: 8 }}>
               <T>The recording notification is missing. Android may stop recording when the screen is locked. Keep RunLime open, or show the notification again.</T>
-              <Button variant="secondary" label="Show it again" onPress={() => void restoreRecordingCard().then((ok) => setCardMissing(!ok))} />
+              <Button variant="secondary" label="Show it again" onPress={() => void restoreRecordingCard().then((ok) => {
+                // The run waits for an answer: show the question, this button never answers it.
+                if (activeRun()?.askedAt) return setLaunch('unfinished');
+                setCardMissing(!ok);
+              })} />
             </View>
           </Notice>
         ) : null}

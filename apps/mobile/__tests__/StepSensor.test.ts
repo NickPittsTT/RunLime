@@ -1,5 +1,5 @@
 import { PermissionsAndroid, Platform } from 'react-native';
-import { BATTERY_NOTE, hasStepSensor, sensorAllowed, sensorHistory, startSensor } from '@/lib/stepSensor';
+import { BATTERY_NOTE, STOPPED_HELP, hasStepSensor, sensorAllowed, sensorHistory, startSensor } from '@/lib/stepSensor';
 import { forgetSteps, saveSteps, loadSteps } from '@/lib/stepPrefs';
 import '@/lib/healthReader';
 // jest.mock calls below are hoisted above these imports.
@@ -93,4 +93,8 @@ describe('readingsStopped (owner 2026-12-21-01, HyperOS)',()=>{
     expect(readingsStopped({at:now-60000,result:'no-event'},now)).toBe(true);
     expect(readingsStopped({at:now-60000,result:'sample'},now)).toBe(false);
   });
+});
+it('build 12: the Xiaomi help names the real place of Autostart (Apps › Permissions, not the RunLime page)',()=>{
+  expect(STOPPED_HELP).toContain('Settings › Apps › Permissions › Background autostart');
+  expect(STOPPED_HELP).toContain('Settings › Apps › RunLime, set Battery saver to “No restrictions”');
 });

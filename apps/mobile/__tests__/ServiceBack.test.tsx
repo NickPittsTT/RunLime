@@ -38,7 +38,7 @@ jest.mock('@/lib/runDb', () => ({
 jest.mock('react-native', () => ({ Platform: { OS: 'android' }, AppState: { currentState: 'active' } }));
 
 // eslint-disable-next-line import/first
-import { bringBackService, checkRunOnLaunch, continueRun, GOES_ON_MS, newAppSession, recordingCardMissing, runLooksStalled, stopRun } from '@/lib/tracker';
+import { bringBackService, checkRunOnLaunch, continueRun, GOES_ON_MS, newAppSession, recordingCardMissing, restoreRecordingCard, runLooksStalled, stopRun } from '@/lib/tracker';
 
 const run = () => ({ id: 'r', startedAt: T0, pauses: [], pausedSince: null, autoPause: false });
 const min = 60_000;
@@ -222,5 +222,48 @@ describe('the phone part (Kotlin, proved on the emulator: scripts/android-phase7
     const layout = readFileSync(join(__dirname, '../app/(app)/_layout.tsx'), 'utf8');
     expect(layout).toMatch(/useKeepRecording\(\);/);
     expect(layout).toMatch(/checkRunOnLaunch\(\)\.then\(\(\) => bringBackService\(\)\)/);
+  });
+});
+
+describe('"Show it again" never answers for the runner (independent review 2026-12-24-01, finding 2)', () => {
+  const l = { timestamp: mockLast + GOES_ON_MS, coords: { latitude: 10.7, longitude: -61.5, accuracy: 5 } };
+  it('a run waiting for Continue, Save or Discard: nothing starts, it still waits and takes no positions', async () => {
+    const asked = { askedAt: mockLast + GOES_ON_MS };
+    mockState = { ...run(), ...asked };
+    mockLink = { expires: Number.MAX_SAFE_INTEGER };
+    await expect(restoreRecordingCard()).resolves.toBe(false);
+    expect(mockStart).not.toHaveBeenCalled(); // the link keeps its own service and card
+    expect(mockState).toMatchObject(asked);
+    await mockTask({ data: { locations: [l] } });
+    expect(mockAppend).not.toHaveBeenCalled();
+    expect(mockSent).toHaveBeenCalledTimes(1);
+  });
+  it('the question comes while Android is starting the service: it stays, and the service goes off again', async () => {
+    mockStart.mockImplementation(async () => { mockService = true; mockState = { ...mockState, askedAt: 5 }; });
+    await expect(restoreRecordingCard()).resolves.toBe(false);
+    expect(mockState).toMatchObject({ askedAt: 5 });
+    expect(mockService).toBe(false);
+  });
+  it('Stop meanwhile, with an emergency link on: the link gets the service back', async () => {
+    mockLink = { expires: Number.MAX_SAFE_INTEGER };
+    mockStart.mockImplementationOnce(async () => { mockService = true; mockState = { ...mockState, stopRequestedAt: 5 }; });
+    await expect(restoreRecordingCard()).resolves.toBe(false);
+    expect(mockStart.mock.calls.at(-1)![1]).toMatchObject({ foregroundService: { notificationTitle: 'You are sharing where you are' } });
+  });
+  it('another run started meanwhile keeps its service, and Continue never touches it', async () => {
+    mockStart.mockImplementationOnce(async () => { mockService = true; mockState = { ...run(), id: 'other' }; });
+    await expect(restoreRecordingCard()).resolves.toBe(false);
+    expect(mockStop).not.toHaveBeenCalled();
+    mockState = { ...run(), askedAt: 5 };
+    mockStart.mockImplementationOnce(async () => { mockState = { ...run(), id: 'other', askedAt: 5 }; });
+    await continueRun();
+    expect(mockState).toMatchObject({ id: 'other', askedAt: 5 });
+  });
+  it('an ordinary run: the service and its card come back; a card that fails says so', async () => {
+    await expect(restoreRecordingCard()).resolves.toBe(true);
+    expect(mockStart).toHaveBeenCalledTimes(1);
+    mockCard.mockResolvedValueOnce(false);
+    await expect(restoreRecordingCard()).resolves.toBe(false);
+    expect(mockState).toMatchObject({ id: 'r' });
   });
 });

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { coachLibrary } from '../../src/training/content/library';
 import { levelSeconds, MAX_CUE_WORDS, cueWords } from '../../src/training/content/schema';
 import {
-  flatten, moduleById, moduleMinutes, moduleWorkout, rainSeason, rainSwaps, sessionMode, skipTo, timerAt, timerCuesBetween, timerPlan,
+  continuousRun, flatten, moduleById, moduleMinutes, moduleWorkout, rainSeason, rainSwaps, sessionMode, skipTo, timerAt, timerCuesBetween, timerPlan,
 } from '../../src/training/content/sessions';
 import { nextCue } from '../../src/training/review/workouts';
 
@@ -168,5 +168,12 @@ describe('Coach strength days use the library circuits', () => {
     expect(strengthFor(20, 6).level).toBe(3);
     expect(strengthFor(3, 1, true).module.id).toBe('chair-circuit');
     for (const w of [1, 2, 3, 4]) expect(sessionMode(strengthFor(w, 1).module)).toBe('timer');
+  });
+});
+
+describe('continuous runs in the library (Q18, build 12)', () => {
+  it('marks exactly the runs without timed walk breaks', () => {
+    const marked = coachLibrary().modules.filter(continuousRun).map((m) => m.id).sort();
+    expect(marked).toEqual(['distance-day', 'easy-run', 'first-loop', 'long-run', 'progression', 'recovery-run', 'second-day']);
   });
 });

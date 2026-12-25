@@ -57,6 +57,12 @@ export function sessionMode(m: CoachModule): SessionMode {
   return m.type === 'recovery' && outdoor ? 'route' : 'timer';
 }
 
+/** Q18: a run whose main part goes on in one piece at every level, with no timed walk breaks (so not "Walk and short jog" or intervals). */
+export function continuousRun(m: CoachModule): boolean {
+  const main = (level: Level) => flatten(m, level).filter((s) => s.part === 'main');
+  return m.type === 'run' && m.levels.some((l) => main(l.level).every((s) => (RUN_KINDS as readonly string[]).includes(s.kind) && s.kind !== 'recover'));
+}
+
 /** Total planned minutes of a level (distance steps are not counted; the run screen times them). */
 export function moduleMinutes(m: CoachModule, level: Level) {
   return Math.round(flatten(m, level).reduce((t, s) => t + (s.durationS ?? 0), 0) / 60);

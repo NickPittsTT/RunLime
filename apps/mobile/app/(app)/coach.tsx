@@ -1,10 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, View } from 'react-native';
 import {
   ageBands, coachRules, dateOf, day, needsDoctorTick, sessionWorkout, setupNotes, strengthFor, swapOptions, thirtyDays, weightTarget,
   blockStarts, parseSeasonOverrides, type CoachGoal, type CoachSetup, type Feel, type LevelAnswer, type Note, type Pace,
 } from '@runlime/shared/training';
+import { CoachFirstOpen, Tick } from '@/components/CoachFirstOpen';
 import { Feature } from '@/components/Feature';
 import { PainPause } from '@/components/PainPause';
 import { FocusWeek, JourneyLinks, MilestoneOffer } from '@/components/Journey';
@@ -13,7 +14,7 @@ import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { Stepper } from '@/components/Stepper';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  actualDays, advance, allOutings, answerOffer, beginPlan, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
+  acceptCaveat, actualDays, advance, allOutings, answerOffer, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
   recordWeek, painPaused, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
@@ -48,29 +49,7 @@ const LEVEL_TEXT: Record<LevelAnswer, string> = {
 };
 const feels = Object.entries(w.feelOptions) as [Feel, string][];
 
-function Tick({ label, checked, onPress, testID }: { label: string; checked: boolean; onPress: () => void; testID: string }) {
-  const { c, minTouchTarget } = useTheme();
-  return (
-    <Pressable testID={testID} accessibilityRole="checkbox" accessibilityState={{ checked }} accessibilityLabel={label} onPress={onPress}
-      style={{ flexDirection: 'row', gap: 12, alignItems: 'flex-start', minHeight: minTouchTarget }}>
-      <View style={{ width: 24, height: 24, marginTop: 2, borderRadius: 4, borderWidth: 2, borderColor: c.leaf, backgroundColor: checked ? c.leaf : 'transparent' }} />
-      <T style={{ flex: 1, fontWeight: '700' }}>{label}</T>
-    </Pressable>
-  );
-}
 const Caveat = () => <T variant="caption" testID="coach-caveat-line">{w.everyScreen}</T>;
-
-function FirstOpen({ onAccept }: { onAccept: () => void }) {
-  const [ticked, setTicked] = useState(false);
-  return (
-    <View testID="coach-first-open" style={{ gap: 12 }}>
-      <T variant="headline">{w.caveatTitle}</T>
-      <T>{w.caveat}</T>
-      <Tick testID="coach-caveat-tick" label={w.caveatTick} checked={ticked} onPress={() => setTicked(!ticked)} />
-      <Button label="Continue" disabled={!ticked} onPress={onAccept} />
-    </View>
-  );
-}
 
 function Choices<V extends string | number>({ label, options, value, onChange, testID }: { label: string; options: [V, string][]; value: V | undefined; onChange: (v: V) => void; testID?: string }) {
   return (
@@ -433,9 +412,9 @@ export default function CoachScreen() {
   let stage = 'plan';
   if (coachOff(settings)) body = <Notice tone="info">Coach is switched off at the moment.</Notice>;
   else if (!data) body = <T variant="muted">Loading…</T>;
-  else if (data.caveat?.version !== w.caveatVersion) {
+  else if (!caveatAccepted(data)) {
     stage = 'first';
-    body = <FirstOpen onAccept={() => update({ ...data, caveat: { version: w.caveatVersion, at: new Date().toISOString() } })} />;
+    body = <CoachFirstOpen onAccept={() => update(acceptCaveat(data))} />;
   }
   else if (race) body = <><Caveat />{painPaused(data) ? <PainPause data={data} update={update} /> : null}<Notice tone="info">{w.racePriority}</Notice></>;
   else if (data.themed && !editing && !preset && !next) {

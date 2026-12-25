@@ -200,10 +200,21 @@ export default function HomeScreen() {
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
-    // Phase 7 Coach v1 (2026-12-21-06 §7): a top item and in the Run group, while coach.enabled is on.
-    ...(coachOn ? [{ key: 'coach', label: 'Coach', icon: 'barbell-outline', onPress: () => router.push('/coach') } satisfies MenuItem] : []),
   ];
   const menuGroups: MenuGroup[] = [
+    // Q17 (owner, 24 Dec): Coach is a drop-down like Social, while coach.enabled is on. The library, Plans and Train for an
+    // event open without a plan, but each shows the Coach safety notice first to someone who has not accepted it.
+    ...(coachOn ? [{
+      key: 'coach',
+      title: 'Coach',
+      icon: 'barbell-outline',
+      items: [
+        { key: 'coach-plan', label: 'Build my exercise plan', icon: 'barbell-outline', onPress: () => router.push('/coach') },
+        { key: 'coach-library', label: 'Workout library', icon: 'library-outline', onPress: () => router.push('/library') },
+        { key: 'coach-plans', label: 'Plans', icon: 'list-outline', onPress: () => router.push('/plans') },
+        { key: 'coach-event', label: 'Train for an event', icon: 'stopwatch-outline', onPress: () => router.push('/event-plan') },
+      ],
+    } satisfies MenuGroup] : []),
     // Q15 (owner, 23 Dec): right under Coach, with Race photos; an unread chat shows on the closed heading.
     {
       key: 'social',
@@ -235,7 +246,6 @@ export default function HomeScreen() {
       items: [
         { key: 'start', label: 'Start a run', icon: 'play-circle-outline', onPress: () => router.push('/run') },
         { key: 'training', label: 'Training and insights', icon: 'fitness-outline', onPress: () => router.push('/training') },
-        ...(coachOn ? [{ key: 'coach-run', label: 'Coach', icon: 'barbell-outline', onPress: () => router.push('/coach') } satisfies MenuItem] : []),
         { key: 'pacing', label: 'Pacing calculator', icon: 'calculator-outline', onPress: () => router.push('/pacing') },
         { key: 'heat', label: 'Heat guide', icon: 'sunny-outline', onPress: () => router.push('/heat-guide') },
         { key: 'shoes', label: 'Shoes', icon: 'footsteps-outline', onPress: () => router.push('/shoes') },

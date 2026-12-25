@@ -5,6 +5,7 @@ import {
   catalogueEventInput, coachRules, dateOf, day, eventDistanceFor, eventSwapSession, eventWorkout, hms, liveRace, type CataloguePlan, type EventAbility, type EventDistance, type EventSession, type EventWeek, type Feel,
 } from '@runlime/shared/training';
 import { parseClock } from '@runlime/shared/runs';
+import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { Feature } from '@/components/Feature';
 import { DoneAndFeel, PainPause } from '@/components/PainPause';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
@@ -12,7 +13,7 @@ import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
 import { coachAlert } from '@/lib/coachAlerts';
 import {
-  applyRaceChange, beginEvent, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
+  acceptCaveat, applyRaceChange, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, type CoachData,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
 import { takePlan, takeRace } from '@/lib/planPreset';
@@ -205,7 +206,7 @@ export default function EventPlanScreen() {
   }, [user]));
   let body;
   if (!data) body = <T variant="muted">Loading…</T>;
-  else if (data.caveat?.version !== w.caveatVersion) body = <><Notice tone="info">Open Coach first and read how it works.</Notice><Button label="Open Coach" onPress={() => router.replace('/coach')} /></>;
+  else if (!caveatAccepted(data)) body = <CoachFirstOpen onAccept={() => update(acceptCaveat(data))} />;
   else if (!data.event) body = <><Setup key={preset?.id ?? pick?.id ?? 'own'} preset={preset} pick={pick} onDone={(input, race) => update(beginEvent(data, input, race))} /><LinkRow label="Browse ready-made plans" onPress={() => router.push('/plans')} /></>;
   else body = <PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} />;
   return <Screen testID="event-plan-screen"><Feature id="coach" title="Train for an event">{body}</Feature></Screen>;

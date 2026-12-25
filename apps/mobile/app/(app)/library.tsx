@@ -2,14 +2,15 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import {
-  coachLibrary, coachRules, dateOf, kindOfModule, moduleMinutes, offerable, sessionMode, type CoachModule, type Feel, type Outing,
+  coachLibrary, coachRules, continuousRun, dateOf, kindOfModule, moduleMinutes, offerable, sessionMode, type CoachModule, type Feel, type Outing,
 } from '@runlime/shared/training';
+import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { FoldHeader } from '@/components/FoldHeader';
 import { FocusProgrammes } from '@/components/Journey';
 import { PainPause, PausedHere } from '@/components/PainPause';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
 import { checkJourney } from '@/lib/coachJourney';
-import { coachDays, logSession, newLogId, painPaused, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
+import { acceptCaveat, caveatAccepted, coachDays, logSession, newLogId, painPaused, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
 import { openModule } from '@/lib/openModule';
 import { useTheme } from '@/lib/theme';
 import { useCoach } from '@/lib/useCoach';
@@ -25,6 +26,7 @@ const TYPES: [CoachModule['type'], string][] = [
   ['recovery', 'Recovery'], ['rain-day', 'Indoor'], ['cross-training', 'Cross-training'],
 ];
 
+const FIRST_RUN = 'walk-run';
 const limits = coachRules.journey.logMinutes;
 const feels = Object.entries(coachRules.wording.feelOptions) as [Feel, string][];
 
@@ -81,7 +83,8 @@ export default function Library() {
   const [logging, setLogging] = useState<string>();
   // Q14 (owner, 23 Dec): the groups fold like the side menu; all closed at first, one open at a time.
   const [openType, setOpenType] = useState<CoachModule['type']>();
-  const all = coachLibrary().modules;
+  // Q18 (owner, 24 Dec): the walk and jog session comes first, for people new to running.
+  const all = [...coachLibrary().modules].sort((a, b) => Number(b.id === FIRST_RUN) - Number(a.id === FIRST_RUN));
   const shown = all.filter((m) => offerable(m, { path: 'browse', coachDays: data ? coachDays(data) : 0, ability: data?.ability }));
   const locked = all.filter((m) => m.library === 'long-term' && !m.eventOnly && !shown.includes(m)).length;
   const seed = todayTT();
@@ -93,8 +96,10 @@ export default function Library() {
   };
   const open = (m: CoachModule) => openModule(router, m, level[m.id] ?? 1, seed);
 
+  if (!data) return <Screen testID="library"><T variant="muted">Loading…</T></Screen>;
+  if (!caveatAccepted(data)) return <Screen key="first" testID="library-first"><CoachFirstOpen onAccept={() => update(acceptCaveat(data))} /></Screen>;
   return (
-    <Screen testID="library">
+    <Screen key="list" testID="library">
       <T variant="caption" testID="coach-caveat-line">{coachRules.wording.everyScreen}</T>
       {paused ? <PainPause data={data} update={update} /> : null}
       {locked ? <Notice tone="info">{`${locked} more sessions unlock after 6 months on Coach.`}</Notice> : null}
@@ -116,6 +121,8 @@ export default function Library() {
               return (
                 <View key={m.id} testID={`library-${m.id}`} style={{ gap: 6, paddingVertical: 4 }}>
                   <T style={{ fontWeight: '800' }}>{m.name} · {moduleMinutes(m, lv)} min</T>
+                  {m.id === FIRST_RUN ? <T testID="library-beginners" variant="caption">New to running? Start here: short jogs with walks between.</T> : null}
+                  {continuousRun(m) ? <T testID={`library-continuous-${m.id}`} variant="caption">Continuous run: no timed walk breaks. You can still walk whenever you need to.</T> : null}
                   <T variant="muted">{m.summary}</T>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     {([1, 2, 3] as const).map((n) => <Chip key={n} label={`Level ${n}`} selected={lv === n} onPress={() => setLevel((v) => ({ ...v, [m.id]: n }))} />)}

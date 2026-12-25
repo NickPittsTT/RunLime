@@ -102,12 +102,13 @@ describe('rain-day swaps, June to December (21-11 §3)', () => {
   });
 });
 
+const seeLibrary = async () => { await saveCoach('alice', accepted()); render(<LibraryScreen />); };
 const openGroup = async (name: RegExp) => fireEvent.press(await screen.findByRole('button', { name }));
 
 describe('workout library screen (21-11 §3)', () => {
   it('Q14: the groups fold like the menu: all closed at first, one open at a time, each with its number of workouts', async () => {
     fakeNow('2027-01-04T15:00:00Z');
-    render(<LibraryScreen />);
+    await seeLibrary();
     await screen.findByTestId('library-group-walk');
     const heads = screen.getAllByRole('button', { name: /, \d+ workouts?$/ });
     expect(heads.map((h) => String(h.props.accessibilityLabel).split(',')[0])).toEqual(['Walks', 'Runs', 'Strength circuits', 'Mobility', 'Recovery', 'Indoor', 'Cross-training'].filter((n) => heads.some((h) => String(h.props.accessibilityLabel).startsWith(n))));
@@ -123,7 +124,7 @@ describe('workout library screen (21-11 §3)', () => {
   });
   it('lists core sessions by type, hides long-term and event-only ones in the first 6 months, and says how many unlock later', async () => {
     fakeNow('2027-01-04T15:00:00Z');
-    render(<LibraryScreen />);
+    await seeLibrary();
     await openGroup(/^Runs, /);
     expect(await screen.findByTestId('library-hill-repeats')).toBeTruthy();
     expect(screen.getByText(/more sessions unlock after 6 months on Coach/)).toBeTruthy();
@@ -132,7 +133,7 @@ describe('workout library screen (21-11 §3)', () => {
   });
   it('a run module opens the run screen as a guided session with its own cues; a circuit opens the timer; pool has no audio', async () => {
     fakeNow('2027-01-04T15:00:00Z');
-    render(<LibraryScreen />);
+    await seeLibrary();
     await openGroup(/^Runs, /);
     fireEvent.press(await screen.findByTestId('library-start-hill-repeats'));
     expect(mockPush).toHaveBeenCalledWith('/run');
@@ -177,5 +178,35 @@ describe('workout library screen (21-11 §3)', () => {
     expect(screen.getByTestId('library-pool-lengths')).toBeTruthy();
     expect(screen.queryByTestId('library-start-pool-lengths')).toBeNull();
     expect(screen.getAllByText(/No spoken guidance in the pool/).length).toBeGreaterThan(0);
+  });
+});
+
+describe('build 12: the library from the menu, without a plan', () => {
+  it('Q17: the Coach safety notice comes first; accepted once, it is kept and the list opens', async () => {
+    fakeNow('2027-01-04T15:00:00Z');
+    render(<LibraryScreen />);
+    expect(await screen.findByTestId('coach-first-open')).toHaveTextContent(coachRules.wording.caveat, { exact: false });
+    expect(screen.queryByTestId('library-group-walk')).toBeNull();
+    fireEvent.press(screen.getByText('Continue')); // not ticked yet
+    expect(screen.queryByTestId('library-group-walk')).toBeNull();
+    fireEvent.press(screen.getByTestId('coach-caveat-tick'));
+    fireEvent.press(screen.getByText('Continue'));
+    expect(await screen.findByTestId('library-group-walk')).toBeTruthy();
+    screen.unmount();
+    render(<LibraryScreen />);
+    expect(await screen.findByTestId('library-group-walk')).toBeTruthy();
+  });
+  it('Q18: "Walk and short jog" is first under Runs and marked for beginners; continuous runs say so', async () => {
+    fakeNow('2027-01-04T15:00:00Z');
+    await seeLibrary();
+    await openGroup(/^Runs, /);
+    const ids = screen.getAllByTestId(/^library-start-/).map((x) => String(x.props.testID));
+    expect(ids[0]).toBe('library-start-walk-run');
+    expect(screen.getByTestId('library-beginners')).toHaveTextContent(/New to running\? Start here/);
+    expect(screen.queryByTestId('library-continuous-walk-run')).toBeNull();
+    expect(screen.queryByTestId('library-continuous-hill-repeats')).toBeNull();
+    for (const id of ['easy-run', 'recovery-run', 'long-run', 'first-loop', 'progression']) {
+      expect(screen.getByTestId(`library-continuous-${id}`)).toHaveTextContent(/^Continuous run: no timed walk breaks/);
+    }
   });
 });

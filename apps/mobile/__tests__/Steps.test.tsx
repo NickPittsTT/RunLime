@@ -210,6 +210,9 @@ it('refused Health Connect offers the step sensor; its screen shows the battery 
   expect(mockStart).toHaveBeenCalledWith('alice');
   expect(await loadSteps('alice')).toEqual({connected:true,source:'sensor'});
   expect(screen.getByText('From this phone’s step sensor')).toBeTruthy();
+  expect(screen.queryByText('8000 · partial')).toBeNull(); // Q24: the history is closed at first; today and the goal are not
+  expect(screen.getByText('Save goal')).toBeTruthy();
+  fireEvent.press(screen.getByTestId('steps-history'));
   expect(screen.getByText('8000 · partial')).toBeTruthy();
 });
 it('missing Health Connect offers the free app or the sensor',async ()=>{

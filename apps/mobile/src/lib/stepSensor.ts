@@ -76,4 +76,4 @@ export function readingsStopped(status:{ at:number|null; result:string|null }|nu
 }
 
 /** Owner message 2026-12-21-01 (Redmi, HyperOS 3.0): what to change when the phone stops the background reading. */
-export const STOPPED_HELP = 'Background step readings have stopped. Some phones, such as Xiaomi phones with HyperOS, stop apps in the background to save battery. To keep them going, open Settings › Apps › RunLime, set Battery saver to “No restrictions” and turn Autostart on. Your totals still update when you open RunLime; days without readings are marked partial.';
+export const STOPPED_HELP = 'Background step readings have stopped. Some phones, such as Xiaomi phones with HyperOS, stop apps in the background to save battery. To keep them going: in Settings › Apps › Permissions › Background autostart, turn RunLime on, and in Settings › Apps › RunLime, set Battery saver to “No restrictions”. Your totals still update when you open RunLime; days without readings are marked partial.';

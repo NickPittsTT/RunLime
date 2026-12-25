@@ -98,6 +98,11 @@ jest.mock('@/lib/trainingHistory', () => ({ useHistory:() => ({ history:[], offl
 it('opens week two during the pilot and carries its outing to the tracker', () => {
   mockSettings['premium.features.first5k']='premium';
   render(<Training />);
+  expect(screen.queryByText('Next week')).toBeNull(); // Q24: closed at first
+  fireEvent.press(screen.getByTestId('training-open-workouts'));
+  expect(screen.getByText(/Each workout includes a five-minute walk/)).toBeTruthy();
+  fireEvent.press(screen.getByTestId('training-open-first5k'));
+  expect(screen.queryByText(/Each workout includes a five-minute walk/)).toBeNull(); // one open at a time
   fireEvent.press(screen.getByText('Next week'));
   expect(screen.getByText('Week 2 of 9')).toBeTruthy();
   fireEvent.press(screen.getByText('Choose outing 3'));
@@ -161,6 +166,7 @@ it('does not restore a share after stop during a fix',async () => {
 
 it('CX-04 can shorten and repeat a week without changing the original schedule',()=>{
   render(<Training/>);
+  fireEvent.press(screen.getByTestId('training-open-first5k'));
   fireEvent.press(screen.getByText('Next week'));
   fireEvent.press(screen.getByText('Repeat previous week'));
   fireEvent.press(screen.getByText('Shorten by one run and its walk'));

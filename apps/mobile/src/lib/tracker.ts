@@ -207,17 +207,25 @@ export async function updateLockScreenStats(now = Date.now(), force = false): Pr
   }
 }
 
-/** "Show it again" on the run screen: asks Android to put the recording service and its notification back. */
+/**
+ * "Show it again" on the run screen: asks Android to put the recording service and its notification back. It never answers
+ * for the runner: a run that waits for Continue, Save or Discard stays waiting, also when that starts while Android is busy.
+ */
 export async function restoreRecordingCard(): Promise<boolean> {
-  const a = activeRun();
-  if (!a || a.stopRequestedAt) return false;
+  const id = recording() ? activeRun()?.id : undefined;
+  if (!id) return false;
   try {
     await startUpdates();
   } catch {
     return false;
   }
   await new Promise((r) => setTimeout(r, 1_500)); // Android starts the service in its own time
-  return updateLockScreenStats(Date.now(), true);
+  if (!recording()) {
+    // Stopped, or asked about, meanwhile: the service goes off again, or back to the emergency link.
+    await stopLocationUpdatesSafely();
+    return false;
+  }
+  return activeRun()?.id === id && updateLockScreenStats(Date.now(), true);
 }
 
 /**
@@ -302,11 +310,7 @@ const updateOptions = (what: ActivityType): Location.LocationTaskOptions => ({
 });
 async function startUpdates() {
   serviceAskedAt = Date.now();
-  const asked = activeRun()?.askedAt;
   await Location.startLocationUpdatesAsync(RUN_TASK, updateOptions(activeRun()?.activity ?? 'run'));
-  // Only now, or a start that fails would leave a run that no longer waits for its answer and takes the link's positions.
-  const a = activeRun();
-  if (a?.askedAt && a.askedAt === asked) setState('active', { ...a, askedAt: undefined } satisfies ActiveRun);
   const link = linkOn();
   if (link) void linkCard(link.expires);
 }
@@ -497,8 +501,18 @@ export async function continueRun(): Promise<boolean> {
   try {
     await startAgain('continuedAt', Date.now());
     const a = activeRun();
-    // Only when it goes on, and never a new Stop pressed meanwhile.
-    if (a?.stopRequestedAt && a.stopRequestedAt === before.stopRequestedAt) setState('active', { ...a, stopRequestedAt: undefined } satisfies ActiveRun);
+    // Continue is the only thing that ends the waiting, and only once the service has started: a start that fails leaves a
+    // run that still waits and takes no positions. Never a new Stop or question that came meanwhile, or another run's.
+    if (a?.id === before.id) {
+      const answered = (k: 'askedAt' | 'stopRequestedAt') => a[k] !== undefined && a[k] === before[k];
+      if (answered('askedAt') || answered('stopRequestedAt')) {
+        setState('active', {
+          ...a,
+          ...(answered('askedAt') ? { askedAt: undefined } : {}),
+          ...(answered('stopRequestedAt') ? { stopRequestedAt: undefined } : {}),
+        } satisfies ActiveRun);
+      }
+    }
     return true;
   } catch {
     return false;

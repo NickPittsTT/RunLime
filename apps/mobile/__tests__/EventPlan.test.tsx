@@ -151,9 +151,12 @@ describe('event plan screen', () => {
     expect(screen.queryByTestId(/event-session-/)).toBeNull();
     expect(mockAlert).toHaveBeenCalledWith(w.eventNotifyTitle, w.eventPaused);
   });
-  it('asks the person to read the Coach caveat first', async () => {
+  it('Q17: shows the Coach safety notice here first, then the race questions', async () => {
     render(<EventPlanScreen />);
-    expect(await screen.findByText('Open Coach first and read how it works.')).toBeTruthy();
+    fireEvent.press(await screen.findByTestId('coach-caveat-tick'));
+    expect(screen.queryByTestId('event-setup')).toBeNull();
+    fireEvent.press(screen.getByText('Continue'));
+    expect(await screen.findByTestId('event-setup')).toBeTruthy();
   });
 });
 
@@ -269,13 +272,18 @@ describe('FA-01: "Pain or unwell" pauses every plan until Resume', () => {
   it('First 5K and guided workouts ask how it felt, and offer no session while paused', async () => {
     await saveCoach('alice', accepted());
     const first = render(<Training />);
+    fireEvent.press(await screen.findByTestId('training-open-first5k'));
     fireEvent.press(await screen.findByText('Choose outing 1'));
     expect(mockChoose).toHaveBeenCalledWith(expect.objectContaining({ askFeel: true }));
     first.unmount();
     await reportPain('alice');
     render(<Training />);
-    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy(); // never folded away
+    fireEvent.press(screen.getByTestId('training-open-first5k'));
+    expect(screen.getByText('Week 1 of 9')).toBeTruthy();
     expect(screen.queryByText('Choose outing 1')).toBeNull();
+    fireEvent.press(screen.getByTestId('training-open-workouts'));
+    expect(screen.getByText(/five-minute walk at each end/)).toBeTruthy();
     expect(screen.queryByText(/^Tempo/)).toBeNull();
   });
   it('a focus programme shows no Start, Next or Repeat while paused', () => {

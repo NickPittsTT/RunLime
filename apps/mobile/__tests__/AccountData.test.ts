@@ -40,7 +40,7 @@ beforeEach(async () => {
   await AsyncStorage.clear();
 });
 
-it('another account signing in after an expired sign-in removes the first one’s data', async () => {
+it('another account signing in after an expired sign-in: the first one’s data goes, but nobody asked about Coach and race plans, so those stay locked to it (Q25)', async () => {
   await onlyAccount('alice');
   await setWeightKg('alice', 80);
   await onlyAccount(null); // expired: kept for the same person
@@ -49,12 +49,48 @@ it('another account signing in after an expired sign-in removes the first one’
   await onlyAccount('alice');
   expect(mockCoach).not.toHaveBeenCalled();
   await onlyAccount('bob');
-  for (const clear of [mockCoach, mockPlans, mockStop]) expect(clear.mock.calls).toEqual([['alice']]);
+  expect(mockStop.mock.calls).toEqual([['alice']]);
+  for (const clear of [mockCoach, mockPlans]) expect(clear).not.toHaveBeenCalled();
   expect(mockRace).toHaveBeenCalled();
   expect(mockRain).toHaveBeenCalled();
   expect(await getWeightKg('alice')).toBeNull();
   expect(await getWeightKg('bob')).toBeNull();
-  expect(mockKept.get('accounts')).toEqual({ bob: 'here' });
+  expect(mockKept.get('accounts')).toEqual({ alice: 'kept', bob: 'here' });
+  await onlyAccount('alice'); // back again: hers, as before
+  expect(mockKept.get('accounts')).toEqual({ alice: 'here', bob: 'kept' });
+  for (const clear of [mockCoach, mockPlans]) expect(clear).not.toHaveBeenCalled();
+});
+
+it('Q25: "Keep plan" keeps Coach and race plans through other sign-ins and restarts; everything else goes, also when that needs a second try', async () => {
+  await onlyAccount('alice');
+  await setWeightKg('alice', 80);
+  mockStop.mockRejectedValueOnce(new Error('sensor'));
+  expect(await accountLeaves('alice', true)).toBe(false);
+  expect(await getWeightKg('alice')).toBeNull();
+  await onlyAccount(null);
+  expect(mockStop).toHaveBeenCalledTimes(2);
+  await onlyAccount('bob');
+  await onlyAccount(null);
+  expect(mockStop).toHaveBeenCalledTimes(2);
+  expect(mockKept.get('accounts')).toEqual({ alice: 'kept', bob: 'here' });
+  for (const clear of [mockCoach, mockPlans]) expect(clear).not.toHaveBeenCalled();
+});
+
+it('Q25: "Remove plan" that failed is finished before the same account sees its data again', async () => {
+  await onlyAccount('alice');
+  mockCoach.mockRejectedValueOnce(new Error('keystore'));
+  expect(await accountLeaves('alice', false)).toBe(false);
+  await onlyAccount('alice');
+  expect(mockCoach).toHaveBeenCalledTimes(2);
+  expect(mockKept.get('accounts')).toEqual({ alice: 'here' });
+});
+
+it('account deletion after an earlier "Keep plan" removes everything', async () => {
+  await accountLeaves('alice', true);
+  await onlyAccount('alice');
+  expect(await accountLeaves('alice')).toBe(true);
+  for (const clear of [mockCoach, mockPlans]) expect(clear).toHaveBeenCalledWith('alice');
+  expect(mockKept.has('accounts')).toBe(false);
 });
 
 it('a removal that fails is remembered and finished at the next opening; the rest is removed at once', async () => {

@@ -126,7 +126,19 @@ export function loadCoach(user: string): Promise<CoachData> {
 export function saveCoach(user: string, data: CoachData) {
   return queue(() => store.setItem(key(user), JSON.stringify(coachData.parse(data))));
 }
-/** "Delete my Coach data", sign-out, account switch and account deletion. */
+/** Is anything of this person's own in Coach here (more than the accepted safety notice and the units)? Something that can't
+ *  be read counts as yes. */
+export function coachOnPhone(user: string): Promise<boolean> {
+  return queue(async () => {
+    const raw = await store.getItem(key(user));
+    if (!raw) return false;
+    const d = coachData.safeParse(JSON.parse(raw));
+    if (!d.success) return true;
+    const empty = emptyCoach();
+    return JSON.stringify({ ...d.data, rules: empty.rules, caveat: undefined, units: empty.units }) !== JSON.stringify({ ...empty, caveat: undefined });
+  });
+}
+/** "Delete my Coach data", "Remove plan" at sign-out, and account deletion. */
 export function clearCoach(user: string) {
   return queue(() => store.removeItem(key(user)));
 }

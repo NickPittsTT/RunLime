@@ -54,7 +54,7 @@ function Plan({ race, owner }: { race: RaceDetail; owner: string }) {
     if (!parsed.success) return setMessage('Check your weekly minutes.');
     setWeek(undefined);
     setPicker(undefined);
-    try { await writePlan(owner,key,parsed.data); setInput(parsed.data); setMessage('Plan saved on this phone until sign-out.'); }
+    try { await writePlan(owner,key,parsed.data); setInput(parsed.data); setMessage('Plan saved on this phone.'); }
     catch { setMessage('Plan could not be saved.'); }
   };
   const original = input && distances.includes(input.distanceKm) ? generatePlan({ ...input, raceDate }) : null;

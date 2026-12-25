@@ -37,7 +37,8 @@ interface SessionContextValue {
   passedDob: string | null;
   setPassedDob: (dob: string | null) => void;
   refreshProfile: () => Promise<void>;
-  signOut: () => Promise<void>;
+  /** `keepPlan`: Coach and the race plans stay on this phone for this account (asked in lib/signOutFlow.ts). */
+  signOut: (keepPlan?: boolean) => Promise<void>;
 }
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -124,7 +125,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       passedDob,
       setPassedDob,
       refreshProfile: () => loadProfile(session),
-      signOut: async () => {
+      signOut: async (keepPlan = false) => {
         setPassedDob(null);
         // FA-05: only this account can close its emergency link (and a live link left from build 11), so give that a moment before the sign-in goes. If it does not
         // work, the link stays on the list for this account and ends at its own time at the latest.
@@ -144,9 +145,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           // no local run store yet
         }
         chooseWorkout(undefined);
-        // Coach v1 (2026-12-21-06 §4), FA-09: Coach, plans, weight, steps and exports of this account go. What can't be
+        // Coach v1 (2026-12-21-06 §4), FA-09: weight, steps and exports of this account go, and Coach and the race plans
+        // unless the person chose to keep them (Q25). What can't be
         // removed now is tried again at the next opening.
-        if (session?.user.id) await accountLeaves(session.user.id);
+        if (session?.user.id) await accountLeaves(session.user.id, keepPlan === true);
         await forgetRain().catch(() => undefined); // no rain notice for a signed-out account
         await forgetRaceEmergency().catch(() => undefined); // FA-14
         await clearRunPrefs().catch(() => undefined);

@@ -14,6 +14,7 @@ import { usePublicSettings } from '@/lib/settings';
 import { supabase } from '@/lib/supabase';
 import { useFieldErrors } from '@/lib/form';
 import { useTheme } from '@/lib/theme';
+import { confirmSignOut } from '@/lib/signOutFlow';
 import { useSession } from '@/state/session';
 
 /** M6 + M7. If the app restarted after Google/Apple sign-in, the age gate is asked again before anything is saved. */
@@ -212,7 +213,7 @@ export default function CompleteProfileScreen() {
       ) : null}
       {errors.activity ? <T style={{ color: c.danger }}>{errors.activity}</T> : null}
       <Button label="Create my account" busy={busy} disabled={!versions} onPress={() => void submit()} />
-      <Button label="Cancel and sign out" variant="secondary" onPress={() => void signOut()} />
+      <Button label="Cancel and sign out" variant="secondary" onPress={() => void confirmSignOut(signOut)} />
     </Screen>
   );
 }

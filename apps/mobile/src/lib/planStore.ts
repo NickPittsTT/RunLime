@@ -65,6 +65,10 @@ export function linkRun(link:PlanLink,id?:string) {
     return plan;
   });
 }
+/** Is a race plan of this account on this phone? */
+export function plansOnPhone(user:string) {
+  return queue(async () => Object.keys(await read(user)).length > 0);
+}
 export function clearPlans(user:string) {
   notify(user);
   return queue(()=>store.removeItem(key(user)));

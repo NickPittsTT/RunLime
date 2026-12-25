@@ -32,7 +32,7 @@ const mockStop = jest.fn();
 jest.mock('@/lib/stepSensor',()=>({SENSOR_LABEL:'this phone’s step sensor',BATTERY_NOTE:'Battery: about every 15 minutes',
   hasStepSensor:()=>mockHasSensor(),sensorAllowed:(p:boolean)=>mockAllowed(p),sensorHistory:(...a:unknown[])=>mockHistory(...a),
   startSensor:(o:string)=>mockStart(o),stopSensor:(o:string)=>mockStop(o),samplingStatus:()=>mockSampling(),
-  STOPPED_HELP:'Background step readings have stopped. Battery saver No restrictions, Autostart on.',
+  stoppedHelp:()=>'Background step readings have stopped. Some help.',
   readingsStopped:(st:{at:number|null;result:string|null}|null,now:number)=>
     jest.requireActual('@/lib/stepSensor').readingsStopped(st,now)}));
 const mockSampling = jest.fn();
@@ -104,11 +104,12 @@ it('D-6: connected with no step records today says so in words, not as an error'
   expect(screen.queryByText('Today unavailable')).toBeNull();
   expect(screen.queryByText('0 steps today')).toBeNull();
 });
-it('21-01: a sensor reading stopped by the phone shows the HyperOS battery guidance',async ()=>{
+it('21-01: a sensor reading stopped by the phone shows the battery help and the way to the settings',async ()=>{
   await saveSteps('alice',{connected:true,source:'sensor'});
   mockSampling.mockResolvedValue({at:Date.now()-2*60*60*1000,result:'sample'});
   render(<Steps/>);
   expect(await screen.findByText(/Background step readings have stopped/)).toBeTruthy();
+  expect(screen.getByRole('button',{name:'Open RunLime’s phone settings'})).toBeTruthy();
 });
 it('21-01: recent background readings show no guidance',async ()=>{
   await saveSteps('alice',{connected:true,source:'sensor'});

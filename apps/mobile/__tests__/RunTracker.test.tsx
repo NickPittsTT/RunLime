@@ -418,7 +418,8 @@ describe('run tracker (Phase 5)', () => {
     const os = jest.replaceProperty(Platform, 'OS', 'android');
     render(<RunScreen />);
     expect(await screen.findByTestId('missing-time')).toHaveTextContent('No position for 24 min. Distance may be too short.');
-    expect(screen.getByTestId('missing-help')).toHaveTextContent(/Settings → Apps → Permissions → Background autostart.*No restrictions/);
+    expect(screen.getByTestId('missing-help')).toHaveTextContent(/stopping RunLime in the background\. Tap “Open RunLime’s phone settings”.*Unrestricted/);
+    expect(screen.getByTestId('missing-help')).not.toHaveTextContent(/Xiaomi|Autostart/i);
     // Emulator run 51411382205: with the help above the map, Stop slid under the Emergency bar and "Stop run" out of view.
     const order = () => JSON.stringify(screen.toJSON());
     expect(order().indexOf('missing-help')).toBeGreaterThan(order().indexOf('"Stop"'));
@@ -429,11 +430,14 @@ describe('run tracker (Phase 5)', () => {
     os.restore();
   });
 
-  it('battery tip on the Start screen: lock is fine, no swipe-away, Xiaomi/Redmi settings, and a settings link (B5.6)', () => {
+  it('battery tip on the Start screen: lock is fine, no swipe-away, the standard Android step, and a settings link (B5.6; every phone, owner 25 Dec 2026)', () => {
+    const os = jest.replaceProperty(Platform, 'OS', 'android');
     render(<RunScreen />);
     expect(screen.getByText(/Don't swipe RunLime away while recording/)).toBeTruthy();
-    expect(screen.getByText(/Settings → Apps → Permissions → Background autostart, turn RunLime on/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: "Open RunLime's phone settings" })).toBeTruthy();
+    expect(screen.getByText(/your phone may be saving battery\. Tap “Open RunLime’s phone settings”.*Unrestricted/)).toBeTruthy();
+    expect(screen.queryByText(/Xiaomi|autostart/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Open RunLime’s phone settings' })).toBeTruthy();
+    os.restore();
   });
 
   it('unfinished run after the app was closed: shows distance and time up to the last point; Save keeps it (B5.6)', async () => {

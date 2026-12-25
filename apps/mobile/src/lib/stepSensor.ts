@@ -1,6 +1,7 @@
 import { PermissionsAndroid, Platform } from 'react-native';
 import { pruneSamples, sensorDays } from '@runlime/shared/training';
 import { nativeHealth } from './healthReader';
+import { backgroundHelp } from './phoneHelp';
 
 /**
  * The phone's step sensor, when Health Connect is missing or refused (owner message 2026-12-20-02 §4), with a reading
@@ -75,5 +76,5 @@ export function readingsStopped(status:{ at:number|null; result:string|null }|nu
   return now - status.at > STOPPED_AFTER_MS || status.result === 'no-event';
 }
 
-/** Owner message 2026-12-21-01 (Redmi, HyperOS 3.0): what to change when the phone stops the background reading. */
-export const STOPPED_HELP = 'Background step readings have stopped. Some phones, such as Xiaomi phones with HyperOS, stop apps in the background to save battery. To keep them going: in Settings › Apps › Permissions › Background autostart, turn RunLime on, and in Settings › Apps › RunLime, set Battery saver to “No restrictions”. Your totals still update when you open RunLime; days without readings are marked partial.';
+/** Owner message 2026-12-21-01 and rule of 25 Dec 2026: what to change when the phone stops the background reading. */
+export const stoppedHelp = () => `Background step readings have stopped. Some phones stop apps in the background to save battery. ${backgroundHelp()} Your totals still update when you open RunLime; days without readings are marked partial.`;

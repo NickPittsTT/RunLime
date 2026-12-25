@@ -12,6 +12,7 @@ import { RouteReplay } from '@/components/RouteReplay';
 import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { coachRules, type Feel } from '@runlime/shared/training';
 import { loadRaceEmergency } from '@/lib/emergency';
+import { backgroundHelp } from '@/lib/phoneHelp';
 import { linkCoachOuting, reportPain } from '@/lib/coachStore';
 import { useSession } from '@/state/session';
 import { useEntitlement } from '@/lib/entitlements';
@@ -52,7 +53,6 @@ type Live = NonNullable<ReturnType<typeof liveSummary>>;
 export const MAP_REDRAW_MS = 5_000;
 
 /** The one help line for phones that close apps by themselves (T-4). */
-const XIAOMI_HELP = 'Xiaomi, Redmi and POCO phones: in Settings → Apps → Permissions → Background autostart, turn RunLime on, and in Settings → Apps → RunLime, set Battery saver to "No restrictions". Otherwise the phone may stop recording and sharing.';
 
 /** M20–M22: Start run → live run (screen can lock) → summary (save or discard). */
 export default function RunScreen() {
@@ -425,7 +425,12 @@ export default function RunScreen() {
           />
         </View>
         {/* Below Pause and Stop: above the map it pushed Stop under the Emergency bar (T-5, emulator run 51411382205). */}
-        {missingTimeText(live.missingS) && Platform.OS === 'android' ? <T variant="caption" testID="missing-help">{XIAOMI_HELP}</T> : null}
+        {missingTimeText(live.missingS) && Platform.OS === 'android' ? (
+          <>
+            <T variant="caption" testID="missing-help">{`Your phone may be stopping RunLime in the background. ${backgroundHelp()}`}</T>
+            <Button label="Open RunLime’s phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
+          </>
+        ) : null}
         {/* T-3: below Pause and Stop, so opening the share step never pushes them away. */}
         <Music />
       </Screen>
@@ -528,9 +533,9 @@ export default function RunScreen() {
         maxLength={5}
       />
       <Notice tone="info">
-        {`Locking the screen is fine. Don't swipe RunLime away while recording. ${XIAOMI_HELP}`}
+        {`Locking the screen is fine. Don't swipe RunLime away while recording.${Platform.OS === 'android' ? ` If a recording ever stops by itself, your phone may be saving battery. ${backgroundHelp()}` : ''}`}
       </Notice>
-      <Button label="Open RunLime's phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
+      <Button label="Open RunLime’s phone settings" variant="secondary" onPress={() => void Linking.openSettings()} />
     </Screen>
   );
 }

@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Linking, Platform, View } from 'react-native';
 import { stepHistory, stepGoal, stepProgress, stepWindow } from '@runlime/shared/training';
 import { FoldHeader } from '@/components/FoldHeader';
 import { Button, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
 import { healthReader, healthStatus, openHealthConnectStore, provider } from '@/lib/healthReader';
-import { BATTERY_NOTE, SENSOR_LABEL, STOPPED_HELP, hasStepSensor, readingsStopped, samplingStatus, sensorAllowed, sensorHistory, startSensor, stopSensor } from '@/lib/stepSensor';
+import { BATTERY_NOTE, SENSOR_LABEL, hasStepSensor, readingsStopped, samplingStatus, sensorAllowed, sensorHistory, startSensor, stopSensor, stoppedHelp } from '@/lib/stepSensor';
 import { forgetSteps, loadSteps, saveSteps } from '@/lib/stepPrefs';
 import { usePublicSettings, settingNumber } from '@/lib/settings';
 import { useSession } from '@/state/session';
@@ -230,7 +230,7 @@ function Daily({ owner }: { owner:string }) {
     {!ask && connected && source !== 'sensor' && <Button variant="secondary" label="Review step access" onPress={() => void refresh(true)} />}
     {!ask && sensorOffered && <Button variant="secondary" label="Use this phone’s step sensor instead" onPress={() => { setSensorOffered(false); setAsk('sensor'); }} />}
     {!!status && <T>{status}</T>}
-    {connected && source === 'sensor' && stopped && <Notice tone="info"><T>{STOPPED_HELP}</T></Notice>}
+    {connected && source === 'sensor' && stopped && <Notice tone="info" testID="steps-stopped"><View style={{ gap:8 }}><T>{stoppedHelp()}</T><Button label="Open RunLime’s phone settings" variant="secondary" onPress={() => void Linking.openSettings()} /></View></Notice>}
     {connected && source === 'sensor' && <T variant="caption">{BATTERY_NOTE}</T>}
     {result && <>
       <T variant="headline">{total == null ? (source === 'sensor' ? 'Today unavailable' : 'No steps recorded today in '+provider) : total+' steps today'}</T>

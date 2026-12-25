@@ -1,5 +1,19 @@
 # Part C, build 12, Main Reviewer (25 Dec 2026, 11:21 TT)
 
+MAIN REVIEWER: PASS f9bea2f59c7612cbde1b67ada8ef15bd67e114a1
+
+**Fourth candidate, 17:20 TT.** The Independent Reviewer has passed the same commit (follow-up 03). The pain pause is now apart from ordinary saves: 26,720 random steps of my own with 0 lost pauses, and data written by the real build 11 is read correctly. All findings of 2026-12-25-02 are closed.
+
+**Item 10 (lock screen) stays OPEN** and blocks the pilot. Merge, database deploy and APK wait for the owner's yes. First step then: a fresh real backup with restore test. Merge exactly this commit.
+
+Later, not blocking: PC-1, PC-3, PC-4 (before the pilot), PC-6 (weekly check-in pauses again when saved again), PB-2. For the trainer: a pain answer counts as "hard" when its week closes after a Resume.
+
+Details: `responses/2026-12-25-02-claude-04.md` on `review/independent-inbox`.
+
+---
+
+## Third candidate
+
 MAIN REVIEWER: HOLD 02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
 
 **Third candidate, 15:23 TT.** The three ways to wipe a pause (a, b, c) and PC-5 are closed. One rare fault is left in the shared save: a new pain pause can get the same name as an earlier one that was resumed, and then an old copy can end it. Two routes, one found by each reviewer, both reproduced. Medium; no sequence of taps is known, but the rule for a pain pause does not hold yet.

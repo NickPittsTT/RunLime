@@ -258,3 +258,5 @@ Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 | It stays on the phone and is never sent to the server |
 | A pause from build 10 or 11 is kept after the update |
 | Random-step test: 0 lost pauses, 0 refused Resumes, 0 resumed pauses that come back |
+
+- 17:20 TT, 25 Dec: build 12 has a PASS from both reviewers at f9bea2f. Next: owner's yes (backup, merge, database deploy), lock-screen phone test on build 11, then the APK. PC-4 (old wording on live sharing in five drafts) before the pilot. Trainer's list: a pain answer counts as "hard" when its week closes after a Resume.

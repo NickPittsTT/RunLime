@@ -146,7 +146,7 @@ He expected one tap that shows him live to everyone who follows him, not a choic
 ## Q27 (owner, 25 Dec 07:10 TT): new-race alerts on by default
 
 He saw Smart race alerts, believed he had turned it on, and found it off. On the screen a switch only counts after **Save alerts**, so leaving the page loses it. He wants the New races alert on by default. Main Reviewer agrees, for the areas and distances chosen at sign-up, with a clear off switch; registration deadlines to be asked. Each switch should save at once, and the setting belongs in Notification settings. Under discussion. Nothing sent to Claude Code.
-- **Q27, 25 Dec 07:22 TT:** retest with the setting on: the new-race alert came (floating, unlocked phone, bell). Independent message 2026-12-25-01 records the owner's choice as **all new races by default**, with All / Only matching my preferences / Off. Open: his confirmation, existing accounts, deadlines default, bulk grouping (advice: after the pilot).
+- **Q27, 25 Dec 07:22 TT:** retest with the setting on: the new-race alert came (floating, unlocked phone, bell). Independent message 2026-12-25-01 records the owner's choice as **all new races by default**, with All / Only matching my preferences / Off. **Confirmed by the owner to the Main Reviewer, 25 Dec 07:23 TT.** Open: existing accounts, deadlines default, bulk grouping (advice: after the pilot).
 
 ## Independent review 2026-12-25-01 (notices), Main Reviewer's reading
 

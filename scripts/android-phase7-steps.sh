@@ -309,6 +309,10 @@ fi
 # and a guided interval session from the library on the run screen (location is still granted from the Coach part).
 # Runs after Resume: until then the pain pause holds the library too (BR-1).
 # The library keeps its scroll position, so the checks go in page order: runs first, then circuits.
+# Q17 (build 12): someone who has not accepted the Coach safety notice meets it in the library first (no Coach part without Health Connect).
+if [ "$HC" != yes ]; then
+  if flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: coach-caveat-tick" "    timeout: 30000" "- tapOn:" "    id: coach-caveat-tick" "- tapOn: Continue"; then say "PASS  $MODE_RUN: the library asks for the Coach safety notice first"; else say "FAIL  $MODE_RUN: no Coach safety notice before the library"; status=1; fi
+fi
 if open_library && open_group run && scroll_id library-start-timed-intervals 60 && see "Timed intervals.*|.*intervals.*level 1" 20000; then
   tap "Start"
   flow "- runFlow:" "    when:" "      visible: \"While using the app\"" "    commands:" "      - tapOn: \"While using the app\"" || true

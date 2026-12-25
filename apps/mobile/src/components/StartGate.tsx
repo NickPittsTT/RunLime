@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { PainPause } from '@/components/PainPause';
 import { Button, Notice, T } from '@/components/ui';
-import { clearCoach, type CoachData } from '@/lib/coachStore';
+import { clearCoach, type CoachData, type CoachUpdate } from '@/lib/coachStore';
 import { startState, type CoachFailure } from '@/lib/workoutStart';
 import { useSession } from '@/state/session';
 
-export type CoachRead = { data: CoachData | null; failed?: CoachFailure; update: (d: CoachData) => void; check: () => unknown };
+export type CoachRead = { data: CoachData | null; failed?: CoachFailure; update: CoachUpdate; check: () => unknown };
 
 /** IR12-02: why no guided workout can start now, and what the person can do. Nothing when one may start. */
 export function StartGate({ coach }: { coach: CoachRead }) {

@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { coachRules, type Feel } from '@runlime/shared/training';
 import { Button, Chip, Notice, T } from '@/components/ui';
-import { resumeCoach, type CoachData } from '@/lib/coachStore';
+import { type CoachData, type CoachUpdate } from '@/lib/coachStore';
 
 /** FA-01: one pause after "Pain or unwell", shown the same way on every plan. Only this button starts guidance again. */
 const w = coachRules.wording;
-export function PainPause({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
+export function PainPause({ data, update }: { data: CoachData; update: CoachUpdate }) {
   const back = data.state?.status === 'paused' ? ' Coach restarts one week back.' : '';
   return (
     <View testID="pain-pause" style={{ gap: 8 }}>
@@ -14,7 +14,7 @@ export function PainPause({ data, update }: { data: CoachData; update: (d: Coach
       <T>{w.paused}</T>
       <Button label="Resume Coach" variant="secondary" onPress={() => Alert.alert('Resume Coach?', `Only resume when you feel well.${back}`, [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Resume', onPress: () => update(resumeCoach(data)) },
+        { text: 'Resume', onPress: () => update(data, { resume: data.pain.n }) },
       ])} />
     </View>
   );

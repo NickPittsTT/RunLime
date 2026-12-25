@@ -73,11 +73,14 @@ export const coachData = z.object({
   weightLog: z.record(z.iso.date(), z.number().min(30).max(300)).default({}),
   /** When Resume was last pressed after a pause ("first outing after resume"). */
   resumedAt: z.iso.datetime({ offset: true }).optional(),
-  /** "Pain or unwell" was the last answer (FA-01): one pause over every plan (goal, race, focus programme). Only Resume
-   *  clears it: never a new plan, a changed race date or a restart of the app. */
+  /**
+   * The pause after "Pain or unwell" (FA-01): one over every plan (goal, race, focus programme). `n` = the number of the last pain
+   * answer, never lower than before; `at` = when it was given, for the person's own copy only, never compared. PROTECTED
+   * (IR12-02): what a screen hands in here is ignored. Only a pain answer and Resume change it, below, inside the queue.
+   */
+  pain: z.object({ n: z.int().min(0), on: z.boolean(), at: z.iso.datetime({ offset: true }).optional() }).default({ n: 0, on: false }),
+  /** Build 11 and before: when the pause began. Read once, into `pain`, and never written again. */
   painAt: z.iso.datetime({ offset: true }).optional(),
-  /** The pause (its painAt) that the last Resume ended: what tells a Resume from an older copy without the pause (IR12-02). */
-  resumedPain: z.iso.datetime({ offset: true }).optional(),
   /** Personal milestones (CX-32): off unless turned on. `totals` = the last totals seen, `reached` = id → TT date (empty:
    *  before Coach first looked), `offer` = the one note waiting. Never queued, never given later. */
   milestones: z.object({
@@ -116,28 +119,39 @@ function queue<T>(operation: () => Promise<T>) {
 /** IR12-02: Coach data is on this phone but cannot be understood. It is never taken for an empty plan: a pain pause may be in it. */
 export class CoachUnreadable extends Error {}
 
-/** IR12-02: pauses that could not be saved (account → since when). They hold until a save works or RunLime closes; the person is told. */
-const held = new Map<string, string>();
-function holdPain(user: string, at = new Date().toISOString()) {
-  if (held.has(user)) return;
-  held.set(user, at);
+type Pause = CoachData['pain'];
+/** The highest pain number given or read for each account since RunLime opened. A screen's old copy lives no longer than that, so a
+ *  new pause can't get the number of one that such a copy knows, even after the plan was deleted. */
+const numbers = new Map<string, number>();
+const nextNumber = (user: string, stored = 0) => {
+  const n = Math.max(numbers.get(user) ?? 0, stored) + 1;
+  numbers.set(user, n);
+  return n;
+};
+/** IR12-02: pauses that could not be saved. They hold until a save works or RunLime closes; the person is told. */
+const held = new Map<string, Pause>();
+function holdPain(user: string) {
+  const told = held.has(user);
+  held.set(user, { n: nextNumber(user), on: true, at: new Date().toISOString() });
+  if (told) return;
   Alert.alert('Your pause could not be saved', 'RunLime could not save on this phone that you felt pain or unwell. Guided workouts stay paused while RunLime is open. If RunLime closes, wait until you feel well before you start one.');
 }
-/** An answer that could not be saved: a pain answer still pauses. */
-const keepingPain = <T>(user: string, answer: Feel | undefined, job: Promise<T>): Promise<T> =>
-  job.catch((e: unknown) => {
-    if (answer === 'pain') holdPain(user);
-    throw e;
-  });
 
 /** Rejects when the phone could not read it (try again), or with CoachUnreadable; what is stored stays as it is. */
 export function loadCoach(user: string): Promise<CoachData> {
   return queue(() => latestCoach(user));
 }
+/** Inside the queue: what is stored now, with a pause that could not be saved yet. */
 async function latestCoach(user: string): Promise<CoachData> {
   const d = await readCoach(user);
-  const since = held.get(user);
-  return since ? pauseForPain(d, new Date(since)) : d;
+  let pain = held.get(user);
+  if (!pain) {
+    numbers.set(user, Math.max(numbers.get(user) ?? 0, d.pain.n));
+    return d;
+  }
+  // Held before anything was read: it is newer than what is stored, so its number has to be higher.
+  if (pain.n <= d.pain.n) held.set(user, pain = { ...pain, n: nextNumber(user, d.pain.n) });
+  return withPause(d, pain);
 }
 async function readCoach(user: string): Promise<CoachData> {
   const raw = await store.getItemStrict(key(user)).catch((e: unknown) => {
@@ -145,48 +159,71 @@ async function readCoach(user: string): Promise<CoachData> {
   });
   if (raw === null) return emptyCoach();
   try {
-    const d = coachData.parse(JSON.parse(raw));
+    const json = JSON.parse(raw) as object;
+    const { painAt, ...d } = coachData.parse(json);
     const first = d.firstDay ?? [d.start, d.event?.input.today].filter((x) => x !== undefined).sort()[0];
-    return carryPain(first ? { ...d, firstDay: first } : d);
+    const data = first ? { ...d, firstDay: first } : d;
+    return withPause(data, 'pain' in json ? data.pain : pauseBefore12(data, painAt));
   } catch {
     throw new CoachUnreadable();
   }
 }
-/**
- * IR12-02: a saved pain pause ends only with a Resume of that very pause (or with the plan, clearCoach). Any other copy
- * without the pause is older than the pain answer, whichever screen it comes from: it is saved with the pause. No clock is
- * compared, so a phone whose time was changed neither loses a pause nor refuses a Resume.
- */
-function keepPause(stored: CoachData, next: CoachData): CoachData {
-  const at = stored.painAt;
-  if (at === undefined || (next.painAt === undefined && next.resumedPain === at)) return next;
-  return next.painAt !== undefined && next.painAt >= at ? next : pauseForPain({ ...next, painAt: undefined, resumedPain: stored.resumedPain }, new Date(at));
+/** The goal plan is paused exactly while the pain pause is on: whether it is can't differ between the two. */
+function withPause(data: CoachData, pain: Pause): CoachData {
+  const from = pain.on ? 'active' : 'paused';
+  const state = data.state?.status === from ? { ...data.state, status: pain.on ? 'paused' as const : 'active' as const } : data.state;
+  return pain === data.pain && state === data.state ? data : { ...data, pain, ...(state ? { state } : {}) };
 }
-/** Inside the queue: `stored` was read in the same turn, so nothing can come in between. */
-async function writeCoach(user: string, stored: CoachData, data: CoachData): Promise<CoachData> {
-  const next = keepPause(stored, data);
+/**
+ * The one place that writes Coach data, inside the queue: `stored` was read in the same turn. IR12-02: the pause always comes
+ * from what is stored, never from `data`, so no older copy can end one or bring one back. `now` is the changed pause of the two
+ * actions that may change it.
+ */
+async function writeCoach(user: string, stored: CoachData, data: CoachData, now: Pause = stored.pain, resumedAt = stored.resumedAt): Promise<CoachData> {
+  const own = withPause(data, now);
+  const next = own.resumedAt === resumedAt ? own : { ...own, resumedAt };
   await store.setItem(key(user), JSON.stringify(coachData.parse(next)));
   held.delete(user); // `stored` had the pause that was held here: it is saved now, or was resumed
   return next;
 }
-/** Saves a screen's copy and gives back what was saved: `data` itself, or `data` with a pause that the screen did not know of.
- *  What cannot be read is not overwritten. */
-export function saveCoach(user: string, data: CoachData): Promise<CoachData> {
+/**
+ * Changes what is stored now, not a copy that a screen read earlier. Return the same object to change nothing. `answer`: the "How
+ * did that feel?" answer in this change, if there is one; "Pain or unwell" pauses, in the same save. When that save fails, the
+ * pause is held.
+ */
+export function updateCoach(user: string, change: (latest: CoachData) => CoachData, answer?: Feel): Promise<CoachData> {
   return queue(async () => {
     try {
-      return await writeCoach(user, await latestCoach(user), data);
+      const latest = await latestCoach(user);
+      const next = change(latest);
+      if (answer === 'pain') return await writeCoach(user, latest, next, { n: nextNumber(user, latest.pain.n), on: true, at: new Date().toISOString() });
+      return next === latest ? latest : await writeCoach(user, latest, next);
     } catch (e) {
-      if (painPaused(data)) holdPain(user, data.painAt);
+      if (answer === 'pain') holdPain(user);
       throw e;
     }
   });
 }
-/** Changes what is stored now, not a copy that a screen read earlier. Return the same object to change nothing. */
-export function updateCoach(user: string, change: (latest: CoachData) => CoachData): Promise<CoachData> {
+/** Saves a screen's copy, all but the pause, and gives back what was saved. What cannot be read is not overwritten. */
+export const saveCoach = (user: string, data: CoachData, answer?: Feel): Promise<CoachData> => updateCoach(user, () => data, answer);
+/** Resume, for the pause that the person saw (its number). When there is a newer one, that one stays, and is given back. */
+export function resumePain(user: string, seen: number): Promise<CoachData> {
   return queue(async () => {
     const latest = await latestCoach(user);
-    const next = change(latest);
-    return next === latest ? latest : writeCoach(user, latest, next);
+    if (!latest.pain.on || latest.pain.n !== seen) return latest;
+    const next = resumeCoach(latest);
+    return writeCoach(user, latest, next, next.pain, next.resumedAt);
+  });
+}
+/** What a screen does with its data: a "How did that feel?" answer goes with it, and Resume names the pause that was seen. */
+export type CoachAct = Feel | { resume: number };
+export type CoachUpdate = (next: CoachData, act?: CoachAct) => void;
+/** For a screen's `update`: saves, then `show`s what was saved when that differs, such as a pause that the screen did not know of. */
+export function saveFrom(user: string, next: CoachData, act: CoachAct | undefined, show: (saved: CoachData) => void) {
+  const job = typeof act === 'object' ? resumePain(user, act.resume) : saveCoach(user, next, act);
+  void job.then((saved) => { if (saved !== next) show(saved); }, () => {
+    const pain = held.get(user);
+    if (pain) show(withPause(next, pain));
   });
 }
 /** Is anything of this person's own in Coach here (more than the accepted safety notice and the units)? Something that can't
@@ -210,32 +247,20 @@ export function clearCoach(user: string) {
 }
 
 /** Is Coach paused after "Pain or unwell"? Covers the goal plan, the race plan, the older race plans and focus programmes. */
-export const painPaused = (data: CoachData) => data.painAt !== undefined || data.state?.status === 'paused';
-export function pauseForPain(data: CoachData, now = new Date()): CoachData {
-  // Never the name of a pause that was already resumed, also when the clock stands still or was set back.
-  const ended = data.resumedPain;
-  const at = ended && now.toISOString() <= ended ? new Date(Date.parse(ended) + 1) : now;
-  return {
-    ...data, painAt: data.painAt ?? at.toISOString(),
-    ...(data.state?.status === 'active' ? { state: { ...data.state, status: 'paused' as const } } : {}),
-  };
-}
-/** Data saved before the shared pause existed: a pain answer that was the last word, and never resumed, still counts. */
-function carryPain(data: CoachData): CoachData {
-  if (data.painAt) return data;
+export const painPaused = (data: CoachData) => data.pain.on;
+/** For a screen's own copy, until the save gives back the real number. Saving this copy alone pauses nothing. */
+const showPain = (data: CoachData) => withPause(data, { n: data.pain.n + 1, on: true });
+/** A pause saved by build 11 or before: a time (build 11), a paused goal plan, or a pain answer that was the last word and was
+ *  never resumed (build 10). */
+function pauseBefore12(data: CoachData, painAt: string | undefined): Pause {
   const answers = [...Object.entries(data.sessions), ...data.extras.flatMap((x) => (x.feel ? [[x.date, x.feel] as const] : []))];
   const last = answers.map(([d]) => d).sort().at(-1);
-  // The same time at every read: a Resume names the pause that it ends.
-  const since = new Date(`${last ?? data.start ?? '2026-12-01'}T12:00:00Z`);
-  if (data.state?.status === 'paused') return pauseForPain(data, since);
-  if (data.resumedPain) return data; // since then every pain answer sets painAt itself
-  if (!last || !answers.some(([d, f]) => d === last && f === 'pain')) return data;
-  return data.resumedAt && dateOf(day.parse(data.resumedAt)) >= last ? data : pauseForPain(data, since);
+  const on = painAt !== undefined || data.state?.status === 'paused'
+    || (!!last && answers.some(([d, f]) => d === last && f === 'pain') && !(data.resumedAt && dateOf(day.parse(data.resumedAt)) >= last));
+  return on ? { n: 1, on, ...(painAt ? { at: painAt } : {}) } : { n: 0, on };
 }
 /** Pain reported after an outing that belongs to no plan day (a focus session, the library or an older race plan). */
-export function reportPain(user: string) {
-  return keepingPain(user, 'pain', loadCoach(user).then((d) => saveCoach(user, pauseForPain(d))));
-}
+export const reportPain = (user: string) => updateCoach(user, (d) => d, 'pain');
 
 const monday = (d: number) => d - ((d + 3) % 7 + 7) % 7;
 export const todayTT = (now = new Date()) => day.parse(now.toISOString());
@@ -296,7 +321,8 @@ export function advance(data: CoachData, today = todayTT()): CoachData {
     const last = Math.max(start - 1, ...done.filter(n => n < from + 7));
     const log: WeekLog = {
       done: doneDays.filter(counted).length,
-      feels: [...inWeek.map(([, f]) => f), ...(data.weekFeel[String(st.week)] ? [data.weekFeel[String(st.week)]!] : [])],
+      // Pain pauses at the answer itself. A week that is closed here was resumed since: it is repeated, and does not pause again.
+      feels: [...inWeek.map(([, f]) => f), ...(data.weekFeel[String(st.week)] ? [data.weekFeel[String(st.week)]!] : [])].map((f) => (f === 'pain' ? 'hard' : f)),
       daysOff: from + 7 - last - 1,
       weightKg: data.weights[String(st.week)],
       easierSwaps: Object.entries(data.swaps).filter(([d, to]) => to === 'walk' && inRange(d) && doneDays.includes(d)).length
@@ -412,8 +438,7 @@ export function recordOuting(data: CoachData, date: string, runId: string, answe
 }
 /** After Save on a coached outing: link it to its session on this phone (no network). */
 export function linkCoachOuting(user: string, date: string, runId: string, answer?: Feel) {
-  return keepingPain(user, answer, loadCoach(user).then(d => d.setup || d.event || d.themed ? saveCoach(user, recordOuting(d, date, runId, answer))
-    : answer === 'pain' ? saveCoach(user, pauseForPain(d)) : undefined));
+  return updateCoach(user, (d) => (d.setup || d.event || d.themed ? recordOuting(d, date, runId, answer) : d), answer);
 }
 /** Was yesterday a running outing (planned or swapped)? Blocks "Run/walk instead today" (no two hard days in a row). */
 export function ranOn(data: CoachData, plan: CoachWeek & { from: number }, d: number): boolean {
@@ -438,7 +463,7 @@ export function logSession(data: CoachData, id: string, date: string, log: Sessi
   const { min, max } = coachRules.journey.logMinutes;
   const entry: Extra = { id, date, kind: log.kind, minutes: Math.round(Math.min(max, Math.max(plan ? 1 : min, log.minutes))), feel: answer, ...(log.module ? { module: log.module } : {}), ...(plan ? { plan } : {}) };
   const next = { ...data, extras: [...data.extras.filter((x) => x.id !== id), entry] };
-  return answer === 'pain' ? pauseForPain(next) : next;
+  return answer === 'pain' ? showPain(next) : next;
 }
 export const removeSession = (data: CoachData, id: string): CoachData => ({ ...data, extras: data.extras.filter((x) => x.id !== id) });
 
@@ -449,25 +474,24 @@ export function recordTimerSession(data: CoachData, date: string, answer: Feel, 
 }
 /** `date` null: a session started from the library, not from the plan. It counts as activity, not as a plan day. */
 export function finishTimerSession(user: string, date: string | null, answer: Feel, indoorModule?: string, log?: SessionLog, now = new Date()) {
-  return keepingPain(user, answer, loadCoach(user).then(d => {
-    if (d.caveat === undefined && !d.setup && !d.event) return answer === 'pain' ? saveCoach(user, pauseForPain(d)) : undefined;
-    if (date === null) return log ? saveCoach(user, logSession(d, newLogId(now.getTime()), dateOf(todayTT(now)), log, answer)) : undefined;
-    return saveCoach(user, recordTimerSession(d, date, answer, indoorModule, log));
-  }));
+  return updateCoach(user, (d) => {
+    if (d.caveat === undefined && !d.setup && !d.event) return d;
+    if (date === null) return log ? logSession(d, newLogId(now.getTime()), dateOf(todayTT(now)), log, answer) : d;
+    return recordTimerSession(d, date, answer, indoorModule, log);
+  }, answer);
 }
 
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */
 export function recordFeel(data: CoachData, date: string, answer: Feel): CoachData {
   const next = { ...data, sessions: { ...data.sessions, [date]: answer } };
-  return answer === 'pain' ? pauseForPain(next) : next;
+  return answer === 'pain' ? showPain(next) : next;
 }
 /** Resume after a pain pause: the goal plan goes one week back, starting this week; a race plan or focus programme
- *  carries on from its own week. */
+ *  carries on from its own week. Saving this copy ends nothing: resumePain does. */
 export function resumeCoach(data: CoachData, today = todayTT()): CoachData {
-  const { painAt: _, ...rest } = data;
   const running = data.state?.status === 'paused' || data.state?.status === 'active';
   return {
-    ...rest, notes: [], resumedAt: new Date().toISOString(), resumedPain: data.painAt,
+    ...data, notes: [], resumedAt: new Date().toISOString(), pain: { n: data.pain.n, on: false },
     ...(data.state && running ? { state: { ...resume(data.state), week: weekOf(data, today) } } : {}),
   };
 }
@@ -480,7 +504,7 @@ export function recordWeek(data: CoachData, week: number, answer: Feel | undefin
   const date = data.start ? dateOf(day.parse(data.start) + (week - 1) * 7) : undefined;
   if (date) { if (weightKg !== undefined) weightLog[date] = weightKg; else delete weightLog[date]; }
   const next = { ...data, weekFeel, weights, weightLog };
-  return answer === 'pain' ? pauseForPain(next) : next;
+  return answer === 'pain' ? showPain(next) : next;
 }
 
 export const LB_PER_KG = 2.20462;

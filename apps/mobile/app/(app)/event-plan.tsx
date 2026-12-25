@@ -15,7 +15,7 @@ import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
 import { coachAlert } from '@/lib/coachAlerts';
 import {
-  acceptCaveat, applyRaceChange, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveCoach, todayTT, updateCoach, type CoachData,
+  acceptCaveat, applyRaceChange, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventStage, loadCoach, recordFeel, saveFrom, todayTT, updateCoach, type CoachData, type CoachUpdate,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
 import { takePlan, takeRace } from '@/lib/planPreset';
@@ -113,7 +113,7 @@ function SessionRow({ x, done, today, onStart, onTick, weather }: { x: EventSess
   );
 }
 
-function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
+function PlanView({ data, update }: { data: CoachData; update: CoachUpdate }) {
   const router = useRouter();
   const user = useSession().session?.user.id ?? '';
   const plan = currentEvent(data)!;
@@ -164,7 +164,7 @@ function PlanView({ data, update }: { data: CoachData; update: (d: CoachData) =>
       {week.minutes ? <T testID="event-minutes" variant="muted">About {week.minutes} minutes this week{strength ? `, plus a ${strength.minutes}-minute strength circuit on a day of its own` : ''}</T> : null}
       {week.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
       {stage !== 'active' ? null : week.sessions.map((x) => (
-        <SessionRow key={x.date} x={x} today={today} done={!!data.sessions[x.date] || x.date in data.linked} onStart={() => start(x)} onTick={(f) => update(recordFeel(data, x.date, f))} weather={rain(x)} />
+        <SessionRow key={x.date} x={x} today={today} done={!!data.sessions[x.date] || x.date in data.linked} onStart={() => start(x)} onTick={(f) => update(recordFeel(data, x.date, f), f)} weather={rain(x)} />
       ))}
       {stage !== 'active' ? null : <RainyDays user={user} data={data} update={update} />}
       {plan.goalPaceSPerKm ? <LinkRow label="Pacing calculator (race-day splits)" onPress={() => router.push('/pacing')} /> : null}
@@ -189,7 +189,7 @@ export default function EventPlanScreen() {
   const [tries, setTries] = useState(0);
   const check = () => { setFailed(undefined); setData(null); setTries((n) => n + 1); };
   // A pause that this screen did not know of shows at once.
-  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).then((kept) => { if (kept !== next) setData((now) => (now === next ? kept : now)); }, () => undefined); };
+  const update: CoachUpdate = (next, act) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now))); };
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;

@@ -6,6 +6,7 @@ import { Alert } from 'react-native';
 import { challengeFor, coachLibrary, coachRules, dateOf, day, speechesFor, type CoachSetup } from '@runlime/shared/training';
 import CoachScreen from '../app/(app)/coach';
 import JourneyScreen from '../app/(app)/journey';
+import EventPlanScreen from '../app/(app)/event-plan';
 import LibraryScreen from '../app/(app)/library';
 import ReviewScreen from '../app/(app)/coach-review';
 import WhatsNextScreen from '../app/(app)/whats-next';
@@ -19,9 +20,10 @@ import {
 // Six screens in one file: CI's slower machine needed more than the default 5 s for one of them (run 50907214510).
 jest.setTimeout(20_000);
 const mockStore = new Map<string, string>();
+let mockFull = false;
 jest.mock('expo-secure-store', () => ({
   getItemAsync: async (k: string) => mockStore.get(k) ?? null,
-  setItemAsync: async (k: string, v: string) => void mockStore.set(k, v),
+  setItemAsync: async (k: string, v: string) => { if (mockFull) throw new Error('full'); mockStore.set(k, v); },
   deleteItemAsync: async (k: string) => void mockStore.delete(k),
 }));
 const mockPush = jest.fn();
@@ -60,7 +62,7 @@ const fakeNow = (iso: string) => jest.useFakeTimers({
     'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'hrtime', 'performance'],
 });
 afterEach(() => jest.useRealTimers());
-beforeEach(() => { mockStore.clear(); mockKept.clear(); mockRuns = []; mockParams = {}; jest.clearAllMocks(); });
+beforeEach(() => { mockFull = false; mockStore.clear(); mockKept.clear(); mockRuns = []; mockParams = {}; jest.clearAllMocks(); });
 
 const D = (iso: string) => day.parse(iso);
 const START = D('2027-01-04');
@@ -379,6 +381,76 @@ describe('cross-training log in the library', () => {
     fireEvent.press(screen.getByText('Remove'));
     await waitFor(async () => expect((await loadCoach('alice')).extras).toEqual([]));
     expect(mockRpc).not.toHaveBeenCalled();
+  });
+});
+
+// IR12-02: a screen has to hand in its pain answer as one. Each way to give it, on the real screen, then what is on the phone.
+describe('"Pain or unwell" is saved as a pause from every screen, with its session', () => {
+  const themed = () => startThemed({ ...beginPlan(accepted(), setup(), START), firstDay: '2026-06-01' }, 'walk-further', START);
+  const ways: Record<string, { start: () => CoachData; answer: () => Promise<void>; session: (d: CoachData) => unknown }> = {
+    'the weekly check-in': {
+      start: () => beginPlan(accepted(), setup(), START),
+      answer: async () => {
+        render(<CoachScreen />);
+        const save = await screen.findByRole('button', { name: 'Save check-in' });
+        fireEvent.press(screen.getAllByRole('checkbox', { name: 'Pain or unwell' }).at(-1)!);
+        fireEvent.press(save);
+      },
+      session: (d) => d.weekFeel['1'],
+    },
+    'a focus programme': {
+      start: themed,
+      answer: async () => {
+        render(<CoachScreen />);
+        fireEvent.press(await screen.findByTestId('focus-tick-0'));
+        fireEvent.press(screen.getByTestId('focus-tick-0-pain'));
+      },
+      session: (d) => d.themed!.done[0],
+    },
+    'the library log': {
+      start: () => ({ ...beginPlan(accepted(), setup(), START), firstDay: '2026-06-01' }),
+      answer: async () => {
+        render(<LibraryScreen />);
+        fireEvent.press(await screen.findByRole('button', { name: /^Cross-training, / }));
+        fireEvent.press(await screen.findByTestId('library-log-pool-lengths'));
+        fireEvent.changeText(screen.getByTestId('log-minutes'), '35');
+        fireEvent.press(screen.getByTestId('log-feel-pain'));
+        fireEvent.press(screen.getByTestId('log-save'));
+      },
+      session: (d) => d.extras.find((x) => x.feel === 'pain'),
+    },
+    'Train for an event': {
+      start: () => beginEvent(accepted(), { today: '2027-01-04', raceDate: '2027-05-01', distance: '10k', ability: 'novice', days: 4 }),
+      answer: async () => {
+        render(<EventPlanScreen />);
+        fireEvent.press((await screen.findAllByTestId(/^event-tick-[\d-]+$/))[0]!);
+        fireEvent.press(screen.getByTestId(/^event-tick-[\d-]+-pain$/));
+      },
+      session: (d) => Object.values(d.sessions)[0],
+    },
+  };
+  it.each(Object.entries(ways))('%s', async (_, { start, answer, session }) => {
+    fakeNow('2027-01-06T15:00:00Z');
+    await saveCoach('alice', start());
+    await answer();
+    await waitFor(async () => expect((await loadCoach('alice')).pain.on).toBe(true));
+    expect(session(await loadCoach('alice'))).toBeTruthy();
+    expect(screen.getByTestId('pain-pause')).toBeTruthy();
+  });
+  it('it cannot be saved: the screen shows the pause all the same, and Resume ends that one', async () => {
+    fakeNow('2027-01-06T15:00:00Z');
+    const told = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await saveCoach('alice', themed());
+    mockFull = true;
+    await ways['a focus programme']!.answer();
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    expect(told).toHaveBeenCalledWith('Your pause could not be saved', expect.any(String));
+    mockFull = false;
+    fireEvent.press(screen.getByText('Resume Coach'));
+    await act(async () => { told.mock.calls.at(-1)![2]!.find((b) => b.text === 'Resume')!.onPress!(); });
+    await waitFor(() => expect(screen.queryByTestId('pain-pause')).toBeNull());
+    expect((await loadCoach('alice')).pain.on).toBe(false);
+    told.mockRestore();
   });
 });
 

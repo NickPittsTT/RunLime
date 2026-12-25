@@ -4,7 +4,7 @@ import { parseSeasonOverrides } from '@runlime/shared/training';
 import { useSession } from '@/state/session';
 import { nudgeDate, checkJourney } from './coachJourney';
 import { scheduleNudge } from './coachAlerts';
-import { CoachUnreadable, advance, allOutings, loadCoach, saveCoach, type CoachData, type PhoneOuting } from './coachStore';
+import { CoachUnreadable, advance, allOutings, loadCoach, saveCoach, saveFrom, type CoachData, type CoachUpdate, type PhoneOuting } from './coachStore';
 import { localRuns } from './runDb';
 import { usePublicSettings } from './settings';
 import { coachFailure, startState, type CoachFailure, type StartState } from './workoutStart';
@@ -56,11 +56,10 @@ export function useCoach(on = true) {
     return () => { ++latest.current; };
   }, [user, on, check]));
   // An answer still on its way does not know about this change.
-  const update = (next: CoachData) => {
+  const update: CoachUpdate = (next, act) => {
     const mine = ++latest.current;
     setData(next);
-    // A pause that this screen did not know of shows at once.
-    void saveCoach(user, next).then((kept) => { if (kept !== next && mine === latest.current) setData(kept); }, () => undefined);
+    saveFrom(user, next, act, (saved) => { if (mine === latest.current) setData(saved); });
   };
   return { user, data, failed, check, runs, update, outings: data ? allOutings(data, runs) : [] };
 }

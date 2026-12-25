@@ -6,13 +6,12 @@ import { coachLibrary, coachRules, moduleById, moduleMinutes, sessionMode, speec
 import { DoneAndFeel, PainPause } from '@/components/PainPause';
 import { Button, LinkRow, Notice, T } from '@/components/ui';
 import { closeOffer, longTermOpen, moveThemed, reviewsDue, startThemed, themedProgramme, tickThemed } from '@/lib/coachJourney';
-import { painPaused, pauseForPain, todayTT, type CoachData } from '@/lib/coachStore';
+import { painPaused, todayTT, type CoachData, type CoachUpdate as Update } from '@/lib/coachStore';
 import { openModule } from '@/lib/openModule';
 import { useTheme } from '@/lib/theme';
 
 /** Pieces of "After 6 months" and the long-term extras (21-11 §7, §9; CX-32). Everything stays on this phone. */
 const w = coachRules.wording;
-type Update = (d: CoachData) => void;
 
 /** One waiting milestone note. The spoken reflection plays only when Listen is pressed; its words are always written. */
 export function MilestoneOffer({ data, update }: { data: CoachData; update: Update }) {
@@ -112,7 +111,7 @@ export function FocusWeek({ data, update }: { data: CoachData; update: Update })
             <T style={{ fontWeight: '800' }}>{m.name} · level {s.level} · {moduleMinutes(m, s.level)} min{done ? ' · done' : ''}</T>
             {s.note ? <T variant="muted">{s.note}</T> : null}
             {done ? null : <Button testID={`focus-open-${i}`} label={log ? 'Log it afterwards' : 'Start'} onPress={() => (log ? router.push('/library') : openModule(router, m, s.level, todayTT()))} />}
-            {done ? null : <DoneAndFeel testID={`focus-tick-${i}`} onDone={(f) => update(f === 'pain' ? pauseForPain(tickThemed(data, i)) : tickThemed(data, i))} />}
+            {done ? null : <DoneAndFeel testID={`focus-tick-${i}`} onDone={(f) => update(tickThemed(data, i), f)} />}
           </View>
         );
       })}

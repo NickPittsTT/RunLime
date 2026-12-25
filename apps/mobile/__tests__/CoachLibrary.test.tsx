@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import { coachLibrary, coachRules, day, moduleWorkout, type CoachSetup } from '@runlime/shared/training';
 import CoachScreen from '../app/(app)/coach';
@@ -147,7 +147,7 @@ describe('workout library screen (21-11 §3)', () => {
   it('BR-1: after "Pain or unwell" the same pause and Resume show here and nothing guided starts until Resume', async () => {
     fakeNow('2027-01-04T15:00:00Z');
     const plan = beginPlan(accepted(), setup(), day.parse('2027-01-04'));
-    await saveCoach('alice', recordTimerSession(plan, '2027-01-04', 'pain'));
+    await saveCoach('alice', recordTimerSession(plan, '2027-01-04', 'pain'), 'pain');
     render(<LibraryScreen />);
     expect(await screen.findByTestId('pain-pause')).toBeTruthy();
     fireEvent.press(screen.getByTestId('library-open-strength'));
@@ -161,8 +161,8 @@ describe('workout library screen (21-11 §3)', () => {
     expect(takeWorkout()).toBeUndefined();
     const ask = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     fireEvent.press(screen.getByText('Resume Coach'));
-    act(() => ask.mock.calls[0]![2]!.find((b) => b.text === 'Resume')!.onPress!());
-    expect(screen.queryByTestId('pain-pause')).toBeNull();
+    await act(async () => { ask.mock.calls[0]![2]!.find((b) => b.text === 'Resume')!.onPress!(); });
+    await waitFor(() => expect(screen.queryByTestId('pain-pause')).toBeNull());
     expect(screen.queryByTestId('paused-here')).toBeNull();
     fireEvent.press(screen.getAllByText('Start guided session')[0]!);
     expect(mockPush).toHaveBeenCalledWith('/run');

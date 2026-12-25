@@ -235,14 +235,16 @@ describe('FA-01: "Pain or unwell" pauses every plan until Resume', () => {
     expect(eventStage(resumeCoach(moved, TODAY), TODAY)).toBe('active');
   });
   it('pain saved by build 10 on a race plan pauses it when the new version opens, unless it was resumed or followed by a good outing', async () => {
-    const old = { ...withEvent(), sessions: { [START]: 'pain' as const } };
-    await saveCoach('alice', old);
+    const left = (d: Partial<CoachData>) => { // exactly what build 10 left on the phone
+      const { pain: _, ...old } = { ...withEvent(), sessions: { [START]: 'pain' as const }, ...d };
+      mockStore.set('coach.v1.alice.n', '1');
+      mockStore.set('coach.v1.alice.0', JSON.stringify(old));
+    };
+    left({});
     expect(painPaused(await loadCoach('alice'))).toBe(true);
-    mockStore.clear(); // each is what build 10 left on the phone
-    await saveCoach('alice', { ...old, resumedAt: '2027-03-03T18:00:00Z' });
+    left({ resumedAt: '2027-03-03T18:00:00Z' });
     expect(painPaused(await loadCoach('alice'))).toBe(false);
-    mockStore.clear();
-    await saveCoach('alice', { ...old, sessions: { [START]: 'pain', '2027-03-05': 'easy' } });
+    left({ sessions: { [START]: 'pain', '2027-03-05': 'easy' } });
     expect(painPaused(await loadCoach('alice'))).toBe(false);
   });
   it('an outing outside any plan can report pain, even with no Coach data', async () => {
@@ -250,7 +252,7 @@ describe('FA-01: "Pain or unwell" pauses every plan until Resume', () => {
     expect(painPaused(await loadCoach('alice'))).toBe(true);
   });
   it('the race plan screen offers no session while paused, only the warning and Resume', async () => {
-    await saveCoach('alice', recordFeel(withEvent(), START, 'pain'));
+    await saveCoach('alice', recordFeel(withEvent(), START, 'pain'), 'pain');
     render(<EventPlanScreen />);
     expect(await screen.findByTestId('pain-pause')).toBeTruthy();
     expect(screen.getByText(w.pain)).toBeTruthy();

@@ -94,7 +94,7 @@ export default function Library() {
   const paused = !!data && painPaused(data);
 
   const save = (log: SessionLog, feel: Feel) => {
-    if (data) update(checkJourney(logSession(data, newLogId(), dateOf(seed), log, feel), runs));
+    if (data) update(checkJourney(logSession(data, newLogId(), dateOf(seed), log, feel), runs), feel);
   };
   const open = (m: CoachModule) => openModule(router, m, level[m.id] ?? 1, seed);
 

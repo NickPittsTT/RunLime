@@ -5,7 +5,7 @@ import { Alert } from 'react-native';
 import { coachRules, dateOf, seasonOn } from '@runlime/shared/training';
 import EventPlan from '../app/(app)/event-plan';
 import HomeScreen from '../app/(app)/index';
-import { acceptCaveat, beginEvent, clearCoach, emptyCoach, joinSeason, loadCoach, painPaused, pauseForPain, recordFeel, reportPain, resumeCoach, saveCoach, todayTT, type CoachData } from '@/lib/coachStore';
+import { acceptCaveat, beginEvent, clearCoach, emptyCoach, joinSeason, loadCoach, painPaused, recordFeel, reportPain, resumePain, saveCoach, todayTT, type CoachData } from '@/lib/coachStore';
 import { startState } from '@/lib/workoutStart';
 import { queryMock } from '../test-utils/races';
 
@@ -75,6 +75,9 @@ const reopened = async (user = 'alice'): Promise<CoachData> => {
   return again;
 };
 const mayStart = async (user = 'alice') => startState({ data: await reopened(user) });
+
+/** What the Resume button does, for the pause that is shown now. */
+const pressResume = async (user = 'alice') => resumePain(user, (await loadCoach(user)).pain.n);
 
 const RACE = '11111111-1111-4111-8111-111111111111';
 const event = { today: '2026-12-25', raceDate: '2027-05-01', distance: '10k' as const, ability: 'intermediate' as const, days: 4 };
@@ -230,29 +233,44 @@ describe('the one place that saves Coach data', () => {
       await saveCoach('alice', old);
       await reportPain('alice');
       jest.setSystemTime(new Date(clock));
-      await saveCoach('alice', resumeCoach(await loadCoach('alice')));
+      await pressResume();
       expect(await mayStart()).toBe('ready');
     }
   });
   it('pain again after Resume pauses again, also in the same moment, and a copy from before it does not end it', async () => {
     await saveCoach('alice', old);
     await reportPain('alice');
-    const resumed = resumeCoach(await loadCoach('alice'));
-    await saveCoach('alice', resumed);
+    const resumed = await pressResume();
     await reportPain('alice');
     expect(await mayStart()).toBe('paused');
     await saveCoach('alice', resumed); // the Resume of the first pause does not end the second
     expect(await mayStart()).toBe('paused');
-    await saveCoach('alice', resumeCoach(await loadCoach('alice')));
+    await pressResume();
     expect(await mayStart()).toBe('ready');
   });
-  it('a pause saved by an older version is kept too, and Resume ends it', async () => {
-    const answered = { ...old, sessions: { '2026-12-24': 'pain' as const } }; // build 10: no painAt
-    await saveCoach('alice', answered);
+  /** Exactly what an older version left on the phone. */
+  const leftBy = (build: 10 | 11, d: object) => {
+    const { pain: _, ...rest } = { ...old, ...d } as CoachData;
+    mockStore.set('coach.v1.alice.n', build === 10 ? '1' : 'a:1');
+    mockStore.set(build === 10 ? 'coach.v1.alice.0' : 'coach.v1.alice.a.0', JSON.stringify(rest));
+  };
+  it.each([
+    ['build 10, a pain answer', 10, { sessions: { '2026-12-24': 'pain' } }],
+    ['build 11', 11, { painAt: '2026-12-24T10:00:00.000Z' }],
+    ['build 11, resumed once before', 11, { painAt: '2026-12-24T10:00:00.000Z', resumedAt: '2026-12-24T09:00:00.000Z' }],
+  ] as const)('a pause saved by %s holds after the update, an older copy does not end it, and Resume does', async (_, build, d) => {
+    leftBy(build, d);
     expect(await mayStart()).toBe('paused');
     await saveCoach('alice', joinSeason(old, { id: 'carnival-ready', year: 2027 }));
     expect(await mayStart()).toBe('paused');
-    await saveCoach('alice', resumeCoach(await loadCoach('alice')));
+    await pressResume();
+    expect(await mayStart()).toBe('ready');
+    leftBy(build, d); // and without a save in between
+    await pressResume();
+    expect(await mayStart()).toBe('ready');
+  });
+  it('a pause of build 11 that was resumed there does not come back', async () => {
+    leftBy(11, { sessions: { '2026-12-24': 'pain' }, resumedAt: '2026-12-24T19:00:00.000Z' });
     expect(await mayStart()).toBe('ready');
   });
   it('deleting the plan ends it; another account is never paused by it', async () => {
@@ -274,12 +292,42 @@ describe('the one place that saves Coach data', () => {
     expect(await mayStart()).toBe('paused');
   });
   it('data that cannot be understood is not saved over', async () => {
-    await saveCoach('alice', pauseForPain(old));
+    await saveCoach('alice', old, 'pain');
     const piece = [...mockStore.keys()].find((k) => /\.[ab]\.0$/.test(k))!;
     mockStore.set(piece, '{"painAt":');
     const before = new Map(mockStore);
     await expect(saveCoach('alice', old)).rejects.toThrow();
     expect(mockStore).toEqual(before);
   });
+});
+it('Resume ends only the pause that the person saw: a newer one stays and is shown', async () => {
+  await saveCoach('alice', withEvent(), 'pain');
+  render(<EventPlan />);
+  await flush();
+  await raceAnswers(unchanged);
+  await reportPain('alice'); // from another screen, while already paused
+  const resume = async () => {
+    fireEvent.press(screen.getByText('Resume Coach'));
+    await act(async () => { ((Alert.alert as jest.Mock).mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[]).find((b) => b.text === 'Resume')!.onPress!(); });
+    await flush();
+  };
+  await resume();
+  expect(screen.getByTestId('pain-pause')).toBeTruthy();
+  expect(await mayStart()).toBe('paused');
+  await resume();
+  expect(screen.queryByTestId('pain-pause')).toBeNull();
+  expect(await mayStart()).toBe('ready');
+});
+it('a Resume that cannot be saved leaves the pause, also on the screen', async () => {
+  await saveCoach('alice', withEvent(), 'pain');
+  render(<EventPlan />);
+  await flush();
+  await raceAnswers(unchanged);
+  mockWriteFails = true;
+  fireEvent.press(screen.getByText('Resume Coach'));
+  await act(async () => { ((Alert.alert as jest.Mock).mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[]).find((b) => b.text === 'Resume')!.onPress!(); });
+  await flush();
+  expect(screen.getByTestId('pain-pause')).toBeTruthy();
+  expect(await mayStart()).toBe('paused');
 });
 it('the wording version used here is the current one', () => expect(accepted().caveat?.version).toBe(coachRules.wording.caveatVersion));

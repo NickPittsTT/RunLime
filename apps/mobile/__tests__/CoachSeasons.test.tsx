@@ -63,7 +63,7 @@ describe('seasons on Coach', () => {
   });
   it('BR-1: after "Pain or unwell" its sessions wait until Resume', async () => {
     const d = joinSeason(planned(), seasonOn(dateOf(day.parse('2028-02-28')))!);
-    const { rerender } = render(<SeasonCard data={{ ...d, painAt: '2028-02-28' as never }} update={jest.fn()} overrides={undefined} />);
+    const { rerender } = render(<SeasonCard data={{ ...d, pain: { n: 1, on: true } }} update={jest.fn()} overrides={undefined} />);
     fireEvent.press(screen.getByTestId('coach-season-start-0-0'));
     expect(mockPush).not.toHaveBeenCalled();
     expect(screen.getAllByText(/press Resume Coach further down this screen/)).toHaveLength(screen.getAllByTestId(/^coach-season-start-/).length); // BR-4

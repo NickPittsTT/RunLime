@@ -8,7 +8,7 @@ import Plans from '../app/(app)/plans';
 import RaceTraining from '../app/(app)/race-training';
 import SessionTimer from '../app/(app)/session-timer';
 import Training from '../app/(app)/training';
-import { acceptCaveat, emptyCoach, finishTimerSession, linkCoachOuting, loadCoach, painPaused, pauseForPain, reportPain, saveCoach } from '@/lib/coachStore';
+import { acceptCaveat, emptyCoach, finishTimerSession, linkCoachOuting, loadCoach, painPaused, reportPain, saveCoach } from '@/lib/coachStore';
 import { savedPlan, writePlan } from '@/lib/planStore';
 
 const mockStore = new Map<string, string>();
@@ -84,7 +84,7 @@ const offers = {
 };
 describe.each(Object.entries(offers))('%s', (_, { Show, open, start }) => {
   it('waits while the read is on its way, then shows the pause; leaving and coming back changes nothing; Resume opens it', async () => {
-    await saveCoach('alice', pauseForPain(emptyCoach()));
+    await saveCoach('alice', emptyCoach(), 'pain');
     mockMode = 'waits';
     render(<Show />);
     open();
@@ -103,7 +103,7 @@ describe.each(Object.entries(offers))('%s', (_, { Show, open, start }) => {
     expect(painPaused(await loadCoach('alice'))).toBe(false);
   });
   it('the read fails: says so, no start; Try again brings the pause back', async () => {
-    await saveCoach('alice', pauseForPain(emptyCoach()));
+    await saveCoach('alice', emptyCoach(), 'pain');
     mockMode = 'fails';
     render(<Show />);
     open();
@@ -147,7 +147,7 @@ it('the timer asks once more when Start is pressed: pain reported meanwhile hold
 
 describe('Coach data that is there but cannot be understood', () => {
   it.each(['not JSON', 'an unknown shape', 'a missing piece'])('%s: never an empty plan; nothing is changed; deleting it is the person’s own choice', async (how) => {
-    await saveCoach('alice', pauseForPain(acceptCaveat(emptyCoach())));
+    await saveCoach('alice', acceptCaveat(emptyCoach()), 'pain');
     damage(how);
     const before = new Map(mockStore);
     await expect(loadCoach('alice')).rejects.toThrow();
@@ -165,7 +165,7 @@ describe('Coach data that is there but cannot be understood', () => {
     expect(screen.getByText(/^Tempo · 15/)).toBeTruthy();
   });
   it.each([['Coach', Coach], ['the library', Library], ['Plans', Plans], ['Train for an event', EventPlan]])('%s says so too and offers Try again', async (_, Show) => {
-    await saveCoach('alice', pauseForPain(acceptCaveat(emptyCoach())));
+    await saveCoach('alice', acceptCaveat(emptyCoach()), 'pain');
     const good = new Map(mockStore);
     damage('not JSON');
     render(<Show />);

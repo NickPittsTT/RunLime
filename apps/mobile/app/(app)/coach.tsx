@@ -17,7 +17,7 @@ import { coachFailure, type CoachFailure } from '@/lib/workoutStart';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
   acceptCaveat, actualDays, advance, allOutings, answerOffer, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
-  recordWeek, painPaused, saveCoach, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData,
+  recordWeek, painPaused, saveCoach, saveFrom, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData, type CoachUpdate,
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
 import { forgetRain } from '@/lib/coachWeather';
@@ -190,7 +190,7 @@ function Setup({ initial, units, restart, onDone }: {
   );
 }
 
-function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d: CoachData) => void; onEdit: () => void; onDelete: () => void }) {
+function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: CoachUpdate; onEdit: () => void; onDelete: () => void }) {
   const router = useRouter();
   const user = useSession().session?.user.id ?? '';
   const today = todayTT();
@@ -329,7 +329,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
                   <View style={{ gap: 6 }}>
                     <T testID="coach-feel-question" style={{ fontWeight: '700' }}>{w.feelQuestion}</T>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                      {feels.map(([f, text]) => <Chip key={f} label={text} selected={false} onPress={() => { setAsking(null); update(recordFeel(data, iso, f)); }} />)}
+                      {feels.map(([f, text]) => <Chip key={f} label={text} selected={false} onPress={() => { setAsking(null); update(recordFeel(data, iso, f), f); }} />)}
                     </View>
                   </View>
                 ) : null}
@@ -345,7 +345,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: (d:
             const n = num(weight);
             const kg = n === undefined ? undefined : kgFrom(n, data.units.weight);
             if (kg !== undefined && (kg < coachRules.setup.weightKg.min || kg > coachRules.setup.weightKg.max)) return;
-            update(recordWeek(data, week, weekFeel, kg));
+            update(recordWeek(data, week, weekFeel, kg), weekFeel);
             setSaved(true);
           }} />
           {saved ? <T variant="caption">Saved on this phone.</T> : null}
@@ -413,7 +413,7 @@ export default function CoachScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `tries`: Try again
   }, [user, overrides, tries]));
   // A pause that this screen did not know of shows at once.
-  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).then((kept) => { if (kept !== next) setData((now) => (now === next ? kept : now)); }, () => undefined); };
+  const update: CoachUpdate = (next, act) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now))); };
 
   let body;
   // Each stage opens at the top: the plan used to keep the set-up form's scroll position and open at its bottom

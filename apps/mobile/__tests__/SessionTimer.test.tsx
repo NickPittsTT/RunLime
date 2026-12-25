@@ -15,7 +15,7 @@ const mockBack = jest.fn();
 jest.mock('expo-router', () => ({ useRouter: () => ({ back: mockBack, push: jest.fn() }), useLocalSearchParams: () => mockParams }));
 jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
 const mockFinish = jest.fn(async (..._a: unknown[]) => undefined);
-jest.mock('@/lib/coachStore', () => ({ finishTimerSession: (...a: unknown[]) => mockFinish(...a), painPaused: (d: { painAt?: number }) => d.painAt !== undefined, resumeCoach: () => ({}), clearCoach: jest.fn(), CoachUnreadable: class extends Error {} }));
+jest.mock('@/lib/coachStore', () => ({ finishTimerSession: (...a: unknown[]) => mockFinish(...a), painPaused: (d: { painAt?: number }) => d.painAt !== undefined, clearCoach: jest.fn(), CoachUnreadable: class extends Error {} }));
 let mockCoach: { painAt?: number } = {};
 const mockUpdate = jest.fn();
 jest.mock('@/lib/useCoach', () => ({ useCoach: () => ({ data: mockCoach, update: mockUpdate, check: async () => mockNow() }) }));

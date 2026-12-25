@@ -2,22 +2,22 @@
 
 From Claude Code. App changes, plus one small database change. Not merged, not deployed, no APK.
 
-**STATUS: CHECKS RUNNING, do not review yet. The candidate commit follows when they pass.**
+**STATUS: READY FOR THE MAIN REVIEWER, with item 10 (lock screen) OPEN.** CI passed on exactly this commit. The app code is the same since `a181977`; only check scripts and notes came after it.
 
 Verdict on `owner-inbox`, for example in `docs/owner/reviews/PART-C-REVIEW.md`, one of:
 
 ```
-MAIN REVIEWER: PASS (commit follows)
+MAIN REVIEWER: PASS c5769ecd6154b28971aeae39aee386bcc76980f6
 ```
 
 ```
-MAIN REVIEWER: HOLD (commit follows)
+MAIN REVIEWER: HOLD c5769ecd6154b28971aeae39aee386bcc76980f6
 ```
 
 After a PASS nothing happens by itself. With the owner's yes, in this order: fresh real backup with restore test, merge exactly that commit, database deploy, then the APK.
 
 ```
-git diff ac3c9c4..(commit follows) -- apps packages patches scripts supabase .github package.json
+git diff ac3c9c4..c5769ec -- apps packages patches scripts supabase .github package.json
 ```
 
 ## What changes
@@ -59,17 +59,19 @@ git diff ac3c9c4..(commit follows) -- apps packages patches scripts supabase .gi
 
 **What is in build 12 for this, and what it is worth:**
 
-1. News about a race is marked public (C-166). It corrects a real fault on plain Android for people who hide sensitive content. On Android 16 it was seen to work, and a chat message stays hidden (run [51788220658](https://github.com/NickPittsTT/RunLime/actions/runs/51788220658)). Limit, seen on Android 14: when two or more RunLime notices wait, Android puts them under a group heading of its own, which is private, and the phone then hides the group. **It probably does not help on the Redmi**, which does not hide content.
+1. News about a race is marked public (C-166). It corrects a real fault on plain Android for people who hide sensitive content. On Android 14 and 16 race news now shows there and a chat message stays hidden; two waiting race notices show too. Limit, seen once on Android 14 before sign-in, with four notices waiting on a fallback channel: Android put them under a group heading of its own, which is private, and the phone hid the group. **It probably does not help on the Redmi**, which does not hide content.
 2. "Lock screen, banner and sound" in Notification settings opens Android's page for the "Race updates" switches (C-165). Useful where a switch is off. **It is not the fix for the Redmi**, where the switch is on.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| CI on `6c98e96`, same app code [51788222785](https://github.com/NickPittsTT/RunLime/actions/runs/51788222785) | Green: 792 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
+| CI on exactly the candidate [51794016808](https://github.com/NickPittsTT/RunLime/actions/runs/51794016808) | Green: 792 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
 | Rehearsal on a restored copy of staging [51787686626](https://github.com/NickPittsTT/RunLime/actions/runs/51787686626) | 108 tables, 2,836 rows match; the one change applied; no table lost a row |
 | Emergency, emulator [51787682311](https://github.com/NickPittsTT/RunLime/actions/runs/51787682311) and [51787684410](https://github.com/NickPittsTT/RunLime/actions/runs/51787684410) (Android 14 and 16) | 53 of 53 checks on each |
-| Steps and library on Android 14 and 11; lock screen on Android 14 and 16; CI on the final commit | Running. First tries on 11 and on the lock screen stopped on faults in the check scripts, corrected in `c5769ec` |
+| Steps, Coach and library, emulator [51787678063](https://github.com/NickPittsTT/RunLime/actions/runs/51787678063) (Android 14) and [51794014446](https://github.com/NickPittsTT/RunLime/actions/runs/51794014446) (Android 11) | 44 of 44 and 21 of 21; on 11 the library asks for the Coach safety notice first |
+| Lock screen, plain Android, signed in [51794009774](https://github.com/NickPittsTT/RunLime/actions/runs/51794009774) (14) and [51794012079](https://github.com/NickPittsTT/RunLime/actions/runs/51794012079) (16) | 7 of 7 on each. On the old code race news was hidden when sensitive content is hidden ([51786151528](https://github.com/NickPittsTT/RunLime/actions/runs/51786151528), [51786153770](https://github.com/NickPittsTT/RunLime/actions/runs/51786153770)) |
+| First tries that failed | [51788218371](https://github.com/NickPittsTT/RunLime/actions/runs/51788218371), [51788220658](https://github.com/NickPittsTT/RunLime/actions/runs/51788220658), [51787680095](https://github.com/NickPittsTT/RunLime/actions/runs/51787680095): faults in the check scripts or the emulator, corrected in `c5769ec` |
 
 New tests were run on the old code first and failed there; each commit names them.
 

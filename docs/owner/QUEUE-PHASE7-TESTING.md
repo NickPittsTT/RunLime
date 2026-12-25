@@ -146,3 +146,8 @@ He expected one tap that shows him live to everyone who follows him, not a choic
 ## Q27 (owner, 25 Dec 07:10 TT): new-race alerts on by default
 
 He saw Smart race alerts, believed he had turned it on, and found it off. On the screen a switch only counts after **Save alerts**, so leaving the page loses it. He wants the New races alert on by default. Main Reviewer agrees, for the areas and distances chosen at sign-up, with a clear off switch; registration deadlines to be asked. Each switch should save at once, and the setting belongs in Notification settings. Under discussion. Nothing sent to Claude Code.
+- **Q27, 25 Dec 07:22 TT:** retest with the setting on: the new-race alert came (floating, unlocked phone, bell). Independent message 2026-12-25-01 records the owner's choice as **all new races by default**, with All / Only matching my preferences / Off. Open: his confirmation, existing accounts, deadlines default, bulk grouping (advice: after the pilot).
+
+## Independent review 2026-12-25-01 (notices), Main Reviewer's reading
+
+Accepted: IR-N01 (second postponement tells a check-in-only runner nothing; reproduced), IR-N02 (deleting the inbox notice stops later "cancelled" and "back on"; reproduced), IR-N04, IR-N05, IR-N06, IR-N07; IR-N03 in part; IR-N08 text only. N01, N02 and N05 before the pilot; server side, no APK. Reply: `docs/independent-review/responses/2026-12-25-01-claude-01.md` on `review/independent-inbox`. Under discussion with the owner; nothing sent to Claude Code.

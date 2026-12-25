@@ -200,3 +200,8 @@ He noticed fixes aimed at Xiaomi phones. His Redmi is where a fault was seen, no
 - Seen at 9eb2ff2: `XIAOMI_HELP` in `apps/mobile/app/(app)/run.tsx` (lines 429 and 533) is shown on every Android phone; `STOPPED_HELP` in `apps/mobile/src/lib/stepSensor.ts` gives the Xiaomi path to everyone. Proposed: help for the maker of the phone in hand, plain Android wording for all others.
 - Item 10 (lock screen): check on plain Android too, and say on which phones it was seen.
 - Tested so far: one Redmi and emulators with plain Android. The pilot should have other makes.
+
+## Owner's decisions, 25 Dec 08:36 TT
+
+- **Part B: yes to merge and staging deploy** of `ac3c9c42e801aa07b8882e08fa33b5d66558449c`, after a fresh real backup with restore test. No APK.
+- **PB-1: new-race alerts stay free forever.** `smart_alerts` (new races and registration deadline reminders share it) goes on the never-paywalled list, in the database and the app, with a test. With Part C.

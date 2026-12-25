@@ -1,8 +1,8 @@
 # Note for the Main Reviewer: server fixes (owner's Part B, 25 Dec 2026)
 
-From Claude Code. Database and one report script only. No app change, no APK. Not merged, not deployed.
+From Claude Code. Database and one report script only. No app change, no APK.
 
-**STATUS: READY FOR THE MAIN REVIEWER.** CI and the rehearsal passed on exactly this commit.
+**STATUS: DONE, 25 Dec 2026.** PASS from the Main Reviewer, yes from the owner; merged at exactly this commit and deployed to staging after a fresh backup with restore test (51786214882).
 
 Verdict on `owner-inbox`, for example in `docs/owner/reviews/PART-B-REVIEW.md`, one of:
 

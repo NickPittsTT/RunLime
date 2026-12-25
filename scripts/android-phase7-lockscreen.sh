@@ -46,12 +46,22 @@ look() { # $1 = word, $2 = name of the case, $3 = shown | hidden
 
 say "INFO  $M: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), $(adb shell getprop ro.product.manufacturer | tr -d '\r')"
 adb install -r /tmp/app.apk >/dev/null && adb shell pm grant $APP android.permission.POST_NOTIFICATIONS 2>/dev/null
+sign_in() { maestro test "$GITHUB_WORKSPACE/.maestro/sign-in.yaml" -e UI_EMAIL="$UI_EMAIL" -e UI_OTP="$UI_OTP" 2>&1 | tee signin.log | tail -5; return "${PIPESTATUS[0]}"; }
+# Once more only when the emulator itself was not there, never when the app failed.
+sleep 15; sign_in || { grep -q "device offline" signin.log && adb wait-for-device && sleep 20 && sign_in; } || fail "sign-in stopped"
+adb shell pm grant $APP android.permission.POST_NOTIFICATIONS 2>/dev/null
 adb shell svc power stayon false; adb shell settings put system screen_off_timeout 600000
 adb shell locksettings set-pin $PIN
 adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
-adb shell am start -n $APP/.MainActivity >/dev/null; sleep 25
-adb shell dumpsys notification | tr -d '\r' | grep -a "NotificationChannel{mId='" | grep -a -E "race|chat" | cut -c1-260 | sort -u | head
+adb shell am start -n $APP/.MainActivity >/dev/null; sleep 10
 CH=race-alerts
+# A phone gets notices only after sign-in, and by then RunLime has made its "Race updates" channel: the check uses that one.
+adb shell dumpsys notification | tr -d '\r' | grep -a "mId='$CH'" | cut -c1-260 | sort -u | head -2 | tee ch.txt
+[ -s ch.txt ] && pass "the channel Race updates is there after sign-in" || fail "no channel Race updates after sign-in"
+# The page that "Lock screen, banner and sound" in Notification settings asks Android for (Push.test.ts checks that it asks for this one).
+adb shell am start -a android.settings.CHANNEL_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE $APP --es android.provider.extra.CHANNEL_ID $CH >/dev/null; sleep 5; screen
+adb exec-out screencap -p > "$M-channel-page.png"; grep -a -oE 'text="[^"]+"' u.xml | sort -u | head -30
+grep -a -q 'text="Race updates"' u.xml && pass "Android's own page for Race updates opens" || fail "Android's page for Race updates did not open"
 
 unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; lock; notice Homeword $CH; look Homeword app-in-background shown
 unlock; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 6; lock; notice Openword $CH; look Openword app-open-when-locked shown

@@ -16,14 +16,8 @@ partly checked; **Low** = not checked.
 | Part | Status |
 |---|---|
 | **A. Midnight fix** | **Done, 25 Dec.** PASS on `dc0c0c8`. Backup with restore test [51782051088](https://github.com/NickPittsTT/RunLime/actions/runs/51782051088): 107 tables, 2,811 rows match. `main` moved to exactly `dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f`. Database deploy [51782393375](https://github.com/NickPittsTT/RunLime/actions/runs/51782393375) passed, one change. No APK |
-| **B. Server fixes** | **Ready for the Main Reviewer**, candidate below. Not merged, not deployed. [Note for the reviewer](NOTE-FOR-REVIEWERS-PART-B.md) |
-| **C. Build 12** | In progress on this branch. A separate note and PASS follow. No APK |
-
-Part B candidate:
-
-```
-ac3c9c42e801aa07b8882e08fa33b5d66558449c
-```
+| **B. Server fixes** | **Done, 25 Dec.** PASS and the owner's yes on `ac3c9c4`. Backup with restore test [51786214882](https://github.com/NickPittsTT/RunLime/actions/runs/51786214882): 107 tables, 2,819 rows match. `main` moved to exactly `ac3c9c42e801aa07b8882e08fa33b5d66558449c`. Database deploy [51786522743](https://github.com/NickPittsTT/RunLime/actions/runs/51786522743) passed. No APK. [Note](NOTE-FOR-REVIEWERS-PART-B.md) |
+| **C. Build 12** | Built; checks running. [Note for the reviewer](NOTE-FOR-REVIEWERS-PART-C.md). Not merged, not deployed, no APK |
 
 ---
 

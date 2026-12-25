@@ -1,4 +1,5 @@
-import { PUSH_CHANNEL_ID, disablePushForThisPhone, retryPendingUnregister, syncPushRegistration, watchPushToken } from '@/lib/push';
+import { Linking } from 'react-native';
+import { PUSH_CHANNEL_ID, disablePushForThisPhone, retryPendingUnregister, syncPushRegistration, watchPushToken, openRaceNoticeSettings } from '@/lib/push';
 
 const mockPerms = jest.fn();
 const mockChannel = jest.fn(async () => null);
@@ -17,8 +18,8 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
   addPushTokenListener: (f: (t: { type: string; data: string }) => void) => ((mockListener = f), { remove: jest.fn() }),
 }));
-jest.mock('expo-constants', () => ({ expoConfig: { extra: { eas: { projectId: 'proj-1' } } } }));
-jest.mock('react-native', () => ({ Platform: { OS: 'android' }, Linking: { openSettings: jest.fn() } }));
+jest.mock('expo-constants', () => ({ expoConfig: { android: { package: 'tt.runlime.app.dev' }, extra: { eas: { projectId: 'proj-1' } } } }));
+jest.mock('react-native', () => ({ Platform: { OS: 'android' }, Linking: { openSettings: jest.fn(), sendIntent: jest.fn(async () => undefined) } }));
 jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async (k: string) => mockStore.get(k) ?? null),
   setItem: jest.fn(async (k: string, v: string) => void mockStore.set(k, v)),
@@ -126,4 +127,17 @@ describe('sign-out detaches the phone (owner retest B1)', () => {
     await expect(disablePushForThisPhone()).resolves.toBeUndefined();
     expect(unregisterCalls()).toHaveLength(0);
   });
+});
+
+it('item 10: opens Android’s own page for the race notices, where the lock screen is allowed; RunLime’s page when there is none', async () => {
+  await openRaceNoticeSettings();
+  expect(mockChannel).toHaveBeenCalled(); // the page is empty for a channel that does not exist yet
+  expect(Linking.sendIntent).toHaveBeenCalledWith('android.settings.CHANNEL_NOTIFICATION_SETTINGS', [
+    { key: 'android.provider.extra.APP_PACKAGE', value: 'tt.runlime.app.dev' },
+    { key: 'android.provider.extra.CHANNEL_ID', value: 'race-alerts' },
+  ]);
+  expect(Linking.openSettings).not.toHaveBeenCalled();
+  (Linking.sendIntent as jest.Mock).mockRejectedValueOnce(new Error('no page'));
+  await openRaceNoticeSettings();
+  expect(Linking.openSettings).toHaveBeenCalled();
 });

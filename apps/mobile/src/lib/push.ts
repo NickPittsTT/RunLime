@@ -195,3 +195,19 @@ export async function disablePushForThisPhone(): Promise<void> {
 }
 
 export const openSystemSettings = () => void Linking.openSettings();
+
+/**
+ * Android's own page for the "Race updates" notifications (Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS, every make of phone).
+ * Lock screen, banner and sound are the person's choice there: Android does not let an app change them once the channel exists.
+ */
+export async function openRaceNoticeSettings(): Promise<void> {
+  try {
+    await ensurePushChannel();
+    await Linking.sendIntent('android.settings.CHANNEL_NOTIFICATION_SETTINGS', [
+      { key: 'android.provider.extra.APP_PACKAGE', value: Constants.expoConfig?.android?.package ?? '' },
+      { key: 'android.provider.extra.CHANNEL_ID', value: PUSH_CHANNEL_ID },
+    ]);
+  } catch {
+    openSystemSettings(); // Android 7, or a phone without that page
+  }
+}

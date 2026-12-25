@@ -1,11 +1,11 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { Feature } from '@/components/Feature';
 import { NewRaceAlerts } from '@/components/NewRaceAlerts';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { DEFAULT_SETTINGS, NOTIFICATION_TYPES, fetchNotificationSettings, saveNotificationSettings, type NotificationSettings } from '@/lib/notifications';
-import { openSystemSettings, syncPushRegistration, type PushStatus } from '@/lib/push';
+import { openRaceNoticeSettings, openSystemSettings, syncPushRegistration, type PushStatus } from '@/lib/push';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
@@ -49,6 +49,12 @@ export default function NotificationSettingsScreen() {
           <>
             <T variant="caption">They&apos;re turned off for RunLime in your phone&apos;s settings.</T>
             <Button label="Open phone settings" variant="secondary" onPress={openSystemSettings} />
+          </>
+        ) : null}
+        {push === 'on' && Platform.OS === 'android' ? (
+          <>
+            <T variant="caption">Not on your lock screen? Your phone keeps its own switches for RunLime&apos;s “Race updates”. Open them, and allow the lock screen there.</T>
+            <Button testID="lock-screen-settings" label="Lock screen, banner and sound" variant="secondary" onPress={() => void openRaceNoticeSettings()} />
           </>
         ) : null}
         <T variant="caption">The bell inbox always shows everything, whether phone notifications are on or not.</T>

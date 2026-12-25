@@ -179,3 +179,5 @@ Lawyer: the privacy text changes in three places (Coach data at sign-out, live l
 ## F1 result (owner, 25 Dec 07:49 TT): half
 
 Notices after check-in only came **in the app** and on the phone once it was in use, but **not on the lock screen**. So the server part of T-1 works on a real phone. Lock screen: open. Phone settings allow it (screenshots 06:53), and the run card does show there. To find out: did the notices reach the phone while locked (time shown on them), and do other apps' notices show on his lock screen?
+
+**F1 lock screen, 25 Dec 07:52 TT:** the phone's main lock-screen setting is right and RunLime is allowed there; a WhatsApp message does show on the locked phone. So the fault is on RunLime's side of the delivery (Main Reviewer had guessed the phone's setting, 0.65; wrong). For Claude Code to find out: whether the notices reach the phone while it is locked or only on unlocking (provider receipts, delivery priority, doze and HyperOS limits, how the notice is shown with the app in the background). F2 was marked good on 24 Dec on a locked phone, so compare the two. To be fixed or explained before the pilot.

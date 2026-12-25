@@ -247,3 +247,14 @@ Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 | Decision | Coach data that cannot be understood: A, as built |
 
 - 15:23 TT, 25 Dec: 02589e6 is on HOLD. Left for build 12: the pause must not travel with plain saves of Coach data (IR12-02, last part). PC-5 closed. Item 10 open.
+
+## Build 12, fourth round (owner, 25 Dec 15:29 TT)
+
+| What must be true |
+|---|
+| An ordinary save of Coach data can neither end a pain pause nor bring one back |
+| Only a pain answer turns it on; only Resume, or deleting the plan after the warning, ends it |
+| Each pain answer is told apart by a number that never goes down, not by the time. Resume ends only the pause that the person saw |
+| It stays on the phone and is never sent to the server |
+| A pause from build 10 or 11 is kept after the update |
+| Random-step test: 0 lost pauses, 0 refused Resumes, 0 resumed pauses that come back |

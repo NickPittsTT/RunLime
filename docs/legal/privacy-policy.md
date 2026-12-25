@@ -1,17 +1,17 @@
 ---
 slug: privacy
 title: Privacy Policy
-version: 2026-12-23-draft10
+version: 2026-12-25-draft11
 ---
 # RunLime Privacy Policy
 
-**DRAFT, pending legal review.** Last updated: 23 December 2026
+**DRAFT, pending legal review.** Last updated: 25 December 2026
 
 This policy says what RunLime knows about you, why, who can see it and how to remove it. RunLime is a race calendar, run and walk tracker and runners' community for Trinidad and Tobago. It is operated by {{operator_name}} ("RunLime", "we", "us"). Contact us at {{support_email}}.
 
 **The short version**
 - Your account starts **Private**. Your routes are never shown to other people.
-- Your **live position** is shared only when you choose to share it. An **emergency link** works differently: anyone who has it can see where you are.
+- Your followers never see where you are. Only an **emergency link** or message that you send yourself shares your position, and anyone who has it can see where you are.
 - Coach answers, weight, height, step readings and heart rate **stay on your phone**.
 - We don't sell your data, show ads or use third-party analytics.
 - Your account data is stored in the United States.
@@ -37,6 +37,7 @@ RunLime accounts are only for adults aged **18 and over**. We ask for your date 
 |---|---|---|
 | Whether you are going to a race, and the number of adults and children in your group | Reminders, and totals for the organiser | When you RSVP |
 | Race check-in: time and your position rounded to about 100 m | To confirm that you attended | When you tap **Check in** |
+| A record that you checked in to a race, or asked for help with it, without your position | To tell you about every later change to that race, even after a postponement cancels the check-ins | When you check in or ask for help |
 | Check-ins that failed, and requests for help with a check-in | So we can put a mistake right | When it happens |
 | Runs and walks you record: route, times, distance, pace, steps, estimated calories, shoes | Your own history and statistics | When you record. Private |
 | Speed checks on runs and shared times | To keep boards fair. Reviewers see pace and split numbers, not your route | Applies to runs and times you save |
@@ -59,7 +60,8 @@ A race's organiser, or RunLime with the organiser's permission, can publish offi
 | What | Why | Your choice |
 |---|---|---|
 | Notifications, your phone's push token and your notification settings | To tell you about races, follows, clubs and messages | You can turn types off |
-| The areas and distances you choose for race alerts | To tell you about matching races and closing dates. Alerts don't use your current position | Optional |
+| Your choice for new-race alerts (all races, only races that match your preferences, or off) and for registration deadline reminders | To tell you about races newly put on the calendar and about registration that closes soon. Alerts don't use your current position | **On for all races unless you change it**, in Notification settings |
+| The areas and distances you choose | To pick the races for you, if you choose alerts for your preferences only | Optional |
 | Support messages, the app version and whether your phone is Android or iPhone | To answer you | When you write to us. No location is added |
 | Feedback, an optional screenshot you can check first, the screen you were on, the app version and phone model | To fix and improve RunLime | Optional. No location is added |
 | Survey answers | To learn what pilot runners want. They are linked to your account so nobody answers twice | Optional |
@@ -77,20 +79,11 @@ RunLime asks for location only while you use the app. If you start a run or walk
 | **Near me** | Your phone sorts races by distance | Only you. It stays on your phone |
 | **Check in** | One position, rounded to about 100 m, is saved | RunLime administrators |
 | **Recording a run or walk** | Your route is saved to your account | Only you. We don't show it to other people |
-| **Live sharing** | Your latest position is sent to RunLime while you share | The approved followers you choose, inside the app (section 3.1) |
 | **Emergency screen** | Your position is shown on your phone and sent to an address service to find the street (section 4) | Anyone holding your phone. Nobody else unless you send it |
 | **Emergency link or message** | Your street and position are shared | **Anyone who has the link or message** (section 4) |
-| **Weather** | A rough position is sent to a weather service (section 3.2) | The weather service |
+| **Weather** | A rough position is sent to a weather service (section 3.1) | The weather service |
 
-### 3.1 Live sharing with followers
-- It starts only when you choose to share during a run or walk. You choose up to five approved followers, and the app shows you who they are.
-- Only those followers can open the link, signed in to the RunLime app. The person must still be your approved follower, and not blocked.
-- We keep only your latest position and its time. Live sharing does not build a history of where you went.
-- If your phone loses signal, followers see your last position and its time, marked as not current. After about two minutes your phone tells you.
-- It ends when you stop it, when the run ends or after 4 hours, whichever comes first. When you stop, your phone stops sending at once. If your phone has no connection at that moment, followers may still see your last position until your phone reconnects or the 4 hours end. The app tells you while this is still being closed, and keeps trying.
-- A follower can save or pass on what they saw. Share only with people you trust.
-
-### 3.2 Weather
+### 3.1 Weather
 RunLime uses the weather service **Open-Meteo**. It receives a rough position and your phone's internet address, but nothing about your account.
 - **Heat guide:** when you open it, the app sends the centre of the town you pick, or your position rounded to about 11 km if you choose "Near me".
 - **Rain and storm messages for training:** the app sends your phone's last known position rounded to about 5 km, if you already allow location. Otherwise it sends the centre of your home area. You can turn this message off on the Coach screen.
@@ -114,8 +107,6 @@ For training messages, the forecast and rough position are kept on your phone fo
 - When you stop it, the link stops showing your location. If your phone has no connection when you stop, this may take until your phone reconnects.
 - If nobody stops it, the link shows your last known street and its time for **24 hours after it ends**. Then it is removed.
 
-**Emergency sharing with followers.** You can also share your live position with followers from the Emergency screen during a run. The app shows you who can see it. It stays on if you close the message window without sending, until you stop it or it ends as in section 3.1.
-
 ### 4.1 If a runner has saved you as an emergency contact
 Runners can save up to three people's names and phone numbers. **We ask runners to tell you, and get your agreement, before they save you.** RunLime does not contact you itself. You would hear from the runner, by a message they send.
 - Your details are encrypted, and no RunLime page shows them to our administrators. They are used only when the runner chooses to message you.
@@ -133,11 +124,11 @@ An organiser can add the medical tent's location and an emergency contact's name
 ## 5. Coach, plans, steps and heart rate
 Some information never leaves your phone to go to RunLime.
 
-**Coach.** Coach keeps your goal, age band, health answers, weight and height if you give them, weekly check-ins, how each outing felt, and your plan. It uses them to suggest and adjust your plan. They are **encrypted on your phone and never sent to RunLime**, so we can't see them or recover them. They don't move to a new phone. An outing you record is saved to your account like any other, but not its link to Coach or how it felt.
+**Coach.** Coach keeps your goal, age band, health answers, weight and height if you give them, weekly check-ins, how each outing felt, and your plan. It uses them to suggest and adjust your plan. They are **encrypted on your phone and never sent to RunLime**, so we can't see them or recover them. They don't move to a new phone. When you sign out, the app asks whether to keep them on this phone or remove them (section 9). An outing you record is saved to your account like any other, but not its link to Coach or how it felt.
 
 **Weight and calories.** You can enter your weight in the tracker and, separately, in Coach. Both stay on your phone. We use weight only to estimate calories and shape your plan. When you save a run, the estimated calories are saved with it, and whether your weight was used. The weight itself is not.
 
-**Race plans and guided workouts.** Your plan and the runs you link to it stay on your phone.
+**Race plans and guided workouts.** Your plan and the runs you link to it stay on your phone. The question at sign-out covers race plans too.
 
 **Daily steps.** You choose whether to turn this on, and where steps come from:
 - **Health Connect (Android) or Apple Health (iPhone):** the app reads daily totals for up to 30 days while the steps screen is open. It doesn't keep them.
@@ -190,8 +181,8 @@ We use **no third-party analytics or advertising service**. We will update this 
 |---|---|
 | Account, profile, runs, walks, RSVPs, check-ins, follows and emergency contacts | Until you delete them or your account |
 | Sign-ups that were never finished | About 1 hour |
+| The record that you checked in to a race | Until the race or your account is deleted |
 | Failed check-ins | 30 days |
-| Live sharing position | Until sharing ends |
 | Emergency link position | Until you stop it. If nobody stops it, until 24 hours after it ends |
 | Race medical contact and medical tent details | Deleted 2 days after the race, or earlier if the organiser removes them |
 | Photos | Until you delete them, or 12 months after posting |
@@ -204,6 +195,7 @@ We use **no third-party analytics or advertising service**. We will update this 
 | Survey answers | Until the pilot review ends. Then we delete them or remove the link to you |
 | Reports and moderation decisions | While we need them to keep people safe. There is no fixed end date yet. Reports about you are deleted with your account, apart from copies of reported chat messages |
 | Record of administrator and organiser actions | Kept, with no names. After you delete your account it can't be linked to you |
+| Coach data and race plans, on your phone only | Until you remove them, choose **Remove plan** when you sign out, delete your account on that phone, or remove the app. If you chose **Keep plan**, they stay on that phone for your account |
 | Usage counts | Daily totals, not linked to anyone |
 | Pilot data | We may delete it when the pilot ends. We will tell you first |
 
@@ -213,9 +205,9 @@ We use **no third-party analytics or advertising service**. We will update this 
 - **Download your data:** Menu → Your data. The file includes your emergency contacts and links to your photos that work for 24 hours for anyone who has them, so keep it safe. After you save or share it, the app deletes its own copy. The download doesn't include things kept only on your phone.
 - **Export Coach data:** on the Coach screen. The copy you save is yours to look after.
 - **Correct your data:** edit your profile. To correct your date of birth, contact support.
-- **Change your mind:** turn off location, notifications, steps, health access, usage counts, alerts, leaderboards or live sharing at any time in the app or your phone's settings.
+- **Change your mind:** turn off location, notifications, steps, health access, usage counts, alerts or leaderboards at any time in the app or your phone's settings.
 - **Delete your Coach data:** on the Coach screen. This clears your phone only, so turn off "Let friends see I joined" separately.
-- **Sign out or switch account:** this removes Coach data, plans, weight, step readings and rain messages from the phone. Runs still waiting to upload stay on the phone for your account only.
+- **Sign out:** if you have a Coach plan or race plan, the app asks whether to **keep** it on this phone or **remove** it. A plan you keep stays encrypted and locked to your account: someone else who signs in on the phone can't open it, and it is there when you sign back in. Your weight in the tracker, step readings, saved emergency contacts and rain messages are removed from the phone either way. If your sign-in ends without you signing out and someone else signs in, your plan is kept the same way. If you delete your account from another device, a plan you kept on a phone stays there, unreadable to others, until the app is removed. Runs still waiting to upload stay on the phone for your account only.
 - **Delete your account:** in the app or at {{website}}/delete-account. See [Delete your RunLime account](/delete-account) for what is deleted, what is kept and how long it can take.
 - **Ask or complain:** write to {{support_email}}. You may also be able to complain to the data protection authority in Trinidad and Tobago.
 

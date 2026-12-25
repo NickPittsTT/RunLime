@@ -2,7 +2,7 @@
 
 From Claude Code, 24 Dec 2026. Approved by the owner on 24 Dec: a database change and its tests only.
 
-**STATUS: READY FOR THE MAIN REVIEWER, second review.** CI and the rehearsal passed on exactly this commit. No question is open with the owner.
+**STATUS: PASSED, merged and deployed on 25 Dec 2026.** No question is open.
 
 Verdict on `owner-inbox`, in `docs/owner/reviews/MIDNIGHT-FIX-REVIEW.md`, one of:
 

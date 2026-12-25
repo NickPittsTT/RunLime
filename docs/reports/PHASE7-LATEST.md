@@ -11,9 +11,25 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Owner's message of 25 Dec 2026: Parts A, B and C
+
+| Part | Status |
+|---|---|
+| **A. Midnight fix** | **Done, 25 Dec.** PASS on `dc0c0c8`. Backup with restore test [51782051088](https://github.com/NickPittsTT/RunLime/actions/runs/51782051088): 107 tables, 2,811 rows match. `main` moved to exactly `dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f`. Database deploy [51782393375](https://github.com/NickPittsTT/RunLime/actions/runs/51782393375) passed, one change. No APK |
+| **B. Server fixes** | **Ready for the Main Reviewer**, candidate below. Not merged, not deployed. [Note for the reviewer](NOTE-FOR-REVIEWERS-PART-B.md) |
+| **C. Build 12** | In progress on this branch. A separate note and PASS follow. No APK |
+
+Part B candidate:
+
+```
+ac3c9c42e801aa07b8882e08fa33b5d66558449c
+```
+
+---
+
 ## Races that run past midnight (independent review 2026-12-24-01, finding 1), 24 Dec 2026
 
-**STATUS: READY FOR THE MAIN REVIEWER, second review.** MN-1 is fixed; CI (51667786591) and the rehearsal (51667789881) passed. The Main Reviewer held `8e801a8` for MN-1; the owner answered both questions on 24 Dec. Not merged, not deployed. New candidate:
+**STATUS: DONE, merged and deployed on 25 Dec 2026.** MN-1 is fixed; CI (51667786591) and the rehearsal (51667789881) passed. The Main Reviewer held `8e801a8` for MN-1; the owner answered both questions on 24 Dec. Candidate:
 
 ```
 dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f

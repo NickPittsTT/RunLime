@@ -155,3 +155,23 @@ Accepted: IR-N01 (second postponement tells a check-in-only runner nothing; repr
 - **Q26, owner's meaning, 25 Dec 07:33 TT (replaces both readings above):** "Go live" means **live video**, as on Facebook or TikTok: selfie camera, switch to the back camera, talking to viewers from a race. Sharing a live **location** is something else and should be for emergency contacts only.
   - Live video: Main Reviewer advises not before the pilot or launch. It needs a paid streaming service, live moderation and reporting, rules for filming other people, and lawyer review; free tiers only today. Cheaper first step to discuss: a "I'm live" link to the person's own Instagram, TikTok or Facebook live, shown to followers or on the race.
   - Location to emergency contacts only: the emergency link already does this without the app. It would mean taking away live location for followers (E1 to E3). To be decided.
+
+## Owner's answers, 25 Dec 07:35 TT, and the build 12 list as it now stands (not closed: F1 is outstanding)
+
+- Q26: live video on hold (cost). The free "I'm live" link waits with it, after the pilot. **Live location for followers comes out in build 12**, also from the Emergency screen; location goes to emergency contacts only, through the emergency link.
+- Q25: yes, ask on sign-out whether to keep the Coach plan on this phone.
+
+Build 12, app:
+1. "Show it again" fix.
+2. Coach as a folding menu group, Coach caveat first.
+3. Beginner labels in the library.
+4. Drop-downs on Plans, Training and insights, Daily steps history.
+5. Autostart help text.
+6. New-race alerts: All / Only my preferences / Off, saved at once, in Notification settings and from the calendar; registration deadlines on by default (Q27, IR-N07, IR-N08).
+7. Sign-out question for the Coach plan (Q25).
+8. Take out live location for followers (Q26).
+9. Bell and inbox refresh (IR-N03).
+
+Server, no APK: midnight fix (PASS dc0c0c8, waiting to be merged); IR-N01, IR-N02, IR-N05; IR-N04 report; Q27 defaults and existing accounts.
+
+Lawyer: the privacy text changes in three places (Coach data at sign-out, live location, new-race alerts on by default).

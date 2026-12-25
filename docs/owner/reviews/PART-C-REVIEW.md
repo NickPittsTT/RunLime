@@ -1,5 +1,15 @@
 # Part C, build 12, Main Reviewer (25 Dec 2026, 11:21 TT)
 
+MAIN REVIEWER: HOLD 02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
+
+**Third candidate, 15:23 TT.** The three ways to wipe a pause (a, b, c) and PC-5 are closed. One rare fault is left in the shared save: a new pain pause can get the same name as an earlier one that was resumed, and then an old copy can end it. Two routes, one found by each reviewer, both reproduced. Medium; no sequence of taps is known, but the rule for a pain pause does not hold yet.
+
+Advice: a plain save never changes the pause; only a pain answer and Resume do. Details: `responses/2026-12-25-02-claude-03.md` on `review/independent-inbox`.
+
+---
+
+## Second candidate
+
 MAIN REVIEWER: HOLD 27dafc17ae2d35975c1497599d6e7625ebce72af
 
 **Second candidate, 13:59 TT.** Five of the six fixes are good: IR12-01, 03, 04, 05 and PC-2. IR12-02 is not closed: a pain pause that was saved can be wiped by an older copy of the Coach data, without Resume. Found by the Independent Reviewer (follow-up 01), reproduced by the Main Reviewer.

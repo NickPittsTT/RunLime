@@ -245,3 +245,5 @@ Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 | IR12-02 | A late race answer does nothing after the screen is left or the account has changed |
 | PC-5 | Sign-out removes the saved sign-in also when the phone's secure store refuses a read |
 | Decision | Coach data that cannot be understood: A, as built |
+
+- 15:23 TT, 25 Dec: 02589e6 is on HOLD. Left for build 12: the pause must not travel with plain saves of Coach data (IR12-02, last part). PC-5 closed. Item 10 open.

@@ -1,24 +1,50 @@
-# Note for the Main Reviewer: build 12 (owner's Part C, 25 Dec 2026)
+# Note for the reviewers: build 12 (owner's Part C, 25 Dec 2026)
 
 From Claude Code. App changes, plus one small database change. Not merged, not deployed, no APK.
 
-**STATUS: READY FOR THE MAIN REVIEWER, with item 10 (lock screen) OPEN.** CI passed on exactly this commit. The app code is the same since `a181977`; only check scripts and notes came after it.
+**STATUS: NEW CANDIDATE after the HOLD on `c5769ec`; ready for both reviewers, with item 10 (lock screen) OPEN.** It needs a PASS from the Main Reviewer and from the Independent Reviewer, and then the owner's yes.
 
-Verdict on `owner-inbox`, for example in `docs/owner/reviews/PART-C-REVIEW.md`, one of:
-
-```
-MAIN REVIEWER: PASS c5769ecd6154b28971aeae39aee386bcc76980f6
-```
+Verdict, each reviewer on their own branch, one of:
 
 ```
-MAIN REVIEWER: HOLD c5769ecd6154b28971aeae39aee386bcc76980f6
+PASS 27dafc17ae2d35975c1497599d6e7625ebce72af
+```
+
+```
+HOLD 27dafc17ae2d35975c1497599d6e7625ebce72af
 ```
 
 After a PASS nothing happens by itself. With the owner's yes, in this order: fresh real backup with restore test, merge exactly that commit, database deploy, then the APK.
 
 ```
-git diff ac3c9c4..c5769ec -- apps packages patches scripts supabase .github package.json
+git diff c5769ec..27dafc1 -- apps packages patches scripts supabase .github package.json
 ```
+
+All of build 12, against `main`:
+
+```
+git diff ac3c9c4..27dafc1 -- apps packages patches scripts supabase .github package.json
+```
+
+## What changed since `c5769ec`
+
+Six fixes and nothing else. No database change.
+
+| Finding | Now | Log |
+|---|---|---|
+| IR12-01, private check-in notices | `checkin_update` is off the public list. "You're checked in", "Check-in not confirmed" with the admin's reason, and "Check in again" follow the phone's own setting | C-167 |
+| IR12-02, pain pause | One check (`workoutStart.ts`) for Your training, First 5K, the race plan, the session timer and, for every guided or Coach workout, the run screen. Nothing guided starts until the phone's Coach data was read and shows no pause; it is read once more right before the start. A failed read says so, with Try again. Ordinary runs and walks never wait | C-168 |
+| IR12-02, data that cannot be understood | Never an empty plan again. The data stays as it is, guided workouts wait, and the person can try again or delete the plan, after a warning about the pause. Also: a pain answer that could not be saved holds while RunLime is open, the person is told, and it is saved with the next save | C-169 |
+| IR12-03, notification settings | A failed read shows a message and Try again: no switches, no Save. No saved row still gives the defaults | C-170 |
+| IR12-04, inbox | Label and "Mark all as read" use the full unread count. If it cannot be counted, the inbox says so. Older pages wait until after the pilot | C-171 |
+| IR12-05, sign-out | Asks first, always when a run is recorded, and says that signing out ends it. Cancel, or closing the question, touches nothing. The run is ended and saved once, by the sign-out itself | C-172 |
+| PC-2, bell | A question mark whenever the last check failed: "?" after nothing new, "2?" behind a known number | C-173 |
+
+**Red, then green.** Six changed test files (`PainGate`, `RunTracker`, `Inbox`, `SignOutPending`, `Push`, `chunkedSecureStore`) were run on the app code of `c5769ec`: 47 tests fail there, at least one for each of the six findings. On the new code all 841 app tests pass. A few of the 47 fail only because a test now reads the new return value or button of its screen; the ones named after a finding show the fault itself. `SignOut` got a guard that a recording is ended once; it was not run on the old code.
+
+**One question for the owner:** what a person can do when their Coach data cannot be understood. Built: guided workouts wait, and only the person can end that by deleting the plan after a warning. Alternatives are in the report.
+
+**Limit:** if Android loses the whole encrypted store (its key is gone), nothing is left to read, so a pause in it is gone too. The sign-in is kept in the same store and goes with it, so the person is signed out. Read in the source of expo-secure-store; not reproduced.
 
 ## What changes
 
@@ -64,9 +90,24 @@ git diff ac3c9c4..c5769ec -- apps packages patches scripts supabase .github pack
 
 ## Checks
 
+All on exactly the new candidate `27dafc1`:
+
 | Check | Result |
 |---|---|
-| CI on exactly the candidate [51794016808](https://github.com/NickPittsTT/RunLime/actions/runs/51794016808) | Green: 792 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
+| CI [51812202074](https://github.com/NickPittsTT/RunLime/actions/runs/51812202074) | Green: 841 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
+| Lock screen, Android 14 [51812204352](https://github.com/NickPittsTT/RunLime/actions/runs/51812204352) and 16 [51818484302](https://github.com/NickPittsTT/RunLime/actions/runs/51818484302) | 29 of 29 on each. 24 are the new cases: check-in approved, declined with a made-up reason, Check in again, race postponed, new race and chat; content hidden and allowed; app in the background and ended. Hidden: the check-in and chat texts are hidden, the race news shows. Allowed: all six show |
+| Steps, Coach and library, Android 14 [51812208963](https://github.com/NickPittsTT/RunLime/actions/runs/51812208963) and 11 [51812211381](https://github.com/NickPittsTT/RunLime/actions/runs/51812211381) | 44 of 44 and 21 of 21 |
+| Emergency, Android 14 [51812213771](https://github.com/NickPittsTT/RunLime/actions/runs/51812213771) and 16 [51812215872](https://github.com/NickPittsTT/RunLime/actions/runs/51812215872) | 53 of 53 on each |
+| Recording and emergency link after the app is ended, Android 14 [51812218011](https://github.com/NickPittsTT/RunLime/actions/runs/51812218011) | 51 of 51 |
+| A first try that failed: lock screen, Android 16 [51812206668](https://github.com/NickPittsTT/RunLime/actions/runs/51812206668) | The emulator did not answer basic commands, so RunLime never opened and no screen could be read. Run again on the same commit, with no change: 29 of 29 |
+
+Not run on an emulator, tests only: the slow or failed Coach read, and Cancel at sign-out during a recording. The notices were handed to the phone the way Google Play services does it; none was sent through the internet.
+
+**Earlier, on `c5769ec`** (the rehearsal still counts: the database files are the same):
+
+| Check | Result |
+|---|---|
+| CI [51794016808](https://github.com/NickPittsTT/RunLime/actions/runs/51794016808) | Green: 792 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
 | Rehearsal on a restored copy of staging [51787686626](https://github.com/NickPittsTT/RunLime/actions/runs/51787686626) | 108 tables, 2,836 rows match; the one change applied; no table lost a row |
 | Emergency, emulator [51787682311](https://github.com/NickPittsTT/RunLime/actions/runs/51787682311) and [51787684410](https://github.com/NickPittsTT/RunLime/actions/runs/51787684410) (Android 14 and 16) | 53 of 53 checks on each |
 | Steps, Coach and library, emulator [51787678063](https://github.com/NickPittsTT/RunLime/actions/runs/51787678063) (Android 14) and [51794014446](https://github.com/NickPittsTT/RunLime/actions/runs/51794014446) (Android 11) | 44 of 44 and 21 of 21; on 11 the library asks for the Coach safety notice first |
@@ -79,7 +120,7 @@ New tests were run on the old code first and failed there; each commit names the
 
 1. **An expired sign-in keeps the plans.** Before (FA-09), Coach data and plans were wiped when another person signed in after a sign-in had ended by itself. Nobody was asked, so now they are kept, locked to the first account. Weight, steps and contacts still go.
 2. **Test 057 was changed, not only added to.** It expected new-race alerts to stop for free users when Premium is on. The owner decided the opposite on 25 Dec.
-3. **Which notices show in full on the lock screen:** race postponed, cancelled, back on, check in again, new race. Reminders, organiser messages, chat, follows and clubs follow the phone's own setting, because they say more about the person. The phone's switches always win.
+3. **Which notices show in full on the lock screen (corrected 25 Dec, IR12-01):** race postponed, cancelled, back on and new race, and also registration deadline reminders, because they use the same kind as new race (`smart_race`). Everything else follows the phone's own setting: check-in notices (checked in, not confirmed, check in again), day-before reminders, organiser messages, chat, follows and clubs. The phone's switches always win.
 4. **Makers' steps.** This session cannot open the makers' help sites (network policy); each step was checked against search extracts of the makers' own pages only. Please open the pages below and compare them with `apps/mobile/src/lib/phoneHelp.ts`. If one is wrong, removing its line leaves the standard step.
 5. **The website page `/live/[id]`** is unchanged and still offers to open the app, where the person reads that live positions are gone.
 

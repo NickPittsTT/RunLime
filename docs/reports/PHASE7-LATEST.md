@@ -17,21 +17,15 @@ partly checked; **Low** = not checked.
 |---|---|
 | **A. Midnight fix** | **Done, 25 Dec.** PASS on `dc0c0c8`. Backup with restore test [51782051088](https://github.com/NickPittsTT/RunLime/actions/runs/51782051088): 107 tables, 2,811 rows match. `main` moved to exactly `dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f`. Database deploy [51782393375](https://github.com/NickPittsTT/RunLime/actions/runs/51782393375) passed, one change. No APK |
 | **B. Server fixes** | **Done, 25 Dec.** PASS and the owner's yes on `ac3c9c4`. Backup with restore test [51786214882](https://github.com/NickPittsTT/RunLime/actions/runs/51786214882): 107 tables, 2,819 rows match. `main` moved to exactly `ac3c9c42e801aa07b8882e08fa33b5d66558449c`. Database deploy [51786522743](https://github.com/NickPittsTT/RunLime/actions/runs/51786522743) passed. No APK. [Note](NOTE-FOR-REVIEWERS-PART-B.md) |
-| **C. Build 12** | HOLD on `c5769ec` answered: the six fixes are built and tested. **New candidate below, ready for both reviewers.** Item 10 (lock screen) stays **OPEN** until the phone test. [Note for the reviewers](NOTE-FOR-REVIEWERS-PART-C.md). Not merged, not deployed, no APK |
+| **C. Build 12** | HOLD on `27dafc1` answered: the pain pause (IR12-02) and sign-out (PC-5) are fixed and tested. **New candidate below, ready for both reviewers.** Item 10 (lock screen) stays **OPEN** until the phone test. [Note for the reviewers](NOTE-FOR-REVIEWERS-PART-C.md). Not merged, not deployed, no APK |
 
 Part C candidate:
 
 ```
-27dafc17ae2d35975c1497599d6e7625ebce72af
+02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
 ```
 
-**One question for the owner (IR12-02).** Coach data that is on the phone but cannot be understood: RunLime cannot tell if the person is paused for pain. How may they go on?
-
-| | Choice | For | Against |
-|---|---|---|---|
-| A | **Built now.** Guided workouts wait. The person can try again, or delete the plan after a warning that a pain pause goes with it | The pause never goes without the person's own choice; nobody is stuck | The plan and history are lost if they delete it |
-| B | As A, but after deleting, Coach starts paused, and Resume is needed | One more step before a guided workout | Says "paused for pain" to people who had none |
-| C | No delete button; only an update of RunLime can open it | Nothing can be lost | Guided workouts can stay closed for a long time |
+**Decided by the owner, 25 Dec 2026:** Coach data that cannot be understood = choice A. Guided workouts wait; the person can try again, or delete the plan after a warning that a pain pause goes with it.
 
 ---
 

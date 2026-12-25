@@ -2,31 +2,50 @@
 
 From Claude Code. App changes, plus one small database change. Not merged, not deployed, no APK.
 
-**STATUS: NEW CANDIDATE after the HOLD on `c5769ec`; ready for both reviewers, with item 10 (lock screen) OPEN.** It needs a PASS from the Main Reviewer and from the Independent Reviewer, and then the owner's yes.
+**STATUS: NEW CANDIDATE after the HOLD on `27dafc1`; ready for both reviewers, with item 10 (lock screen) OPEN.** It needs a PASS from the Main Reviewer and from the Independent Reviewer, and then the owner's yes.
 
 Verdict, each reviewer on their own branch, one of:
 
 ```
-PASS 27dafc17ae2d35975c1497599d6e7625ebce72af
+PASS 02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
 ```
 
 ```
-HOLD 27dafc17ae2d35975c1497599d6e7625ebce72af
+HOLD 02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
 ```
 
 After a PASS nothing happens by itself. With the owner's yes, in this order: fresh real backup with restore test, merge exactly that commit, database deploy, then the APK.
 
 ```
-git diff c5769ec..27dafc1 -- apps packages patches scripts supabase .github package.json
+git diff 27dafc1..02589e6 -- apps packages patches scripts supabase .github package.json
 ```
 
 All of build 12, against `main`:
 
 ```
-git diff ac3c9c4..27dafc1 -- apps packages patches scripts supabase .github package.json
+git diff ac3c9c4..02589e6 -- apps packages patches scripts supabase .github package.json
 ```
 
-## What changed since `c5769ec`
+## What changed since `27dafc1`
+
+Two fixes and nothing else. No database change, no change to the native patch or the check scripts.
+
+| Finding | Now | Log |
+|---|---|---|
+| IR12-02, the one place that saves | `writeCoach` in `coachStore.ts` is the only writer. In the same turn it reads what is stored and keeps a pause that the new copy does not know of. A Resume names the pause that it ends (`resumedPain`), so no clock is compared: the same moment, or a phone clock set back, makes no difference, and a Resume of an earlier pause does not end a later one. A screen that did not know of the pause shows it after its save. Coach data that can't be read is not saved over | C-174 |
+| IR12-02, a) Home | Joining a season is applied to what is stored now, not to the copy that Home read earlier | C-174 |
+| IR12-02, b) and c) a late answer about the race | After the screen was left, or for another account: no save, no notice. The next visit asks again. While the screen is open, the change is applied to what is stored now | C-175 |
+| PC-5, sign-out | A removal deletes without reading when the store refuses reads. **Found while testing:** the Supabase client itself reads the sign-in before it signs out and gives up when that read is refused, before it removes anything; so with a store that keeps refusing, the sign-in stayed in `c5769ec` too. Sign-out now removes it directly in that case and RunLime shows signed out. If even the delete is refused, RunLime does not say that it is signed out | C-176 |
+
+**Red, then green.** `PauseKept` (new), `SignOutRefused` (new) and `chunkedSecureStore` were run on the app code of `27dafc1`: 21 tests fail there, among them a, b, c and PC-5. All 871 app tests pass on the new code. `PauseKept` renders the real Home and Train for an event screens, and reads the saved data again as a newly opened app would. It covers the late, failed and finished refresh; Resume in the same moment and after the clock was set back; pain again after Resume; another account; and a pause saved by build 10. That ordinary runs start while paused is in `RunTracker`; it passed before as well.
+
+**One old test changed:** `EventPlan`, "pain saved by build 10". It saved older data over a pause, which is now refused, so it empties the phone first.
+
+**Behaviour to know:** starting a new plan or a new race plan from an old copy also keeps the pause. Only Resume or deleting the plan ends it, as the owner decided.
+
+**Limit of PC-5:** when the store refuses the read, the server is not told about the sign-out, because the client can't read the sign-in. The sign-in is gone from the phone.
+
+## What changed from `c5769ec` to `27dafc1`
 
 Six fixes and nothing else. No database change.
 
@@ -42,7 +61,7 @@ Six fixes and nothing else. No database change.
 
 **Red, then green.** Six changed test files (`PainGate`, `RunTracker`, `Inbox`, `SignOutPending`, `Push`, `chunkedSecureStore`) were run on the app code of `c5769ec`: 47 tests fail there, at least one for each of the six findings. On the new code all 841 app tests pass. A few of the 47 fail only because a test now reads the new return value or button of its screen; the ones named after a finding show the fault itself. `SignOut` got a guard that a recording is ended once; it was not run on the old code.
 
-**One question for the owner:** what a person can do when their Coach data cannot be understood. Built: guided workouts wait, and only the person can end that by deleting the plan after a warning. Alternatives are in the report.
+**Decided by the owner, 25 Dec (choice A):** when Coach data cannot be understood, guided workouts wait, and only the person can end that by deleting the plan after a warning.
 
 **Limit:** if Android loses the whole encrypted store (its key is gone), nothing is left to read, so a pause in it is gone too. The sign-in is kept in the same store and goes with it, so the person is signed out. Read in the source of expo-secure-store; not reproduced.
 
@@ -90,7 +109,18 @@ Six fixes and nothing else. No database change.
 
 ## Checks
 
-All on exactly the new candidate `27dafc1`:
+All on exactly the new candidate `02589e6`:
+
+| Check | Result |
+|---|---|
+| CI [51827901802](https://github.com/NickPittsTT/RunLime/actions/runs/51827901802) | Green: 871 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
+| Steps, Coach and library, Android 14 [51827904388](https://github.com/NickPittsTT/RunLime/actions/runs/51827904388) | 44 of 44. Includes: a pain answer pauses Coach, Train for an event and the library; a season joined from Coach while paused; still paused after it; Resume ends it |
+| Steps, Coach and library, Android 11 [51827906622](https://github.com/NickPittsTT/RunLime/actions/runs/51827906622) | 21 of 21 |
+| Recording, emergency link and sign-in after the app is ended, Android 14 [51827909080](https://github.com/NickPittsTT/RunLime/actions/runs/51827909080) | 51 of 51 |
+
+Not run on an emulator, tests only: the late and failed answers (a, b and c) and a secure store that refuses reads; an emulator can't be made to do these on demand.
+
+**Earlier, on `27dafc1`.** Lock screen, Emergency and their Android parts were not changed since, so they were not run again:
 
 | Check | Result |
 |---|---|

@@ -59,14 +59,17 @@ git diff ac3c9c4..(commit follows) -- apps packages patches scripts supabase .gi
 
 **What is in build 12 for this, and what it is worth:**
 
-1. News about a race is marked public (C-166). It corrects a real fault on plain Android for people who hide sensitive content. **It probably does not help on the Redmi**, which does not hide content.
+1. News about a race is marked public (C-166). It corrects a real fault on plain Android for people who hide sensitive content. On Android 16 it was seen to work, and a chat message stays hidden (run [51788220658](https://github.com/NickPittsTT/RunLime/actions/runs/51788220658)). Limit, seen on Android 14: when two or more RunLime notices wait, Android puts them under a group heading of its own, which is private, and the phone then hides the group. **It probably does not help on the Redmi**, which does not hide content.
 2. "Lock screen, banner and sound" in Notification settings opens Android's page for the "Race updates" switches (C-165). Useful where a switch is off. **It is not the fix for the Redmi**, where the switch is on.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| All | Running |
+| CI on `6c98e96`, same app code [51788222785](https://github.com/NickPittsTT/RunLime/actions/runs/51788222785) | Green: 792 app, 487 shared, 81 database files with 1,449 checks, 53 web tests |
+| Rehearsal on a restored copy of staging [51787686626](https://github.com/NickPittsTT/RunLime/actions/runs/51787686626) | 108 tables, 2,836 rows match; the one change applied; no table lost a row |
+| Emergency, emulator [51787682311](https://github.com/NickPittsTT/RunLime/actions/runs/51787682311) and [51787684410](https://github.com/NickPittsTT/RunLime/actions/runs/51787684410) (Android 14 and 16) | 53 of 53 checks on each |
+| Steps and library on Android 14 and 11; lock screen on Android 14 and 16; CI on the final commit | Running. First tries on 11 and on the lock screen stopped on faults in the check scripts, corrected in `c5769ec` |
 
 New tests were run on the old code first and failed there; each commit names them.
 

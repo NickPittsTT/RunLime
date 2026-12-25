@@ -40,7 +40,7 @@ select is((select data ->> 'event_id' from public.notifications where kind = 'ra
 select tests.authenticate_as(:'ben');
 select is((select count(*)::int from public.notifications where kind = 'race_postponed'), 1, 'Maybe also hears about it');
 select tests.authenticate_as(:'cat');
-select is((select count(*)::int from public.notifications), 0, 'Not going hears nothing');
+select is((select count(*)::int from public.notifications where kind <> 'smart_race'), 0, 'Not going hears nothing (besides the new-race alert, 074)');
 select tests.authenticate_as(:'admin', 'aal2');
 select public.change_event_status(:'race', 'cancelled', 'Venue unavailable', null);
 select public.change_event_status(:'race', 'published', '', null);
@@ -49,7 +49,7 @@ select is((select count(*)::int from public.notifications where kind in ('race_c
 select is((select title from public.notifications where kind = 'race_back_on'), 'Notify 5K is back on: Fri 01 Aug 2031, 6:00 am', 'back on with the original date');
 
 -- ---------- Preferences ----------
-insert into public.notification_settings (user_id, race_changes) values (:'ana', false);
+insert into public.notification_settings (user_id, race_changes) values (:'ana', false) on conflict (user_id) do update set race_changes = false;
 select tests.authenticate_as(:'admin', 'aal2');
 select public.change_event_status(:'race', 'postponed', 'Second postponement', null);
 select tests.authenticate_as(:'ana');

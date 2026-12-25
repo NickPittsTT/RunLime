@@ -64,6 +64,7 @@ jobs:
       - name: Build secret scan self-test (fake values) and test tooling stays out of the app
         run: |
           node scripts/scan-build-secrets.test.mjs
+          node scripts/race-notice-delivery.test.mjs
           node scripts/check-app-boundaries.mjs
 
   e2e-web:

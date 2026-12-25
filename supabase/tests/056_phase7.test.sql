@@ -82,7 +82,7 @@ update public.events set status='published',published_at=now(),registration_clos
 select public.send_deadlines();
 select public.send_deadlines();
 select is((select count(*)::int from public.notifications where user_id=:'runner' and kind='smart_race'),2,'Publication and one deadline');
-select is((select count(*)::int from public.notifications where user_id=:'other' and kind='smart_race'),0,'No unsolicited alerts');
+select is((select count(*)::int from public.notifications where user_id=:'other' and kind='smart_race'),2,'Q27: on by default, without settings or preferences (074 covers the three choices)');
 select tests.authenticate_as(:'other');
 select throws_ok(format('select public.event_tools(%L)',:'race'),'42501',null,'Event team only');
 select throws_ok(format('select public.change_event_tool(%L,''approve'')',:'race'),'42501',null,'No self-approval');

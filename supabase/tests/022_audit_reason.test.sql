@@ -28,7 +28,7 @@ select is((select starts_at from public.events where id = :'race'), '2031-10-31T
 select is((select reason from audit.log where table_name = 'events' and row_id = :'race' and 'starts_at' = any (changed_fields) order by id desc limit 1),
   'Restore real date after Phase 2 testing', 'the audit entry carries the reason');
 select is((select reason from audit.log where table_name = 'events' and row_id = :'race' and action = 'insert'), null, 'ordinary changes have no reason');
-select is((select count(*)::int from public.notifications where user_id = :'ann' and data ->> 'event_id' = :'race'), 0, 'a date correction on a published race notifies nobody');
+select is((select count(*)::int from public.notifications where user_id = :'ann' and data ->> 'event_id' = :'race' and kind <> 'smart_race'), 0, 'a date correction on a published race notifies nobody');
 
 select * from finish();
 rollback;

@@ -18,13 +18,20 @@ async function show(title, query) {
   else console.log('  (none)');
 }
 const utc = (c) => `to_char(${c} at time zone 'UTC', 'MM-DD HH24:MI:SS')`;
+console.log(`How to read this (IR-N04), four separate steps:
+  made         the notice exists in the inbox (bell) of the account
+  tries        how often the sender picked it up for the phone
+  handed_over  the sender finished with it: Expo took it, or the account had no phone to send to
+  receipt      what Google answered to Expo about 15 minutes later (totals only, in the sender answers below)
+An accepted receipt means Google took it. It does not show that the phone displayed it, or displayed it while locked.`);
 await show('Race notices, last 24 h (UTC): made, handed over, phones the account has now', `
-  select n.kind, ${utc('n.created_at')} as made, ${utc('n.push_sent_at')} as handed_over, n.push_attempts as tries,
+  select n.kind, case when n.kind = 'smart_race' then case when n.data ->> 'deadline' = 'true' then 'deadline' else 'new_race' end else '-' end as what,
+         ${utc('n.created_at')} as made, ${utc('n.push_sent_at')} as handed_over, n.push_attempts as tries,
          dense_rank() over (order by n.user_id) as account,
          (select count(*) from public.push_tokens t where t.user_id = n.user_id)::int as phones
     from public.notifications n
-   where n.kind in ('race_postponed', 'race_cancelled', 'race_back_on') and n.created_at > now() - interval '24 hours'
-   order by n.created_at, n.user_id`);
+   where n.kind in ('race_postponed', 'race_cancelled', 'race_back_on', 'race_reminder', 'organiser_message', 'checkin_update', 'smart_race') and n.created_at > now() - interval '24 hours'
+   order by n.created_at, n.user_id limit 200`);
 await show('Sender answers that sent, retried, failed or checked receipts (UTC; kept about 6 h)', `
   select ${utc('created')} as answered, status_code as http, timed_out,
          case when content like '{%' then left(regexp_replace(content, '[^{}":,a-zA-Z0-9_]', '', 'g'), 300) end as answer

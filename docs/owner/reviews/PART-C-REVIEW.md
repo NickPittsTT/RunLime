@@ -1,8 +1,22 @@
 # Part C, build 12, Main Reviewer (25 Dec 2026, 11:21 TT)
 
-MAIN REVIEWER: PASS c5769ecd6154b28971aeae39aee386bcc76980f6
+MAIN REVIEWER: HOLD c5769ecd6154b28971aeae39aee386bcc76980f6
 
-The PASS is for the code. **Item 10 (lock screen) stays OPEN** and blocks the pilot until a race notice and a chat notice show on the lock screen of a real phone. Merge, database deploy and APK each wait for the owner's yes. He also wants the Independent Reviewer to check this same commit before the APK. First step then: a fresh real backup with restore test.
+**Changed at 11:55 TT.** The PASS of 11:21 TT is withdrawn after the Independent Reviewer's message 2026-12-25-02. All five findings were checked and accepted:
+
+| ID | In short | When |
+|---|---|---|
+| IR12-01 High | Personal check-in notices, with the admin's reason, are forced to show on a locked phone that hides content. New in build 12; the Main Reviewer missed it, and choice 3 below is no longer accepted as it is | Before build 12 |
+| IR12-02 High | A guided workout can be started before the pain pause is known, for the whole visit if the phone's secure store cannot be read. Also in `race-training.tsx` and `session-timer.tsx` | Before build 12 |
+| IR12-03 Medium | After a failed read, Save turns six notification choices back on | Build 12 |
+| IR12-04 Low to Medium | Past 100 notices the bell can show unread while the inbox says "All caught up" | Label and Mark all in build 12 |
+| IR12-05 Medium | Sign-out ends a recording before it asks; Cancel cannot bring it back | Before build 12 |
+
+Details: `docs/independent-review/responses/2026-12-25-02-claude-01.md` on `review/independent-inbox`. The rest below is the review of 11:21 TT, kept as it was.
+
+---
+
+*(11:21 TT)* The PASS is for the code. **Item 10 (lock screen) stays OPEN** and blocks the pilot until a race notice and a chat notice show on the lock screen of a real phone. Merge, database deploy and APK each wait for the owner's yes. He also wants the Independent Reviewer to check this same commit before the APK. First step then: a fresh real backup with restore test.
 
 ## Checked
 

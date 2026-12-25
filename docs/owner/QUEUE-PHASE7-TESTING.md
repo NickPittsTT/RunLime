@@ -219,3 +219,5 @@ The Part C note says the owner has not yet looked at the switch for "Race update
 So the switch is not the cause. Build 11 has the switch on and still shows nothing. The cause on that phone is not proven, and marking race news as public is not proven to fix it.
 
 - 11:21 TT, 25 Dec: build 12 has the Main Reviewer's PASS at c5769ec. Item 10 open. Claude Code's phone test (sound while locked, time of arrival) is still to be done on build 11, best before the APK. Follow-ups PC-1 to PC-4 are in PART-C-REVIEW.md.
+
+- 11:55 TT, 25 Dec: build 12 is on HOLD at c5769ec (IR12-01 to IR12-05, see PART-C-REVIEW.md). Menu audit of 2026-12-25-02: not decided; advice is after the pilot, first Past races, Retired shoes and the admin console.

@@ -487,12 +487,12 @@ export function recordFeel(data: CoachData, date: string, answer: Feel): CoachDa
   return answer === 'pain' ? showPain(next) : next;
 }
 /** Resume after a pain pause: the goal plan goes one week back, starting this week; a race plan or focus programme
- *  carries on from its own week. Saving this copy ends nothing: resumePain does. */
+ *  carries on from its own week. Never before week 1: a phone clock set back must not refuse a Resume. Saving this copy ends nothing: resumePain does. */
 export function resumeCoach(data: CoachData, today = todayTT()): CoachData {
   const running = data.state?.status === 'paused' || data.state?.status === 'active';
   return {
     ...data, notes: [], resumedAt: new Date().toISOString(), pain: { n: data.pain.n, on: false },
-    ...(data.state && running ? { state: { ...resume(data.state), week: weekOf(data, today) } } : {}),
+    ...(data.state && running ? { state: { ...resume(data.state), week: Math.max(1, weekOf(data, today)) } } : {}),
   };
 }
 export function recordWeek(data: CoachData, week: number, answer: Feel | undefined, weightKg: number | undefined): CoachData {

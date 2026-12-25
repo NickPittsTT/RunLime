@@ -4,6 +4,7 @@
  */
 import { Alert } from 'react-native';
 import { coachSetup, day } from '@runlime/shared/training';
+import { moveThemed, startThemed } from '@/lib/coachJourney';
 import type { CoachData } from '@/lib/coachStore';
 
 const mockStore = new Map<string, string>();
@@ -97,6 +98,14 @@ describe('the goal plan', () => {
     await store.saveCoach('a', p);
     expect((await store.loadCoach('a')).state!.status).toBe('active');
   });
+  it('Resume works also when the phone’s clock was set back to before the plan began', async () => {
+    await store.saveCoach('a', planned());
+    await store.reportPain('a');
+    at('2026-12-10T15:00:00Z');
+    await resume(await store.loadCoach('a'));
+    reopen();
+    expect(await store.loadCoach('a')).toMatchObject({ pain: { on: false }, state: { status: 'active', week: 1 } });
+  });
   it('a pain answer that was resumed does not pause the plan again when its week closes', async () => {
     await store.saveCoach('a', store.recordFeel(planned(), '2026-12-25', 'pain'), 'pain');
     await resume(await store.loadCoach('a'));
@@ -106,6 +115,35 @@ describe('the goal plan', () => {
     reopen();
     expect(await paused()).toBe(false);
   });
+});
+
+const input = { today: '2026-12-25', raceDate: '2027-05-01', distance: '10k' as const, ability: 'expert' as const, days: 4 };
+const setup = () => coachSetup.parse({ goal: 'walk_more', level: 'walk_30', days: 3, sessionMinutes: 30, readiness: {} });
+const routes: Record<string, (d: CoachData) => CoachData> = {
+  'a new goal plan': (d) => store.beginPlan(d, setup(), MONDAY),
+  'a new goal plan from the level reached': (d) => store.beginPlan(d, setup(), MONDAY, true),
+  'a new race plan': (d) => store.beginEvent(d, input),
+  'the race plan ended': (d) => store.endEvent(d),
+  'the race cancelled': (d) => store.applyRaceChange(d, { date: '2027-05-01', status: 'cancelled' }).data,
+  'the race moved': (d) => store.applyRaceChange(d, { date: '2027-06-05', status: 'postponed' }).data,
+  'a focus programme': (d) => startThemed(d, 'walk-further', MONDAY),
+  'a focus programme ended': (d) => moveThemed(startThemed(d, 'walk-further', MONDAY), 'end', MONDAY),
+  'weeks that passed': (d) => store.advance(d, MONDAY + 35),
+  'an empty copy': () => store.emptyCoach(),
+  'a copy that says it is not paused': (d) => ({ ...d, ...('pain' in d ? { pain: { n: 99, on: false } } : { painAt: undefined }), state: { ...d.state!, status: 'active' } }),
+};
+it.each(Object.entries(routes))('%s, from a copy from before or during the pause: does not end it, nor bring it back after Resume', async (_, change) => {
+  const before = store.beginEvent(planned(), input);
+  await store.saveCoach('a', before);
+  await store.reportPain('a');
+  const during = await store.loadCoach('a');
+  for (const copy of [before, during]) {
+    await store.saveCoach('a', change(copy));
+    expect(await paused()).toBe(true);
+  }
+  await resume(await store.loadCoach('a'));
+  await store.saveCoach('a', change(during));
+  expect(await paused()).toBe(false);
 });
 
 it('after the plan was deleted, a Resume from before does not end a new pause', async () => {
@@ -153,7 +191,7 @@ it.each([1, 2, 3, 4])('random steps, seed %i: no lost pause, no refused Resume, 
   const model: Record<string, Model> = {};
   const copies: Record<string, Copy[]> = {};
   const count = { pain: 0, painFailed: 0, resumed: 0, oldResume: 0, resumeFailed: 0, saved: 0, oldPaused: 0, oldResumed: 0, saveFailed: 0, reopened: 0, deleted: 0 };
-  const faults = { lost: 0, refused: 0, back: 0, plan: 0, number: 0 };
+  const faults = { lost: 0, refused: 0, back: 0, plan: 0, number: 0, /** refused although the phone worked */ failed: 0 };
   let answers = 0;
   const now = (u: string) => { const m = model[u]!; return m.held === undefined ? { on: m.on, seen: m.seen } : { on: true, seen: m.held }; };
   const settle = (u: string) => { model[u] = now(u); }; // a save that worked also saves what was held
@@ -178,6 +216,7 @@ it.each([1, 2, 3, 4])('random steps, seed %i: no lost pause, no refused Resume, 
         : how === 2 ? store.saveCoach(u, store.recordFeel(copy.data, date(), 'pain'), 'pain') : store.saveCoach(u, store.recordWeek(copy.data, 1, 'pain', undefined), 'pain');
       const ok = await job.then(() => true, () => false);
       answers++;
+      if (!ok && !broken) faults.failed++;
       if (ok) model[u] = { on: true, seen: answers }; else model[u]!.held = answers;
       count[ok ? 'pain' : 'painFailed']++;
     } else if (act < 45) {
@@ -185,6 +224,7 @@ it.each([1, 2, 3, 4])('random steps, seed %i: no lost pause, no refused Resume, 
       const from = r.chance(0.6) ? copies[u]!.at(-1)! : copy;
       if (from.on) {
         const ok = await resume(from.data, u).then(() => true, () => false);
+        if (!ok && !broken) faults.failed++;
         const right = before.on && before.seen === from.seen;
         if (ok && right) model[u] = { on: false, seen: before.seen };
         count[!ok ? 'resumeFailed' : right ? 'resumed' : 'oldResume']++;
@@ -196,6 +236,7 @@ it.each([1, 2, 3, 4])('random steps, seed %i: no lost pause, no refused Resume, 
         : kind === 3 ? store.advance(d) : store.recordWeek(d, 1, 'easy', 80);
       const ok = await store.saveCoach(u, data).then(() => true, () => false);
       if (ok) settle(u);
+      else if (!broken) faults.failed++;
       count[ok ? 'saved' : 'saveFailed']++;
       if (ok && copy.seen !== before.seen) count[copy.on ? 'oldPaused' : 'oldResumed']++;
     } else if (act < 98) {
@@ -230,6 +271,6 @@ it.each([1, 2, 3, 4])('random steps, seed %i: no lost pause, no refused Resume, 
       if (is !== want.on) { model[v] = { on: is, seen: want.seen }; copies[v]!.at(-1)!.on = is; }
     }
   }
-  expect(faults).toEqual({ lost: 0, refused: 0, back: 0, plan: 0, number: 0 });
+  expect(faults).toEqual({ lost: 0, refused: 0, back: 0, plan: 0, number: 0, failed: 0 });
   for (const [what, n] of Object.entries(count)) expect([what, n > 5]).toEqual([what, true]); // each kind really happened
 }, 120_000);

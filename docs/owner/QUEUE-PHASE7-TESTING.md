@@ -205,3 +205,15 @@ He noticed fixes aimed at Xiaomi phones. His Redmi is where a fault was seen, no
 
 - **Part B: yes to merge and staging deploy** of `ac3c9c42e801aa07b8882e08fa33b5d66558449c`, after a fresh real backup with restore test. No APK.
 - **PB-1: new-race alerts stay free forever.** `smart_alerts` (new races and registration deadline reminders share it) goes on the never-paywalled list, in the database and the app, with a test. With Part C.
+
+## Item 10, answers to Claude Code's three lock-screen questions (already tested on build 11, 25 Dec)
+
+The Part C note says the owner has not yet looked at the switch for "Race updates". He has: screenshots sent 06:53 to 06:55 TT.
+
+| Question | Answer |
+|---|---|
+| 1. Is there a "Lock screen" switch under Race updates, and is it on? | Yes, and it is **on**. Sound and vibration are on too |
+| 2. With it on and the phone locked, does the next race notice show? | **No.** Tested, then repeated at 08:02 TT with the phone locked and left alone. The notices do come in and float after the unlock |
+| 3. Does WhatsApp show its message text there, or only that there is a message? | WhatsApp **does show** on the same lock screen. Whether the text shows or only "new message" was not recorded: asked the owner 08:58 TT |
+
+So the switch is not the cause. Build 11 has the switch on and still shows nothing. The cause on that phone is not proven, and marking race news as public is not proven to fix it.

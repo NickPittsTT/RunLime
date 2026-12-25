@@ -221,3 +221,16 @@ So the switch is not the cause. Build 11 has the switch on and still shows nothi
 - 11:21 TT, 25 Dec: build 12 has the Main Reviewer's PASS at c5769ec. Item 10 open. Claude Code's phone test (sound while locked, time of arrival) is still to be done on build 11, best before the APK. Follow-ups PC-1 to PC-4 are in PART-C-REVIEW.md.
 
 - 11:55 TT, 25 Dec: build 12 is on HOLD at c5769ec (IR12-01 to IR12-05, see PART-C-REVIEW.md). Menu audit of 2026-12-25-02: not decided; advice is after the pilot, first Past races, Retired shoes and the admin console.
+
+## Build 12, fixes after the two reviews (owner, 25 Dec 11:56 TT)
+
+| ID | What must be true |
+|---|---|
+| IR12-01 | `checkin_update` is off the public list. Only race postponed, cancelled, back on and new race are public |
+| IR12-02 | No guided or Coach workout starts until the pain pause is known; Try again after a failed read. Training, race training and session timer. Ordinary runs stay open |
+| IR12-03 | A failed read of notification settings is not taken for defaults; no Save until loaded |
+| IR12-04 | Inbox label and Mark all as read use the full unread count. Older pages: later |
+| IR12-05 | Sign-out asks first. Cancel or closing the question leaves the recording, its service and the link untouched |
+| PC-2 | A failed later check shows on the bell, also when it showed nothing new before |
+
+Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).

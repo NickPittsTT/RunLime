@@ -2,22 +2,22 @@
 
 From Claude Code. App changes, plus one small database change. Not merged, not deployed, no APK.
 
-**STATUS: @@STATUS@@**
+**STATUS: CHECKS RUNNING, do not review yet. The candidate commit follows when they pass.**
 
 Verdict on `owner-inbox`, for example in `docs/owner/reviews/PART-C-REVIEW.md`, one of:
 
 ```
-MAIN REVIEWER: PASS @@SHA@@
+MAIN REVIEWER: PASS (commit follows)
 ```
 
 ```
-MAIN REVIEWER: HOLD @@SHA@@
+MAIN REVIEWER: HOLD (commit follows)
 ```
 
 After a PASS nothing happens by itself. With the owner's yes, in this order: fresh real backup with restore test, merge exactly that commit, database deploy, then the APK.
 
 ```
-git diff ac3c9c4..@@SHORT@@ -- apps packages patches scripts supabase .github package.json
+git diff ac3c9c4..(commit follows) -- apps packages patches scripts supabase .github package.json
 ```
 
 ## What changes
@@ -38,13 +38,27 @@ git diff ac3c9c4..@@SHORT@@ -- apps packages patches scripts supabase .github pa
 
 ## Item 10: the cause
 
-@@TEN@@
+**Where the fault was seen:** on one phone only, the owner's Xiaomi Redmi. The notices arrive there and WhatsApp does show on its lock screen.
+
+| Checked | Result |
+|---|---|
+| Server, Expo, Google | Fine: the notices arrive |
+| Plain Android 14 and 16 (emulator, PIN), old code, normal setting | Race notices **show** in full: app in the background, open when the phone was locked, and ended |
+| The same, with "hide sensitive content" on | The text is **hidden**. RunLime left its notices at Android's default, private |
+| The Redmi's own switches | **Not proven.** HyperOS has a lock-screen switch for each app and, by reports, for each kind of notice ("Race updates"). The app's switch is on; the owner has not yet looked at the one for "Race updates" |
+
+So there are two causes, and one of them still needs a look at the owner's phone:
+
+1. **Proven on plain Android:** notices are private by default, so a phone that hides private notices hides race news. Fix: news about a race is marked public, Android's own setting for this. Google's library draws the notice while the app is not in front and offers this only in the message, which Expo's service does not pass on as far as we could find; so the app sets it on arrival, in a small patch to `expo-notifications`, built and checked like the two older patches.
+2. **Likely on the Redmi:** the phone's own switch for "Race updates". Android does not let an app change it. Fix: Notification settings has "Lock screen, banner and sound", which opens Android's page for exactly that switch, on every make of phone.
+
+The marking alone may not make notices appear on the Redmi. That is only known after build 12 is on that phone, or when the switch has been looked at.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-@@CHECKS@@
+| All | Running |
 
 New tests were run on the old code first and failed there; each commit names them.
 

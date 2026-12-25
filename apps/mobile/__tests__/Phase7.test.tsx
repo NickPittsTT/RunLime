@@ -14,6 +14,7 @@ const mockRpc = jest.fn();
 const mockSettings: Record<string,unknown> = {};
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({ useRouter:() => ({ push:mockPush }), useFocusEffect:() => undefined }));
+jest.mock('@/lib/useCoach', () => ({ useCoach:() => ({ data:jest.requireActual('@/lib/coachStore').emptyCoach(), update:jest.fn(), check:jest.fn() }) }));
 jest.mock('@/state/session', () => ({ useSession:() => ({ session:{ user:{ id:mockOwner } } }) }));
 jest.mock('@/lib/supabase', () => ({ supabase:{ auth:{getSession:async () => ({data:{session:{user:{id:mockOwner}}}})}, rpc:(...a:unknown[]) => mockRpc(...a) } }));
 jest.mock('@/lib/settings', () => ({ usePublicSettings:() => mockSettings,readPublicSetting:async (_:string,d:unknown) => d }));

@@ -6,6 +6,7 @@ import { captureRef } from 'react-native-view-shot';
 import { coachRules, reviewPrompts, strengthFor, weightTrend, yearReview, type YearReview } from '@runlime/shared/training';
 import { colors } from '@runlime/ui-tokens';
 import { Feature } from '@/components/Feature';
+import { StartGate } from '@/components/StartGate';
 import { Button, Notice, Row, Screen, T } from '@/components/ui';
 import { shareAndDrop } from '@/lib/exportFile';
 import { markReviewed, sixMonthReview } from '@/lib/coachJourney';
@@ -135,7 +136,8 @@ function Year({ year, outings }: { year: number; outings: ReturnType<typeof useC
 
 export default function CoachReview() {
   const kind = String(useLocalSearchParams<{ kind?: string }>().kind ?? 'six-month');
-  const { data, update, outings } = useCoach();
+  const coach = useCoach();
+  const { data, update, outings } = coach;
   const ready = data && !data.reviewed[kind] && (kind !== 'six-month' || sixMonthReview(data, []).days >= coachRules.journey.reviewDays);
   useEffect(() => {
     if (ready && data) update(markReviewed(data, kind));
@@ -144,7 +146,7 @@ export default function CoachReview() {
   return (
     <Screen testID="coach-review">
       <Feature id="coach" title="Coach">
-        {!data ? <T variant="muted">Loading…</T> : year ? <Year year={Number(year)} outings={outings} /> : <SixMonths data={data} outings={outings} />}
+        {!data || coach.failed ? <StartGate coach={coach} /> : year ? <Year year={Number(year)} outings={outings} /> : <SixMonths data={data} outings={outings} />}
       </Feature>
     </Screen>
   );

@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { coachRules, planCatalogue, type CataloguePlan, type EventDistance } from '@runlime/shared/training';
 import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { FoldHeader } from '@/components/FoldHeader';
+import { StartGate } from '@/components/StartGate';
 import { Button, Screen, T } from '@/components/ui';
 import { acceptCaveat, caveatAccepted } from '@/lib/coachStore';
 import { choosePlan } from '@/lib/planPreset';
@@ -21,7 +22,8 @@ const GROUPS: [EventDistance | 'goals', string][] = [['goals', 'Goals'], ...Obje
 export default function Plans() {
   const router = useRouter();
   const { c } = useTheme();
-  const { data, update } = useCoach();
+  const coach = useCoach();
+  const { data, update } = coach;
   // Q22 (owner, 24 Dec): the groups fold like the workout library; all closed at first, one open at a time.
   const [group, setGroup] = useState<EventDistance | 'goals'>();
   const inGroup = (g: EventDistance | 'goals') => catalogue.filter((p) => g === 'goals' ? p.kind === 'goal' : p.kind === 'event' && p.distance === g);
@@ -29,7 +31,7 @@ export default function Plans() {
     choosePlan(p);
     router.navigate(p.kind === 'event' ? '/event-plan' : '/coach');
   };
-  if (!data) return <Screen testID="plans"><T variant="muted">Loading…</T></Screen>;
+  if (!data || coach.failed) return <Screen testID="plans"><StartGate coach={coach} /></Screen>;
   if (!caveatAccepted(data)) return <Screen key="first" testID="plans-first"><CoachFirstOpen onAccept={() => update(acceptCaveat(data))} /></Screen>;
   return (
     <Screen key="list" testID="plans">

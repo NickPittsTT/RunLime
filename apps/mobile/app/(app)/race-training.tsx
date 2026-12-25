@@ -1,13 +1,14 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { loadCoach, painPaused, saveCoach, type CoachData } from '@/lib/coachStore';
+import { useCoach } from '@/lib/useCoach';
+import { startState } from '@/lib/workoutStart';
 import { loadPlan, linkRun, savedPlan, writePlan, type SavedPlan } from '@/lib/planStore';
 import { randomUUID } from 'expo-crypto';
 import { View } from 'react-native';
 import { generatePlan, adaptPlan, dateOf, day, racePacePlan, type RaceEffort } from '@runlime/shared/training';
 import { formatDuration, parseClock } from '@runlime/shared/runs';
 import { Feature } from '@/components/Feature';
-import { PainPause } from '@/components/PainPause';
+import { StartGate } from '@/components/StartGate';
 import { Button, LinkRow, Notice, Row, Screen, Segmented, T, TextField } from '@/components/ui';
 import { useRace, type RaceDetail } from '@/lib/raceDetail';
 import { chooseWorkout, plannedWorkout } from '@/lib/guided';
@@ -25,14 +26,13 @@ function Plan({ race, owner }: { race: RaceDetail; owner: string }) {
   const [picker,setPicker] = useState<string>();
   const [week, setWeek] = useState<number>();
   const today = dateOf(day.parse(new Date().toISOString()));
-  // FA-01: a pain answer anywhere pauses this plan too, until Resume.
-  const [coach, setCoach] = useState<CoachData>();
-  const paused = !!coach && painPaused(coach);
+  // FA-01: a pain answer anywhere pauses this plan too, until Resume; IR12-02: and until it is known whether there is one.
+  const coach = useCoach();
+  const ready = startState(coach) === 'ready';
   const raceDate = dateOf(day.parse(race.starts_at));
   const key = 'plan.' + owner + '.' + race.id + '.' + raceDate;
   useFocusEffect(useCallback(() => {
     let current = true;
-    void loadCoach(owner).then(d => { if (current) setCoach(d); }).catch(() => undefined);
     void loadPlan(owner,key).then(plan => {
       if (current) setInput(plan);
     }).catch(() => { if (current) setMessage('Could not load the saved plan.'); });
@@ -69,7 +69,7 @@ function Plan({ race, owner }: { race: RaceDetail; owner: string }) {
     <TextField label="Recent weekly running minutes (optional)" keyboardType="numeric" value={minutes} onChangeText={setMinutes} />
     {distances.map(km => <Button key={km} label={(input ? 'Replace with ' : 'Create ') + km + ' km plan'} onPress={() => void create(km)} />)}
     {message && <T>{message}</T>}
-    {paused && <PainPause data={coach} update={d => { setCoach(d); void saveCoach(owner,d); }} />}
+    <StartGate coach={coach} />
     {plan && <>
       <T variant="title">{input?.distanceKm} km · Week {active + 1} of {plan.weeks.length}</T>
       {plan.raceReady && <Notice>Short race-ready plan. Fewer than three weeks to race day.</Notice>}
@@ -85,7 +85,7 @@ function Plan({ race, owner }: { race: RaceDetail; owner: string }) {
         return <View key={s.date}>
           <T>{text} · {outcome.status}</T>
           {outcome.actualS!==null && <T>Recorded {formatDuration(outcome.actualS)} on {outcome.recordedDate}</T>}
-          {!paused && s.date===today && outcome.status==='upcoming' && kind!=='rest' &&
+          {ready && s.date===today && outcome.status==='upcoming' && kind!=='rest' &&
             <LinkRow label={'Start '+text} onPress={() => {
               chooseWorkout({ title:text, workout:plannedWorkout(kind,s.durationS),
                 plan:{owner,key,revision:input.revision,date:s.date} });

@@ -40,6 +40,9 @@ function split(value: string): string[] {
   return parts.length ? parts : [''];
 }
 
+/** Something was saved here, but not all of it can be found. */
+export class DamagedCopy extends Error {}
+
 export function createChunkedStorage(store: KeyValueStore) {
   /** Deletes the pieces of one place from `from` on, last one first, so that what is left after a cut is still found next time. */
   async function sweep(k: string, place: Place, from = 0) {
@@ -47,11 +50,13 @@ export function createChunkedStorage(store: KeyValueStore) {
     while (end < MAX_CHUNKS && (await store.getItemAsync(`${k}.${place}${end}`)) !== null) end++;
     while (end > from) await store.deleteItemAsync(`${k}.${place}${--end}`);
   }
-  async function read(k: string): Promise<string | null> {
+  /** `strict`: a damaged copy is an error, and is left as it is, instead of "nothing here" (Coach, IR12-02). */
+  async function read(k: string, strict = false): Promise<string | null> {
     const raw = await store.getItemAsync(`${k}.n`);
     if (raw === null) return null;
     const at = parsePointer(raw);
     if (!at) {
+      if (strict) throw new DamagedCopy();
       // Corrupt count: treat as signed out and clear what is left, never return "" as a session.
       await clear(k);
       return null;
@@ -59,6 +64,7 @@ export function createChunkedStorage(store: KeyValueStore) {
     const parts: string[] = [];
     for (let i = 0; i < at.count; i++) {
       const part = await store.getItemAsync(`${k}.${at.place}${i}`);
+      if (part === null && strict) throw new DamagedCopy();
       if (part === null) return null; // a piece is gone: treat as signed out
       parts.push(part);
     }
@@ -80,7 +86,10 @@ export function createChunkedStorage(store: KeyValueStore) {
     }
   }
   async function clear(k: string) {
+    const at = parsePointer((await store.getItemAsync(`${k}.n`)) ?? '');
     await store.deleteItemAsync(`${k}.n`);
+    // By number too: `sweep` stops at a missing piece, and what comes after it has to go as well.
+    for (let i = at?.count ?? 0; i > 0; ) await store.deleteItemAsync(`${k}.${at!.place}${--i}`);
     for (const place of PLACES) await sweep(k, place);
   }
 
@@ -93,7 +102,8 @@ export function createChunkedStorage(store: KeyValueStore) {
     return run;
   }
   return {
-    getItem: (key: string) => inTurn(key, read),
+    getItem: (key: string) => inTurn(key, (k) => read(k)),
+    getItemStrict: (key: string) => inTurn(key, (k) => read(k, true)),
     setItem: (key: string, value: string) => inTurn(key, (k) => write(k, value)),
     removeItem: (key: string) => inTurn(key, clear),
   };

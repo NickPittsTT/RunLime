@@ -5,6 +5,7 @@ import { coachRules, dateOf, eventDistanceFor, levelToday, levelUpGoal, racesNea
 import { Feature } from '@/components/Feature';
 import { FocusProgrammes } from '@/components/Journey';
 import { PainPause } from '@/components/PainPause';
+import { StartGate } from '@/components/StartGate';
 import { Button, LinkRow, Screen, T } from '@/components/ui';
 import { useCalendar } from '@/lib/calendar';
 import { roughPlace } from '@/lib/coachWeather';
@@ -55,8 +56,9 @@ function Races({ distance }: { distance: EventDistance }) {
 
 export default function WhatsNext() {
   const router = useRouter();
-  const { data, update, outings } = useCoach();
-  if (!data) return <Screen testID="whats-next"><T variant="muted">Loading…</T></Screen>;
+  const coach = useCoach();
+  const { data, update, outings } = coach;
+  if (!data || coach.failed) return <Screen testID="whats-next"><StartGate coach={coach} /></Screen>;
   const goal = data.setup?.goal;
   const st = data.state;
   const level = st && goal !== 'train_for_event' ? levelToday(st) : undefined;

@@ -26,7 +26,7 @@ locked() { adb shell dumpsys window policy 2>/dev/null | tr -d '\r' | grep -a -q
 lock() { awake && adb shell input keyevent KEYCODE_SLEEP; sleep 4; }
 unlock() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2; locked && { adb shell input text $PIN; adb shell input keyevent KEYCODE_ENTER; sleep 3; }; locked && say "INFO  $M: still locked"; true; }
 # Takes RunLime's notices away (a force-stop does) and leaves it in the background, able to receive again.
-clear_notes() { unlock; adb shell am force-stop $APP; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 10; adb shell input keyevent KEYCODE_HOME; sleep 2; }
+clear_notes() { unlock; adb shell am force-stop $APP; adb shell am start -n $APP/.MainActivity >/dev/null; sleep ${1:-10}; adb shell input keyevent KEYCODE_HOME; sleep 2; }
 # As Google Play services hands over a race notice sent through Expo: title and body for Android to show, on the channel "race-alerts".
 # RunLime's own data travels in "body", as Expo sends it.
 notice() { # $1 = a word that only this notice has, $2 = channel, $3 = kind of notice
@@ -41,7 +41,9 @@ look() { # $1 = word, $2 = name of the case, $3 = shown | hidden
   locked || say "INFO  $M: $2: the phone is not locked"
   adb exec-out screencap -p > "$M-$2.png"; screen
   echo "--- lock screen, $2"; grep -a -oE '(text|content-desc)="[^"]+"' u.xml | sort -u | head -40
-  local got=hidden; grep -a -q "$1" u.xml && got=shown
+  local got=hidden; grep -a -q "$1" u.xml && got=shown # the title is $1, the text (such as the admin's reason) body-$1
+  # "hidden" counts only when a locked screen was really read.
+  [ $got = hidden ] && { locked && grep -a -q '<node' u.xml || { fail "$2: the lock screen could not be read"; return; }; }
   [ $got = "$3" ] && pass "$2: text $got on the lock screen" || fail "$2: text $got on the lock screen (expected $3)"
 }
 
@@ -70,13 +72,25 @@ grep -a -q 'Race changes, reminders, organiser updates' u.xml && pass "Android's
 unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; lock; notice Homeword $CH; look Homeword app-in-background shown
 unlock; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 6; lock; notice Openword $CH; look Openword app-open-when-locked shown
 unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; p=$(adb shell pidof $APP | tr -d '\r'); [ -n "$p" ] && sh_root "kill -9 $p"; sleep 1; lock; notice Goneword $CH; look Goneword app-ended shown
-# The person chose "hide sensitive content": race notices are public news and still show; a chat message must stay hidden.
+# IR12-01: personal notices follow the phone's own choice, race news shows either way. Each notice alone, RunLime in the background
+# (home) and ended. The words are made up: a title, and a text such as the admin's reason.
+kind_of() { case $1 in Approved|Declined|Again) echo checkin_update;; Postponed) echo race_postponed;; Newrace) echo smart_race;; Chat) echo chat_message;; esac; }
+end_app() { local p; p=$(adb shell pidof $APP | tr -d '\r'); [ -n "$p" ] && sh_root "kill -9 $p"; sleep 1; [ -z "$(adb shell pidof $APP | tr -d '\r')" ] || say "INFO  $M: RunLime did not end"; }
+for content in hidden allowed; do
+  adb shell settings put secure lock_screen_allow_private_notifications $([ $content = allowed ] && echo 1 || echo 0)
+  for app in home ended; do
+    for what in Approved Declined Again Postponed Newrace Chat; do
+      clear_notes 4; [ $app = ended ] && end_app
+      lock; word="$what${content}${app}"; notice $word $CH $(kind_of $what)
+      want=shown; [ $content = hidden ] && case $what in Approved|Declined|Again|Chat) want=hidden;; esac
+      look $word "content-$content-app-$app-$what" $want
+    done
+  done
+done
 adb shell settings put secure lock_screen_allow_private_notifications 0
-clear_notes; lock; notice Raceword $CH; look Raceword race-with-sensitive-hidden shown
 # Two or more: up to Android 15 the system's own group heading is private, and the phone hides the group with it. Reported only.
-unlock; lock; notice Secondword $CH; sleep 6; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; screen
+clear_notes; lock; notice Raceword $CH; sleep 2; notice Secondword $CH; sleep 6; adb shell input keyevent KEYCODE_WAKEUP; sleep 3; screen
 grep -a -q Secondword u.xml && say "INFO  $M: two race notices, sensitive content hidden: text shown" || say "INFO  $M: two race notices, sensitive content hidden: text hidden"
-clear_notes; lock; notice Chatword $CH chat_message; look Chatword chat-with-sensitive-hidden hidden
 adb logcat -d | grep -a -iE "FirebaseMessaging|FirebaseInstanceId|RunLimeRaceNews" | tail -20
 adb shell locksettings clear --old $PIN >/dev/null 2>&1
 exit $status

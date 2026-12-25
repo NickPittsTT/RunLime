@@ -1,10 +1,11 @@
 import * as SecureStore from 'expo-secure-store';
+import { Alert } from 'react-native';
 import { z } from 'zod';
 import {
   answerRunOffer, blockOf, blocksIn, carryState, coachRules, kindOfModule, moduleById, sessionKcal, eventChange, eventInput, eventPlan, redate, type EventPlan, type RaceStatus, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
   type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Outing, type Session, type WeekLog,
 } from '@runlime/shared/training';
-import { createChunkedStorage } from './chunkedSecureStore';
+import { DamagedCopy, createChunkedStorage } from './chunkedSecureStore';
 
 /**
  * Personal Coach v1 data (owner message 2026-12-21-06 §4, map C-23). ON THIS PHONE ONLY: encrypted by the OS
@@ -110,28 +111,62 @@ function queue<T>(operation: () => Promise<T>) {
   pending = next.then(() => undefined, () => undefined);
   return next;
 }
+/** IR12-02: Coach data is on this phone but cannot be understood. It is never taken for an empty plan: a pain pause may be in it. */
+export class CoachUnreadable extends Error {}
+
+/** IR12-02: pauses that could not be saved (account → since when). They hold until a save works or RunLime closes; the person is told. */
+const held = new Map<string, string>();
+function holdPain(user: string) {
+  if (held.has(user)) return;
+  held.set(user, new Date().toISOString());
+  Alert.alert('Your pause could not be saved', 'RunLime could not save on this phone that you felt pain or unwell. Guided workouts stay paused while RunLime is open. If RunLime closes, wait until you feel well before you start one.');
+}
+/** An answer that could not be saved: a pain answer still pauses. */
+const keepingPain = <T>(user: string, answer: Feel | undefined, job: Promise<T>): Promise<T> =>
+  job.catch((e: unknown) => {
+    if (answer === 'pain') holdPain(user);
+    throw e;
+  });
+
+/** Rejects when the phone could not read it (try again), or with CoachUnreadable; what is stored stays as it is. */
 export function loadCoach(user: string): Promise<CoachData> {
   return queue(async () => {
-    const raw = await store.getItem(key(user));
-    if (!raw) return emptyCoach();
-    try {
-      const d = coachData.parse(JSON.parse(raw));
-      const first = d.firstDay ?? [d.start, d.event?.input.today].filter((x) => x !== undefined).sort()[0];
-      return carryPain(first ? { ...d, firstDay: first } : d);
-    } catch {
-      return emptyCoach();
-    }
+    const d = await readCoach(user);
+    return held.has(user) ? pauseForPain(d) : d;
   });
 }
+async function readCoach(user: string): Promise<CoachData> {
+  const raw = await store.getItemStrict(key(user)).catch((e: unknown) => {
+    throw e instanceof DamagedCopy ? new CoachUnreadable() : e;
+  });
+  if (raw === null) return emptyCoach();
+  try {
+    const d = coachData.parse(JSON.parse(raw));
+    const first = d.firstDay ?? [d.start, d.event?.input.today].filter((x) => x !== undefined).sort()[0];
+    return carryPain(first ? { ...d, firstDay: first } : d);
+  } catch {
+    throw new CoachUnreadable();
+  }
+}
 export function saveCoach(user: string, data: CoachData) {
-  return queue(() => store.setItem(key(user), JSON.stringify(coachData.parse(data))));
+  return queue(async () => {
+    try {
+      await store.setItem(key(user), JSON.stringify(coachData.parse(data)));
+    } catch (e) {
+      if (painPaused(data)) holdPain(user);
+      throw e;
+    }
+    const since = held.get(user);
+    // Saved now, or resumed after it: only then is the pause no longer held here.
+    if (since && (painPaused(data) || (data.resumedAt ?? '') >= since)) held.delete(user);
+  });
 }
 /** Is anything of this person's own in Coach here (more than the accepted safety notice and the units)? Something that can't
  *  be read counts as yes. */
 export function coachOnPhone(user: string): Promise<boolean> {
   return queue(async () => {
-    const raw = await store.getItem(key(user));
-    if (!raw) return false;
+    const raw = await store.getItemStrict(key(user));
+    if (raw === null) return false;
     const d = coachData.safeParse(JSON.parse(raw));
     if (!d.success) return true;
     const empty = emptyCoach();
@@ -140,7 +175,10 @@ export function coachOnPhone(user: string): Promise<boolean> {
 }
 /** "Delete my Coach data", "Remove plan" at sign-out, and account deletion. */
 export function clearCoach(user: string) {
-  return queue(() => store.removeItem(key(user)));
+  return queue(async () => {
+    await store.removeItem(key(user));
+    held.delete(user);
+  });
 }
 
 /** Is Coach paused after "Pain or unwell"? Covers the goal plan, the race plan, the older race plans and focus programmes. */
@@ -162,7 +200,7 @@ function carryPain(data: CoachData): CoachData {
 }
 /** Pain reported after an outing that belongs to no plan day (a focus session, the library or an older race plan). */
 export function reportPain(user: string) {
-  return loadCoach(user).then((d) => saveCoach(user, pauseForPain(d)));
+  return keepingPain(user, 'pain', loadCoach(user).then((d) => saveCoach(user, pauseForPain(d))));
 }
 
 const monday = (d: number) => d - ((d + 3) % 7 + 7) % 7;
@@ -340,7 +378,8 @@ export function recordOuting(data: CoachData, date: string, runId: string, answe
 }
 /** After Save on a coached outing: link it to its session on this phone (no network). */
 export function linkCoachOuting(user: string, date: string, runId: string, answer?: Feel) {
-  return loadCoach(user).then(d => d.setup || d.event || d.themed ? saveCoach(user, recordOuting(d, date, runId, answer)) : undefined);
+  return keepingPain(user, answer, loadCoach(user).then(d => d.setup || d.event || d.themed ? saveCoach(user, recordOuting(d, date, runId, answer))
+    : answer === 'pain' ? saveCoach(user, pauseForPain(d)) : undefined));
 }
 /** Was yesterday a running outing (planned or swapped)? Blocks "Run/walk instead today" (no two hard days in a row). */
 export function ranOn(data: CoachData, plan: CoachWeek & { from: number }, d: number): boolean {
@@ -376,11 +415,11 @@ export function recordTimerSession(data: CoachData, date: string, answer: Feel, 
 }
 /** `date` null: a session started from the library, not from the plan. It counts as activity, not as a plan day. */
 export function finishTimerSession(user: string, date: string | null, answer: Feel, indoorModule?: string, log?: SessionLog, now = new Date()) {
-  return loadCoach(user).then(d => {
-    if (d.caveat === undefined && !d.setup && !d.event) return undefined;
+  return keepingPain(user, answer, loadCoach(user).then(d => {
+    if (d.caveat === undefined && !d.setup && !d.event) return answer === 'pain' ? saveCoach(user, pauseForPain(d)) : undefined;
     if (date === null) return log ? saveCoach(user, logSession(d, newLogId(now.getTime()), dateOf(todayTT(now)), log, answer)) : undefined;
     return saveCoach(user, recordTimerSession(d, date, answer, indoorModule, log));
-  });
+  }));
 }
 
 /** Record an outing for a session day. "Pain or unwell" pauses Coach at once. */

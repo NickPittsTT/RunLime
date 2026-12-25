@@ -8,6 +8,8 @@ import { parseClock } from '@runlime/shared/runs';
 import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { Feature } from '@/components/Feature';
 import { DoneAndFeel, PainPause } from '@/components/PainPause';
+import { StartGate } from '@/components/StartGate';
+import { coachFailure, type CoachFailure } from '@/lib/workoutStart';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
 import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
@@ -182,7 +184,11 @@ export default function EventPlanScreen() {
   const [data, setData] = useState<CoachData | null>(null);
   const [preset, setPreset] = useState<Extract<CataloguePlan, { kind: 'event' }>>();
   const [pick, setPick] = useState<ReturnType<typeof takeRace>>();
-  const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
+  // IR12-02: the plan could not be read; `check` reads it again.
+  const [failed, setFailed] = useState<CoachFailure>();
+  const [tries, setTries] = useState(0);
+  const check = () => { setFailed(undefined); setData(null); setTries((n) => n + 1); };
+  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).catch(() => undefined); };
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
@@ -197,15 +203,16 @@ export default function EventPlanScreen() {
         const r = await fetchRace(stored.event.raceId).catch(() => null);
         if (r?.race) {
           const changed = applyRaceChange(stored, liveRace(r.race));
-          if (changed.message) { next = changed.data; void saveCoach(user, next); void coachAlert(w.eventNotifyTitle, changed.message); }
+          if (changed.message) { next = changed.data; void saveCoach(user, next).catch(() => undefined); void coachAlert(w.eventNotifyTitle, changed.message); }
         }
       }
-      if (active) setData(next);
-    });
+      if (active) { setFailed(undefined); setData(next); }
+    }).catch((e: unknown) => { if (active) setFailed(coachFailure(e)); });
     return () => { active = false; };
-  }, [user]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `tries`: Try again
+  }, [user, tries]));
   let body;
-  if (!data) body = <T variant="muted">Loading…</T>;
+  if (!data || failed) body = <StartGate coach={{ data, failed, update, check }} />;
   else if (!caveatAccepted(data)) body = <CoachFirstOpen onAccept={() => update(acceptCaveat(data))} />;
   else if (!data.event) body = <><Setup key={preset?.id ?? pick?.id ?? 'own'} preset={preset} pick={pick} onDone={(input, race) => update(beginEvent(data, input, race))} /><LinkRow label="Browse ready-made plans" onPress={() => router.push('/plans')} /></>;
   else body = <PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} />;

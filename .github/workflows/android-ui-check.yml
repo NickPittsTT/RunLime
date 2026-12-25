@@ -499,7 +499,7 @@ jobs:
       # flow=phase7-lockscreen (owner, 25 Dec 2026, Part C item 10).
       - name: Emulator (Android 14) — race and chat notices on a locked phone
         if: always() && inputs.flow == 'phase7-lockscreen' && contains(fromJSON('["all", "14"]'), inputs.android)
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 34
@@ -511,7 +511,7 @@ jobs:
           script: bash scripts/android-phase7-lockscreen.sh a14
       - name: Emulator (Android 16) — race and chat notices on a locked phone
         if: always() && inputs.flow == 'phase7-lockscreen' && contains(fromJSON('["all", "16"]'), inputs.android)
-        timeout-minutes: 25
+        timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
           api-level: 36

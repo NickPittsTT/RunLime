@@ -8,6 +8,7 @@ import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { FoldHeader } from '@/components/FoldHeader';
 import { FocusProgrammes } from '@/components/Journey';
 import { PainPause, PausedHere } from '@/components/PainPause';
+import { StartGate } from '@/components/StartGate';
 import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/components/ui';
 import { checkJourney } from '@/lib/coachJourney';
 import { acceptCaveat, caveatAccepted, coachDays, logSession, newLogId, painPaused, removeSession, todayTT, type CoachData, type SessionLog } from '@/lib/coachStore';
@@ -78,7 +79,8 @@ function Recent({ data, update }: { data: CoachData; update: (d: CoachData) => v
 export default function Library() {
   const router = useRouter();
   const { c } = useTheme();
-  const { data, update, runs } = useCoach();
+  const coach = useCoach();
+  const { data, update, runs } = coach;
   const [level, setLevel] = useState<Record<string, 1 | 2 | 3>>({});
   const [logging, setLogging] = useState<string>();
   // Q14 (owner, 23 Dec): the groups fold like the side menu; all closed at first, one open at a time.
@@ -96,7 +98,7 @@ export default function Library() {
   };
   const open = (m: CoachModule) => openModule(router, m, level[m.id] ?? 1, seed);
 
-  if (!data) return <Screen testID="library"><T variant="muted">Loading…</T></Screen>;
+  if (!data || coach.failed) return <Screen testID="library"><StartGate coach={coach} /></Screen>;
   if (!caveatAccepted(data)) return <Screen key="first" testID="library-first"><CoachFirstOpen onAccept={() => update(acceptCaveat(data))} /></Screen>;
   return (
     <Screen key="list" testID="library">

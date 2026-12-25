@@ -54,6 +54,13 @@ beforeEach(() => {
 });
 
 describe('signing out (owner retest B1 + B6)', () => {
+  it('IR12-05: ends and saves a recording exactly once', async () => {
+    render(<SessionProvider><Probe /></SessionProvider>);
+    await act(async () => undefined);
+    await act(async () => signOut());
+    expect(mockOrder.filter((x) => x === 'stop recording')).toHaveLength(1);
+  });
+
   it('detaches the phone, forgets the Google account, then ends the session; a pending removal is retried at start', async () => {
     render(
       <SessionProvider>

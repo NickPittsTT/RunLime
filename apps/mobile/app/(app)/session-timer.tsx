@@ -4,10 +4,11 @@ import * as Speech from 'expo-speech';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AppState, Vibration, View } from 'react-native';
 import { coachRules, kindOfModule, moduleById, skipTo, timerAt, timerCuesBetween, timerPlan, type Feel } from '@runlime/shared/training';
-import { PainPause } from '@/components/PainPause';
+import { StartGate } from '@/components/StartGate';
 import { Button, Chip, Notice, Screen, T } from '@/components/ui';
 import { useCoach } from '@/lib/useCoach';
-import { finishTimerSession, painPaused } from '@/lib/coachStore';
+import { finishTimerSession } from '@/lib/coachStore';
+import { startState } from '@/lib/workoutStart';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
 
@@ -29,8 +30,9 @@ export default function SessionTimer() {
   const { c } = useTheme();
   const { session } = useSession();
   // BR-1: whatever opened it (library, season, plan, link), a session waits while pain or illness has paused guidance.
-  const { data, update } = useCoach();
-  const paused = !!data && painPaused(data);
+  // IR12-02: and until it is known whether there is a pause; asked once more when Start is pressed.
+  const coach = useCoach();
+  const [checking, setChecking] = useState(false);
   const p = useLocalSearchParams<{ module: string; level?: string; coach?: string; indoor?: string; seed?: string }>();
   const m = moduleById(String(p.module ?? ''));
   const level = (Math.min(3, Math.max(1, Number(p.level) || 1)) as 1 | 2 | 3);
@@ -80,14 +82,20 @@ export default function SessionTimer() {
   if (!m || !plan) {
     return <Screen><Notice tone="danger">This session is not in the library.</Notice></Screen>;
   }
-  if (paused && !started) return <Screen testID="session-timer"><T variant="headline">{m.name} · level {level}</T><PainPause data={data} update={update} /></Screen>;
+  if (startState(coach) !== 'ready' && !started) return <Screen testID="session-timer"><T variant="headline">{m.name} · level {level}</T><StartGate coach={coach} /></Screen>;
   const lv = m.levels[level - 1]!;
   const at = timerAt(plan, elapsed);
   const item = plan.items[at.index]!;
   const next = plan.items[at.index + 1];
   const finished = started && at.finished;
 
-  const start = () => {
+  const start = async () => {
+    if (!started) {
+      setChecking(true);
+      const state = await coach.check();
+      setChecking(false);
+      if (state !== 'ready') return; // the reason shows instead of the timer
+    }
     clock.current = { base: Date.now(), from: elapsed, said: started ? clock.current.said : -1 };
     setStarted(true);
     setRunning(true);
@@ -105,7 +113,7 @@ export default function SessionTimer() {
   const done = (f: Feel) => {
     setAnswer(f);
     const log = { module: m.id, kind: kindOfModule(m.type), minutes: Math.max(1, Math.round(plan.totalS / 60)) };
-    if (session?.user.id) void finishTimerSession(session.user.id, p.coach ? String(p.coach) : null, f, p.coach && p.indoor ? m.id : undefined, log);
+    if (session?.user.id) void finishTimerSession(session.user.id, p.coach ? String(p.coach) : null, f, p.coach && p.indoor ? m.id : undefined, log).catch(() => undefined);
   };
 
   return (
@@ -146,7 +154,7 @@ export default function SessionTimer() {
       )}
       {!finished ? (
         <View style={{ gap: 8 }}>
-          {running ? <Button testID="timer-pause" label="Pause" onPress={pause} /> : <Button testID="timer-start" label={started ? 'Resume' : 'Start'} disabled={!data} onPress={start} />}
+          {running ? <Button testID="timer-pause" label="Pause" onPress={pause} /> : <Button testID="timer-start" label={started ? 'Resume' : 'Start'} busy={checking} onPress={() => void start()} />}
           {started ? <Button testID="timer-skip" variant="secondary" label="Skip to next" onPress={skip} /> : null}
           {started ? <Button testID="timer-stop" variant="secondary" label="Stop" onPress={stop} /> : null}
           <Button testID="timer-voice" variant="secondary" label={voice ? 'Voice off' : 'Voice on'} onPress={() => { setVoice((v) => !v); try { Speech.stop(); } catch { /* optional */ } }} />

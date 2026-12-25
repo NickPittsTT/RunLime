@@ -18,8 +18,7 @@ const ago = (iso: string) => {
 export default function InboxScreen() {
   const router = useRouter();
   const { c, spacing, minTouchTarget } = useTheme();
-  const { items, failed, refreshing, reload, read } = useInbox();
-  const unread = (items ?? []).filter((n) => !n.read_at).length;
+  const { items, unread, failed, refreshing, reload, read } = useInbox();
 
   const open = async (n: AppNotification) => {
     if (!n.read_at) void read([n.id]);
@@ -38,8 +37,8 @@ export default function InboxScreen() {
         </Notice>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T variant="muted">{unread ? `${unread} unread` : !items ? (failed ? '' : 'Loading…') : failed ? 'No unread in this list' : 'All caught up'}</T>
-        {unread ? (
+        <T variant="muted">{!items ? (failed ? '' : 'Loading…') : unread === null ? 'Could not count your unread notifications' : unread ? `${unread} unread` : failed ? 'No unread in this list' : 'All caught up'}</T>
+        {items && (unread === null || unread) ? (
           <TextButton
             label="Mark all as read"
             onPress={() => void read()}

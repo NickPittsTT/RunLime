@@ -84,7 +84,7 @@ export default function HomeScreen() {
   const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
   const [nearMsg, setNearMsg] = useState<string>();
   const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const unread = useUnreadCount();
+  const bell = useUnreadCount();
   const [chatUnread, setChatUnread] = useState(0);
   // Bell badge and the chat badge (6.27): kept up to date while Home is shown (IR-N03), and after each calendar refresh.
   useKeepFresh(
@@ -282,7 +282,7 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <TopBar title="Races" unread={unread} onMenu={() => setMenuOpen(true)} onBell={() => router.push('/inbox')} />
+      <TopBar title="Races" {...bell} onMenu={() => setMenuOpen(true)} onBell={() => router.push('/inbox')} />
       {cal.offlineSince ? (
         <View style={{ backgroundColor: c.surface, borderBottomWidth: 1, borderColor: c.border, padding: spacing.sm }} accessibilityLiveRegion="polite">
           <T variant="caption" style={{ textAlign: 'center' }}>

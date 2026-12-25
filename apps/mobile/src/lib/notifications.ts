@@ -14,8 +14,10 @@ const row = z.object({
 });
 export type AppNotification = z.infer<typeof row>;
 
+/** The inbox shows the newest ones; older ones are only counted (IR12-04). */
+export const INBOX_SIZE = 100;
 export async function fetchNotifications(): Promise<AppNotification[]> {
-  const { data, error } = await supabase.from('notifications').select('id, kind, title, body, data, created_at, read_at').neq('kind', 'chat_message').order('created_at', { ascending: false }).limit(100);
+  const { data, error } = await supabase.from('notifications').select('id, kind, title, body, data, created_at, read_at').neq('kind', 'chat_message').order('created_at', { ascending: false }).limit(INBOX_SIZE);
   if (error) throw error;
   return z.array(row).parse(data ?? []);
 }
@@ -30,14 +32,17 @@ export async function fetchUnreadCount(): Promise<number | null> {
   }
 }
 
-/** The bell: undefined until the first answer; null when it could not be checked. A number once known stays until a newer one. */
-export function useUnreadCount(): number | null | undefined {
-  const [n, setN] = useState<number | null>();
+/**
+ * The bell. `unread`: undefined until the first answer, null when it was never counted; a number stays until a newer one.
+ * `stale`: the last check failed, so there may be more (PC-2: also when nothing was new before).
+ */
+export function useUnreadCount(): { unread: number | null | undefined; stale: boolean } {
+  const [n, setN] = useState<{ unread: number | null | undefined; stale: boolean }>({ unread: undefined, stale: false });
   const latest = useRef(0);
   useKeepFresh(useCallback(() => {
     const mine = ++latest.current;
     void fetchUnreadCount().then((c) => {
-      if (mine === latest.current) setN((before) => c ?? before ?? null);
+      if (mine === latest.current) setN((before) => ({ unread: c ?? before.unread ?? null, stale: c === null }));
     });
   }, []));
   return n;
@@ -97,14 +102,26 @@ export type NotificationTypeKey = (typeof NOTIFICATION_TYPES)[number]['key'];
 export type NotificationSettings = Record<NotificationTypeKey, boolean>;
 export const DEFAULT_SETTINGS: NotificationSettings = { race_changes: true, reminders: true, organiser_messages: true, follows: true, clubs: true, photo_comments: true, photo_likes: true };
 
-export async function fetchNotificationSettings(): Promise<NotificationSettings> {
-  const { data } = await supabase.from('notification_settings').select('race_changes, reminders, organiser_messages, follows, clubs, photo_comments, photo_likes').maybeSingle();
-  return { ...DEFAULT_SETTINGS, ...((data as Partial<NotificationSettings> | null) ?? {}) };
+const settingsRow = z.object({ race_changes: z.boolean(), reminders: z.boolean(), organiser_messages: z.boolean(), follows: z.boolean(), clubs: z.boolean(), photo_comments: z.boolean(), photo_likes: z.boolean() });
+
+/** The defaults when nothing was ever saved. null = could not be loaded (IR12-03: never shown or saved as the person's choices). */
+export async function fetchNotificationSettings(): Promise<NotificationSettings | null> {
+  try {
+    const { data, error } = await supabase.from('notification_settings').select('race_changes, reminders, organiser_messages, follows, clubs, photo_comments, photo_likes').maybeSingle();
+    const r = settingsRow.safeParse(data ?? DEFAULT_SETTINGS);
+    return error || !r.success ? null : r.data;
+  } catch {
+    return null;
+  }
 }
 
 export async function saveNotificationSettings(userId: string, s: NotificationSettings): Promise<{ message?: string } | null> {
-  const { error } = await supabase.from('notification_settings').upsert({ user_id: userId, ...s }, { onConflict: 'user_id' });
-  return error;
+  try {
+    const { error } = await supabase.from('notification_settings').upsert({ user_id: userId, ...s }, { onConflict: 'user_id' });
+    return error;
+  } catch {
+    return {};
+  }
 }
 
 /** Where tapping a notification goes. */
@@ -126,18 +143,23 @@ export function notificationUrl(n: Pick<AppNotification, 'kind' | 'data'>): stri
   return (n.kind === 'report_received' || n.kind === 'support_request') && typeof url === 'string' && /^https:\/\//.test(url) ? url : null;
 }
 
+const unreadIn = (list: AppNotification[]) => list.filter((x) => !x.read_at).length;
+/** `unread`: all unread notices of the account, not only those listed (IR12-04); null = could not be counted. */
+type Inbox = { items: AppNotification[]; unread: number | null };
 export function useInbox() {
-  const [items, setItems] = useState<AppNotification[] | null>(null);
+  const [inbox, setInbox] = useState<Inbox | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(true);
   const latest = useRef(0);
   /** The newest request wins. A request that fails keeps the list, and says that it may be out of date. */
   const load = useCallback(async () => {
     const mine = ++latest.current;
-    const r = await fetchNotifications().catch(() => null);
+    const list = await fetchNotifications().catch(() => null);
+    // A list that is not full is everything; a full one may have older unread notices behind it.
+    const all = list && list.length >= INBOX_SIZE ? await fetchUnreadCount() : list && unreadIn(list);
     if (mine !== latest.current) return;
-    if (r) setItems(r);
-    setFailed(r === null);
+    if (list) setInbox({ items: list, unread: all === null ? null : Math.max(all, unreadIn(list)) });
+    setFailed(list === null || all === null);
     setRefreshing(false);
   }, []);
   useKeepFresh(useCallback(() => void load(), [load]));
@@ -149,8 +171,12 @@ export function useInbox() {
   const read = useCallback(async (ids?: string[]) => {
     ++latest.current; // an answer still on its way does not know about this
     setRefreshing(false);
-    setItems((list) => list && list.map((x) => (x.read_at || (ids && !ids.includes(x.id)) ? x : { ...x, read_at: new Date().toISOString() })));
+    setInbox((was) => {
+      if (!was) return was;
+      const items = was.items.map((x) => (x.read_at || (ids && !ids.includes(x.id)) ? x : { ...x, read_at: new Date().toISOString() }));
+      return { items, unread: !ids ? 0 : was.unread === null ? null : was.unread - (unreadIn(was.items) - unreadIn(items)) };
+    });
     if (!(await markRead(ids))) await load();
   }, [load]);
-  return { items, failed, refreshing, reload, read };
+  return { items: inbox?.items ?? null, unread: inbox?.unread ?? null, failed, refreshing, reload, read };
 }

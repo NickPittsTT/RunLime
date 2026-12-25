@@ -4,7 +4,8 @@ import { Alert } from 'react-native';
 // any are still not on the server, the owner-approved warning asks Sign out / Cancel; Cancel keeps the account signed in.
 const mockOrder: string[] = [];
 let mockPending = 0;
-jest.mock('@/lib/tracker', () => ({ endRecordingForSignOut: async () => void mockOrder.push('keep run in progress') }));
+let mockActive: { id: string; activity?: string } | null = null;
+jest.mock('@/lib/tracker', () => ({ activeRun: () => mockActive, endRecordingForSignOut: async () => { mockOrder.push('end the recording'); mockActive = null; } }));
 jest.mock('@/lib/runSync', () => ({
   syncRuns: async () => void mockOrder.push('upload waiting runs'),
   pendingRuns: () => mockPending,
@@ -24,6 +25,8 @@ import { coachOnPhone, clearCoach, emptyCoach, acceptCaveat, loadCoach, saveCoac
 // eslint-disable-next-line import/first
 import { writePlan } from '../src/lib/planStore';
 // eslint-disable-next-line import/first
+import * as flow from '../src/lib/signOutFlow';
+// eslint-disable-next-line import/first
 import { confirmSignOut, KEEP_PLAN_QUESTION, pendingRunsWarning } from '../src/lib/signOutFlow';
 
 beforeEach(() => {
@@ -31,6 +34,7 @@ beforeEach(() => {
   mockSecure.clear();
   mockFault = false;
   mockPending = 0;
+  mockActive = null;
   jest.restoreAllMocks();
 });
 
@@ -40,13 +44,13 @@ describe('IR-01: sign-out warning for runs not yet uploaded', () => {
     expect(pendingRunsWarning(1)).toBe('1 run has not uploaded yet. They stay on this phone for this account and upload when you sign back in.');
   });
 
-  it('nothing waiting: keeps the run in progress, uploads, then signs out with no question', async () => {
+  it('nothing waiting, no plan and no recording: uploads, then signs out with no question', async () => {
     const alert = jest.spyOn(Alert, 'alert');
     const signOut = jest.fn(async () => void mockOrder.push('sign out'));
     mockPending = 0;
     await confirmSignOut(signOut);
     expect(alert).not.toHaveBeenCalled();
-    expect(mockOrder).toEqual(['keep run in progress', 'upload waiting runs', 'sign out']);
+    expect(mockOrder).toEqual(['upload waiting runs', 'sign out']);
   });
 
   it('2 waiting: asks with Sign out / Cancel; Cancel stays signed in, Sign out signs out', async () => {
@@ -123,5 +127,44 @@ describe('Q25: keep my Coach plan on this phone, or remove it', () => {
     expect(await coachOnPhone('bob')).toBe(false);
     await clearCoach('bob');
     expect((await loadCoach('alice')).extras).toHaveLength(1);
+  });
+});
+
+describe('IR12-05: signing out while a run is recorded asks first', () => {
+  type B = { text?: string; onPress?: () => void }[];
+  const open = async (signOut: jest.Mock) => {
+    let seen: { message: string; buttons: B; dismiss?: () => void } | undefined;
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation((_t, m, b, o) => { seen = { message: m!, buttons: b as B, dismiss: o?.onDismiss as () => void }; });
+    const done = confirmSignOut(signOut);
+    for (let i = 0; i < 50 && !seen; i++) await new Promise((r) => setImmediate(r));
+    alert.mockRestore();
+    return { ...seen!, done, press: (t: string) => seen!.buttons.find((x) => x.text === t)!.onPress!() };
+  };
+  beforeEach(() => { mockActive = { id: 'r1' }; });
+  it.each([['Cancel', false], ['Cancel', true], ['closing the question', false], ['closing the question', true]])('%s (with a plan: %s) leaves the recording as it is', async (how, plan) => {
+    if (plan) await saveCoach('alice', { ...emptyCoach(), extras: [{ id: 'x', date: '2026-12-01', kind: 'walk', minutes: 20 }] });
+    mockPending = 1; // offline: an older run still waits
+    const signOut = jest.fn(async () => undefined);
+    const q = await open(signOut);
+    expect(q.message).toContain('Signing out ends it');
+    expect(q.message).toContain(pendingRunsWarning(1));
+    expect(q.message.includes(KEEP_PLAN_QUESTION)).toBe(plan);
+    if (how === 'Cancel') q.press('Cancel'); else q.dismiss!();
+    await q.done;
+    expect(signOut).not.toHaveBeenCalled();
+    expect(mockOrder).not.toContain('end the recording');
+    expect(mockActive).toEqual({ id: 'r1' });
+  });
+  it('asks although no plan and no run waits; a walk is called a walk; only then signs out, once', async () => {
+    mockActive = { id: 'r1', activity: 'walk' };
+    const signOut = jest.fn(async () => undefined);
+    const q = await open(signOut);
+    expect(q.message).toBe(flow.recordingWarning('walk'));
+    expect(q.buttons.map((x) => x.text)).toEqual(['Cancel', 'Sign out']);
+    expect(signOut).not.toHaveBeenCalled();
+    q.press('Sign out');
+    await q.done;
+    expect(signOut).toHaveBeenCalledTimes(1);
+    expect(mockOrder).not.toContain('end the recording'); // the sign-out itself does that (SignOut.test.tsx)
   });
 });

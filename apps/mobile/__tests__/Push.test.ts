@@ -141,3 +141,11 @@ it('item 10: opens Android’s own page for the race notices, where the lock scr
   await openRaceNoticeSettings();
   expect(Linking.openSettings).toHaveBeenCalled();
 });
+
+it('IR12-01: only news about a race itself is public on a locked phone, never a personal check-in notice', () => {
+  const fs = jest.requireActual('fs') as typeof import('fs');
+  const path = jest.requireActual('path') as typeof import('path');
+  const patch = fs.readFileSync(path.resolve(__dirname, '../../../patches/expo-notifications@57.0.23.patch'), 'utf8');
+  const list = /RACE_NEWS = setOf\(([^)]*)\)/.exec(patch)![1]!;
+  expect([...list.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]).sort()).toEqual(['race_back_on', 'race_cancelled', 'race_postponed', 'smart_race']);
+});

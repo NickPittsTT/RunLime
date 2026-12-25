@@ -4,7 +4,7 @@ import { Platform, Pressable, View } from 'react-native';
 import { Feature } from '@/components/Feature';
 import { NewRaceAlerts } from '@/components/NewRaceAlerts';
 import { Button, Notice, Screen, T } from '@/components/ui';
-import { DEFAULT_SETTINGS, NOTIFICATION_TYPES, fetchNotificationSettings, saveNotificationSettings, type NotificationSettings } from '@/lib/notifications';
+import { NOTIFICATION_TYPES, fetchNotificationSettings, saveNotificationSettings, type NotificationSettings } from '@/lib/notifications';
 import { openRaceNoticeSettings, openSystemSettings, syncPushRegistration, type PushStatus } from '@/lib/push';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -13,7 +13,7 @@ import { useSession } from '@/state/session';
 export default function NotificationSettingsScreen() {
   const { c, radius, minTouchTarget } = useTheme();
   const { profile } = useSession();
-  const [s, setS] = useState<NotificationSettings | null>(null);
+  const [s, setS] = useState<NotificationSettings | null>(); // null = could not be loaded
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'danger' | 'success'; text: string }>();
   const router = useRouter();
@@ -24,10 +24,9 @@ export default function NotificationSettingsScreen() {
     void syncPushRegistration().then(setPush);
   }, []);
   useFocusEffect(refreshPush);
-  useEffect(() => {
-    void fetchNotificationSettings().then(setS, () => setS(DEFAULT_SETTINGS));
-  }, []);
-  if (!s || !profile) {
+  const load = useCallback(() => void fetchNotificationSettings().then(setS), []);
+  useEffect(load, [load]);
+  if (s === undefined || !profile) {
     return (
       <Screen>
         <T variant="muted">Loading…</T>
@@ -61,6 +60,12 @@ export default function NotificationSettingsScreen() {
       </View>
       <Feature id="smart_alerts" title="New-race alerts"><NewRaceAlerts /></Feature>
       <T variant="title">Other notifications</T>
+      {s === null ? (
+        <Notice tone="danger" testID="settings-failed">
+          <T>Could not load your notification choices. They have not changed.</T>
+          <Button label="Try again" variant="secondary" onPress={() => { setS(undefined); load(); }} />
+        </Notice>
+      ) : <>
       <T variant="muted">Choose what RunLime tells you about, then press Save. Notices that we removed your photo are always sent.</T>
       {NOTIFICATION_TYPES.map((t) => (
         <Pressable
@@ -90,6 +95,7 @@ export default function NotificationSettingsScreen() {
           setMessage(err ? { tone: 'danger', text: 'Could not save. Please try again.' } : { tone: 'success', text: 'Saved.' });
         }}
       />
+      </>}
     </Screen>
   );
 }

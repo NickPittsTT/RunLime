@@ -5,6 +5,7 @@ import { challengeText, coachLibrary, coachRules, reviewYear, dateOf } from '@ru
 import { Feature } from '@/components/Feature';
 import { MilestoneOffer } from '@/components/Journey';
 import { PersonRow } from '@/components/PersonRow';
+import { StartGate } from '@/components/StartGate';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
 import { challengeFriends, onUnshareChange, retryUnshare, shareChallenge, unshareWaiting, type ChallengeFriends } from '@/lib/challengeFriends';
 import { currentChallenge, joinChallenge, leaveChallenge, setMilestones } from '@/lib/coachJourney';
@@ -106,8 +107,9 @@ function Milestones({ data, update }: { data: CoachData; update: (d: CoachData) 
 
 export default function Journey() {
   const router = useRouter();
-  const { data, update, outings } = useCoach();
-  if (!data) return <Screen testID="journey"><T variant="muted">Loading…</T></Screen>;
+  const coach = useCoach();
+  const { data, update, outings } = coach;
+  if (!data || coach.failed) return <Screen testID="journey"><StartGate coach={coach} /></Screen>;
   if (data.caveat?.version !== w.caveatVersion) {
     return <Screen testID="journey"><Notice tone="info">Open Coach first and read how it works.</Notice><Button label="Open Coach" onPress={() => router.replace('/coach')} /></Screen>;
   }

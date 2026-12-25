@@ -45,7 +45,14 @@ let mockCardMissing = false;
 const mockRestore = jest.fn(async () => true);
 jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
 const mockLinkCoach = jest.fn(async () => undefined);
-jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])), reportPain: (u: string) => mockPain(u) }));
+jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])), reportPain: (u: string) => mockPain(u), painPaused: () => mockPaused, clearCoach: jest.fn(), resumeCoach: jest.fn(), CoachUnreadable: class extends Error {} }));
+// IR12-02: what the phone knows about a pain pause, at first and right before the start.
+let mockPaused = false;
+let mockCoachData: object | null = {};
+let mockCoachFailed: string | undefined;
+const mockCheck = jest.fn(async () => 'ready');
+const mockCoachOn = jest.fn();
+jest.mock('@/lib/useCoach', () => ({ useCoach: (on: boolean) => (mockCoachOn(on), { data: mockCoachData, failed: mockCoachFailed, update: jest.fn(), check: mockCheck }) }));
 const mockPain = jest.fn(async (_u: string) => undefined);
 const mockCoachStop = jest.fn();
 jest.mock('@/lib/voiceCoach', () => ({ coachOnStop: (...a: unknown[]) => mockCoachStop(...a) }));
@@ -90,6 +97,8 @@ const mockMap = jest.fn();
 jest.mock('@/components/RaceMap', () => ({ RaceMap: (p: { height?: number }) => (mockMap(p), null) }));
 
 // eslint-disable-next-line import/first
+import { chooseWorkout } from '@/lib/guided';
+// eslint-disable-next-line import/first
 import RunScreen from '../app/(app)/run';
 
 const finished = { id: 'r1', started_at: '2026-10-31T10:00:00Z', ended_at: '2026-10-31T10:30:00Z', distance_m: 5010, moving_seconds: 1500, elapsed_seconds: 1620, avg_pace_sec_per_km: 299, splits: [300], steps: 5200, calories_est: 410, calories_basis: 'general', route_polyline: '', point_count: 0, event_id: null };
@@ -104,6 +113,10 @@ beforeEach(() => {
   mockStalled = false;
   mockAsked = false;
   mockAllowed = true;
+  mockPaused = false;
+  mockCoachData = {};
+  mockCoachFailed = undefined;
+  mockCheck.mockResolvedValue('ready');
   mockStart.mockResolvedValue({ ok: true });
   mockPreflight.mockResolvedValue(null);
 });
@@ -301,6 +314,37 @@ describe('run tracker (Phase 5)', () => {
     // 21-09: a plain run never asks the Coach question and links nothing.
     expect(screen.queryByTestId('coach-summary-feel')).toBeNull();
     expect(mockLinkCoach).not.toHaveBeenCalled();
+  });
+
+  describe('IR12-02: a guided workout starts only when the pain pause is known', () => {
+    const go = async () => act(async () => { fireEvent.press(screen.getByRole('button', { name: 'Start' })); });
+    beforeEach(() => chooseWorkout({ title: 'Tempo', workout: { steps: [] }, askFeel: true }));
+    afterEach(() => chooseWorkout(undefined));
+    it('asks once more right before the start, and starts', async () => {
+      render(<RunScreen />);
+      await go();
+      expect(mockCheck).toHaveBeenCalledTimes(1);
+      expect(mockStart).toHaveBeenCalledTimes(1);
+    });
+    it.each(['paused', 'failed', 'unreadable'])('%s right before the start: nothing starts', async (now) => {
+      mockCheck.mockResolvedValue(now);
+      render(<RunScreen />);
+      await go();
+      expect(mockCheck).toHaveBeenCalled();
+      expect(mockStart).not.toHaveBeenCalled();
+    });
+    it.each([['not known yet', null, undefined], ['the read failed', null, 'failed'], ['not understood', null, 'unreadable']])('%s: Start waits; without the workout the run starts and nothing is asked', async (_, data, failed) => {
+      mockCoachData = data;
+      mockCoachFailed = failed;
+      render(<RunScreen />);
+      await go();
+      expect(mockStart).not.toHaveBeenCalled();
+      fireEvent.press(screen.getByRole('button', { name: 'Remove workout' }));
+      await go();
+      expect(mockStart).toHaveBeenCalledTimes(1);
+      expect(mockCheck).not.toHaveBeenCalled();
+      expect(mockCoachOn).toHaveBeenLastCalledWith(false);
+    });
   });
 
   it('21-09: a Coach session asks "How did that feel?" on the summary and links the saved outing to its session', async () => {

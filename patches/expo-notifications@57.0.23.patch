@@ -19,7 +19,7 @@ index f175435a20dd97631556fc6eb08fadf9654269aa..5a55724f2aac6457ddc4da792888ead2
  
 +  // RunLime patch (owner, 25 Dec 2026, item 10): while the app is not in front, Google's library draws the notice itself and
 +  // leaves its lock-screen visibility at Android's default, PRIVATE. News about a race says nothing private, so it is marked
-+  // PUBLIC, as Android provides for. Chat, follows and everything else keep the default: the person's phone decides.
++  // PUBLIC, as Android provides for. Chat, a person's own check-in and everything else keep the default: the phone decides.
 +  // The phone's own switches still win: a person who turns lock-screen notices off sees none.
 +  override fun handleIntent(intent: Intent) {
 +    try {
@@ -39,6 +39,6 @@ index f175435a20dd97631556fc6eb08fadf9654269aa..5a55724f2aac6457ddc4da792888ead2
    override fun onDeletedMessages() = firebaseMessagingDelegate.onDeletedMessages()
 +
 +  private companion object {
-+    val RACE_NEWS = setOf("race_postponed", "race_cancelled", "race_back_on", "checkin_update", "smart_race")
++    val RACE_NEWS = setOf("race_postponed", "race_cancelled", "race_back_on", "smart_race")
 +  }
  }

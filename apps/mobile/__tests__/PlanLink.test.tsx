@@ -12,13 +12,14 @@ jest.mock('expo-secure-store',()=>({
   setItemAsync:async (key:string,value:string)=>mockStore.set(key,value),
   deleteItemAsync:async (key:string)=>mockStore.delete(key),
 }));
+const mockSession={user:{id:'alice'}};
 jest.mock('expo-crypto',()=>({randomUUID:()=>'new'}));
 jest.mock('expo-router',()=>({
   useRouter:()=>({push:mockPush}),
   useLocalSearchParams:()=>({id:'event'}),
   useFocusEffect:(fn:()=>void)=>jest.requireActual('react').useEffect(fn,[fn]),
 }));
-jest.mock('@/state/session',()=>({useSession:()=>({profile:{id:'alice'}})}));
+jest.mock('@/state/session',()=>({useSession:()=>({profile:{id:'alice'},session:mockSession})}));
 jest.mock('@/lib/raceDetail',()=>({useRace:()=>({race:{
   id:'event',name:'Test race',status:'published',starts_at:'2024-03-31T12:00:00Z',
   distances:[{distance_km:5}],route:[[-61,10],[-61,10.045]],

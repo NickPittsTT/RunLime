@@ -16,6 +16,7 @@ let mockSettings: unknown = null;
 let mockError: unknown = null;
 let mockCount: number | null = 0;
 let mockSaveError: unknown = null;
+let mockReject = false;
 let mockArrived: (() => void) | undefined;
 jest.mock('expo-notifications', () => ({ addNotificationReceivedListener: (f: () => void) => { mockArrived = f; return { remove: () => { mockArrived = undefined; } }; } }));
 jest.mock('@/lib/settings', () => ({ usePublicSettings: () => ({ 'premium.enabled': false }) }));
@@ -37,7 +38,7 @@ jest.mock('@/lib/supabase', () => ({
     rpc: (...a: unknown[]) => mockRpc(...a),
     from: (t: string) =>
       t === 'notification_settings'
-        ? Object.assign(mockQueryMock({ data: mockSettings, error: mockError }), { upsert: (...a: unknown[]) => (mockUpsert(...a), Promise.resolve({ error: mockSaveError })) })
+        ? Object.assign(mockQueryMock({ data: mockSettings, error: mockError }), mockReject ? { maybeSingle: () => Promise.reject(new Error('offline')) } : {}, { upsert: (...a: unknown[]) => (mockUpsert(...a), Promise.resolve({ error: mockSaveError })) })
         : mockQueryMock({ data: mockRows, error: mockError, count: mockCount } as { data: unknown; error: unknown }),
   },
 }));
@@ -52,7 +53,7 @@ const n = (id: string, kind: string, title: string, data: Record<string, string>
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockError = null; mockSaveError = null; mockCount = 0; mockSettings = null;
+  mockError = null; mockReject = false; mockSaveError = null; mockCount = 0; mockSettings = null;
   mockRpc.mockResolvedValue({ data: null, error: null });
 });
 
@@ -153,7 +154,7 @@ describe('the bell and the inbox stay up to date', () => {
     jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, f: (s: string) => void) => { front = f; return { remove: () => { front = undefined; } }; }) as never);
   });
   afterEach(() => jest.restoreAllMocks());
-  const Bell = () => <TopBar title="Races" unread={useUnreadCount()} onMenu={jest.fn()} onBell={jest.fn()} />;
+  const Bell = () => <TopBar title="Races" {...useUnreadCount()} onMenu={jest.fn()} onBell={jest.fn()} />;
   const bell = (name: string) => screen.findByRole('button', { name });
 
   it('an open inbox gets a new notice when it arrives, and when RunLime comes to the front', async () => {
@@ -198,7 +199,7 @@ describe('the bell and the inbox stay up to date', () => {
     await waitFor(() => expect(mockRpc).toHaveBeenCalled());
     expect(await screen.findByText('1 unread')).toBeTruthy();
   });
-  it('the bell: counts again when a notice arrives; a failed check keeps the last number', async () => {
+  it('the bell: counts again when a notice arrives; a failed check keeps the last number and says so', async () => {
     mockCount = 1;
     render(<Bell />);
     expect(await bell('Notifications, 1 unread')).toBeTruthy();
@@ -207,10 +208,23 @@ describe('the bell and the inbox stay up to date', () => {
     expect(await bell('Notifications, 2 unread')).toBeTruthy();
     mockError = { message: 'offline' };
     await act(async () => front!('active'));
-    expect(await bell('Notifications, 2 unread')).toBeTruthy();
+    expect(await bell('Notifications, 2 unread, could not check for new ones')).toBeTruthy();
+    expect(screen.getByText('2?')).toBeTruthy();
     mockError = null; mockCount = 0;
     await act(async () => front!('active'));
     expect(await bell('Notifications')).toBeTruthy();
+  });
+  it('PC-2: a check that fails after "nothing new" shows a question mark until one works', async () => {
+    render(<Bell />);
+    expect(await bell('Notifications')).toBeTruthy();
+    mockError = { message: 'offline' };
+    await act(async () => front!('active'));
+    expect(await bell('Notifications, could not check for new ones')).toBeTruthy();
+    expect(screen.getByTestId('bell-unknown')).toBeTruthy();
+    mockError = null;
+    await act(async () => front!('active'));
+    expect(await bell('Notifications')).toBeTruthy();
+    expect(screen.queryByTestId('bell-unknown')).toBeNull();
   });
   it('the bell: a first check that fails shows a question mark, not nothing', async () => {
     mockError = { message: 'offline' };
@@ -271,5 +285,57 @@ describe('new-race alerts: All, Only my preferences, Off', () => {
     mockError = null;
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('race-alerts-off')).toBeTruthy();
+  });
+});
+
+// IR12-03 (independent review 2026-12-25-02).
+describe('notification choices that could not be loaded', () => {
+  const row = { race_changes: true, reminders: true, organiser_messages: true, follows: true, clubs: true, photo_comments: false, photo_likes: false };
+  it.each([['answers with an error', () => { mockError = { message: 'offline' }; }], ['is rejected', () => { mockReject = true; }]])('the read %s: says so, no switches and no Save; Try again keeps the choices already made', async (_, breakIt) => {
+    mockSettings = row;
+    breakIt();
+    render(<NotificationSettingsScreen />);
+    expect(await screen.findByTestId('settings-failed')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Clubs' })).toBeNull();
+    mockError = null; mockReject = false;
+    // New-race alerts have a Try again of their own.
+    for (const b of screen.getAllByRole('button', { name: 'Try again' })) fireEvent.press(b);
+    fireEvent.press(await screen.findByRole('switch', { name: 'Clubs' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(mockUpsert).toHaveBeenCalledWith({ user_id: 'u1', ...row, clubs: false }, { onConflict: 'user_id' });
+  });
+});
+
+// IR12-04: the bell counts every unread notice, the list shows the newest 100.
+describe('more unread notices than the inbox lists', () => {
+  const many = (total: number) => { mockRows = Array.from({ length: Math.min(total, 100) }, (_, i) => n(`m${i}`, 'x', `Notice ${i}.`, {}, true)); };
+  it.each([[99, 'All caught up', false], [100, '1 unread', true], [101, '1 unread', true], [250, '1 unread', true]])('%i notices, only the oldest unread when it is not listed', async (total, text, button) => {
+    many(total);
+    mockCount = total === 99 ? 0 : 1;
+    render(<InboxScreen />);
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(!!screen.queryByRole('button', { name: 'Mark all as read' })).toBe(button);
+  });
+  it('opening one counts down from the full number; Mark all as read clears it', async () => {
+    many(250);
+    mockRows[0] = n('m0', 'x', 'Notice 0.', { event_id: 'r1' });
+    mockCount = 150;
+    render(<InboxScreen />);
+    expect(await screen.findByText('150 unread')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: /^Unread\. Notice 0\./ }));
+    expect(await screen.findByText('149 unread')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Mark all as read' }));
+    expect(await screen.findByText('All caught up')).toBeTruthy();
+    expect(mockRpc).toHaveBeenLastCalledWith('mark_notifications_read', { p_ids: null });
+  });
+  it('the count could not be read: says so, never "All caught up"', async () => {
+    many(250);
+    mockCount = null;
+    render(<InboxScreen />);
+    expect(await screen.findByText('Could not count your unread notifications')).toBeTruthy();
+    expect(screen.queryByText('All caught up')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Mark all as read' })).toBeTruthy();
   });
 });

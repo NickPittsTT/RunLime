@@ -12,6 +12,8 @@ import { FocusWeek, JourneyLinks, MilestoneOffer } from '@/components/Journey';
 import { SeasonCard } from '@/components/SeasonCard';
 import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { Stepper } from '@/components/Stepper';
+import { StartGate } from '@/components/StartGate';
+import { coachFailure, type CoachFailure } from '@/lib/workoutStart';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
   acceptCaveat, actualDays, advance, allOutings, answerOffer, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
@@ -379,6 +381,10 @@ export default function CoachScreen() {
   const user = session?.user.id ?? '';
   const settings = usePublicSettings(true);
   const [data, setData] = useState<CoachData | null>(null);
+  // IR12-02: the plan could not be read; `check` reads it again.
+  const [failed, setFailed] = useState<CoachFailure>();
+  const [tries, setTries] = useState(0);
+  const check = () => { setFailed(undefined); setData(null); setTries((n) => n + 1); };
   const [notDeleted, setNotDeleted] = useState(false);
   const [race, setRace] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -398,20 +404,22 @@ export default function CoachScreen() {
     void Promise.all([loadCoach(user), raceTakesPriority(user, dateOf(todayTT())).catch(() => false)]).then(([stored, r]) => {
       if (!active) return;
       const next = checkJourney(advance(stored), phoneRuns(), undefined, parseSeasonOverrides(overrides));
+      setFailed(undefined);
       setData(next);
       setRace(r);
-      if (next !== stored) void saveCoach(user, next);
-    });
+      if (next !== stored) void saveCoach(user, next).catch(() => undefined);
+    }).catch((e: unknown) => { if (active) setFailed(coachFailure(e)); });
     return () => { active = false; };
-  }, [user, overrides]));
-  const update = (next: CoachData) => { setData(next); void saveCoach(user, next); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `tries`: Try again
+  }, [user, overrides, tries]));
+  const update = (next: CoachData) => { setData(next); void saveCoach(user, next).catch(() => undefined); };
 
   let body;
   // Each stage opens at the top: the plan used to keep the set-up form's scroll position and open at its bottom
   // (emulator run 50824541482), hiding the week and today's session.
   let stage = 'plan';
   if (coachOff(settings)) body = <Notice tone="info">Coach is switched off at the moment.</Notice>;
-  else if (!data) body = <T variant="muted">Loading…</T>;
+  else if (!data || failed) body = <StartGate coach={{ data, failed, update, check }} />;
   else if (!caveatAccepted(data)) {
     stage = 'first';
     body = <CoachFirstOpen onAccept={() => update(acceptCaveat(data))} />;

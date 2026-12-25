@@ -154,3 +154,18 @@ describe('the sign-in uses the same storage', () => {
     }
   });
 });
+
+describe('IR12-02: Coach reads strictly', () => {
+  it.each(['a missing piece', 'a corrupt count'])('%s is an error, not "nothing saved", and is left as it is; a removal takes every piece', async (what) => {
+    const mem = memoryStore();
+    const storage = createChunkedStorage(mem);
+    expect(await storage.getItemStrict('k')).toBeNull();
+    await storage.setItem('k', 'a'.repeat(CHUNK_SIZE * 2 + 1)); // 3 pieces
+    if (what === 'a missing piece') mem.map.delete('k.a.1'); else mem.map.set('k.n', 'x');
+    const before = new Map(mem.map);
+    await expect(storage.getItemStrict('k')).rejects.toThrow();
+    expect(mem.map).toEqual(before);
+    await storage.removeItem('k');
+    expect(mem.map.size).toBe(0);
+  });
+});

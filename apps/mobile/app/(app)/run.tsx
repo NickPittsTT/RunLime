@@ -9,6 +9,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Platform, Switch, View } from 'react-native';
 import { RaceMap } from '@/components/RaceMap';
 import { RouteReplay } from '@/components/RouteReplay';
+import { StartGate } from '@/components/StartGate';
+import { useCoach } from '@/lib/useCoach';
+import { startState } from '@/lib/workoutStart';
 import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import { coachRules, type Feel } from '@runlime/shared/training';
 import { loadRaceEmergency } from '@/lib/emergency';
@@ -59,6 +62,9 @@ export default function RunScreen() {
   const router = useRouter();
   const [guided, setGuided] = useState(takeWorkout);
   const guidedActivity = useRef(guided?.activity);
+  // IR12-02: a guided workout starts only when it is known that the person is not paused for pain. Without one, never asked.
+  const coach = useCoach(!!guided);
+  const mayStart = !guided || startState(coach) === 'ready';
   const { c, fontSize } = useTheme();
   const allowed = useEntitlement('tracker');
   const [live, setLive] = useState<Live | null>(() => liveSummary());
@@ -194,14 +200,16 @@ export default function RunScreen() {
       await setAutoPausePref(autoPause);
       await setActivity(activity);
       await watchSteps();
-      const coach = {
+      const voiceCoach = {
         ...voice,
         mode: voiceMode,
         goalM: voiceMode === 'coach' && goalKm !== 'none' ? Math.round(Number(goalKm) * 1000) : null,
         bestPaceS: activity === 'run' ? bestTrackedPaceS() : null,
         activity,
       };
-      return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach, ...(guided ? { guided } : {}) });
+      // Once more, right before the start: the answer may have changed since the workout was chosen.
+      if (guided && (await coach.check()) !== 'ready') return { ok: false as const, reason: 'held' as const };
+      return startRun(autoPause, race ? (linkOn ? race : null) : undefined, { activity, coach: voiceCoach, ...(guided ? { guided } : {}) });
     })());
     setBusy(false);
     if (r.ok) countUsage(`run.start.${activity}`);
@@ -209,6 +217,7 @@ export default function RunScreen() {
       stepSub.current?.remove();
       // Never start over an unsaved run: show it so it can be saved or discarded first.
       if (r.reason === 'unfinished') return setLaunch('unfinished');
+      if (r.reason === 'held') return; // the reason shows above Start
       return setMessage(
         r.reason === 'denied'
           ? 'Run tracking needs your location while the app is open. Allow it in your phone settings and try again.'
@@ -440,7 +449,7 @@ export default function RunScreen() {
   return (
     <Screen footer={<EmergencyButton />}>
       <Stack.Screen options={{ title: activity === 'walk' ? 'Start walk' : 'Start run' }} />
-      {guided && <><T variant="title">{guided.title}</T><Button variant="secondary" label="Remove workout" onPress={() => setGuided(undefined)} /></>}
+      {guided && <><T variant="title">{guided.title}</T><Button variant="secondary" label="Remove workout" onPress={() => setGuided(undefined)} /><StartGate coach={coach} />{mayStart ? null : <T variant="caption">To go without the workout, press Remove workout.</T>}</>}
       <T>{activity === 'walk' ? 'Your walk' : 'Your run'} is private: only you see it. It works offline and uploads when you&apos;re back online.</T>
       <Segmented<ActivityType>
         label="Activity"
@@ -459,7 +468,7 @@ export default function RunScreen() {
         </View>
       ) : null}
       {message ? <Notice tone="danger">{message}</Notice> : null}
-      <Button label="Start" onPress={() => void onStart()} busy={busy} />
+      <Button label="Start" onPress={() => void onStart()} busy={busy} disabled={!mayStart} />
       <T style={{ fontWeight: '700', marginTop: 8 }}>{activity === 'walk' ? 'Settings for this walk' : 'Settings for this run'}</T>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>

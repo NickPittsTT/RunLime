@@ -234,3 +234,5 @@ So the switch is not the cause. Build 11 has the switch on and still shows nothi
 | PC-2 | A failed later check shows on the bell, also when it showed nothing new before |
 
 Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
+
+- 13:59 TT, 25 Dec: 27dafc1 is on HOLD. Left for build 12: a saved pain pause ends only by Resume or by deleting the plan (IR12-02), and PC-5. Owner to choose A, B or C for Coach data that cannot be understood.

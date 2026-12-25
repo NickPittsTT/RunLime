@@ -1,5 +1,20 @@
 # Part C, build 12, Main Reviewer (25 Dec 2026, 11:21 TT)
 
+MAIN REVIEWER: HOLD 27dafc17ae2d35975c1497599d6e7625ebce72af
+
+**Second candidate, 13:59 TT.** Five of the six fixes are good: IR12-01, 03, 04, 05 and PC-2. IR12-02 is not closed: a pain pause that was saved can be wiped by an older copy of the Coach data, without Resume. Found by the Independent Reviewer (follow-up 01), reproduced by the Main Reviewer.
+
+| Way | Result |
+|---|---|
+| Joining a season from Home while Home still has old data | Pause gone |
+| Train for an event: a late answer that the race is cancelled, or has a new date | Pause gone |
+
+The fix belongs in the one place that saves Coach data, so that no screen can wipe a pause. Also fix PC-5 (Low, new): a sign-in must be removed at sign-out even when the phone's secure store refuses a read. Details: `responses/2026-12-25-02-claude-02.md` on `review/independent-inbox`.
+
+---
+
+## First candidate
+
 MAIN REVIEWER: HOLD c5769ecd6154b28971aeae39aee386bcc76980f6
 
 **Changed at 11:55 TT.** The PASS of 11:21 TT is withdrawn after the Independent Reviewer's message 2026-12-25-02. All five findings were checked and accepted:

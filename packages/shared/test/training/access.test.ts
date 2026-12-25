@@ -23,3 +23,8 @@ it('ignores paywall attempts for all protected functions', () => {
   }
 });
 it('emergency features are on the never-paywalled list (owner, 2026-12-21-12)', () => expect(protectedFeatures).toContain('emergency'));
+it('new-race alerts and deadline reminders stay free when Premium is on (owner, 25 Dec 2026)', () => {
+  for (const value of [undefined, 'premium', 'free']) {
+    expect(access({ 'premium.enabled': true, ...(value ? { 'premium.features.smart_alerts': value } : {}) }, 'smart_alerts')).toEqual({ allowed: true, label: null });
+  }
+});

@@ -49,7 +49,7 @@ select tests.clear_authentication();
 update public.events set status='published',published_at=now(),registration_closes_at=now()+interval '2 hours' where id=:'race';
 select public.send_deadlines();
 select public.send_deadlines();
-select is((select count(*)::int from public.notifications where kind='smart_race' and user_id=:'other'),0,'No ineligible recipients');
+select is((select count(*)::int from public.notifications where kind='smart_race' and user_id=:'other'),2,'Without Premium: the new-race alert and the reminder too (free for ever, owner 25 Dec 2026)');
 select is((select count(*)::int from public.claim_push_batch() where kind='smart_race' and user_id=:'runner'),2,'Eligible recipient gets publication and one deadline');
 select tests.authenticate_as(:'admin');
 select throws_ok(format('select public.event_tools(%L)',:'race'),'42501',null,'Admin requires MFA');

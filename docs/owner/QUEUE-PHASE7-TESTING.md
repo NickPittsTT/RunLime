@@ -213,7 +213,7 @@ The Part C note says the owner has not yet looked at the switch for "Race update
 | Question | Answer |
 |---|---|
 | 1. Is there a "Lock screen" switch under Race updates, and is it on? | Yes, and it is **on**. Sound and vibration are on too |
-| 2. With it on and the phone locked, does the next race notice show? | **No.** Tested, then repeated at 08:02 TT with the phone locked and left alone. The notices do come in and float after the unlock |
+| 2. With it on and the phone locked, does the next race notice show? | **No.** Tested with race notices (07:49 TT), then with a RunLime chat message, phone locked and left alone (08:02 TT): same result. The notices do come in and float after the unlock |
 | 3. Does WhatsApp show its message text there, or only that there is a message? | WhatsApp **does show** on the same lock screen. Whether the text shows or only "new message" was not recorded: asked the owner 08:58 TT |
 
 So the switch is not the cause. Build 11 has the switch on and still shows nothing. The cause on that phone is not proven, and marking race news as public is not proven to fix it.

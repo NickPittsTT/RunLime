@@ -127,3 +127,17 @@ Waiting on his tests: C3 distance, Q20 step totals, Q21 map on the saved walk. O
 - Changes the privacy text (`docs/legal/drafts/phase-7/PRIVACY.md` "Your control"), which the lawyer is reading.
 - Keeping it on RunLime's server, so it also survives a new phone, would mean storing health data: after the pilot, with the lawyer.
 - Not decided.
+
+## Build 11 checklist, final reading (25 Dec, 06:40 TT): 28 good, 2 not good
+
+| Step | Owner's note | Main Reviewer's reading |
+|---|---|---|
+| **F1** notices after check-in only | "No notification neither on my lock screen nor in app" (24 Dec 22:13 TT) | Open, key step. F2 (Going) is good, so notices reach the phone. Nothing in the app either means no notice was made for him. Most likely he was not checked in: check-in opens 60 minutes before the start, closes 3 hours after it and needs GPS near the start. Not proven. pgTAP 030 covers the case and passes |
+| **G1** link lasts 6 hours | "This would require constant movement for at least 3 hours" | Not tested. A misunderstanding: the link needs no run and no movement (`emergencyLink.ts`). My step text did not say so |
+
+- C3 marked good; no figures sent. Steps (Q20) and the map (Q21): no answer yet.
+- His G1 screenshot is of a run, 1:10:19, auto-paused, "No position for 27 min". Not explained; ask whether it was C8 or D8, indoors.
+
+## Q26 (owner, 24 Dec 22:20 TT): live sharing like Instagram or TikTok
+
+He expected one tap that shows him live to everyone who follows him, not a choice of people. Today: approved followers he picks, at most 5. Main Reviewer: a "Go live" to all approved followers is possible after the pilot; never public, because it shows where a person is right now. Not decided.

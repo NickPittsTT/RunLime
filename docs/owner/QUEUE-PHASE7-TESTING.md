@@ -191,3 +191,12 @@ Notices after check-in only came **in the app** and on the phone once it was in 
 **Build 12, app:** the nine items listed under "Owner's answers, 25 Dec 07:35 TT", and (10) race notices on the locked phone.
 
 Existing accounts and the three choices belong together: "Only my preferences" and "Off" must work on the server before the default changes for everyone.
+
+## Rule from the owner, 25 Dec 08:30 TT: fixes are for every phone, not only his
+
+He noticed fixes aimed at Xiaomi phones. His Redmi is where a fault was seen, not who the fix is for. This corrects items 5 and 10 of the message for build 12, which named his phone.
+
+- Find the cause and fix it the standard Android way first. A step for one maker is an addition, never the fix itself.
+- Seen at 9eb2ff2: `XIAOMI_HELP` in `apps/mobile/app/(app)/run.tsx` (lines 429 and 533) is shown on every Android phone; `STOPPED_HELP` in `apps/mobile/src/lib/stepSensor.ts` gives the Xiaomi path to everyone. Proposed: help for the maker of the phone in hand, plain Android wording for all others.
+- Item 10 (lock screen): check on plain Android too, and say on which phones it was seen.
+- Tested so far: one Redmi and emulators with plain Android. The pilot should have other makes.

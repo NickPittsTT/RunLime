@@ -182,3 +182,12 @@ Notices after check-in only came **in the app** and on the phone once it was in 
 
 **F1 lock screen, 25 Dec 07:52 TT:** the phone's main lock-screen setting is right and RunLime is allowed there; a WhatsApp message does show on the locked phone. So the fault is on RunLime's side of the delivery (Main Reviewer had guessed the phone's setting, 0.65; wrong). For Claude Code to find out: whether the notices reach the phone while it is locked or only on unlocking (provider receipts, delivery priority, doze and HyperOS limits, how the notice is shown with the app in the background). F2 was marked good on 24 Dec on a locked phone, so compare the two. To be fixed or explained before the pilot.
 - 07:53 TT, owner: on unlocking, the notice was there and floated. A floating banner comes when a notice arrives, so it may have been held until the unlock, or simply come just then (the server sends once a minute). Not decided between RunLime, HyperOS and timing. Suggested a repeat without the laptop: a RunLime chat message to him while the phone is locked and left alone for 3 minutes.
+- 08:02 TT, owner repeated it with the phone locked and left alone: **nothing on the lock screen, but the notices do come in.** Not timing. WhatsApp shows on the same lock screen. Item for Claude Code, before the pilot. **F1 result: notices made and delivered, lock screen not good.**
+
+## Agreed for one message to Claude Code (owner, 25 Dec)
+
+**Server, no APK:** (S1) merge and deploy the midnight fix `dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f`; (S2) IR-N01 and IR-N02, one durable record per race and person; (S3) IR-N05; (S4) IR-N04; (S5) Q27: new-race alerts and registration deadlines on by default, also for people without a settings or preferences row, existing accounts switched on once, one notice for each race.
+
+**Build 12, app:** the nine items listed under "Owner's answers, 25 Dec 07:35 TT", and (10) race notices on the locked phone.
+
+Existing accounts and the three choices belong together: "Only my preferences" and "Off" must work on the server before the default changes for everyone.

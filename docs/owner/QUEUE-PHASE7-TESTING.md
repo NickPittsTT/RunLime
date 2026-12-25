@@ -236,3 +236,12 @@ So the switch is not the cause. Build 11 has the switch on and still shows nothi
 Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 
 - 13:59 TT, 25 Dec: 27dafc1 is on HOLD. Left for build 12: a saved pain pause ends only by Resume or by deleting the plan (IR12-02), and PC-5. Owner to choose A, B or C for Coach data that cannot be understood.
+
+## Build 12, third round (owner, 25 Dec 14:09 TT)
+
+| ID | What must be true |
+|---|---|
+| IR12-02 | A saved pain pause ends only by Resume, or by deleting the plan after the warning. No older copy from any screen can wipe it. Enforced in the one place that saves Coach data |
+| IR12-02 | A late race answer does nothing after the screen is left or the account has changed |
+| PC-5 | Sign-out removes the saved sign-in also when the phone's secure store refuses a read |
+| Decision | Coach data that cannot be understood: A, as built |

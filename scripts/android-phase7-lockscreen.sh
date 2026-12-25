@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# Runs inside an emulator step of "Android UI check" (flow: phase7-lockscreen). Owner, 25 Dec 2026, Part C item 10: race and
+# chat notices do not show on a locked phone. Plain Android with a PIN: a notice is handed to RunLime the way Google Play
+# services does it (the same broadcast, sent as root), and the lock screen is read. Nothing is sent over the internet.
+#   $1 = a14 | a16
+set -u
+M="${1:-a14}"; APP=tt.runlime.app.dev; PIN=1234
+mkdir -p /tmp/ui && cd /tmp/ui
+exec > >(tee -a "/tmp/ui/log-$M.txt") 2>&1
+status=0
+say() { echo "$1" | tee -a result.txt; }
+pass() { say "PASS  $M: $1"; }
+fail() { say "FAIL  $M: $1"; status=1; }
+screen() {
+  local i
+  for i in 1 2 3 4; do
+    adb shell rm -f /sdcard/u.xml; adb shell uiautomator dump /sdcard/u.xml > dump.log 2>&1; adb shell cat /sdcard/u.xml 2>/dev/null > u.xml
+    grep -a -q '<node' u.xml && return 0
+    sleep 2
+  done
+  say "INFO  $M: the screen could not be read: $(tr -d '\r' < dump.log | tail -1)"; : > u.xml
+}
+sh_root() { adb shell "su 0 sh -c '$1'"; }
+awake() { adb shell dumpsys power | tr -d '\r' | grep -a -q 'mWakefulness=Awake'; }
+locked() { adb shell dumpsys window policy 2>/dev/null | tr -d '\r' | grep -a -qiE '(isStatusBarKeyguard|mIsShowing|showing)=true'; }
+lock() { awake && adb shell input keyevent KEYCODE_SLEEP; sleep 4; }
+unlock() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2; locked && { adb shell input text $PIN; adb shell input keyevent KEYCODE_ENTER; sleep 3; }; locked && say "INFO  $M: still locked"; true; }
+clear_notes() { adb shell service call notification 1 >/dev/null 2>&1; }
+# As Google Play services hands over a race notice sent through Expo: title and body for Android to show, on the channel "race-alerts".
+notice() { # $1 = a word that only this notice has, $2 = channel
+  sh_root "am broadcast -n $APP/com.google.firebase.iid.FirebaseInstanceIdReceiver -a com.google.android.c2dm.intent.RECEIVE --es google.message_id t-$1-$RANDOM --es gcm.n.e 1 --es gcm.n.title $1 --es gcm.n.body body-$1 --es gcm.n.android_channel_id $2 --es from 1" | tail -1
+}
+record() { adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' > n.txt; grep -a -A60 "NotificationRecord(.*pkg=$APP" n.txt | grep -a -E "NotificationRecord|android.title=|vis=|visibility|mLockscreenVisibility|importance=" | cut -c1-230 | head -14; }
+# The lock screen with the notice $1: is its text there?
+look() { # $1 = word, $2 = name of the case, $3 = shown | hidden
+  sleep 6; record
+  grep -a -q "android.title=.*$1" n.txt || { fail "$2: the notice did not arrive"; return; }
+  awake || adb shell input keyevent KEYCODE_WAKEUP; sleep 3
+  locked || say "INFO  $M: $2: the phone is not locked"
+  adb exec-out screencap -p > "$M-$2.png"; screen
+  echo "--- lock screen, $2"; grep -a -oE '(text|content-desc)="[^"]+"' u.xml | sort -u | head -40
+  local got=hidden; grep -a -q "$1" u.xml && got=shown
+  [ $got = "$3" ] && pass "$2: text $got on the lock screen" || fail "$2: text $got on the lock screen (expected $3)"
+}
+
+say "INFO  $M: Android $(adb shell getprop ro.build.version.release | tr -d '\r'), $(adb shell getprop ro.product.manufacturer | tr -d '\r')"
+adb install -r /tmp/app.apk >/dev/null && adb shell pm grant $APP android.permission.POST_NOTIFICATIONS 2>/dev/null
+adb shell svc power stayon false; adb shell settings put system screen_off_timeout 600000
+adb shell locksettings set-pin $PIN
+adb shell settings put secure lock_screen_show_notifications 1; adb shell settings put secure lock_screen_allow_private_notifications 1
+adb shell am start -n $APP/.MainActivity >/dev/null; sleep 25
+adb shell dumpsys notification | tr -d '\r' | grep -a "NotificationChannel{mId='" | grep -a -E "race|chat" | cut -c1-260 | sort -u | head
+CH=race-alerts
+
+unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; lock; notice Homeword $CH; look Homeword app-in-background shown
+unlock; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 6; lock; notice Openword $CH; look Openword app-open-when-locked shown
+unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; p=$(adb shell pidof $APP | tr -d '\r'); [ -n "$p" ] && sh_root "kill -9 $p"; sleep 1; lock; notice Goneword $CH; look Goneword app-ended shown
+# The person chose "hide sensitive content": race notices are public news and still show; a chat message must stay hidden.
+unlock; adb shell settings put secure lock_screen_allow_private_notifications 0; adb shell input keyevent KEYCODE_HOME; sleep 2
+lock; notice Raceword $CH; look Raceword race-with-sensitive-hidden shown
+if adb shell dumpsys notification | grep -a -q "mId='chat"; then unlock; lock; notice Chatword chat-messages; look Chatword chat-with-sensitive-hidden hidden; fi
+adb logcat -d | grep -a -iE "FirebaseMessaging|FirebaseInstanceId" | tail -20
+adb shell locksettings clear --old $PIN >/dev/null 2>&1
+exit $status

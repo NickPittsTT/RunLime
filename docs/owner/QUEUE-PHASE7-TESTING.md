@@ -217,3 +217,5 @@ The Part C note says the owner has not yet looked at the switch for "Race update
 | 3. Does WhatsApp show its message text there, or only that there is a message? | WhatsApp **does show** on the same lock screen. Whether the text shows or only "new message" was not recorded: asked the owner 08:58 TT |
 
 So the switch is not the cause. Build 11 has the switch on and still shows nothing. The cause on that phone is not proven, and marking race news as public is not proven to fix it.
+
+- 11:21 TT, 25 Dec: build 12 has the Main Reviewer's PASS at c5769ec. Item 10 open. Claude Code's phone test (sound while locked, time of arrival) is still to be done on build 11, best before the APK. Follow-ups PC-1 to PC-4 are in PART-C-REVIEW.md.

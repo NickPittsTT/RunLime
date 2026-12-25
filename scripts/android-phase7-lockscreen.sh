@@ -27,8 +27,9 @@ lock() { awake && adb shell input keyevent KEYCODE_SLEEP; sleep 4; }
 unlock() { adb shell input keyevent KEYCODE_WAKEUP; sleep 1; adb shell wm dismiss-keyguard; sleep 2; locked && { adb shell input text $PIN; adb shell input keyevent KEYCODE_ENTER; sleep 3; }; locked && say "INFO  $M: still locked"; true; }
 clear_notes() { adb shell service call notification 1 >/dev/null 2>&1; }
 # As Google Play services hands over a race notice sent through Expo: title and body for Android to show, on the channel "race-alerts".
-notice() { # $1 = a word that only this notice has, $2 = channel
-  sh_root "am broadcast -n $APP/com.google.firebase.iid.FirebaseInstanceIdReceiver -a com.google.android.c2dm.intent.RECEIVE --es google.message_id t-$1-$RANDOM --es gcm.n.e 1 --es gcm.n.title $1 --es gcm.n.body body-$1 --es gcm.n.android_channel_id $2 --es from 1" | tail -1
+# RunLime's own data travels in "body", as Expo sends it.
+notice() { # $1 = a word that only this notice has, $2 = channel, $3 = kind of notice
+  sh_root "am broadcast -n $APP/com.google.firebase.iid.FirebaseInstanceIdReceiver -a com.google.android.c2dm.intent.RECEIVE --es google.message_id t-$1-$RANDOM --es gcm.n.e 1 --es gcm.n.title $1 --es gcm.n.body body-$1 --es gcm.n.android_channel_id $2 --es body \"{\\\"kind\\\":\\\"${3:-race_postponed}\\\"}\" --es from 1" | tail -1
 }
 record() { adb shell dumpsys notification --noredact 2>/dev/null | tr -d '\r' > n.txt; grep -a -A60 "NotificationRecord(.*pkg=$APP" n.txt | grep -a -E "NotificationRecord|android.title=|vis=|visibility|mLockscreenVisibility|importance=" | cut -c1-230 | head -14; }
 # The lock screen with the notice $1: is its text there?
@@ -58,7 +59,7 @@ unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; p=$(adb shell pidof $APP
 # The person chose "hide sensitive content": race notices are public news and still show; a chat message must stay hidden.
 unlock; adb shell settings put secure lock_screen_allow_private_notifications 0; adb shell input keyevent KEYCODE_HOME; sleep 2
 lock; notice Raceword $CH; look Raceword race-with-sensitive-hidden shown
-if adb shell dumpsys notification | grep -a -q "mId='chat"; then unlock; lock; notice Chatword chat-messages; look Chatword chat-with-sensitive-hidden hidden; fi
-adb logcat -d | grep -a -iE "FirebaseMessaging|FirebaseInstanceId" | tail -20
+unlock; lock; notice Chatword $CH chat_message; look Chatword chat-with-sensitive-hidden hidden
+adb logcat -d | grep -a -iE "FirebaseMessaging|FirebaseInstanceId|RunLimeRaceNews" | tail -20
 adb shell locksettings clear --old $PIN >/dev/null 2>&1
 exit $status

@@ -1,0 +1,44 @@
+diff --git a/android/src/main/java/expo/modules/notifications/service/ExpoFirebaseMessagingService.kt b/android/src/main/java/expo/modules/notifications/service/ExpoFirebaseMessagingService.kt
+index f175435a20dd97631556fc6eb08fadf9654269aa..5a55724f2aac6457ddc4da792888ead2af1756d8 100644
+--- a/android/src/main/java/expo/modules/notifications/service/ExpoFirebaseMessagingService.kt
++++ b/android/src/main/java/expo/modules/notifications/service/ExpoFirebaseMessagingService.kt
+@@ -1,15 +1,39 @@
+ package expo.modules.notifications.service
+ 
++import android.content.Intent
++import android.util.Log
+ import com.google.firebase.messaging.FirebaseMessagingService
+ import com.google.firebase.messaging.RemoteMessage
+ import expo.modules.notifications.service.interfaces.FirebaseMessagingDelegate
++import org.json.JSONObject
+ 
+ open class ExpoFirebaseMessagingService : FirebaseMessagingService() {
+   protected open val firebaseMessagingDelegate: FirebaseMessagingDelegate by lazy {
+     expo.modules.notifications.service.delegates.FirebaseMessagingDelegate(this)
+   }
+ 
++  // RunLime patch (owner, 25 Dec 2026, item 10): while the app is not in front, Google's library draws the notice itself and
++  // leaves its lock-screen visibility at Android's default, PRIVATE. News about a race says nothing private, so it is marked
++  // PUBLIC, as Android provides for. Chat, follows and everything else keep the default: the person's phone decides.
++  // The phone's own switches still win: a person who turns lock-screen notices off sees none.
++  override fun handleIntent(intent: Intent) {
++    try {
++      val kind = intent.getStringExtra("body")?.let { JSONObject(it).optString("kind") }
++      if (kind in RACE_NEWS) {
++        intent.putExtra("gcm.n.visibility", "1") // Notification.VISIBILITY_PUBLIC
++        Log.i("RunLimeRaceNews", "race news may show in full on the lock screen")
++      }
++    } catch (_: Exception) {
++      // Not a RunLime message: left as it came.
++    }
++    super.handleIntent(intent)
++  }
++
+   override fun onMessageReceived(remoteMessage: RemoteMessage) = firebaseMessagingDelegate.onMessageReceived(remoteMessage)
+   override fun onNewToken(token: String) = firebaseMessagingDelegate.onNewToken(token)
+   override fun onDeletedMessages() = firebaseMessagingDelegate.onDeletedMessages()
++
++  private companion object {
++    val RACE_NEWS = setOf("race_postponed", "race_cancelled", "race_back_on", "checkin_update", "smart_race")
++  }
+ }

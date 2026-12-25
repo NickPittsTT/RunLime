@@ -48,7 +48,8 @@
     },
     "patchedDependencies": {
       "expo-location@57.0.21": "patches/expo-location@57.0.21.patch",
-      "expo-speech@57.0.3": "patches/expo-speech@57.0.3.patch"
+      "expo-speech@57.0.3": "patches/expo-speech@57.0.3.patch",
+      "expo-notifications@57.0.23": "patches/expo-notifications@57.0.23.patch"
     }
   }
 }

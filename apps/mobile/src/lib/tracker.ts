@@ -4,7 +4,6 @@ import type { Guided } from './guided';
 import { stopOverdue } from './deadline';
 import { linkNeedsLocation, linkOn, sendLinkFix } from './emergencyLink';
 import { showLinkCard } from './linkNotices';
-import { sendPosition, stopSharing } from './livePosition';
 import { FIRST_FIX_MS, GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
@@ -99,8 +98,6 @@ TaskManager.defineTask<{ locations: Location.LocationObject[] }>(RUN_TASK, async
   }
   if (!locations.length) return;
   appendPoints(locations.map((l) => ({ t: l.timestamp, lat: l.coords.latitude, lng: l.coords.longitude, acc: l.coords.accuracy ?? null })));
-  const fix = locations.at(-1);
-  if (fix) void sendPosition(a.id, fix).catch(() => undefined);
   if (LOCK_SCREEN_IN_BUILD) await updateLockScreenStats();
   const current = activeRun();
   if (!current || current.id !== a.id || current.stopRequestedAt) return;
@@ -655,7 +652,6 @@ export function finishUnfinishedRun(weightKg: number | null): Omit<LocalRun, 'sy
   const a = activeRun();
   const s = unfinishedSummary();
   if (!a || !s) return null;
-  void stopSharing().catch(() => undefined);
   void stopUpdates();
   return toLocalRun(a, s, s.endedAt, { steps: null, weightKg });
 }
@@ -672,7 +668,6 @@ export function stopRun(opts: { steps: number | null; weightKg: number | null })
   const a = activeRun();
   if (!a) return null;
   const now = Date.now();
-  void stopSharing().catch(() => undefined);
   setState('active', { ...a, stopRequestedAt: now } satisfies ActiveRun);
   const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, now]] : a.pauses;
   const s = summarise(activePoints(), { startedAt: a.startedAt, now, pauses, ...autoPauseOpts(a) });
@@ -738,7 +733,6 @@ export function keepFinishedRun(run: Omit<LocalRun, 'synced'>): { coachDate?: st
   return active?.id === run.id && active.guided?.coach ? { coachDate: active.guided.coach.date } : {};
 }
 export function discardActiveRun() {
-  void stopSharing().catch(() => undefined);
   clearActive();
   void stopUpdates();
 }

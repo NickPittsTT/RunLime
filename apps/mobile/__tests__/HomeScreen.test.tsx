@@ -43,7 +43,7 @@ function backend(events: unknown, fail = false) {
   mockFrom.mockImplementation((table: string) => {
     if (table === 'events') return queryMock(fail ? { data: null, error: { message: 'Network request failed' } } : { data: events, error: null });
     if (table === 'regions') return queryMock({ data: [{ id: 'pos', name: 'Port of Spain' }], error: null });
-    return queryMock({ data: [{ key: 'calendar.near_me_radius_km', value: 25 }], error: null });
+    return queryMock({ data: [{ key: 'calendar.near_me_radius_km', value: 25 }], error: null, count: 0 } as never);
   });
 }
 
@@ -107,7 +107,7 @@ describe('home: race calendar', () => {
   it('option B: shortcuts on Home open the most-used screens', async () => {
     render(<HomeScreen />);
     await screen.findByText('Savannah 5K');
-    for (const [name, path] of [['Share a race photo', '/photos/new'], ['Race photos', '/photos'], ['Training', '/training'], ['Shoes', '/shoes'], ['Leaderboards', '/leaderboards'], ['Profile', '/profile']] as const) {
+    for (const [name, path] of [['Share a race photo', '/photos/new'], ['Race photos', '/photos'], ['New-race alerts', '/smart-alerts'], ['Training', '/training'], ['Shoes', '/shoes'], ['Leaderboards', '/leaderboards'], ['Profile', '/profile']] as const) {
       fireEvent.press(screen.getByRole('button', { name }));
       expect(mockPush).toHaveBeenCalledWith(path);
     }

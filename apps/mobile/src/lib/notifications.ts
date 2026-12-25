@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { z } from 'zod';
+import { useKeepFresh } from './keepFresh';
 import { supabase } from './supabase';
 
 const row = z.object({
@@ -19,30 +20,68 @@ export async function fetchNotifications(): Promise<AppNotification[]> {
   return z.array(row).parse(data ?? []);
 }
 
-export async function fetchUnreadCount(): Promise<number> {
+/** null = could not be checked (never shown as "nothing new", IR-N03). */
+export async function fetchUnreadCount(): Promise<number | null> {
   try {
     const { count, error } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null).neq('kind', 'chat_message');
-    return error ? 0 : (count ?? 0);
+    return error ? null : (count ?? null);
   } catch {
-    return 0;
+    return null;
   }
 }
 
-/** Unread count for the bell; refreshed when `refreshKey` changes (e.g. on focus or pull-to-refresh). */
-export function useUnreadCount(refreshKey?: unknown): number {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let active = true;
-    void fetchUnreadCount().then((c) => active && setN(c));
-    return () => {
-      active = false;
-    };
-  }, [refreshKey]);
+/** The bell: undefined until the first answer; null when it could not be checked. A number once known stays until a newer one. */
+export function useUnreadCount(): number | null | undefined {
+  const [n, setN] = useState<number | null>();
+  const latest = useRef(0);
+  useKeepFresh(useCallback(() => {
+    const mine = ++latest.current;
+    void fetchUnreadCount().then((c) => {
+      if (mine === latest.current) setN((before) => c ?? before ?? null);
+    });
+  }, []));
   return n;
 }
 
-export async function markRead(ids?: string[]): Promise<void> {
-  await supabase.rpc('mark_notifications_read', { p_ids: ids ?? null });
+/** false = the server does not have it yet. */
+export async function markRead(ids?: string[]): Promise<boolean> {
+  try {
+    const { error } = await supabase.rpc('mark_notifications_read', { p_ids: ids ?? null });
+    return !error;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Q27 (owner, 25 Dec 2026): new-race alerts. All races, only races that match my areas and distances, or off. Registration
+ * deadline reminders have their own switch and cover the same races. Both are on for all races unless the person says otherwise.
+ */
+export type NewRaceChoice = 'all' | 'preferences' | 'off';
+const raceAlerts = z.object({ smart_races: z.boolean(), smart_deadlines: z.boolean(), smart_races_scope: z.enum(['all', 'preferences']) });
+export type RaceAlerts = z.infer<typeof raceAlerts>;
+const RACE_ALERTS_DEFAULT: RaceAlerts = { smart_races: true, smart_deadlines: true, smart_races_scope: 'all' };
+export const newRaceChoice = (s: RaceAlerts): NewRaceChoice => (s.smart_races ? s.smart_races_scope : 'off');
+/** Off keeps the scope, so the reminders go on covering the races they did. */
+export const withNewRaceChoice = (s: RaceAlerts, c: NewRaceChoice): RaceAlerts => (c === 'off' ? { ...s, smart_races: false } : { ...s, smart_races: true, smart_races_scope: c });
+
+/** null = could not be loaded (never shown as a choice the person made). */
+export async function fetchRaceAlerts(): Promise<RaceAlerts | null> {
+  try {
+    const { data, error } = await supabase.from('notification_settings').select('smart_races, smart_deadlines, smart_races_scope').maybeSingle();
+    const r = raceAlerts.safeParse(data ?? RACE_ALERTS_DEFAULT);
+    return error || !r.success ? null : r.data;
+  } catch {
+    return null;
+  }
+}
+export async function saveRaceAlerts(userId: string, s: RaceAlerts): Promise<boolean> {
+  try {
+    const { error } = await supabase.from('notification_settings').upsert({ user_id: userId, ...s }, { onConflict: 'user_id' });
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 export const NOTIFICATION_TYPES = [
@@ -91,18 +130,27 @@ export function useInbox() {
   const [items, setItems] = useState<AppNotification[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(true);
-  const apply = useCallback((r: AppNotification[] | null) => {
+  const latest = useRef(0);
+  /** The newest request wins. A request that fails keeps the list, and says that it may be out of date. */
+  const load = useCallback(async () => {
+    const mine = ++latest.current;
+    const r = await fetchNotifications().catch(() => null);
+    if (mine !== latest.current) return;
     if (r) setItems(r);
     setFailed(r === null);
     setRefreshing(false);
   }, []);
-  const fetchSafe = () => fetchNotifications().catch(() => null);
-  useEffect(() => {
-    void fetchSafe().then(apply);
-  }, [apply]);
+  useKeepFresh(useCallback(() => void load(), [load]));
   const reload = useCallback(async () => {
     setRefreshing(true);
-    apply(await fetchSafe());
-  }, [apply]);
-  return { items, failed, refreshing, reload, setItems };
+    await load();
+  }, [load]);
+  /** Marks these (or all) as read here and on the server. If the server did not get it, the list is loaded again. */
+  const read = useCallback(async (ids?: string[]) => {
+    ++latest.current; // an answer still on its way does not know about this
+    setRefreshing(false);
+    setItems((list) => list && list.map((x) => (x.read_at || (ids && !ids.includes(x.id)) ? x : { ...x, read_at: new Date().toISOString() })));
+    if (!(await markRead(ids))) await load();
+  }, [load]);
+  return { items, failed, refreshing, reload, read };
 }

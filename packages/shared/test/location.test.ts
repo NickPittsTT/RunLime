@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeWhere, distanceM, emergencyShareMessage, googleSatelliteUrl, locationMessage, nominatimReverseUrl, nominatimSearchUrl, OLD_PLACE_MS, parseNominatim, parseNominatimReverse, pinFarFromAddress, precisionOf, SAY_THE_STREET } from '../src/location';
+import { describeWhere, distanceM, googleSatelliteUrl, locationMessage, nominatimReverseUrl, nominatimSearchUrl, OLD_PLACE_MS, parseNominatim, parseNominatimReverse, pinFarFromAddress, precisionOf, SAY_THE_STREET } from '../src/location';
 
 describe('distance (same formula as the database)', () => {
   it('0.002° of latitude ≈ 222 m', () => {
@@ -93,15 +93,5 @@ describe('where am I, in words (FA-04)', () => {
     expect(describeWhere(p, null, at)).toMatchObject({ lead: 'Say the street, junction or landmark you can see.', street: null, last: null });
     expect(words(locationMessage(p, null, at))).toMatch(/could not get the street name\. The map shows where I am \(10:42/);
     expect(words(locationMessage(p, null, at + 10 * 60_000))).toContain('my last known place, 10 min ago');
-  });
-  it('MR7-11: one message with the street, the map link and the live link; without a position it says so', () => {
-    const link = 'https://run.example/live/abc';
-    const m = emergencyShareMessage(p, found, at, link);
-    expect(m).toContain('I am near Maraval Road, Port of Spain');
-    expect(m).toContain(map);
-    expect(m.endsWith(link)).toBe(true);
-    const none = emergencyShareMessage(null, null, at, link);
-    expect(none).toContain('My position is not known yet');
-    expect(none).toContain(link);
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANDROID_APPS, APP_ACTIONS, assetLinks, liveId, liveLink, openAppIntent, raceSlug, storeUrl } from '../src/community';
+import { ANDROID_APPS, APP_ACTIONS, assetLinks, liveId, openAppIntent, raceSlug, storeUrl } from '../src/community';
 
 describe('the website sends people to the app (21-12)', () => {
   it('assetlinks names the app with its own key only; the old public key is gone (Q10, SIGNING-KEY-PLAN step 11)', () => {
@@ -28,10 +28,6 @@ describe('the website sends people to the app (21-12)', () => {
 
 describe('live-position links (MR7-12)', () => {
   const id = '3f2504e0-4f89-41d3-9a0c-0305e82c3301';
-  it('are https on the website, and app-only without one', () => {
-    expect(liveLink('https://run.example/', id)).toBe(`https://run.example/live/${id}`);
-    expect(liveLink('http://localhost:3000', id)).toBe(`runlime://live/${id}`);
-  });
   it('accept only a complete id', () => {
     expect(liveId(id)).toBe(id);
     for (const v of [undefined, [id], '', id.slice(1), `${id}/x`, 'latest']) expect(liveId(v)).toBeNull();

@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { Linking, Pressable, RefreshControl, View } from 'react-native';
 import { Button, LinkRow, Notice, Screen, T, TextButton } from '@/components/ui';
-import { markRead, notificationTarget, notificationUrl, useInbox, type AppNotification } from '@/lib/notifications';
+import { notificationTarget, notificationUrl, useInbox, type AppNotification } from '@/lib/notifications';
 import { useTheme } from '@/lib/theme';
 
 const ago = (iso: string) => {
@@ -18,14 +18,11 @@ const ago = (iso: string) => {
 export default function InboxScreen() {
   const router = useRouter();
   const { c, spacing, minTouchTarget } = useTheme();
-  const { items, failed, refreshing, reload, setItems } = useInbox();
+  const { items, failed, refreshing, reload, read } = useInbox();
   const unread = (items ?? []).filter((n) => !n.read_at).length;
 
   const open = async (n: AppNotification) => {
-    if (!n.read_at) {
-      setItems((list) => (list ?? []).map((x) => (x.id === n.id ? { ...x, read_at: new Date().toISOString() } : x)));
-      await markRead([n.id]);
-    }
+    if (!n.read_at) void read([n.id]);
     const url = notificationUrl(n);
     if (url) return void Linking.openURL(url).catch(() => undefined);
     const target = notificationTarget(n);
@@ -34,21 +31,18 @@ export default function InboxScreen() {
 
   return (
     <Screen testID="inbox-scroll" refreshControl={<RefreshControl refreshing={refreshing && items !== null} onRefresh={() => void reload()} />}>
-      {failed && !items ? (
-        <Notice tone="danger">
-          <T>Could not load notifications. Check your connection.</T>
+      {failed ? (
+        <Notice tone="danger" testID="inbox-failed">
+          <T>{items ? 'Could not check for new notifications. This list may be out of date.' : 'Could not load notifications. Check your connection.'}</T>
           <Button label="Try again" variant="secondary" onPress={() => void reload()} />
         </Notice>
       ) : null}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <T variant="muted">{unread ? `${unread} unread` : 'All caught up'}</T>
+        <T variant="muted">{unread ? `${unread} unread` : !items ? (failed ? '' : 'Loading…') : failed ? 'No unread in this list' : 'All caught up'}</T>
         {unread ? (
           <TextButton
             label="Mark all as read"
-            onPress={() => {
-              setItems((list) => (list ?? []).map((x) => ({ ...x, read_at: x.read_at ?? new Date().toISOString() })));
-              void markRead();
-            }}
+            onPress={() => void read()}
           />
         ) : null}
       </View>

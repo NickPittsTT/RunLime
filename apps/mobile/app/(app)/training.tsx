@@ -28,7 +28,7 @@ export default function Training() {
     <LinkRow label="Daily steps and goal" onPress={() => router.push('/steps')} />
     <Feature id="stats" title="Advanced stats"><LinkRow label="Advanced stats" onPress={() => router.push('/advanced')} /></Feature>
     <Feature id="health" title="Watch workouts"><LinkRow label="Import watch workouts" onPress={() => router.push('/health')} /></Feature>
-    <Feature id="smart_alerts" title="Smart race alerts"><LinkRow label="Smart race alerts" onPress={() => router.push('/smart-alerts')} /></Feature>
+    <Feature id="smart_alerts" title="New-race alerts"><LinkRow label="New-race alerts" onPress={() => router.push('/smart-alerts')} /></Feature>
     {paused ? <PainPause data={data} update={update} /> : null}
     <FoldHeader title="Guided workouts" detail={`${examples.length} workouts`} {...fold('workouts')} />
     {open === 'workouts' ? <Feature id="workouts" title="Guided workouts">

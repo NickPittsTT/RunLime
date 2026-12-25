@@ -33,7 +33,6 @@ const mockRpc = jest.fn();
 jest.mock('@/lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => mockRpc(...a), auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } } }) } } }));
 jest.mock('@/lib/settings', () => ({ readPublicSetting: async (_: string, d: unknown) => d }));
 jest.mock('@/lib/config', () => ({ config: { webUrl: 'https://runlime.example' } }));
-jest.mock('@/lib/liveAlerts', () => ({ ...jest.requireActual('@/lib/liveAlerts'), liveAlert: jest.fn(), armNoSignal: async () => true, disarmNoSignal: async () => undefined }));
 let mockFollowers: { id: string; display_name: string }[] = [];
 jest.mock('@/lib/social', () => ({ fetchConnections: async () => ({ followers: mockFollowers, requests: [] }) }));
 let mockSlowMs = 0;
@@ -100,7 +99,7 @@ beforeEach(async () => {
   mockLocation.fix = { coords: { latitude: 10.65, longitude: -61.5, accuracy: 12 }, timestamp: Date.now() };
   fetchSpy.mockRejectedValue(new Error('offline'));
   raceAnswer = { data: null, error: null };
-  mockRpc.mockImplementation(async (fn: string) => (fn === 'event_emergency_today' ? raceAnswer : fn === 'open_live' ? { data: share, error: null } : { data: null, error: null }));
+  mockRpc.mockImplementation(async (fn: string) => (fn === 'event_emergency_today' ? raceAnswer : { data: null, error: null }));
 });
 
 describe('the button', () => {
@@ -303,76 +302,18 @@ describe('the screen', () => {
     expect(await screen.findByText(/Turn on location/)).toBeTruthy();
   });
 
-  it('FA-06: says who gets the live link before the tap; one tap starts it with exactly them; Stop is on the screen', async () => {
+  it('Q26: no live location for followers here, also during a run; the emergency link and the message stay', async () => {
     mockState.active = { id: 'run1' };
-    mockKept.share_people = { owner: 'me', ids: ['f7'] };
-    mockFollowers = Array.from({ length: 7 }, (_, i) => ({ id: `f${i + 1}`, display_name: `Runner ${i + 1}` }));
+    mockFollowers = [{ id: 'f1', display_name: 'Runner 1' }];
     online();
     render(<EmergencyScreen />);
     await screen.findByText(HERE);
     expect(screen.getByText('Address: © OpenStreetMap contributors')).toBeTruthy();
-    // Before anything is shared: the names, the ones left out, what closing the message does and when it ends.
-    const before = await screen.findByText(/^One tap starts live sharing with Runner 7, Runner 1, Runner 2, Runner 3, Runner 4 \(one link takes 5 people; 2 more/);
-    expect(before.props.children).toMatch(/even if you close that message, until you stop it, your run ends or 4 hours pass/);
-    expect(screen.getByText(/Anyone who gets one of these messages, or has it forwarded, can read where you are now/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /followers/i })).toBeNull();
+    expect(screen.queryByText(/follower|live sharing|live link/i)).toBeNull();
     expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
-    // One of them stops following (or is blocked) before the tap: only the others are asked for.
-    mockFollowers = mockFollowers.filter((f) => f.id !== 'f2');
-    fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
-    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('open_live', { p_contacts: ['f7', 'f1', 'f3', 'f4'] }));
-    expect(await screen.findByText(/^Live sharing is on with Runner 7, Runner 1, Runner 3, Runner 4, until you stop it/)).toBeTruthy();
-    // MR7-11: the street and a map link in the same message. MR7-12: a tappable web link.
-    const { message } = shareSheet.mock.calls[0]![0] as { message: string };
-    expect(message).toContain('I am near Whitehall, Maraval Road, Port of Spain');
-    expect(message).toContain(`https://runlime.example/live/${share.id}`);
-    expect(message).not.toContain('runlime://');
-    // Already on: no second link, the same one is offered again.
-    mockRpc.mockClear();
-    fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
-    await waitFor(() => expect(shareSheet).toHaveBeenCalledTimes(2));
-    expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
-    fireEvent.press(screen.getByRole('button', { name: 'Stop sharing' }));
-    await waitFor(() => expect(mockRpc).toHaveBeenCalledWith('close_live', { p_id: share.id }));
-    expect(await screen.findByText(/Live sharing is closed/)).toBeTruthy();
-  });
-
-  it('position not known yet: the message says so and still has the live link (MR7-11)', async () => {
-    mockState.active = { id: 'run1' };
-    mockFollowers = [{ id: 'f1', display_name: 'Runner 1' }];
-    mockLocation.fix = null;
-    render(<EmergencyScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Share my location with followers' }));
-    await waitFor(() => expect(shareSheet).toHaveBeenCalled());
-    const { message } = shareSheet.mock.calls[0]![0] as { message: string };
-    expect(message).toContain('My position is not known yet');
-    expect(message).toContain('https://runlime.example/live/');
-  });
-
-  it('no run, no followers or no connection: says so and the location can go by message', async () => {
-    render(<EmergencyScreen />);
-    await screen.findByText(SAY);
-    expect(await screen.findByText(/works while a run is being recorded/)).toBeTruthy(); // said before the tap
-    // A tap while the last one is still being answered does nothing: the button is off and shows that it is busy. The words from
-    // before that tap can still be on the screen, so each tap waits for the button, not for the words (CI run 51426112711).
-    const button = () => screen.getByRole('button', { name: 'Share my location with followers' });
-    const tap = async () => {
-      fireEvent.press(button());
-      await waitFor(() => expect(button()).toBeEnabled());
-    };
-    mockSlowMs = 80; // a slow phone or connection
-    fireEvent.press(button());
-    expect(button()).toBeDisabled();
-    expect(button()).toBeBusy();
-    await waitFor(() => expect(button()).toBeEnabled());
-    expect(await screen.findByText(/works while a run is being recorded/)).toBeTruthy();
-    mockState.active = { id: 'run1' };
-    await tap();
-    expect(await screen.findByText(/no approved followers/)).toBeTruthy();
-    expect(mockRpc).not.toHaveBeenCalledWith('open_live', expect.anything());
-    mockFollowers = [{ id: 'f1', display_name: 'Runner 1' }];
-    mockRpc.mockImplementation(async (fn: string) => (fn === 'open_live' ? { data: null, error: { message: 'offline' } } : raceAnswer));
-    await tap();
-    expect(await screen.findByText(/could not start/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Start an emergency link' })).toBeTruthy();
+    expect(screen.getByText(/has it forwarded, can read where you are now\. Anyone who has an emergency link can open it/)).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Send my location by message' }));
     expect(shareSheet).toHaveBeenLastCalledWith({ message: expect.stringContaining('query=10.65000%2C-61.50000') });
   });

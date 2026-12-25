@@ -7,7 +7,6 @@ import { ProfileStyle } from '@/components/ProfileStyle';
 import { ClubTools } from '@/components/ClubTools';
 import { plannedWorkout, chooseWorkout, programme, takeWorkout } from '@/lib/guided';
 import { importWatch } from '@/lib/watch';
-import { beginSharing, sendPosition, stopSharing } from '@/lib/livePosition';
 
 let mockOwner='runner';
 const mockState: Record<string,unknown> = {};
@@ -39,29 +38,6 @@ it('deduplicates exact sessions and counts heart samples on zone boundaries', ()
   expect(rows[0]?.bands.map(b => b.count)).toEqual([1,2,1]);
   expect(rows[0]).not.toHaveProperty('samples');
   expect(() => importWatch([{ ...data,end:0 }],[100])).toThrow();
-});
-it('shares a single current fix only for the right run and closes on stop', async () => {
-  const now=Date.now();
-  const id='d62a53f8-1e52-4676-9673-c68f4f023c16';
-  mockRpc.mockResolvedValueOnce({ data:{ id,expires:new Date(now+300000).toISOString() } }).mockResolvedValue({ data:true });
-  await beginSharing('run',['friend']);
-  const fix = { timestamp:now,coords:{ latitude:10.5,longitude:-61.4 } };
-  await sendPosition('other',fix);
-  expect(mockRpc).toHaveBeenCalledTimes(1);
-  await sendPosition('run',fix);
-  await sendPosition('run',fix);
-  expect(mockRpc).toHaveBeenCalledTimes(2);
-  expect(mockRpc).toHaveBeenCalledWith('live_fix',{ p_id:id,p_lat:10.5,p_lng:-61.4,p_at:new Date(now).toISOString() });
-  await stopSharing();
-  await sendPosition('run',fix);
-  expect(mockRpc).toHaveBeenLastCalledWith('close_live',{ p_id:id });
-  expect(mockState.share).toBeNull();
-});
-it('expires locally without sending another position', async () => {
-  mockState.share={ owner:mockOwner,run:'run',id:'old',sent:0,until:1,expires:2,interval:10 };
-  await sendPosition('run',{ timestamp:100,coords:{ latitude:1,longitude:2 } });
-  expect(mockRpc).toHaveBeenCalledWith('close_live',{ p_id:'old' });
-  expect(mockState.share).toBeNull();
 });
 it('labels a pilot music candidate and opens only the chosen app', async () => {
   mockSettings['premium.features.music']='premium';
@@ -130,39 +106,6 @@ it('rejects unsorted or repeated bands, invalid readings and overlapping watch s
   expect(() => importWatch([session],[140,100])).toThrow();
   expect(() => importWatch([{...session,samples:[-1]}],[100])).toThrow();
 });
-const link={id:'d62a53f8-1e52-4676-9673-c68f4f023c16',expires:'2035-01-01T00:00:00Z'};
-it('serialises opens and revokes an open completed after stop',async () => {
-  let resolve!: (result:unknown)=>void;
-  mockRpc.mockImplementationOnce(() => new Promise(r=>{resolve=r;}));
-  const started=beginSharing('run',['friend']);
-  await expect(beginSharing('run',['friend'])).rejects.toThrow();
-  await waitFor(()=>expect(mockRpc).toHaveBeenCalled());
-  await stopSharing();
-  resolve({data:link});
-  expect(await started).toBeUndefined();
-  expect(mockRpc).toHaveBeenLastCalledWith('close_live',{p_id:link.id});
-  expect(mockState.share).toBeNull();
-});
-it('does not send a fix across accounts',async () => {
-  mockRpc.mockResolvedValueOnce({data:link});
-  await beginSharing('run',['friend']);
-  mockOwner='other';
-  await sendPosition('run',{timestamp:Date.now(),coords:{latitude:10,longitude:1}});
-  expect(mockRpc).not.toHaveBeenCalledWith('live_fix',expect.anything());
-  expect(mockState.share).toBeNull();
-});
-it('does not restore a share after stop during a fix',async () => {
-  mockRpc.mockResolvedValueOnce({data:link});
-  await beginSharing('run',['friend']);
-  let resolve!: (result:unknown)=>void;
-  mockRpc.mockImplementationOnce(() => new Promise(r=>{resolve=r;}));
-  const update=sendPosition('run',{timestamp:Date.now(),coords:{latitude:10,longitude:1}});
-  await waitFor(()=>expect(mockRpc).toHaveBeenCalledTimes(2));
-  await stopSharing();
-  resolve({data:true});
-  await update;
-  expect(mockState.share).toBeNull();
-});
 
 it('CX-04 can shorten and repeat a week without changing the original schedule',()=>{
   render(<Training/>);
@@ -177,17 +120,6 @@ it('CX-04 can shorten and repeat a week without changing the original schedule',
   fireEvent.press(screen.getByText('Restore the last run'));
   fireEvent.press(screen.getByText('Choose outing 2'));
   expect(takeWorkout()?.workout.steps.filter(s=>s.type==='run')).toHaveLength(7);
-});
-it('CX-11 drops stale coordinates locally and clears sharing even when close is offline',async()=>{
-  mockRpc.mockResolvedValueOnce({data:link});
-  await beginSharing('run',['friend']);
-  for (const timestamp of [Date.now()-60000,Date.now()+30000,NaN]) {
-    await sendPosition('run',{timestamp,coords:{latitude:10,longitude:1}});
-  }
-  expect(mockRpc).not.toHaveBeenCalledWith('live_fix',expect.anything());
-  mockRpc.mockRejectedValueOnce(new Error('offline'));
-  expect(await stopSharing()).toBe(false);
-  expect(mockState.share).toBeNull();
 });
 it('CX-25 clears the previous club on change and rejects legacy exact totals',async()=>{
   mockRpc.mockResolvedValueOnce({data:{entry_floor:5,race_floor:0,km_floor:30}})

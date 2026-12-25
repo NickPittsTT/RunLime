@@ -65,7 +65,7 @@ export function RaceMap({
    * camera move in place.
    */
   me?: MapPosition | null;
-  /** Said by screen readers; on the live-sharing map the dot is the runner. */
+  /** Said by screen readers. */
   meLabel?: string;
   /** 21-07: Outdoors / Light / Dark under the map (run screen and run detail). Other maps stay on Outdoors. */
   mapSwitch?: boolean;

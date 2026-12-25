@@ -5,7 +5,7 @@ import { useTheme } from '@/lib/theme';
 import { T } from './ui';
 
 /** N1: menu (left), title, notifications bell (right). */
-export function TopBar({ title, onMenu, onBell, unread = 0 }: { title: string; onMenu: () => void; onBell: () => void; unread?: number }) {
+export function TopBar({ title, onMenu, onBell, unread = 0 }: { title: string; onMenu: () => void; onBell: () => void; /** null = could not be checked: a question mark, never "nothing new" (IR-N03). */ unread?: number | null }) {
   const { c, minTouchTarget } = useTheme();
   const insets = useSafeAreaInsets();
   const btn = { width: minTouchTarget, height: minTouchTarget, alignItems: 'center' as const, justifyContent: 'center' as const };
@@ -18,11 +18,15 @@ export function TopBar({ title, onMenu, onBell, unread = 0 }: { title: string; o
         <T variant="title" style={{ flex: 1, textAlign: 'center' }}>
           {title}
         </T>
-        <Pressable accessibilityRole="button" accessibilityLabel={unread ? `Notifications, ${unread} unread` : 'Notifications'} onPress={onBell} style={btn}>
+        <Pressable accessibilityRole="button" accessibilityLabel={unread === null ? 'Notifications, could not check for new ones' : unread ? `Notifications, ${unread} unread` : 'Notifications'} onPress={onBell} style={btn}>
           <Ionicons name={unread ? 'notifications' : 'notifications-outline'} size={24} color={c.ink} />
           {unread ? (
             <View testID="bell-badge" style={{ position: 'absolute', top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.danger, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 }}>
               <T style={{ color: c.onDanger, fontSize: 11, fontWeight: '800' }}>{unread > 99 ? '99+' : unread}</T>
+            </View>
+          ) : unread === null ? (
+            <View testID="bell-unknown" style={{ position: 'absolute', top: 6, right: 4, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: c.inkMuted, alignItems: 'center', justifyContent: 'center' }}>
+              <T style={{ color: c.background, fontSize: 11, fontWeight: '800' }}>?</T>
             </View>
           ) : null}
         </Pressable>

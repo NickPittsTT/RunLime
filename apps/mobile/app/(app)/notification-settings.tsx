@@ -1,6 +1,8 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { Feature } from '@/components/Feature';
+import { NewRaceAlerts } from '@/components/NewRaceAlerts';
 import { Button, Notice, Screen, T } from '@/components/ui';
 import { DEFAULT_SETTINGS, NOTIFICATION_TYPES, fetchNotificationSettings, saveNotificationSettings, type NotificationSettings } from '@/lib/notifications';
 import { openSystemSettings, syncPushRegistration, type PushStatus } from '@/lib/push';
@@ -51,7 +53,9 @@ export default function NotificationSettingsScreen() {
         ) : null}
         <T variant="caption">The bell inbox always shows everything, whether phone notifications are on or not.</T>
       </View>
-      <T variant="muted">Choose what RunLime tells you about. Notices that we removed your photo are always sent.</T>
+      <Feature id="smart_alerts" title="New-race alerts"><NewRaceAlerts /></Feature>
+      <T variant="title">Other notifications</T>
+      <T variant="muted">Choose what RunLime tells you about, then press Save. Notices that we removed your photo are always sent.</T>
       {NOTIFICATION_TYPES.map((t) => (
         <Pressable
           key={t.key}

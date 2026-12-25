@@ -167,11 +167,6 @@ export const whatsappLink = (phone: string, text: string): string | null => {
 export const smsLink = (phone: string, text: string, os: string): string =>
   `sms:${phone.trim().startsWith('+') ? '+' : ''}${phone.replace(/\D/g, '')}${os === 'ios' ? '&' : '?'}body=${encodeURIComponent(text)}`;
 
-/** MR7-11: one message with where the person is (readable by anyone) and the live link (chosen followers only). */
-export function emergencyShareMessage(p: WherePlace | null, found: FoundAddress | null, now: number, link: string): string {
-  return `${contactMessage(p, found, now)}\n\nFollow my live position in RunLime (only the followers I chose can open it): ${link}`;
-}
-
 // ---------------------------------------------------------------------------
 // The emergency link (build 11, item 9; docs/phase-7/EMERGENCY-LINK.md)
 // ---------------------------------------------------------------------------

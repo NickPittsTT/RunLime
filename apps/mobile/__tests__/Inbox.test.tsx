@@ -1,8 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AppState } from 'react-native';
 import InboxScreen from '../app/(app)/inbox';
 import NotificationSettingsScreen from '../app/(app)/notification-settings';
 import NotificationsExplainer from '../app/(app)/notifications-explainer';
+import SmartAlerts from '../app/(app)/smart-alerts';
 import { TopBar } from '../src/components/TopBar';
+import { useUnreadCount } from '../src/lib/notifications';
 import { queryMock as mockQueryMock } from '../test-utils/races';
 
 const mockPush = jest.fn();
@@ -10,6 +13,12 @@ const mockRpc = jest.fn();
 const mockUpsert = jest.fn();
 let mockRows: unknown[] = [];
 let mockSettings: unknown = null;
+let mockError: unknown = null;
+let mockCount: number | null = 0;
+let mockSaveError: unknown = null;
+let mockArrived: (() => void) | undefined;
+jest.mock('expo-notifications', () => ({ addNotificationReceivedListener: (f: () => void) => { mockArrived = f; return { remove: () => { mockArrived = undefined; } }; } }));
+jest.mock('@/lib/settings', () => ({ usePublicSettings: () => ({ 'premium.enabled': false }) }));
 jest.mock('expo-router', () => ({
   useRouter: () => ({ push: mockPush, back: jest.fn() }),
   useFocusEffect: (cb: () => void) => {
@@ -28,8 +37,8 @@ jest.mock('@/lib/supabase', () => ({
     rpc: (...a: unknown[]) => mockRpc(...a),
     from: (t: string) =>
       t === 'notification_settings'
-        ? Object.assign(mockQueryMock({ data: mockSettings, error: null }), { upsert: (...a: unknown[]) => (mockUpsert(...a), Promise.resolve({ error: null })) })
-        : mockQueryMock({ data: mockRows, error: null }),
+        ? Object.assign(mockQueryMock({ data: mockSettings, error: mockError }), { upsert: (...a: unknown[]) => (mockUpsert(...a), Promise.resolve({ error: mockSaveError })) })
+        : mockQueryMock({ data: mockRows, error: mockError, count: mockCount } as { data: unknown; error: unknown }),
   },
 }));
 jest.mock('react-native-safe-area-context', () => {
@@ -43,6 +52,7 @@ const n = (id: string, kind: string, title: string, data: Record<string, string>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockError = null; mockSaveError = null; mockCount = 0; mockSettings = null;
   mockRpc.mockResolvedValue({ data: null, error: null });
 });
 
@@ -133,5 +143,133 @@ describe('notifications explainer (M10, Android 13+ permission)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
     expect(mockOffered).toHaveBeenCalledWith('u1');
     expect(mockEnable).not.toHaveBeenCalled();
+  });
+});
+
+// IR-N03 (independent review 2026-12-25-01), owner's Part C item 9.
+describe('the bell and the inbox stay up to date', () => {
+  let front: ((s: string) => void) | undefined;
+  beforeEach(() => {
+    jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, f: (s: string) => void) => { front = f; return { remove: () => { front = undefined; } }; }) as never);
+  });
+  afterEach(() => jest.restoreAllMocks());
+  const Bell = () => <TopBar title="Races" unread={useUnreadCount()} onMenu={jest.fn()} onBell={jest.fn()} />;
+  const bell = (name: string) => screen.findByRole('button', { name });
+
+  it('an open inbox gets a new notice when it arrives, and when RunLime comes to the front', async () => {
+    mockRows = [];
+    render(<InboxScreen />);
+    expect(await screen.findByText('All caught up')).toBeTruthy();
+    mockRows = [n('n1', 'race_postponed', 'Race one is postponed', {})];
+    act(() => mockArrived!());
+    expect(await screen.findByText('Race one is postponed')).toBeTruthy();
+    mockRows = [n('n2', 'race_cancelled', 'Race two is cancelled', {}), ...mockRows];
+    act(() => front!('active'));
+    expect(await screen.findByText('Race two is cancelled')).toBeTruthy();
+    expect(screen.getByText('2 unread')).toBeTruthy();
+    screen.unmount();
+    expect(mockArrived).toBeUndefined();
+    expect(front).toBeUndefined();
+  });
+  it('a failed check keeps the list, says that it may be out of date, and never says "All caught up"', async () => {
+    mockRows = [n('n1', 'race_postponed', 'Race one is postponed', {}, true)];
+    render(<InboxScreen />);
+    expect(await screen.findByText('All caught up')).toBeTruthy();
+    mockError = { message: 'offline' };
+    act(() => front!('active'));
+    expect(await screen.findByText(/This list may be out of date/)).toBeTruthy();
+    expect(screen.getByText('Race one is postponed')).toBeTruthy();
+    expect(screen.queryByText('All caught up')).toBeNull();
+    mockError = null;
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('All caught up')).toBeTruthy();
+  });
+  it('the first load fails: no "All caught up" either', async () => {
+    mockError = { message: 'offline' };
+    render(<InboxScreen />);
+    expect(await screen.findByText(/Could not load notifications/)).toBeTruthy();
+    expect(screen.queryByText('All caught up')).toBeNull();
+  });
+  it('a read that the server did not get is unread again', async () => {
+    mockRows = [n('n1', 'x', 'Race one is postponed', {})];
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    render(<InboxScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Mark all as read' }));
+    await waitFor(() => expect(mockRpc).toHaveBeenCalled());
+    expect(await screen.findByText('1 unread')).toBeTruthy();
+  });
+  it('the bell: counts again when a notice arrives; a failed check keeps the last number', async () => {
+    mockCount = 1;
+    render(<Bell />);
+    expect(await bell('Notifications, 1 unread')).toBeTruthy();
+    mockCount = 2;
+    act(() => mockArrived!());
+    expect(await bell('Notifications, 2 unread')).toBeTruthy();
+    mockError = { message: 'offline' };
+    await act(async () => front!('active'));
+    expect(await bell('Notifications, 2 unread')).toBeTruthy();
+    mockError = null; mockCount = 0;
+    await act(async () => front!('active'));
+    expect(await bell('Notifications')).toBeTruthy();
+  });
+  it('the bell: a first check that fails shows a question mark, not nothing', async () => {
+    mockError = { message: 'offline' };
+    render(<Bell />);
+    expect(await bell('Notifications, could not check for new ones')).toBeTruthy();
+    expect(screen.getByTestId('bell-unknown')).toBeTruthy();
+  });
+});
+
+// Q27, IR-N07, IR-N08; owner's Part C item 6.
+describe('new-race alerts: All, Only my preferences, Off', () => {
+  const on = (k: string) => screen.getByTestId(`race-alerts-${k}`).props.accessibilityState.checked as boolean;
+  it.each([['from the calendar', SmartAlerts], ['in Notification settings', NotificationSettingsScreen]])('%s: All without saved settings, saved on tap, future races only', async (_, Show) => {
+    render(<Show />);
+    await screen.findByTestId('race-alerts');
+    expect([on('all'), on('preferences'), on('off')]).toEqual([true, false, false]);
+    expect(screen.getByLabelText('Registration deadline reminders').props.value).toBe(true);
+    expect(screen.getByText(/from now on\. Races already on the calendar are not announced/)).toBeTruthy();
+    expect(screen.queryByText('Choose areas and distances')).toBeNull();
+    fireEvent.press(screen.getByTestId('race-alerts-preferences'));
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(mockUpsert).toHaveBeenLastCalledWith({ user_id: 'u1', smart_races: true, smart_races_scope: 'preferences', smart_deadlines: true }, { onConflict: 'user_id' });
+    expect(screen.getByText('For races that match your areas and distances.')).toBeTruthy();
+    fireEvent.press(screen.getByText('Choose areas and distances'));
+    expect(mockPush).toHaveBeenCalledWith({ pathname: '/onboarding', params: { edit: '1' } });
+    fireEvent.press(screen.getByTestId('race-alerts-off'));
+    await waitFor(() => expect(mockUpsert).toHaveBeenLastCalledWith({ user_id: 'u1', smart_races: false, smart_races_scope: 'preferences', smart_deadlines: true }, { onConflict: 'user_id' }));
+    fireEvent(screen.getByLabelText('Registration deadline reminders'), 'valueChange', false);
+    await waitFor(() => expect(mockUpsert).toHaveBeenLastCalledWith(expect.objectContaining({ smart_races: false, smart_deadlines: false }), { onConflict: 'user_id' }));
+  });
+  it('shows what was saved before', async () => {
+    mockSettings = { smart_races: false, smart_deadlines: false, smart_races_scope: 'all' };
+    render(<SmartAlerts />);
+    await screen.findByTestId('race-alerts');
+    expect([on('all'), on('preferences'), on('off')]).toEqual([false, false, true]);
+  });
+  it('a save that fails goes back to what is stored and says so', async () => {
+    mockSaveError = { message: 'offline' };
+    render(<SmartAlerts />);
+    fireEvent.press(await screen.findByTestId('race-alerts-off'));
+    expect(await screen.findByText(/Could not save\. Your alerts have not changed/)).toBeTruthy();
+    expect(on('all')).toBe(true);
+  });
+  it('quick taps: the last one is what is stored', async () => {
+    render(<SmartAlerts />);
+    fireEvent.press(await screen.findByTestId('race-alerts-off'));
+    fireEvent.press(screen.getByTestId('race-alerts-preferences'));
+    fireEvent.press(screen.getByTestId('race-alerts-all'));
+    expect(await screen.findByText('Saved.')).toBeTruthy();
+    expect(mockUpsert).toHaveBeenLastCalledWith(expect.objectContaining({ smart_races: true, smart_races_scope: 'all' }), { onConflict: 'user_id' });
+    expect(on('all')).toBe(true);
+  });
+  it('settings that could not be loaded are not shown as a choice', async () => {
+    mockError = { message: 'offline' };
+    render(<SmartAlerts />);
+    expect(await screen.findByTestId('race-alerts-failed')).toBeTruthy();
+    expect(screen.queryByTestId('race-alerts-off')).toBeNull();
+    mockError = null;
+    fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByTestId('race-alerts-off')).toBeTruthy();
   });
 });

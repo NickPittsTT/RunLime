@@ -6,7 +6,6 @@ jest.mock('@/lib/config', () => ({ config: { webUrl: '' } }));
 jest.mock('@/lib/supabase', () => ({ supabase: {} }));
 jest.spyOn(console, 'warn').mockImplementation(() => undefined);
 jest.mock('@/lib/planStore', () => ({ linkRun: jest.fn() }));
-jest.mock('@/lib/livePosition', () => ({ sendPosition: jest.fn(async () => undefined), stopSharing: jest.fn(async () => undefined) }));
 jest.mock('expo-location', () => ({ Accuracy: { High: 4 }, ActivityType: { Fitness: 3 } }));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn() }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => 'id' }));

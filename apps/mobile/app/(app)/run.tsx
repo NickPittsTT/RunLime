@@ -1,6 +1,5 @@
 import { takeWorkout } from '@/lib/guided';
 import { EmergencyButton } from '@/components/EmergencyButton';
-import { LiveSharing } from '@/components/LiveSharing';
 import { Music } from '@/components/Music';
 import { ACTIVITY_LABEL, VOICE_MODE_LABEL, decodePolyline, formatDuration, formatPace, missingTimeText, replayPlan, type ActivityType, type TimeEveryMin, type VoiceMode } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
@@ -428,7 +427,6 @@ export default function RunScreen() {
         {/* Below Pause and Stop: above the map it pushed Stop under the Emergency bar (T-5, emulator run 51411382205). */}
         {missingTimeText(live.missingS) && Platform.OS === 'android' ? <T variant="caption" testID="missing-help">{XIAOMI_HELP}</T> : null}
         {/* T-3: below Pause and Stop, so opening the share step never pushes them away. */}
-        {activeRun()?.id && <LiveSharing run={activeRun()!.id} />}
         <Music />
       </Screen>
     );

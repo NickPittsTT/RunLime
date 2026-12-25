@@ -47,7 +47,6 @@ jest.mock('expo-notifications', () => ({
 import EmergencyScreen from '../app/(app)/emergency';
 import { SharingNotice, useCloseLinks } from '@/components/SharingNotice';
 import { keepLink, linkNotice, linkOn, QUIET_MS, retryLinkClosing, SEND_EVERY_MS, startLink, stopLink, tidyLink } from '@/lib/emergencyLink';
-import { sendPosition } from '@/lib/livePosition';
 import { bringBackService, checkRunOnLaunch, resetLaunchCheck, startRun, stopRun } from '@/lib/tracker';
 
 const H = 3600_000;
@@ -355,15 +354,12 @@ describe('gaps', () => {
     const back = linkNotice()!.link!;
     expect(back.state === 'on' && back.quietSince).toBeNull();
   });
-  it('a sign-in that cannot be renewed without a connection is a gap, for this link and for live sharing', async () => {
+  it('a sign-in that cannot be renewed without a connection is a gap', async () => {
     await startLink(null, null);
     mockRun.active = { id: 'r', startedAt: T0, pauses: [], pausedSince: null };
-    mockRun.share = { owner: 'me', id: 'x', run: 'r', expires: T0 + 4 * H, interval: 12_000, sent: 0, until: T0 + 45_000, ttl: 45_000, accepted: T0 };
     mockUser = null;
     await gps();
-    await sendPosition('r', mockFix(0));
     expect(linkOn()).not.toBeNull();
-    expect(mockRun.share).not.toBeNull();
     mockUser = 'other'; // somebody else really signed in
     clock += SEND_EVERY_MS; await gps();
     expect(linkOn()).toBeNull();

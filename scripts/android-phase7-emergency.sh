@@ -95,9 +95,9 @@ me=$(curl -sS "http://127.0.0.1:54321/auth/v1/admin/users?per_page=200" -H "apik
 rest POST rsvps "{\"event_id\":\"$ev\",\"user_id\":\"$me\",\"status\":\"going\"}" | head -c 200; echo
 for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $APP android.permission.$p >/dev/null 2>&1 || true; done
 
-# ---- 0. A live-position link opens the live screen; an id that isn't shared with this person shows no position (MR7-12)
+# ---- 0. Q26: followers no longer see a live position; a link from build 11 says so
 flow "- openLink: runlime://live/3f2504e0-4f89-41d3-9a0c-0305e82c3301" >/dev/null
-check "a live link opens the live screen, without a position for strangers" see "Waiting for a position. This link may have expired.*" 40000
+check "an old live link says that live positions are gone" see "RunLime no longer shares a live position with followers.*" 40000
 shot 39-live-link
 
 # ---- 1. Shared race link, race page on race day

@@ -1,5 +1,4 @@
-import { liveLink } from '@runlime/shared/community';
-import { contactMessage, describeWhere, emergencyShareMessage, locationMessage, mapLink, OSM_CREDIT, smsLink, whatsappLink, withEmergencyLink, type FoundAddress, type WherePlace } from '@runlime/shared/location';
+import { contactMessage, describeWhere, locationMessage, mapLink, OSM_CREDIT, smsLink, whatsappLink, withEmergencyLink, type FoundAddress, type WherePlace } from '@runlime/shared/location';
 import { coachRules } from '@runlime/shared/training';
 import type { EmergencyContact } from '@runlime/shared/schemas';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,11 +7,9 @@ import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
 import { useLinkNotice } from '@/components/EmergencyLinkNotice';
 import { SharingNotice } from '@/components/SharingNotice';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
-import { config } from '@/lib/config';
-import { loadRaceEmergency, sharePlan, shareWithFollowers, useWhereAmI, type SharePlan, type ShownRace } from '@/lib/emergency';
+import { loadRaceEmergency, useWhereAmI, type ShownRace } from '@/lib/emergency';
 import { contactsOnPhone, fetchContacts } from '@/lib/emergencyContacts';
 import { startLink } from '@/lib/emergencyLink';
-import { stopSharing } from '@/lib/livePosition';
 import { useTheme } from '@/lib/theme';
 
 const NUMBERS = coachRules.emergency;
@@ -29,24 +26,13 @@ export default function EmergencyScreen() {
   const router = useRouter();
   const { c, radius, spacing } = useTheme();
   const [race, setRace] = useState<ShownRace | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [plan, setPlan] = useState<SharePlan | null>(null);
-  const [failed, setFailed] = useState(false);
   const { place, found, looking, problem, now } = useWhereAmI();
-  // Starting to share takes a moment: the message uses the newest position, not the one from the tap.
+  // Starting the emergency link takes a moment: the message uses the newest position, not the one from the tap.
   const here = useRef({ place, found });
   useEffect(() => {
     here.current = { place, found };
   }, [place, found]);
   const where = place ? describeWhere(place, found, now) : null;
-  // FA-06: who would get the live link is on the screen before the tap.
-  useEffect(() => {
-    let on = true;
-    void sharePlan().then((p) => on && setPlan((had) => had ?? p));
-    return () => {
-      on = false;
-    };
-  }, []);
   useEffect(() => {
     let on = true;
     void loadRaceEmergency(id).then((r) => {
@@ -109,22 +95,6 @@ export default function EmergencyScreen() {
       <Text style={{ color: c.onDanger, fontSize: 26, fontWeight: '800' }}>{n}</Text>
     </Pressable>
   );
-  const share = async () => {
-    setBusy(true);
-    setFailed(false);
-    const r = await shareWithFollowers(plan);
-    setBusy(false);
-    if (r.state === 'failed') return setFailed(true);
-    setPlan(r);
-    // MR7-11: the position goes in the same message, so it helps even someone who cannot open the link. Closing the
-    // share window does not stop the sharing: the screen says so before the tap, and has Stop sharing.
-    if (r.state === 'on') await Share.share({ message: emergencyShareMessage(here.current.place, here.current.found, Date.now(), liveLink(config.webUrl, r.id)) }).catch(() => undefined);
-  };
-  const stop = async () => {
-    void stopSharing();
-    setPlan(null);
-    setPlan(await sharePlan());
-  };
   const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (
@@ -200,23 +170,7 @@ export default function EmergencyScreen() {
       </View>
 
       <View style={{ gap: spacing.sm }}>
-        <Button label="Share my location with followers" busy={busy} onPress={() => void share()} accessibilityHint="Starts live sharing with your approved followers" />
-        {failed ? <Notice tone="danger">Live sharing could not start. Send your location by message (SMS works without data).</Notice> : null}
-        {plan ? (
-          <T testID="share-plan" variant="muted">
-            {plan.state === 'ready'
-              ? `One tap starts live sharing with ${plan.people.map((p) => p.display_name).join(', ')}${plan.more ? ` (one link takes ${plan.people.length} people; ${plan.more} more can get your location by message)` : ''}, then opens a message for you to send. Sharing goes on, even if you close that message, until you stop it, your run ends or ${plan.minutes % 60 ? `${plan.minutes} minutes` : plan.minutes === 60 ? '1 hour' : `${plan.minutes / 60} hours`} pass.`
-              : plan.state === 'on'
-                ? `Live sharing is on${plan.names.length ? ` with ${plan.names.join(', ')}` : ''}, until you stop it, your run ends or ${clock(plan.until)} at the latest. They see it when they open the link you send.`
-                : plan.state === 'no_run'
-                  ? 'Live sharing works while a run is being recorded. Send your location by message instead.'
-                  : plan.state === 'no_followers'
-                    ? 'You have no approved followers. Send your location by message instead.'
-                    : 'Your followers could not be loaded. Send your location by message (SMS works without data).'}
-          </T>
-        ) : null}
-        {plan?.state === 'on' ? <Button label="Stop sharing" variant="danger" onPress={() => void stop()} /> : null}
-        <T variant="caption">Anyone who gets one of these messages, or has it forwarded, can read where you are now. Only the followers named here can open the live link. Anyone can open an emergency link.</T>
+        <T variant="caption">Anyone who gets a message from this screen, or has it forwarded, can read where you are now. Anyone who has an emergency link can open it.</T>
         {place ? <Button label="Send my location by message" variant="secondary" onPress={() => void Share.share({ message: locationMessage(place, found, Date.now()) }).catch(() => undefined)} /> : null}
       </View>
       <T variant="caption">

@@ -26,7 +26,8 @@ import { loadPreferences } from '@/lib/preferences';
 import { raceDayMarks, selectRaces } from '@/lib/raceQuery';
 import { useAreas } from '@/lib/regions';
 import { useRsvpCounts } from '@/lib/rsvp';
-import { fetchUnreadCount } from '@/lib/notifications';
+import { useKeepFresh } from '@/lib/keepFresh';
+import { useUnreadCount } from '@/lib/notifications';
 import { loadUnread } from '@/lib/chat';
 import { settingNumber, usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
@@ -83,17 +84,12 @@ export default function HomeScreen() {
   const [near, setNear] = useState<{ lat: number; lng: number } | null>(null);
   const [nearMsg, setNearMsg] = useState<string>();
   const [prefsLoaded, setPrefsLoaded] = useState(false);
-  const [unread, setUnread] = useState(0);
+  const unread = useUnreadCount();
   const [chatUnread, setChatUnread] = useState(0);
-  // Bell badge and the chat badge (6.27): refreshed whenever Home is shown again and after each calendar refresh.
-  useFocusEffect(
+  // Bell badge and the chat badge (6.27): kept up to date while Home is shown (IR-N03), and after each calendar refresh.
+  useKeepFresh(
     useCallback(() => {
-      let active = true;
-      void fetchUnreadCount().then((n) => active && setUnread(n));
-      void loadUnread().then((r) => active && r.ok && setChatUnread(r.data.chats + r.data.requests));
-      return () => {
-        active = false;
-      };
+      void loadUnread().then((r) => r.ok && setChatUnread(r.data.chats + r.data.requests));
     }, [cal.updatedAt]), // eslint-disable-line react-hooks/exhaustive-deps -- re-check after each calendar refresh
   );
 
@@ -308,6 +304,8 @@ export default function HomeScreen() {
           <View testID="home-shortcuts" accessibilityRole="toolbar" accessibilityLabel="Shortcuts" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             <ShortcutChip label="Share a race photo" onPress={() => router.push('/photos/new')} />
             <ShortcutChip label="Race photos" onPress={() => router.push('/photos')} />
+            {/* Q27 (owner, 25 Dec): the choice can also be reached from the calendar. */}
+            <ShortcutChip label="New-race alerts" onPress={() => router.push('/smart-alerts')} />
             {/* Phase 7 (map C-06, owner 2026-12-21-01): training plans one tap from Home, not only inside the Run group. */}
             <ShortcutChip label="Training" onPress={() => router.push('/training')} />
             {coachOn ? <ShortcutChip label="Coach" onPress={() => router.push('/coach')} /> : null}

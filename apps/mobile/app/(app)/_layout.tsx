@@ -100,7 +100,7 @@ function useCountScreens() {
     startUsageCounts();
   }, []);
   useEffect(() => {
-    if (['steps','health','live'].includes(name.split('/').at(-1) ?? '')) return;
+    if (['steps','health'].includes(name.split('/').at(-1) ?? '')) return;
     countScreen(name.split('/'));
   }, [name]);
 }
@@ -149,8 +149,7 @@ export default function AppLayout() {
       <Stack.Screen name="advanced" options={{ title: 'Advanced stats' }} />
       <Stack.Screen name="steps" options={{ title: 'Daily steps' }} />
       <Stack.Screen name="health" options={{ title: 'Watch workouts' }} />
-      <Stack.Screen name="smart-alerts" options={{ title: 'Smart race alerts' }} />
-      <Stack.Screen name="live" options={{ title: 'Live position' }} />
+      <Stack.Screen name="smart-alerts" options={{ title: 'New-race alerts' }} />
       <Stack.Screen name="race-training" options={{ title: 'Race preparation' }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />

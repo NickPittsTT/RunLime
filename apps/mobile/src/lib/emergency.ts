@@ -5,12 +5,9 @@ import { distanceM, SAME_STREET_M, type FoundAddress, type WherePlace } from '@r
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 import { z } from 'zod';
-import { beginSharing, currentShare, lastPeople } from './livePosition';
 import { nearbyAddress } from './nearbyAddress';
 import { checkRaceDay } from './raceDay';
 import { getState } from './runDb';
-import { readPublicSetting } from './settings';
-import { fetchConnections, type Person } from './social';
 import { supabase } from './supabase';
 
 /**
@@ -167,50 +164,4 @@ export function useWhereAmI() {
     };
   }, []);
   return { place, found, looking, problem, now };
-}
-
-// ---------- share my location (MR7-01 live sharing) ----------
-/**
- * FA-06: what one tap on "Share my location with followers" will do, worked out and shown before the tap. A live link
- * takes at most `live.max_contacts` people, so the people chosen last time come first. Live sharing belongs to a run
- * being recorded. `requests` = followers still waiting for approval.
- */
-export type SharePlan =
-  | { state: 'on'; id: string; names: string[]; until: number }
-  | { state: 'ready'; people: Person[]; followers: Person[]; more: number; minutes: number }
-  | { state: 'no_followers'; requests: number }
-  | { state: 'no_run' | 'unknown' };
-export async function sharePlan(): Promise<SharePlan> {
-  const run = getState<{ id: string; stopRequestedAt?: number }>('active');
-  if (!run?.id || run.stopRequestedAt) return { state: 'no_run' };
-  const on = currentShare();
-  if (on?.run === run.id && Date.now() < on.expires) return { state: 'on', id: on.id, names: on.names ?? [], until: on.expires };
-  try {
-    const [{ followers, requests }, max, minutes] = await Promise.all([fetchConnections(), readPublicSetting('live.max_contacts', 5), readPublicSetting('live.max_minutes', 240)]);
-    if (!followers.length) return { state: 'no_followers', requests: requests?.length ?? 0 };
-    const last = lastPeople();
-    const order = [...followers].sort((a, b) => Number(last.includes(b.id)) - Number(last.includes(a.id)));
-    const people = order.slice(0, Number(max) || 5);
-    return { state: 'ready', people, followers, more: followers.length - people.length, minutes: Number(minutes) || 240 };
-  } catch {
-    return { state: 'unknown' };
-  }
-}
-export type ShareResult = SharePlan | { state: 'failed' };
-/** Starts sharing with exactly the people shown before the tap. If one of them can no longer see it, the others can. */
-export async function shareWithFollowers(shown?: SharePlan | null): Promise<ShareResult> {
-  const fresh = await sharePlan();
-  // Offline for the list just now: the people already on the screen still count.
-  const plan = fresh.state === 'unknown' && shown?.state === 'ready' ? shown : fresh;
-  if (plan.state !== 'ready') return plan.state === 'unknown' ? { state: 'failed' } : plan;
-  // Someone removed or blocked since the screen opened: the server would refuse the whole link.
-  const people = shown?.state === 'ready' ? shown.people.filter((p) => plan.followers.some((f) => f.id === p.id)) : plan.people;
-  if (!people.length) return { state: 'no_followers', requests: 0 };
-  try {
-    const id = await beginSharing(getState<{ id: string }>('active')!.id, people.map((p) => p.id), people.map((p) => p.display_name));
-    const on = currentShare();
-    return id && on ? { state: 'on', id, names: people.map((p) => p.display_name), until: on.expires } : { state: 'failed' };
-  } catch {
-    return { state: 'failed' };
-  }
 }

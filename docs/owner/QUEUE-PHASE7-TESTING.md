@@ -151,3 +151,4 @@ He saw Smart race alerts, believed he had turned it on, and found it off. On the
 ## Independent review 2026-12-25-01 (notices), Main Reviewer's reading
 
 Accepted: IR-N01 (second postponement tells a check-in-only runner nothing; reproduced), IR-N02 (deleting the inbox notice stops later "cancelled" and "back on"; reproduced), IR-N04, IR-N05, IR-N06, IR-N07; IR-N03 in part; IR-N08 text only. N01, N02 and N05 before the pilot; server side, no APK. Reply: `docs/independent-review/responses/2026-12-25-01-claude-01.md` on `review/independent-inbox`. Under discussion with the owner; nothing sent to Claude Code.
+- **Q27, owner's answers 25 Dec 07:26 TT:** existing accounts: switch new-race alerts on once for everyone. Registration deadline reminders: on by default too. Several races published together: one notice for each race, not grouped (this replaces the grouped alert in independent message 2026-12-25-01). Look at grouping again only if people find it too much.

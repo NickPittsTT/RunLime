@@ -142,3 +142,7 @@ Waiting on his tests: C3 distance, Q20 step totals, Q21 map on the saved walk. O
 ## Q26 (owner, 24 Dec 22:20 TT): live sharing like Instagram or TikTok
 
 He expected one tap that shows him live to everyone who follows him, not a choice of people. Today: approved followers he picks, at most 5. Main Reviewer: a "Go live" to all approved followers is possible after the pilot; never public, because it shows where a person is right now. Not decided.
+
+## Q27 (owner, 25 Dec 07:10 TT): new-race alerts on by default
+
+He saw Smart race alerts, believed he had turned it on, and found it off. On the screen a switch only counts after **Save alerts**, so leaving the page loses it. He wants the New races alert on by default. Main Reviewer agrees, for the areas and distances chosen at sign-up, with a clear off switch; registration deadlines to be asked. Each switch should save at once, and the setting belongs in Notification settings. Under discussion. Nothing sent to Claude Code.

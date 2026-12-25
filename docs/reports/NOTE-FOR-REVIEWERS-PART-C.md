@@ -33,26 +33,34 @@ git diff ac3c9c4..(commit follows) -- apps packages patches scripts supabase .gi
 | 7. Sign-out | Asks: Keep plan, Remove plan or Cancel. A kept plan is encrypted and locked to its account | C-162 |
 | 8. Live location for followers | Removed, also from the Emergency screen. The emergency link stays. A share still on from build 11 is closed on the server | C-161 |
 | 9. Bell and inbox | Refresh when shown, when the app comes to the front, when a notice arrives and once a minute. A failed fetch shows "?", never zero | C-160 |
-| 10. Lock screen | See below | C-165, C-166 |
+| 10. Lock screen | **OPEN, not fixed.** Two changes are in, neither is shown to help on the phone with the fault. See below | C-165, C-166 |
 | Free for ever (PB-1) | `smart_alerts` is on the never-paywalled list in the database and the app, and the setting cannot be marked as paid | C-163 |
 
-## Item 10: the cause
+## Item 10: OPEN
 
-**Where the fault was seen:** on one phone only, the owner's Xiaomi Redmi. The notices arrive there and WhatsApp does show on its lock screen.
+**Not fixed.** It counts as fixed only when a race notice and a chat notice show on the lock screen of a real phone.
+
+**Corrected 25 Dec, after the owner's answers.** The first version of this note called the phone's switch for "Race updates" the likely cause and said that the owner had not looked at it. Both were wrong. The owner had tested it on build 11 ([last table of the test queue](https://github.com/NickPittsTT/RunLime/blob/owner-inbox/docs/owner/QUEUE-PHASE7-TESTING.md)).
+
+**Where the fault was seen:** on one phone only, the owner's Xiaomi Redmi (build 11).
 
 | Checked | Result |
 |---|---|
-| Server, Expo, Google | Fine: the notices arrive |
-| Plain Android 14 and 16 (emulator, PIN), old code, normal setting | Race notices **show** in full: app in the background, open when the phone was locked, and ended |
-| The same, with "hide sensitive content" on | The text is **hidden**. RunLime left its notices at Android's default, private |
-| The Redmi's own switches | **Not proven.** HyperOS has a lock-screen switch for each app and, by reports, for each kind of notice ("Race updates"). The app's switch is on; the owner has not yet looked at the one for "Race updates" |
+| Redmi: lock-screen switch for "Race updates" | **On**, sound and vibration too. Not the cause |
+| Redmi: race notice (07:49 TT) and RunLime chat message (08:02 TT), phone locked and left alone | Neither showed. Both came in; the race notice floated at the unlock |
+| Redmi: WhatsApp on the same lock screen | Shows, with the words of the message. So the phone does not hide message content |
+| Redmi, 24 Dec: F2, notice for someone who is Going | Marked good on the locked phone. So it may not fail every time |
+| Plain Android 14 and 16 (emulator, PIN), old code, normal setting | Race notices show in full: app in the background, open when the phone was locked, and ended |
+| The same, "hide sensitive content" on | The text is hidden |
 
-So there are two causes, and one of them still needs a look at the owner's phone:
+**Best explanation now, not proven (0.6):** the phone holds RunLime's notices back while it is locked and lets them in at the unlock. A notice floats when it is posted, which fits. Other apps' users report the same on Xiaomi phones; no official page was found. If so, the fault is in delivery to the locked phone and not in how the notice is shown. The messages are already sent with high priority.
 
-1. **Proven on plain Android:** notices are private by default, so a phone that hides private notices hides race news. Fix: news about a race is marked public, Android's own setting for this. Google's library draws the notice while the app is not in front and offers this only in the message, which Expo's service does not pass on as far as we could find; so the app sets it on arrival, in a small patch to `expo-notifications`, built and checked like the two older patches.
-2. **Likely on the Redmi:** the phone's own switch for "Race updates". Android does not let an app change it. Fix: Notification settings has "Lock screen, banner and sound", which opens Android's page for exactly that switch, on every make of phone.
+**Next test, on build 11, no APK:** does the phone make a sound while it is still locked? No sound until the unlock: held back. A sound but nothing on the screen: arrived and not shown. Then the same with RunLime's battery setting at "No restrictions" and Background autostart on. Those two settings are not recorded for the F1 tests.
 
-The marking alone may not make notices appear on the Redmi. That is only known after build 12 is on that phone, or when the switch has been looked at.
+**What is in build 12 for this, and what it is worth:**
+
+1. News about a race is marked public (C-166). It corrects a real fault on plain Android for people who hide sensitive content. **It probably does not help on the Redmi**, which does not hide content.
+2. "Lock screen, banner and sound" in Notification settings opens Android's page for the "Race updates" switches (C-165). Useful where a switch is off. **It is not the fix for the Redmi**, where the switch is on.
 
 ## Checks
 

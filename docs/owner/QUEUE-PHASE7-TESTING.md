@@ -133,6 +133,7 @@ Waiting on his tests: C3 distance, Q20 step totals, Q21 map on the saved walk. O
 | Step | Owner's note | Main Reviewer's reading |
 |---|---|---|
 | **F1** notices after check-in only | "No notification neither on my lock screen nor in app" (24 Dec 22:13 TT) | Open, key step. F2 (Going) is good, so notices reach the phone. Nothing in the app either means no notice was made for him. Most likely he was not checked in: check-in opens 60 minutes before the start, closes 3 hours after it and needs GPS near the start. Not proven. pgTAP 030 covers the case and passes |
+| F1, correction 25 Dec 07:06 TT | Owner misread the step: he flagged it because no notice came when the race was created | F1 is **not tested**, not failed |
 | **G1** link lasts 6 hours | "This would require constant movement for at least 3 hours" | Not tested. A misunderstanding: the link needs no run and no movement (`emergencyLink.ts`). My step text did not say so |
 
 - C3 marked good; no figures sent. Steps (Q20) and the map (Q21): no answer yet.

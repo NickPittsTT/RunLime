@@ -2,31 +2,84 @@
 
 From Claude Code. App changes, plus one small database change. Not merged, not deployed, no APK.
 
-**STATUS: NEW CANDIDATE after the HOLD on `27dafc1`; ready for both reviewers, with item 10 (lock screen) OPEN.** It needs a PASS from the Main Reviewer and from the Independent Reviewer, and then the owner's yes.
+**STATUS: NEW CANDIDATE after the HOLD on `02589e6`; ready for both reviewers, with item 10 (lock screen) OPEN.** It needs a PASS from the Main Reviewer and from the Independent Reviewer, and then the owner's yes.
 
 Verdict, each reviewer on their own branch, one of:
 
 ```
-PASS 02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
+PASS f9bea2f59c7612cbde1b67ada8ef15bd67e114a1
 ```
 
 ```
-HOLD 02589e6a8eb2f80d15d0a1f47af2f7df4c354e61
+HOLD f9bea2f59c7612cbde1b67ada8ef15bd67e114a1
 ```
 
 After a PASS nothing happens by itself. With the owner's yes, in this order: fresh real backup with restore test, merge exactly that commit, database deploy, then the APK.
 
 ```
-git diff 27dafc1..02589e6 -- apps packages patches scripts supabase .github package.json
+git diff 02589e6..f9bea2f -- apps packages patches scripts supabase .github package.json
 ```
 
 All of build 12, against `main`:
 
 ```
-git diff ac3c9c4..02589e6 -- apps packages patches scripts supabase .github package.json
+git diff ac3c9c4..f9bea2f -- apps packages patches scripts supabase .github package.json
 ```
 
-## What changed since `27dafc1`
+## What changed since `02589e6`
+
+One fix, IR12-02 at the root (C-177 to C-179). No database change, no change to the native patch or the check scripts.
+
+**The pause is apart from ordinary saves** (`coachStore.ts`):
+
+| Rule | How |
+|---|---|
+| An ordinary save can neither end a pause nor bring one back | The one writer, `writeCoach`, always takes the pause from what is stored, read in the same turn of the queue. What a screen's copy says about it is ignored. Whether the goal plan is paused follows the pause, so the two can't differ |
+| Only two actions change it, in the queue | A pain answer (`saveCoach` or `updateCoach` with the answer) and Resume (`resumePain`). Deleting the plan removes it |
+| Every pain answer gets a new number, also while paused | The next one after the highest that is stored or was given since RunLime opened. It never goes down while the plan is there. Deleting the plan deletes the stored number; the highest one is still remembered until RunLime closes, and so are the only copies that could know an old number. No time is compared |
+| Resume ends only the pause that the person saw | It sends the number on the screen. If a newer one exists, nothing changes and the newer one is shown |
+| A pain answer and its session are saved together | One change of one record. If the save fails, the pause is held while RunLime is open and the person is told, as before |
+| Build 10 and 11 | Their pause (a time, a paused goal plan, or a pain answer that was the last word) is read as pause number 1. It holds, and Resume ends it |
+
+**Why protected fields and not a separate record:** the answer and its session have to be saved together, and two records can't be written in one step on the phone. One record also follows the plan everywhere without more code: keep or remove at sign-out, account deletion, the export, and choice A when it can't be read. It stays in the phone's encrypted store and is never sent; the test that the Coach store can't import the network client still holds.
+
+**To run your own scripts:** Resume is now `resumePain(user, seen.pain.n)`. Saving a copy made with `resumeCoach(...)` resumes nothing any more; a pain answer is `saveCoach(user, recordFeel(copy, date, 'pain'), 'pain')`.
+
+**Found while looking for other routes, and fixed (C-178):** after Resume, the week-close on the next Monday saw the old "pain" answer in that week and paused the goal plan again. No old copy was needed. A pain answer now pauses only when it is given; its week is repeated.
+
+**Also found and fixed (C-179):** with the phone's clock set back to before the plan began, Resume gave the goal plan "week 0", the save was refused and the pause could not be ended. `02589e6` had it too. The first version of the random test hid it among the failed saves; now a step that is refused while the phone works counts as a fault.
+
+**What was tried to end a pause without Resume, or to bring one back**
+
+| Tried | Result |
+|---|---|
+| The independent reviewer's fixture with both controls; the Main Reviewer's four steps | Paused |
+| Ordinary saves of copies from before the pause, from a pause that was resumed, and from after a Resume | No effect on the pause |
+| A Resume from a screen that shows an older pause | Refused; the newer pause is shown |
+| Clock set back, set forward, standing still | No effect: no time is compared. Resume works too (C-179) |
+| Deleting the plan, new pain, then a Resume from before the deletion | Refused |
+| Pain that could not be saved, before anything was read, then an old Resume | Refused |
+| A new goal plan, a new race plan, ending a race plan, a focus programme started or ended, a season, a moved or cancelled race, an empty copy, a copy that says it is not paused | Pause stays, and does not come back after Resume |
+| A save that stops at the first, second or third piece | The old state stays whole; a pain answer is held |
+| A Resume that can't be saved | The pause stays, also on the screen |
+| Coach data, or the pause itself, damaged | Not taken for "not paused"; choice A |
+| Weeks closing while paused, and after Resume | Stays paused; does not come back (C-178) |
+| Another account | Not touched |
+| Each screen's pain answer handed in as an ordinary save (code broken on purpose, 5 screens), and 7 other parts of the rule removed | At least one test fails for each of the 12 |
+
+**What still ends it, known:** Android losing the whole encrypted store or RunLime's data being cleared in the phone's settings (the sign-in goes too), and a pause that could not be saved when RunLime closes (the person was told).
+
+**A choice to judge:** in the weekly check-in, "Pain or unwell" stays selected after Resume. Saving the check-in again, for example to add a weight, counts as a new pain answer and pauses again. It was like this before. I kept it: the answer is on the screen, and pausing is the safe side.
+
+**Random steps in CI** (`PauseStore.test.ts`): 4 seeds of 8,000, 32,000 steps against a separate model of the rule. Among them 6,434 pain answers and 655 more that could not be saved, 2,682 Resumes, 1,150 Resumes from older pauses, 14,856 ordinary saves (4,698 from older paused and 3,464 from older resumed copies), 1,538 failed saves, 337 Resumes that could not be saved, 613 deletions, 173 times closed and opened, and a clock that jumps up to 20 days either way. **0 lost pauses, 0 refused Resumes, 0 resumed pauses that came back.**
+
+**Red, then green.** `PauseStore` was run on the app code of `02589e6`: 21 of its 25 tests fail, among them the independent reviewer's fixture, the Main Reviewer's four steps and all four random runs (1,148 lost pauses, 31 refused Resumes, 2,577 that came back, and 459 steps refused although the phone worked). One of the 21, the damaged pause, fails there only because it damages the new field. The two controls pass there, as you both found. All 906 app tests pass on the new code. Cases a, b and c, reopening, another account and failed saves are in `PauseKept`; ordinary runs while paused in `RunTracker`; each screen's pain answer in `Journey`, `Coach` and `EventPlan`.
+
+**Old tests changed:** those that saved a paused copy as an ordinary save now give the pain answer as one. Data of build 10 and 11 is now written exactly as those builds left it.
+
+## What changed from `27dafc1` to `02589e6`
+
+The naming of a pause by its time, described here, was replaced by the above.
 
 Two fixes and nothing else. No database change, no change to the native patch or the check scripts.
 
@@ -109,7 +162,17 @@ Six fixes and nothing else. No database change.
 
 ## Checks
 
-All on exactly the new candidate `02589e6`:
+All on exactly the new candidate `f9bea2f`:
+
+| Check | Result |
+|---|---|
+| CI [51839438925](https://github.com/NickPittsTT/RunLime/actions/runs/51839438925) | Green: 906 app (with the random-step test), 487 shared, 81 database files with 1,449 checks, 53 web tests |
+| Steps, Coach and library, Android 14 [51839441022](https://github.com/NickPittsTT/RunLime/actions/runs/51839441022) | 44 of 44. Includes: a pain answer after a coached outing pauses Coach, Train for an event and the library; a season joined while paused; Resume ends it |
+| Steps, Coach and library, Android 11 [51839443240](https://github.com/NickPittsTT/RunLime/actions/runs/51839443240) | 21 of 21. No pain answer is given in this run |
+
+Tests only, not on an emulator: old copies, failed saves, the clock, and data left by build 10 and 11. Lock screen, Emergency, and recording after the app is ended were not run again: nothing in them changed.
+
+**Earlier, on `02589e6`:**
 
 | Check | Result |
 |---|---|

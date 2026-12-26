@@ -88,3 +88,25 @@ The pain pause stays on until Resume. Nothing guided starts until the question i
 
 This goes into Part 3, in the same final commit. Still no merge and no APK.
 ```
+
+## Added 14:50 TT: Part 4, opening RunLime with no connection (B12-3)
+
+```
+B12-3, opening RunLime with no connection: yes, fix it in build 13. My Main Reviewer has confirmed it in the code. Add it as PART 4, its own commit, on claude/home-menu.
+
+MY RULE: someone who is signed in and has finished setting up can always open RunLime, with or without a connection.
+
+1. Keep the person's own profile on the phone, encrypted, for this account only. With no connection, open the app with it. When the connection comes back, load the newest profile by itself, without a restart.
+2. "Finish setting up" shows only when the server has answered that this account has no profile. A failed read, a timeout or a server error is never taken for "no profile".
+3. If there is nothing kept on the phone yet and the read fails, show a clear screen: RunLime can't be reached, Try again, and the emergency numbers 811, 999 and 990. Not the date of birth question.
+4. With no connection these must work after opening from closed: Start run, a run or walk that is still recording, saving it, the Emergency screen, and the Coach plan. The pain pause rules stay.
+5. A sign-in that has expired while there is no connection does not sign the person out or show another account's data.
+6. The kept profile goes at sign-out and account deletion, also after a failed removal, and another account never sees it.
+7. The 18+ checks stay exactly as they are. An account without a profile can't get into the app this way. If the server says the account is gone or blocked, that answer wins as soon as there is a connection.
+
+For the update from build 12: the first opening after the update may need a connection once. If so, use the screen in point 3.
+
+TESTS: closed and opened with no connection, very slow connection, server error, connection back while open, expired sign-in, two accounts, sign-out, deletion, no profile yet, and a walk still recording. Emulator check on Android 14 and 16 in airplane mode: open from closed, start a walk, close the app, open it, save, connection back, uploaded.
+
+If the privacy text needs a line for the kept profile, tell me the words. Do not change the published text. No database change. Still no merge and no APK. Then give me the ONE final commit with all four parts for both reviewers.
+```

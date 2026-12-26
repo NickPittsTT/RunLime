@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Runs inside an emulator step of "Android UI check" (flow: phase7-folds). Build 13, Part 2 (owner, 26 Dec 2026): every folded
 # list closed and open, and once more on a small phone with the largest text. Sample data in the runner's own database.
-#   $1 = a14 | a16
+#   $1 = a14 | a16   $2 = phase7-folds | phase7-folds-dark | phase7-folds-large (three runs side by side)
 set -u
-M="${1:-a14}"; APP=tt.runlime.app.dev
+M="${1:-a14}"; PART="${2:-phase7-folds}"; APP=tt.runlime.app.dev
 mkdir -p /tmp/ui && cd /tmp/ui
 exec > >(tee -a "/tmp/ui/log-$M.txt") 2>&1
 status=0
@@ -73,6 +73,7 @@ home || fail "Home did not open"
 
 check "sample races, photos, sponsors, shoes and club" sample
 CLUB_ID=$(CLUB)
+if [ "$PART" = phase7-folds ]; then
 all ""
 at settings
 for x in "Notification settings" "Emergency contacts" "Report a safety concern" "Delete account"; do check "Settings, all groups closed: $x" find "$x"; done
@@ -86,11 +87,15 @@ home; check "Filters open" tap "Filters.*"; check "Areas is closed, with its cou
 flow "- tapOn:" "    id: fold-areas"; check "an area can be chosen" tap "Port of Spain.*"; shot filters-open
 flow "- scrollUntilVisible:" "    element:" "      id: fold-areas" "    direction: UP"; flow "- tapOn:" "    id: fold-areas"
 check "closed again it still says 1 chosen" see ".*1 chosen.*"; shot filters-chosen; flow "- tapOn: \"Show races\""
+fi
 
-night yes; all dark-; night no
+if [ "$PART" = phase7-folds-dark ]; then night yes; all dark-; night no; fi
+
 # Small phone, largest text.
+if [ "$PART" = phase7-folds-large ]; then
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 2.0; sleep 5; home
 all large-
 home; tap "Filters.*"; shot large-filters-closed; tap_id fold-areas; shot large-filters-open
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
+fi
 exit $status

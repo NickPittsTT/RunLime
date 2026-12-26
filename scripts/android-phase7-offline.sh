@@ -90,7 +90,7 @@ adb shell input keyevent KEYCODE_APP_SWITCH; sleep 3; adb shell input swipe 540 
 walk 9 16; reopen
 check "closed and opened: the walk is there and still recording" see "Recording continues with the screen locked.*" 40000; walk 17 20; shot 05-walk-reopened
 screen; check "no setup question and no sign-in screen" no_setup
-edge_tap Stop; edge_tap "Stop walk"; check "stopped" see "Save walk" 30000; shot 06-walk-stopped
+edge_tap Stop; edge_tap "Stop walk"; sleep 4; shot 06-walk-stopped; check "stopped" grep -a -q "Save walk" u.xml # below the map, so read from the page
 edge_tap "Save walk"; check "saved on this phone" see "Saved on this phone.*" 30000; shot 07-walk-saved
 [ "$(walks)" = 0 ] && pass "nothing is on the server yet" || fail "a walk is on the server already: $(walks)"
 
@@ -116,7 +116,7 @@ adb shell "su 0 sh -c 'grep -v runlime.profile $F > /data/local/tmp/s.xml; cat /
 check "nothing kept: RunLime can't be reached" see "RunLime can.t be reached" 40000; shot 10-unreachable-light; check "not the date of birth" no_setup
 for x in "Ambulance.*" "Police.*" "Fire.*"; do check "$x is there" see "$x"; done
 night yes; shot 10-unreachable-dark; night no
-adb shell settings put system font_scale 2.0; sleep 4; shot 10-unreachable-large
+adb shell settings put system font_scale 2.0; see "RunLime can.t be reached" 30000; shot 10-unreachable-large
 check "large text: the last number can be reached" flow "- scrollUntilVisible:" "    element: \"Fire.*\"" "    direction: DOWN" "    timeout: 30000"; adb shell settings put system font_scale 1.0; sleep 4
 plane disable; check "the connection is back: Home by itself" see "Open menu" 90000; shot 11-home-again
 exit $status

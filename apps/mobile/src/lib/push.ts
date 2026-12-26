@@ -94,28 +94,71 @@ const store = {
   del: (k: string) => AsyncStorage.removeItem(k).catch(() => undefined),
 };
 
-async function register(token: string): Promise<boolean> {
-  // A removal still pending for this phone must reach the server before the phone is attached to anyone.
-  await retryPendingUnregister();
-  const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: Platform.OS });
-  if (!error) await store.set(TOKEN_KEY, token);
-  return !error;
+/**
+ * IR13-06: adding and removing this phone never overlap. Each waits for the one asked before it, so the order on the server is the
+ * order here. A removal without an answer may still land on the server a little later, also after the phone was added again: when that
+ * can no longer happen, the phone is added once more.
+ */
+let chain: Promise<unknown> = Promise.resolve();
+function next<T>(job: () => Promise<T>): Promise<T> {
+  const run = chain.then(job);
+  chain = run.catch(() => undefined);
+  return run;
 }
+/** The last removal of a token that got no answer, and when it was sent. */
+const UNSURE_KEY = 'runlime.pushUnregisterUnsure.v1';
+/** The phone gives up on a request after 30 s, and the server ends its own work sooner. */
+const SETTLED_MS = 120_000;
+async function unsureFor(token: string): Promise<number> {
+  const [t, at] = ((await store.get(UNSURE_KEY)) ?? '').split(' ');
+  const left = SETTLED_MS - Math.abs(Date.now() - Number(at));
+  if (t === token && left > 0) return left;
+  if (t) await store.del(UNSURE_KEY);
+  return 0;
+}
+let later: ReturnType<typeof setTimeout> | undefined;
+const addLater = (ms: number) => {
+  clearTimeout(later);
+  later = setTimeout(() => void syncPushRegistration(), ms);
+};
+
+const register = (token: string) => next(async (): Promise<boolean> => {
+  // A removal still pending for this phone must reach the server before the phone is attached to anyone.
+  if (!(await removePending())) {
+    addLater(SETTLED_MS);
+    return false;
+  }
+  await store.set(TOKEN_KEY, token); // first: a sign-out knows what to remove, also when this gets no answer
+  const { error } = await supabase.rpc('register_push_token', { p_token: token, p_platform: Platform.OS });
+  if (error) return false;
+  const unsure = await unsureFor(token);
+  if (unsure) addLater(unsure);
+  return true;
+});
 
 async function unregister(token: string): Promise<boolean> {
+  const before = await store.get(UNSURE_KEY);
+  await store.set(UNSURE_KEY, `${token} ${Date.now()}`);
   try {
-    const { error } = await supabase.rpc('unregister_push_token', { p_token: token });
+    const { error, status } = await supabase.rpc('unregister_push_token', { p_token: token });
+    // Any answer of the server ends this one. An earlier one without an answer may still land.
+    if (!error || status) await (before ? store.set(UNSURE_KEY, before) : store.del(UNSURE_KEY));
     return !error;
   } catch {
     return false;
   }
 }
+/** True when no removal is waiting any more. */
+async function removePending(): Promise<boolean> {
+  const pending = await store.get(PENDING_KEY);
+  if (!pending) return true;
+  if (!(await unregister(pending))) return false;
+  await store.del(PENDING_KEY);
+  return true;
+}
 
 /** Retry a removal that failed earlier (offline at sign-out, app closed mid-way). Safe to call any time. */
-export async function retryPendingUnregister(): Promise<void> {
-  const pending = await store.get(PENDING_KEY);
-  if (pending && (await unregister(pending))) await store.del(PENDING_KEY);
-}
+export const retryPendingUnregister = (): Promise<void> => next(async () => void (await removePending()));
 
 /**
  * If notifications are allowed, make sure this phone is registered to the signed-in account (idempotent). Never asks
@@ -177,21 +220,24 @@ export function watchPushToken(): () => void {
 
 /**
  * Sign-out / account deletion: detach this phone from the account on the server. Uses the stored token (no Expo
- * call); falls back to asking Expo only if none is stored. If the server can't be reached, the removal stays
- * pending and is retried. The server also stops pushing to a phone once its sign-in session ends.
+ * call); falls back to asking Expo only if none is stored. If the server can't be reached within 5 seconds, the removal
+ * goes on, stays pending and is retried. The server also stops pushing to a phone once its sign-in session ends.
  */
 export async function disablePushForThisPhone(): Promise<void> {
-  let token = await store.get(TOKEN_KEY);
-  if (!token) {
-    try {
-      token = await thisPhoneToken();
-    } catch {
-      token = null; // No notifications on this phone: nothing to remove.
-    }
-  }
-  if (!token) return;
-  await store.del(TOKEN_KEY);
-  if (!(await unregister(token))) await store.set(PENDING_KEY, token);
+  clearTimeout(later);
+  const known = await store.get(TOKEN_KEY);
+  if (known) await store.set(PENDING_KEY, known); // also when RunLime is closed half way
+  const job = next(async () => {
+    clearTimeout(later); // the phone may have been added while this waited
+    let token = await store.get(TOKEN_KEY);
+    if (!token && !(await store.get(PENDING_KEY))) token = await thisPhoneToken().catch(() => null); // no notifications on this phone: nothing to remove
+    if (token) await store.set(PENDING_KEY, token);
+    await store.del(TOKEN_KEY);
+    await removePending();
+  });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([job, new Promise((r) => { timer = setTimeout(r, 5_000); })]);
+  clearTimeout(timer);
 }
 
 export const openSystemSettings = () => void Linking.openSettings();

@@ -125,6 +125,18 @@ Home
 
 If there is no season button, choose Can't test.
 
+### B10 Race plan follows the race (key)
+
+A TEST race, and the laptop
+
+1. Make a TEST race about 5 weeks away. On its page in the app, tap the training plan and make a plan.
+2. On the laptop, postpone the race by 2 weeks. Close RunLime, open it again and look at the plan.
+3. Cancel the race. Close RunLime, open it again and look.
+
+**Good if:** After the first change the plan has the new date and you are told. After the second the plan has ended, you are told, and your normal Coach plan carries on.
+
+You found this one on build 12. Your own Coach plan is not deleted.
+
 ## 3. New folding lists
 
 15 minutes. For each: open it, close it, and check that the number on the heading is right.

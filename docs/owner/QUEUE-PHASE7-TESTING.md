@@ -379,3 +379,34 @@ THEN: give me the exact commit for both reviewers, the checks and the number of 
   Choices given to the owner: (A) one plan maker: the race page opens Train for an event with that race already chosen, and the pace splits stay; (B) teach the old one to follow the race; (C) leave it. Main Reviewer: A, in build 13. Costs of A: at least 3 days a week instead of 2; plans made with the old screen need a way out. Not decided, nothing sent to Claude Code.
   - **Owner's rule, 13:26 TT:** a race plan is always based on the race date in the race calendar and adjusts to it. It ends on race day, or when the race is cancelled.
   - Read as choice A (one plan maker, Train for an event). What that one does today differs in three places: a cancelled race **pauses** the plan; after race day it adds easy recovery days (4 for a 5K, up to 14 for a marathon); and it looks at the race calendar only when the plan screen is opened. Proposed: cancelled ends the plan and the ordinary Coach plan goes on; recovery days stay, shown as after the race and not as part of the plan; the race date is also checked when RunLime opens. Postponed without a date: waits. Waiting for his yes; nothing sent to Claude Code.
+  - **Owner chose A, 13:28 TT:** the training plan ends on race day; the easy days stay, shown separately as "After your race". Message for Claude Code given to him, as Part 3 of build 13:
+
+```
+ADDITION to build 13. Everything in my build 13 note stays. Add this as PART 3, as its own commit on the same branch (claude/home-menu). Agreed with my Main Reviewer as B12-2.
+
+WHAT IS WRONG: a race plan made from the race page ("Training plan and race pace", race-training.tsx) does not follow the race. When a race is postponed or cancelled, the link goes away, the screen says "Race unavailable", and the saved plan can't be opened or removed. It also keeps the ordinary Coach plan on hold until the OLD race date has passed (raceTakesPriority).
+
+MY RULE: a race plan is always based on the race date in the race calendar and adjusts to it. The plan ends on race day, or when the race is cancelled.
+
+1. ONE PLAN MAKER. "Training plan" on the race page opens Train for an event with that race already chosen. If the race has more than one distance, the person picks. If they already have a plan for this race, it opens that plan. If they have a plan for another race, ask before replacing it. The Coach safety notice comes first if it is not accepted. The old plan maker goes. Race pace and splits stay on the race page.
+
+2. RACE MOVES, later or earlier. The plan is rebuilt around the new date, the weeks already done are kept, and the person is told once. This must also work from the race page of a postponed race that has a new date.
+
+3. POSTPONED WITH NO NEW DATE. The plan waits, and goes on when there is a date.
+
+4. CANCELLED. The plan ends, it does not pause. The person is told once, the sessions they did stay in their history, and the ordinary Coach plan goes on. If the race comes back later, they can make a new plan from the race page.
+
+5. RACE DAY. The training plan ends with race day. The easy recovery days stay, shown separately as "After your race" and not as part of the training plan. After them, "What's next?" as today.
+
+6. CHECK THE RACE DATE when RunLime opens or comes back to the front, not only when the plan screen is opened. With no connection, or when the race can't be read, change nothing and try again later. Never end a plan because of a failed read. Coach data stays on the phone.
+
+7. PLANS ALREADY MADE WITH THE OLD SCREEN. They must not be stuck and must not hold back the ordinary Coach plan after the update. Tell the person once, and let them move the plan to Train for an event or remove it. Saved runs are never touched.
+
+8. DATES IN WORDS. In race plans and their messages, write 11 January 2027 and not 2027-01-11.
+
+KEEP: the pain pause through every change of date, cancellation and update. No guided session starts while it is on. Do not change training amounts, timings or the plan rules. Do not change what is free or Premium: if the move changes that for anyone, stop and ask me.
+
+TESTS: later, earlier, no date, no date and then a date, cancelled, cancelled and then back on, race day, the day after, a race moved to less than 3 weeks away, no connection, sign-out and another account, paused for pain in each case, an old plan from build 12, and a race with several distances. Include midnight in Trinidad and Tobago. Add one emulator check: make a plan from the race page, postpone the race on staging, open RunLime, and see the new date.
+
+No database change. If you find you need one, stop and ask me. As before: do NOT merge and do NOT build an APK. Give me ONE final commit with all three parts for both reviewers, and list anything from this note that you did differently.
+```

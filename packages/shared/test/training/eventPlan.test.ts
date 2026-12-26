@@ -189,6 +189,44 @@ describe('postponed or cancelled races (21-11 §5)', () => {
   });
 });
 
+describe('a re-dated plan goes on from where the person is (owner, 26 Dec 2026)', () => {
+  const abilities = coachRules.event.abilities;
+  it.each(abilities)('%s: this week keeps its minutes, the next grows by at most 8 %, and never past the peak', (ability) => {
+    for (const distance of ['5k', '10k', 'half', 'marathon'] as const) for (const move of [-14, 28, 70]) {
+      const p = eventPlan({ today: TODAY, raceDate: plus(TODAY, 140), distance, ability, days: 4 });
+      const now = plus(TODAY, 52); // week 8
+      const week = p.weeks.filter((x) => x.from <= now).at(-1)!;
+      const next = redate(p, plus(p.input.raceDate, move), now);
+      expect(next.weeks[0]!.from).toBe(week.from);
+      expect(next.weeks[0]!.reached).toBe(week.reached);
+      expect(next.weeks[0]!.reached).toBeGreaterThan(p.weeks[0]!.reached);
+      expect(next.weeks[0]!.lighter || next.weeks[0]!.phase === 'taper' ? 0 : next.weeks[0]!.budget).toBe(next.weeks[0]!.lighter || next.weeks[0]!.phase === 'taper' ? 0 : week.reached);
+      const training = next.weeks.filter((x) => x.phase !== 'recovery');
+      training.slice(1).forEach((x, i) => {
+        expect(x.reached).toBeGreaterThanOrEqual(training[i]!.reached);
+        expect(x.reached).toBeLessThanOrEqual(Math.min(coachRules.event.peakMinutes[distance][ability], Math.round(training[i]!.reached * (1 + coachRules.event.growth))));
+      });
+      check(next);
+    }
+  });
+  it('walk-run goes on from the stage that was reached, up to the last stage', () => {
+    const p = eventPlan({ today: TODAY, raceDate: plus(TODAY, 140), distance: '10k', ability: 'beginner', days: 3 });
+    const now = plus(TODAY, 70);
+    const was = p.weeks.filter((x) => x.from <= now).at(-1)!.walkRun!;
+    expect(was).toBeGreaterThan(3);
+    const stages = redate(p, plus(p.input.raceDate, 28), now).weeks.filter((x) => x.phase !== 'recovery').map((x) => x.walkRun!);
+    expect(stages[0]).toBe(was);
+    expect(stages.at(-1)).toBe(10);
+    stages.slice(1).forEach((x, i) => expect(x).toBeGreaterThanOrEqual(stages[i]!));
+  });
+  it('after waiting it goes on from the week in which it stopped, not from the weeks that passed', () => {
+    const p = eventPlan({ today: TODAY, raceDate: plus(TODAY, 140), distance: '10k', ability: 'novice', days: 4 });
+    const stop = plus(TODAY, 21);
+    const week = p.weeks.filter((x) => x.from < stop).at(-1)!;
+    expect(redate(p, plus(p.input.raceDate, 60), plus(TODAY, 77), coachRules, stop).weeks[0]!.reached).toBe(week.reached);
+  });
+});
+
 describe('guided workout for an event session', () => {
   const p = eventPlan({ today: TODAY, raceDate: plus(TODAY, 140), distance: '10k', ability: 'intermediate', days: 4 });
   const all = p.weeks.flatMap((w) => w.sessions).filter((s) => s.minutes > 0 && s.kind !== 'strength');

@@ -76,9 +76,12 @@ describe('2. the race moves', () => {
     // The next check has nothing to tell.
     expect(applyRaceChange(data, { date, status: 'postponed' }, at(TODAY)).data).toBe(data);
   });
-  it('training amounts are the ones the planner gives for the new date', () => {
+  it('it goes on from the minutes of this week, not from the start again', () => {
     const { data } = applyRaceChange(five(), { date: '2027-07-04', status: 'scheduled' }, at(TODAY));
-    const fresh = eventPlan({ ...input, today: TODAY, raceDate: '2027-07-04', weeksDone: 5 });
+    const before = eventPlan(input).weeks.find((x) => x.from === '2027-04-05')!;
+    const fresh = eventPlan({ ...input, today: TODAY, raceDate: '2027-07-04', weeksDone: 5, recentWeeklyMinutes: before.reached });
+    expect(before.reached).toBeGreaterThan(eventPlan(input).weeks[0]!.reached);
+    expect(currentEvent(data)!.weeks.find((x) => x.from === '2027-04-05')!.reached).toBe(before.reached);
     expect(currentEvent(data)!.weeks.flatMap((x) => x.sessions).filter((x) => x.date >= TODAY)).toEqual(fresh.weeks.flatMap((x) => x.sessions));
   });
   it('today’s session is done already: it stays done, and today gets no second one', () => {
@@ -117,6 +120,74 @@ describe('3. postponed with no new date', () => {
     expect(on.event!.input.weeksDone).toBe(4); // three full weeks and the one it stopped in
     expect(dates(on).filter((x) => x > '2027-03-24' && x < '2027-06-23')).toEqual([]);
     expect(currentEvent(on)!.weeks.find((x) => x.from === '2027-06-21')!.index).toBe(5);
+  });
+  const off = (d: CoachData, iso: string) => applyRaceChange(d, { date: null, status: 'postponed' }, at(iso));
+  it('the ordinary Coach plan goes on meanwhile, and the race plan leads again when there is a date', async () => {
+    const waiting = off(withEvent(goal()), START);
+    expect(waiting.message).toBe(`${w.eventPostponed} ${w.eventPostponedCoach}`);
+    await saveCoach('alice', waiting.data);
+    online(row({ status: 'postponed' }));
+    const view = render(<CoachScreen />);
+    expect(await screen.findByText(waiting.message!)).toBeTruthy();
+    expect(screen.queryByTestId('coach-event-leads')).toBeNull();
+    expect(screen.getByTestId('coach-day-0')).toBeTruthy();
+    expect(screen.getAllByText(w.startSession).length).toBeGreaterThan(0);
+    view.unmount();
+    online(postponedTo('2027-10-10'));
+    expect(await checkRaceDate('alice')).toBe(true);
+    render(<CoachScreen />);
+    expect(await screen.findByTestId('coach-event-leads')).toBeTruthy();
+    expect(screen.queryByTestId('coach-day-0')).toBeNull();
+  });
+  it('without an ordinary Coach plan the message does not speak of one', () => {
+    expect(off(withEvent(), START).message).toBe(w.eventPostponed);
+  });
+  it('a pain pause still holds everything while the race plan waits', async () => {
+    await saveCoach('alice', off(withEvent(goal()), START).data);
+    await reportPain('alice');
+    expect(eventStage(await loadCoach('alice'), at(START))).toBe('pain');
+    online(row({ status: 'postponed' }));
+    render(<CoachScreen />);
+    await screen.findByTestId('coach-plan');
+    expect(painPaused(await loadCoach('alice'))).toBe(true);
+    expect(screen.queryByText(w.startSession)).toBeNull();
+    expect(screen.queryByTestId('coach-day-0')).toBeNull();
+  });
+  it('sessions done while waiting are Coach sessions: never race sessions, now or later', () => {
+    const plan = goal();
+    const coachDay = '2027-03-08'; // Monday: a session in both plans
+    expect(dates(withEvent())).toContain(coachDay);
+    const waiting = recordFeel(off(withEvent(plan), '2027-03-05').data, coachDay, 'manageable');
+    const own = ticks(recordFeel(plan, coachDay, 'manageable'), at(coachDay));
+    expect(own).toHaveLength(1);
+    expect(ticks(waiting, at(coachDay))).toEqual(own);
+    // The date comes on that same day: today's session is done, and the race plan starts tomorrow.
+    for (const date of ['2027-10-10', '2027-06-13']) {
+      const on = applyRaceChange(waiting, { date, status: 'postponed' }, at(coachDay)).data;
+      expect(eventStage(on, at(coachDay))).toBe('active');
+      expect(dates(on)).not.toContain(coachDay);
+      expect(ticks(on, at(coachDay))).toEqual(own);
+    }
+    // Cancelled instead: it is not put in the history as a race session.
+    expect(applyRaceChange(waiting, { date: '2027-06-13', status: 'cancelled' }, at(coachDay)).data.extras).toEqual([]);
+  });
+  it('stopped on its first day, with that day’s Coach session done before the date came', () => {
+    const day1 = dates(withEvent())[0]!;
+    const start = beginEvent(accepted(), { ...input, today: day1 }, { id: RACE, name: 'Savannah 10K' });
+    const on = applyRaceChange(recordFeel(off(start, day1).data, day1, 'manageable'), { date: '2027-10-10', status: 'postponed' }, at(day1)).data;
+    expect(dates(on)).not.toContain(day1);
+    expect(dates(on)[0]! > day1).toBe(true);
+  });
+  it('the same date again after three weeks: it goes on from the week it stopped in', () => {
+    const waiting = off(withEvent(), '2027-03-24').data;
+    const back = applyRaceChange(waiting, { date: '2027-06-13', status: 'scheduled' }, at('2027-04-14'));
+    expect(back.message).toBe(w.eventResumed);
+    const plan = currentEvent(back.data)!;
+    const week = (iso: string) => plan.weeks.find((x) => x.from === iso)!;
+    expect(week('2027-04-12').reached).toBe(eventPlan(input).weeks.find((x) => x.from === '2027-03-22')!.reached);
+    expect(week('2027-04-12').index).toBe(5);
+    expect(dates(back.data).filter((x) => x >= '2027-03-24' && x < '2027-04-14')).toEqual([]);
+    expect(applyRaceChange(back.data, { date: '2027-06-13', status: 'scheduled' }, at('2027-04-14')).data).toBe(back.data);
   });
   it('a plan that build 12 paused by mistake, after a postponed race got its date, goes on again', () => {
     const d = { ...withEvent(), event: { ...withEvent().event!, paused: w.eventPostponed } };

@@ -42,7 +42,8 @@ describe('training days for the rain notice', () => {
     expect(dates.length).toBeGreaterThan(0);
     expect(dates).not.toContain('2027-07-11');
     const paused = race(goal());
-    expect(trainingDates({ ...paused, event: { ...paused.event!, paused: 'x' } }, MONDAY)).toEqual([]);
+    // While the race plan waits for a date, the goal plan goes on (owner, 26 Dec 2026).
+    expect(trainingDates({ ...paused, event: { ...paused.event!, paused: 'x' } }, MONDAY)).toEqual(trainingDates(goal(), MONDAY));
   });
 });
 

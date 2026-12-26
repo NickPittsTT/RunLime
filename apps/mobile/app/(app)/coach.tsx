@@ -234,9 +234,10 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: Coa
   const nudge = monthly && nudgeDue(data, allOutings(data, runs, today), today);
   const view = showKcal ? thirtyDays(today, plannedDays(data, today), done, kgNow ?? coachRules.calories.defaultKg, dateOf, (d) => day.parse(d)) : undefined;
   const byDay = new Map(plan.sessions.map(s => [s.day, s]));
-  // 21-11 §5: while a race plan runs, its sessions lead; the goal plan's week and weight target stay as information.
+  // 21-11 §5: while a race plan runs, its sessions lead; the goal plan's week and weight target stay as information. While it
+  // waits for a new race date, the goal plan goes on (owner, 26 Dec 2026).
   const ev = eventStage(data, today);
-  const raceLeads = ev === 'active' || ev === 'paused';
+  const raceLeads = ev === 'active';
   const trend = Object.entries(data.weights).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-8);
 
   const exportData = async () => {

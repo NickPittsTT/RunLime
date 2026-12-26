@@ -11,11 +11,11 @@ import { readingsStopped, samplingStatus } from './stepSensor';
  */
 const DAYS_AHEAD = 7;
 
-/** TT dates with a session that can move indoors, from today: race-plan days while one runs, otherwise goal-plan days. */
+/** TT dates with a session that can move indoors, from today: race-plan days while one runs, otherwise (also while it waits for a date) goal-plan days. */
 export function trainingDates(data: CoachData, today = todayTT(), days = DAYS_AHEAD): string[] {
   const want = new Set(Array.from({ length: days }, (_, i) => dateOf(today + i)));
   const stage = eventStage(data, today);
-  if (stage === 'paused' || painPaused(data)) return [];
+  if (painPaused(data)) return [];
   if (stage === 'active') return indoorEventSessions(currentEvent(data)!).map((x) => x.date).filter((d) => want.has(d));
   if (data.state?.status !== 'active') return [];
   return [...want].filter((iso) => {

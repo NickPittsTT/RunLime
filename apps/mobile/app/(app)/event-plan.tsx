@@ -163,7 +163,7 @@ function PlanView({ data, update }: { data: CoachData; update: CoachUpdate }) {
       <T variant="caption">{w.everyScreen}</T>
       <T variant="headline">{raceLabel}</T>
       {stage === 'pain' ? <PainPause data={data} update={update} /> : null}
-      {ev.paused && ev.paused !== data.raceNote ? <Notice tone="info">{ev.paused}</Notice> : null}
+      {ev.paused && !data.raceNote ? <Notice tone="info">{ev.paused}</Notice> : null}
       {over ? <T testID="event-over">{`Your training plan ended on race day, ${longDate(plan.input.raceDate)}.`}</T> : <>
       {plan.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
       <T testID="event-week" variant="title">Week {week.index} of {weeks.at(-1)!.index} · {PHASE[week.phase]}{week.lighter ? ' · lighter' : ''}</T>

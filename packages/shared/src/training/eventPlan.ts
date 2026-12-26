@@ -7,7 +7,8 @@
  *    days in a row and never the day before the long run;
  *  - optional goal time → race pace for race-pace sessions; tune-up races (rest the day before and after, no harder run
  *    that week); the race plan leads over weight targets;
- *  - a new race date: the plan is re-dated around it; postponed with no date: it waits; cancelled: it ends (B12-2).
+ *  - a new race date: the plan is re-dated around it, and goes on from the weekly minutes and the walk-run stage that were
+ *    reached; postponed with no date: it waits; cancelled: it ends (B12-2).
  * RunLime's own rules (coach_rules.event), not a copy of a branded plan. Week maths uses TT civil days (calendar.ts),
  * the same 8 % growth as the race plans (plans.ts), and racePacePlan for race-day splits on a known course.
  * Pure TypeScript: the same on Android, iOS and the web.
@@ -37,6 +38,8 @@ export const eventInput = z.strictObject({
   tuneUps: z.array(z.strictObject({ date: z.iso.date(), distance: z.enum(distances) })).max(3).default([]),
   /** Weeks already in a previous plan for the same race (re-dating keeps the count for the "week 9" rule). */
   weeksDone: z.int().min(0).default(0),
+  /** The walk-run stage that the previous plan for the same race had reached (re-dating goes on from it). */
+  walkRunFrom: z.int().min(1).max(10).optional(),
 }).refine((x) => x.raceDate >= x.today, { message: 'The race date has passed', path: ['raceDate'] });
 export type EventInput = z.input<typeof eventInput>;
 
@@ -59,6 +62,10 @@ export interface EventWeek { index: number; from: string; phase: Phase; lighter:
   minutes: number;
   /** What the growth, lighter-week and taper rules allow this week. */
   budget: number;
+  /** The weekly minutes grown to so far, before a lighter or taper week makes them less: a re-dated plan goes on from here. */
+  reached: number;
+  /** The walk-run stage of the week. */
+  walkRun?: number;
   sessions: EventSession[]; notes: string[] }
 export interface EventPlan {
   input: z.output<typeof eventInput>;
@@ -123,9 +130,11 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
   let grown = start;
   let reached = start;
   const minutesOf: number[] = [];
+  const reachedBy: number[] = [];
   for (let i = 0; i < mondays.length; i++) {
     const phase = phaseOf(i);
     if (phase === 'taper' || phase === 'race') {
+      reachedBy.push(reached);
       const shares = e.taperShares[Math.min(3, raceIdx - taperFrom + 1)] ?? [0.6];
       minutesOf.push(Math.round(reached * shares[i - taperFrom]!));
       continue;
@@ -133,6 +142,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
     const lighter = (input.weeksDone + i + 1) % e.lighterEvery === 0;
     if (i > 0) grown = Math.min(peak, Math.round(grown * (1 + e.growth)));
     reached = grown;
+    reachedBy.push(reached);
     minutesOf.push(Math.round(grown * (lighter ? e.lighterShare : 1)));
   }
 
@@ -145,6 +155,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
 
   // Rest the day before and after each tune-up, even when that day falls in the next or previous week.
   const restAround = new Set(tuneUps.flatMap((x) => [x.day - 1, x.day + 1]));
+  const stageFrom = input.walkRunFrom ?? 1;
   let hardTurn = 0;
   const pattern = r.week.dayPatterns[input.days]!;
   const weeks: EventWeek[] = mondays.map((monday, i) => {
@@ -157,7 +168,8 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
     const tune = tuneUps.find((x) => x.day >= monday && x.day < monday + 7);
     const sessions: EventSession[] = [];
     const weekNotes: string[] = [];
-    const stage = walkRun ? Math.min(10, 1 + Math.floor(i * 9 / Math.max(1, raceIdx))) : undefined;
+    const stage = walkRun ? Math.min(10, stageFrom + Math.floor(i * (10 - stageFrom) / Math.max(1, raceIdx))) : undefined;
+    const at = { reached: reachedBy[i]!, ...(stage ? { walkRun: stage } : {}) };
     const runText = (m: number, what: string) => walkRun ? `${what}, walk-run ${m} min (${r.stages[stage!]!.label.toLowerCase()})` : `${what}, ${m} min`;
 
     if (phase === 'race') {
@@ -167,7 +179,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
       const each = Math.max(e.minSessionMinutes, Math.round(minutes / Math.max(1, before.length + 1)));
       for (const d of before) sessions.push({ date: dateOf(d), kind: 'easy', minutes: Math.min(30, each), module: walkRun ? 'walk-run' : 'easy-run', level: 1, ...(stage ? { walkRun: stage } : {}), text: runText(Math.min(30, each), 'Easy') });
       sessions.push({ date: dateOf(R), kind: 'race', minutes: 0, module: '', level: 1, distance: input.distance, text: `Race day: ${dist.label}` });
-      return { index: i + 1, from: dateOf(monday), phase, lighter: false, minutes: moving(sessions), budget: minutes, sessions, notes: weekNotes };
+      return { index: i + 1, from: dateOf(monday), phase, lighter: false, minutes: moving(sessions), budget: minutes, ...at, sessions, notes: weekNotes };
     }
 
     // Long run on the last training day of the week; with a tune-up that week, the tune-up replaces it.
@@ -237,7 +249,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
     }
     if (lighter) weekNotes.push(r.wording.lighterWeek);
     sessions.sort((a, b) => a.date.localeCompare(b.date));
-    return { index: i + 1, from: dateOf(monday), phase, lighter, minutes: moving(sessions), budget: minutes, sessions, notes: weekNotes };
+    return { index: i + 1, from: dateOf(monday), phase, lighter, minutes: moving(sessions), budget: minutes, ...at, sessions, notes: weekNotes };
   });
 
   // Recovery: easy walks every other day from two days after the race, then "What's next?".
@@ -246,7 +258,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
   for (let d = R + 2; d <= recoveryUntil; d += 2) {
     const monday = d - weekday(d);
     let w = weeks.find((x) => x.from === dateOf(monday));
-    if (!w) { w = { index: weeks.length + 1, from: dateOf(monday), phase: 'recovery', lighter: false, minutes: 0, budget: 0, sessions: [], notes: [r.wording.eventRecovery] }; weeks.push(w); }
+    if (!w) { w = { index: weeks.length + 1, from: dateOf(monday), phase: 'recovery', lighter: false, minutes: 0, budget: 0, reached: 0, sessions: [], notes: [r.wording.eventRecovery] }; weeks.push(w); }
     else if (!w.notes.includes(r.wording.eventRecovery)) w.notes.push(r.wording.eventRecovery);
     w.sessions.push({ date: dateOf(d), kind: 'recovery', minutes: walk, module: 'easy-walk', level: 1, text: `Easy walk, ${walk} min, as you feel` });
     w.minutes += walk;
@@ -276,12 +288,15 @@ export function eventChange(planned: { raceDate: string }, live: { date: string 
   if (!live.date) return live.status === 'postponed' ? { action: 'pause', message: r.wording.eventPostponed } : { action: 'none' };
   return live.date === planned.raceDate ? { action: 'none' } : { action: 'redate', raceDate: live.date };
 }
-/** Re-date: a new plan from today around the new date, keeping the count of the weeks already trained (for the week-9 rule).
+/** Re-date: a new plan from today around the new date. It goes on from the weekly minutes and the walk-run stage of the week that
+ *  the person was in (owner, 26 Dec 2026), and keeps the count of the weeks already trained (for the week-9 rule).
  *  `until`: the first day that the old plan was no longer followed, when it waited for a date. */
 export function redate(plan: EventPlan, raceDate: string, today: string, r: CoachRules = coachRules, until = today): EventPlan {
   const t = day.parse(today);
   const done = plan.weeks.filter((w) => w.phase !== 'recovery' && w.from < until && day.parse(w.from) < t - weekday(t)).length;
-  return eventPlan({ ...plan.input, today, raceDate, weeksDone: plan.input.weeksDone + done }, r);
+  const last = until < today ? dateOf(day.parse(until) - 1) : today;
+  const was = plan.weeks.filter((w) => w.phase !== 'recovery' && w.from <= last).at(-1) ?? plan.weeks[0]!;
+  return eventPlan({ ...plan.input, today, raceDate, weeksDone: plan.input.weeksDone + done, recentWeeklyMinutes: was.reached, ...(was.walkRun ? { walkRunFrom: was.walkRun } : {}) }, r);
 }
 
 // ---------------------------------------------------------------- guided workout for a session

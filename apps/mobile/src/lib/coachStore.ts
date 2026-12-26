@@ -97,11 +97,12 @@ export const coachData = z.object({
     input: eventInput,
     raceId: z.uuid().optional(),
     raceName: z.string().max(160).optional(),
-    /** Set while the race is postponed without a date: the message shown and notified. `pausedOn`: since when. */
+    /** Set while the race is postponed without a date: the message shown. `waitsFrom`: the first day that it was no longer followed. */
     paused: z.string().max(300).optional(),
-    pausedOn: z.iso.date().optional(),
-    /** The plan as it was before the race moved, and the first day that it was no longer followed: the weeks already done. */
-    earlier: z.array(z.object({ input: eventInput, until: z.iso.date() })).optional(),
+    waitsFrom: z.iso.date().optional(),
+    /** The plan as it was before the race moved, and the first day that it was no longer followed: the weeks already done. `next`: the
+     *  first day of the plan after it, when that is later than its first week says (that day's Coach session was done already). */
+    earlier: z.array(z.object({ input: eventInput, until: z.iso.date(), next: z.iso.date().optional() })).optional(),
   }).optional(),
   /** What changed about the race, until the person says OK (B12-2). `raceRev`: how often the calendar changed the race plan. */
   raceNote: z.string().max(400).optional(),
@@ -400,7 +401,7 @@ type Extra = CoachData['extras'][number];
 export function ticks(data: CoachData, today = todayTT()): Extra[] {
   const counted = new Set(data.extras.filter((x) => x.plan).map((x) => x.date));
   const planned = new Map(plannedDays(data, today).map((d) => [d.date, d]));
-  const race = new Map((currentEvent(data)?.weeks ?? []).flatMap((x) => x.sessions).filter((x) => x.minutes > 0).map((x) => [x.date, x]));
+  const race = new Map(raceSessions(data).filter((x) => x.minutes > 0).map((x) => [x.date, x]));
   const kg = latestKg(data) ?? coachRules.calories.defaultKg;
   return Object.entries(data.sessions).flatMap(([date, answer]): Extra[] => {
     if (date in data.linked || counted.has(date)) return [];
@@ -557,7 +558,7 @@ export function beginEvent(old: CoachData, input: EventSetup, race?: { id: strin
 }
 export function endEvent(data: CoachData): CoachData {
   // The race plan's ticks stay in the history of what was done.
-  const { event: _, raceNote: __, ...rest } = { ...data, extras: [...data.extras, ...ticks(data).filter((x) => currentEvent(data)!.weeks.some((k) => k.sessions.some((y) => y.date === x.date)) && !data.extras.some((y) => y.id === x.id))] };
+  const { event: _, raceNote: __, ...rest } = { ...data, extras: [...data.extras, ...ticks(data).filter((x) => raceSessions(data).some((y) => y.date === x.date) && !data.extras.some((y) => y.id === x.id))] };
   return rest;
 }
 /** The race plan, with the weeks followed before the race moved to another date (`earlier`) in front. */
@@ -575,13 +576,15 @@ export function currentEvent(data: CoachData): EventPlan | undefined {
   for (const x of ev.earlier) {
     const start = from;
     for (const k of eventPlan(x.input).weeks) if (k.phase !== 'recovery' && k.from < x.until) add(k, k.sessions.filter((s) => s.kind !== 'race' && s.kind !== 'recovery' && s.date >= start && s.date < x.until));
-    from = x.until;
+    from = x.next ?? x.until;
   }
   for (const k of plan.weeks) add(k, k.sessions.filter((s) => s.kind === 'race' || s.date >= from));
   const first = ev.earlier[0]!.input.weeksDone;
   return { ...plan, weeks: [...weeks.values()].sort((x, y) => x.from.localeCompare(y.from)).map((k, i) => ({ ...k, index: first + i + 1 })) };
 }
-/** pain (see painPaused) comes before everything else. none · active · paused (race cancelled or postponed without a date) · next (recovery over: "What's next?"). */
+/** The race plan's sessions, without the days on which it waits for a new date: those belong to the goal plan. */
+const raceSessions = (data: CoachData) => (currentEvent(data)?.weeks ?? []).flatMap((x) => x.sessions).filter((x) => !data.event?.waitsFrom || x.date < data.event.waitsFrom);
+/** pain (see painPaused) comes before everything else. none · active · paused (race postponed without a date) · next (recovery over: "What's next?"). */
 export function eventStage(data: CoachData, today = todayTT()): 'none' | 'pain' | 'active' | 'paused' | 'next' {
   if (!data.event) return 'none';
   if (painPaused(data)) return 'pain';
@@ -605,22 +608,29 @@ export function applyRaceChange(data: CoachData, live: { date: string | null; st
   const w = coachRules.wording;
   const tell = (next: CoachData, message: string) => ({ data: { ...next, raceRev: data.raceRev + 1, raceNote: message }, message });
   if (change.action === 'end') return tell(endEvent(data), data.setup && data.start ? `${w.eventEnded} ${w.eventEndedCoach}` : w.eventEnded);
-  if (change.action === 'pause') return ev.paused === change.message ? { data } : tell({ ...data, event: { ...ev, paused: change.message, pausedOn: ev.pausedOn ?? iso } }, change.message);
-  const { paused, pausedOn, ...rest } = ev;
-  if (change.action === 'redate') {
-    // The race may have moved to a day that has already passed: then the training plan ended on that day.
-    const from = change.raceDate < iso ? change.raceDate : iso;
-    const after = (d: string) => dateOf(day.parse(d) + 1);
-    // Up to when the old plan was followed: until it began to wait, or today, with today when its session is already done.
-    const waited = paused && pausedOn && pausedOn < from ? after(pausedOn) : undefined;
-    const until = waited ?? (iso === from && (iso in data.sessions || iso in data.linked) ? after(iso) : from);
-    const input = redate(eventPlan(ev.input), change.raceDate, from, coachRules, until).input;
-    const earlier = until > ev.input.today ? [...(ev.earlier ?? []), { input: ev.input, until }] : ev.earlier;
-    return tell({ ...data, event: { ...rest, input, ...(earlier ? { earlier } : {}) } }, sayDate(change.raceDate < iso ? w.eventMovedPast : w.eventRedated, change.raceDate));
+  const after = (d: string) => dateOf(day.parse(d) + 1);
+  // The first day that the plan as it was is no longer followed: today, or tomorrow when today's session is already done.
+  const doneToday = iso in data.sessions || iso in data.linked;
+  const stop = doneToday ? after(iso) : iso;
+  if (change.action === 'pause') return ev.paused === change.message ? { data }
+    : tell({ ...data, event: { ...ev, paused: change.message, waitsFrom: ev.waitsFrom ?? stop } }, data.setup && data.start ? `${change.message} ${w.eventPostponedCoach}` : change.message);
+  const { paused, waitsFrom, ...rest } = ev;
+  // The same date again after days of waiting: the plan goes on from the week it stopped in, as for a new date.
+  const back = change.action === 'none';
+  if (back && !paused) return { data };
+  const raceDate = change.action === 'redate' ? change.raceDate : ev.input.raceDate;
+  if (back && (raceDate < iso || !waitsFrom || waitsFrom >= iso)) {
+    const on = { ...data, event: rest };
+    return raceDate < iso ? { data: { ...on, raceRev: data.raceRev + 1 } } : tell(on, w.eventResumed);
   }
-  if (!paused) return { data };
-  const back = { ...data, event: rest };
-  return ev.input.raceDate < iso ? { data: { ...back, raceRev: data.raceRev + 1 } } : tell(back, w.eventResumed);
+  // The race may have moved to a day that has already passed: then the training plan ended on that day.
+  const from = raceDate < iso ? raceDate : iso;
+  const waited = waitsFrom && waitsFrom <= from ? waitsFrom : undefined;
+  const until = waited ?? (from === iso ? stop : from);
+  const input = redate(eventPlan(ev.input), raceDate, from, coachRules, until).input;
+  const next = waited && from === iso && stop > until ? stop : undefined;
+  const earlier = until > ev.input.today || next ? [...(ev.earlier ?? []), { input: ev.input, until, ...(next ? { next } : {}) }] : ev.earlier;
+  return tell({ ...data, event: { ...rest, input, ...(earlier ? { earlier } : {}) } }, back ? w.eventResumed : sayDate(raceDate < iso ? w.eventMovedPast : w.eventRedated, raceDate));
 }
 
 // ---------------------------------------------------------------- seasons (21-11 §8)

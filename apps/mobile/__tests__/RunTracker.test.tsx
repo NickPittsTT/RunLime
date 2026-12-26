@@ -297,6 +297,21 @@ describe('run tracker (Phase 5)', () => {
     expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
   });
 
+  it('IR13-03: a phone that is full: it says that the run is not saved, the summary stays, and Save works again', async () => {
+    mockLive = { distanceM: 10, movingS: 5, elapsedS: 5, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false } as never;
+    mockStop.mockReturnValue({ id: 'r1', started_at: 'a', ended_at: 'b', distance_m: 5200, moving_seconds: 1800, elapsed_seconds: 1900, avg_pace_sec_per_km: 346, splits: [], steps: null, calories_est: null, calories_basis: null, route_polyline: '', point_count: 0, event_id: null });
+    mockKeep.mockImplementationOnce(() => { throw new Error('database or disk is full'); });
+    render(<RunScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Stop' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Stop run' }));
+    act(() => { mockLive = null; });
+    fireEvent.press(await screen.findByRole('button', { name: 'Save run' }));
+    expect(screen.getByText(/could not be saved on this phone/)).toBeTruthy();
+    expect(mockReplace).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Save run' }));
+    expect(mockReplace).toHaveBeenCalledWith({ pathname: '/runs/[id]', params: { id: 'r1', saved: '1' } });
+  });
+
   it('a slow or missing connection never holds the runner on the summary: saved on the phone, straight to the run', async () => {
     mockLive = { distanceM: 10, movingS: 5, elapsedS: 5, avgPaceSPerKm: null, splits: [], route: [], autoPaused: false, paused: false };
     mockStop.mockReturnValue(finished);

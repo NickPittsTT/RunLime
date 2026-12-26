@@ -247,11 +247,18 @@ export default function RunScreen() {
 
   // Saved on the phone first, then straight to the run; the upload happens in the background (works offline; a slow
   // race-day connection never leaves the runner waiting on this screen — emulator check on the Expo APK, 1 Nov).
-  const onSave = () => {
-    if (!finished) return;
-    linkCoach(keepFinishedRun(finished), finished.id);
+  // IR13-03: a phone that can't write it says so; the recording stays, and Save works again when there is room.
+  const save = (run: Omit<LocalRun, 'synced'>) => {
+    try {
+      linkCoach(keepFinishedRun(run), run.id);
+    } catch {
+      return setMessage(`This ${run.activity_type === 'walk' ? 'walk' : 'run'} could not be saved on this phone. It is still here. Make some room on the phone, then tap Save again.`);
+    }
     void syncRuns();
-    router.replace({ pathname: '/runs/[id]', params: { id: finished.id, saved: '1' } });
+    router.replace({ pathname: '/runs/[id]', params: { id: run.id, saved: '1' } });
+  };
+  const onSave = () => {
+    if (finished) save(finished);
   };
 
   if (allowed === false) {
@@ -269,10 +276,7 @@ export default function RunScreen() {
     const onSaveUnfinished = () => {
       void (async () => {
         const run = finishUnfinishedRun(await getWeightKg(runner));
-        if (!run) return;
-        linkCoach(keepFinishedRun(run), run.id);
-        void syncRuns();
-        router.replace({ pathname: '/runs/[id]', params: { id: run.id, saved: '1' } });
+        if (run) save(run);
       })();
     };
     return (
@@ -351,6 +355,7 @@ export default function RunScreen() {
           <RaceMap label="Your route" height={240} route={finishedLine} breaks={finished.route_breaks} showLabels={false} mapSwitch />
         ) : null}
         {replayPlan(finishedLine, finished.route_breaks) ? <Button label="Replay my route" variant="secondary" testID="route-replay-open" onPress={() => setReplay(true)} /> : null}
+        {message ? <Notice tone="danger">{message}</Notice> : null}
         <Button label={finished.activity_type === 'walk' ? 'Save walk' : 'Save run'} onPress={onSave} />
         <Button
           label="Discard"

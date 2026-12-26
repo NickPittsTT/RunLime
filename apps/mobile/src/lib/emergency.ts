@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 import { z } from 'zod';
 import { nearbyAddress } from './nearbyAddress';
 import { checkRaceDay } from './raceDay';
-import { getState } from './runDb';
+import { getState, runOwner } from './runDb';
 import { supabase } from './supabase';
 
 /**
@@ -60,6 +60,12 @@ export async function forgetRaceEmergency() {
 export type ShownRace = RaceEmergency & { savedAt?: number };
 const fromCopy = (c: Saved[string] | undefined): ShownRace | null => (c ? { ...c.race, savedAt: c.at } : null);
 
+/** The race of the recording that is on, never of one that waits to be saved for another account (IR13-03). */
+function linkedRace(): string | undefined {
+  const a = getState<{ owner?: string | null; link?: { eventId: string } | null }>('active');
+  return a && (!a.owner || a.owner === runOwner()) ? a.link?.eventId : undefined;
+}
+
 /**
  * Today's race details: for `eventId`, else the race the run is linked to, else the race this person is going to today.
  * Without a connection only the copy of that same race is used (FA-14); never another race's contact.
@@ -67,7 +73,7 @@ const fromCopy = (c: Saved[string] | undefined): ShownRace | null => (c ? { ...c
 export async function loadRaceEmergency(eventId?: string, now = Date.now()): Promise<ShownRace | null> {
   try {
     const saved = await savedRaces(now);
-    let id = eventId ?? getState<{ link?: { eventId: string } | null }>('active')?.link?.eventId;
+    let id = eventId ?? linkedRace();
     if (!id) {
       const today = await checkRaceDay();
       if (today === 'unknown') return fromCopy(Object.values(saved).find((c) => c.mine));

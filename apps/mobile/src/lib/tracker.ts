@@ -4,13 +4,13 @@ import type { Guided } from './guided';
 import { stopOverdue } from './deadline';
 import { linkNeedsLocation, linkOn, sendLinkFix } from './emergencyLink';
 import { showLinkCard } from './linkNotices';
-import { FIRST_FIX_MS, GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary } from '@runlime/shared/runs';
+import { FIRST_FIX_MS, GENERAL_ESTIMATE_KG, PB_MIN_M, SAMPLING, encodePolyline, estimateCalories, formatDuration, formatPace, routeTimes, summarise, type ActivityType, type CoachConfig, type RunSummary, type TrackPoint } from '@runlime/shared/runs';
 import * as Crypto from 'expo-crypto';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { AppState, Platform } from 'react-native';
 import { readPublicSetting } from './settings';
-import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, lastPoint, localRuns, runOwner, saveRun, setState, type LocalRun } from './runDb';
+import { NOT_LINKED, activePoints, appendPoints, clearActive, getState, lastPoint, leftRecordings, localRuns, runKnown, runOwner, saveRun, setLeftRecordings, setState, type LocalRun } from './runDb';
 import { coachOnFixes, quietCoach, resetCoach, sessionCue } from './voiceCoach';
 
 /**
@@ -57,6 +57,8 @@ interface ActiveRun {
   broughtBackAt?: number;
   /** The run is left alone until the runner answers Continue, Save or Discard; an emergency link's positions are not its own. */
   askedAt?: number;
+  /** IR13-03: it ended with a sign-out and could not be saved. */
+  left?: boolean;
 }
 
 /** A position up to this much older than Start still counts as Start (the two clocks are never exactly equal). */
@@ -286,8 +288,17 @@ async function putBack(now: number): Promise<boolean> {
   return false;
 }
 
+const stored = () => getState<ActiveRun>('active');
+/** The same as `left`, for a phone so full that not even that can be written. */
+let leftId: string | undefined;
+const isLeft = (a: ActiveRun) => !!a.left || a.id === leftId;
+/** The recording of the account signed in now. One that waits to be saved for another account is never seen here (IR13-03); a
+ *  sign-in that only expired does not end a recording. */
 export function activeRun(): ActiveRun | null {
-  return getState<ActiveRun>('active');
+  const a = stored();
+  if (!a?.owner) return a;
+  const who = runOwner();
+  return who === a.owner || (!who && !isLeft(a)) ? a : null;
 }
 
 /** The words of the recording notification follow what is recorded: a walk never says run (FA-02). */
@@ -379,7 +390,7 @@ export async function startRun(
   if (perm.status !== 'granted') return { ok: false, reason: 'denied' };
   if (!(await Location.hasServicesEnabledAsync())) return { ok: false, reason: 'services_off' };
   const lockScreen = LOCK_SCREEN_IN_BUILD && Platform.OS === 'android' ? await lockScreenStatsEnabled() : false;
-  clearActive();
+  if (!makeRoom()) return { ok: false, reason: 'failed' };
   cardFailures = 0;
   const defaultKg = await defaultKgP;
   resetCoach();
@@ -716,21 +727,70 @@ export async function endRecordingForSignOut(): Promise<void> {
   try {
     const run = activeRun() ? stopRun({ steps: null, weightKg: null }) : null;
     if (run) keepFinishedRun(run);
+    else keepLeftRecordings();
   } catch (e) {
     console.warn('[tracker] could not keep the run in progress at sign-out', e);
+    leave();
   }
   await stopLocationUpdatesSafely();
 }
+/** IR13-03: the recording that ended with a sign-out could not be saved (a full phone). It stays here, for its own account. */
+function leave() {
+  try {
+    const a = stored();
+    if (!a) return;
+    leftId = a.id;
+    setState('active', { ...a, left: true } satisfies ActiveRun);
+  } catch {
+    // Not even that can be written: `leftId` holds while RunLime is open.
+  }
+}
+/** Saves a recording that was left, for the account that made it: up to the sign-out, once. */
+function saveLeft(a: ActiveRun, points: TrackPoint[], done: () => void): boolean {
+  try {
+    if (!runKnown(a.id)) {
+      const endedAt = a.stopRequestedAt ?? points.at(-1)?.t ?? a.startedAt;
+      const pauses: [number, number][] = a.pausedSince ? [...a.pauses, [a.pausedSince, endedAt]] : a.pauses;
+      const run = toLocalRun(a, summarise(points, { startedAt: a.startedAt, now: endedAt, pauses, ...autoPauseOpts(a) }), endedAt, { steps: null, weightKg: null });
+      saveRun(run, a.owner ?? null);
+      linkPlan(a, run);
+    }
+    done();
+    return true;
+  } catch (e) {
+    console.warn('[tracker] a recording that was left at a sign-out still cannot be saved', e);
+    return false;
+  }
+}
+/** Tried again whenever somebody signs in and before a new recording. Whoever that is: the run is saved for its own account. */
+export function keepLeftRecordings(): void {
+  for (const x of leftRecordings()) saveLeft(x.active as ActiveRun, x.points, () => setLeftRecordings(leftRecordings().filter((y) => y.active.id !== x.active.id)));
+  const a = stored();
+  if (a?.owner && (isLeft(a) || (runOwner() !== null && runOwner() !== a.owner))) saveLeft(a, activePoints(), clearActive);
+}
+/** Before a new recording: one that still can't be saved for another account is put aside, never deleted. */
+function makeRoom(): boolean {
+  try {
+    keepLeftRecordings();
+    const a = stored();
+    if (a) setLeftRecordings([...leftRecordings().filter((x) => x.active.id !== a.id), { active: a, points: activePoints() }]);
+    clearActive();
+    return true;
+  } catch {
+    return false;
+  }
+}
 /** Returns the Personal Coach session date when this outing was a coached session (the caller links it on the phone). */
 export function keepFinishedRun(run: Omit<LocalRun, 'synced'>): { coachDate?: string } {
-  const active=activeRun();
+  const active=stored();
   saveRun(run, (active?.id === run.id ? active.owner : null) ?? runOwner());
   clearActive();
-  if (active?.id===run.id && active.guided?.plan && run.activity_type!=='walk') {
-    // Save only the reference locally. The plan validates the actual run again on each replay.
-    void linkRun(active.guided.plan,run.id).catch(() => undefined);
-  }
+  if (active?.id===run.id) linkPlan(active,run);
   return active?.id === run.id && active.guided?.coach ? { coachDate: active.guided.coach.date } : {};
+}
+function linkPlan(active: ActiveRun, run: Omit<LocalRun, 'synced'>) {
+  // Save only the reference locally. The plan validates the actual run again on each replay.
+  if (active.guided?.plan && run.activity_type!=='walk') void linkRun(active.guided.plan,run.id).catch(() => undefined);
 }
 export function discardActiveRun() {
   clearActive();

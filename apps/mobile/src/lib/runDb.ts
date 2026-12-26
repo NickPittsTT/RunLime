@@ -215,19 +215,30 @@ export function uploadsSettled(id: string, now = Date.now()): boolean {
   if (at > now) setId(SENT, id, now); // the phone's clock was set back
   return false;
 }
-/** IR-01 sign-out: keep this account's runs that have not uploaded; remove its uploaded copies and the run in
- *  progress state (recording was ended and saved first). Other accounts' waiting runs are untouched. */
+/** Is this finished run on the phone, or deleted? Then it is not saved once more. */
+export const runKnown = (id: string) => id in ids<string>(DELETED) || !!runDb().getFirstSync('SELECT 1 FROM runs WHERE id = ?', id);
+
+/** IR13-03: recordings that ended with a sign-out and could not be saved, put aside to make room for the next account's run. */
+export interface LeftRecording { active: { id: string; owner?: string | null }; points: TrackPoint[] }
+export const leftRecordings = () => getKept<LeftRecording[]>('leftRecordings') ?? [];
+export const setLeftRecordings = (list: LeftRecording[]) => setKept('leftRecordings', list.length ? list : null);
+
+/** IR-01 sign-out: keep this account's runs that have not uploaded; remove its uploaded copies and what is left of the run in
+ *  progress. IR13-03: a recording still here could not be saved, so it stays, for its own account (lib/tracker). Other accounts'
+ *  waiting runs are untouched. */
 export function signOutRuns() {
   const u = runOwner();
   const d = runDb();
   if (u) d.runSync('DELETE FROM runs WHERE owner = ? AND synced = 1', u);
-  d.execSync('DELETE FROM active_points; DELETE FROM run_state;');
+  d.execSync(getState('active') ? "DELETE FROM run_state WHERE k <> 'active';" : 'DELETE FROM active_points; DELETE FROM run_state;');
   setRunOwner(null);
 }
-/** Account deletion: every run of that account goes, uploaded or not (other accounts' waiting runs stay). */
+/** Account deletion: every run of that account goes, uploaded or not (other accounts' waiting runs and recordings stay). */
 export function wipeAccountRuns(user: string) {
   const d = runDb();
   d.runSync('DELETE FROM runs WHERE owner = ? OR owner IS NULL', user);
   for (const id of deletionsOf(user)) deletionDone(id); // they went with the account
-  d.execSync('DELETE FROM active_points; DELETE FROM run_state;');
+  setLeftRecordings(leftRecordings().filter((x) => x.active.owner !== user));
+  const recordedBy = getState<LeftRecording['active']>('active')?.owner;
+  if (!recordedBy || recordedBy === user) clearActive();
 }

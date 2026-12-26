@@ -8,7 +8,7 @@ let mockUser: string | null = 'me';
 jest.mock('@/lib/runDb', () => ({
   getState: (k: string) => mockRun[k] ?? null, setState: (k: string, v: unknown) => void (mockRun[k] = v), runOwner: () => 'me',
   getKept: (k: string) => mockKept[k] ?? null, setKept: (k: string, v: unknown) => void (mockKept[k] = v),
-  activePoints: () => [], lastPoint: () => null, appendPoints: (...a: unknown[]) => mockStore(...a), clearActive: () => void delete mockRun.active, localRuns: () => [], saveRun: jest.fn(), NOT_LINKED: 'none',
+  activePoints: () => [], lastPoint: () => null, appendPoints: (...a: unknown[]) => mockStore(...a), clearActive: () => void delete mockRun.active, localRuns: () => [], leftRecordings: () => [], saveRun: jest.fn(), NOT_LINKED: 'none',
 }));
 const mockStore = jest.fn();
 const mockRpc = jest.fn();

@@ -31,6 +31,7 @@ jest.mock('@/lib/runDb', () => ({
   appendPoints: jest.fn(),
   clearActive: jest.fn(),
   saveRun: jest.fn(),
+  leftRecordings: () => [], runKnown: () => false,
   runOwner: () => 'B',
   NOT_LINKED: 'none',
 }));

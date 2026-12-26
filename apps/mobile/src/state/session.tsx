@@ -13,7 +13,7 @@ import { forgetPhotoUrls } from '@/lib/profilePhoto';
 import { getState, setRunOwner, signOutRuns } from '@/lib/runDb';
 import { clearRunPrefs } from '@/lib/runPrefs';
 import { syncRuns } from '@/lib/runSync';
-import { endRecordingForSignOut } from '@/lib/tracker';
+import { endRecordingForSignOut, keepLeftRecordings } from '@/lib/tracker';
 import { disablePushForThisPhone, retryPendingUnregister } from '@/lib/push';
 import { forgetGoogleAccount } from '@/lib/socialSignIn';
 import { removeSignIn, renewNow, savedSignIn, supabase } from '@/lib/supabase';
@@ -53,6 +53,7 @@ function ownRuns(user: string | null): Promise<void> {
     const recordedBy = getState<{ owner?: string | null }>('active')?.owner;
     if (user && recordedBy && recordedBy !== user) void endRecordingForSignOut();
     setRunOwner(user);
+    keepLeftRecordings(); // IR13-03: one that could not be saved at a sign-out
   } catch {
     // no local run store (web, tests)
   }

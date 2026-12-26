@@ -81,7 +81,7 @@ describe('Plans screen', () => {
     screen.unmount();
     await saveCoach('alice', accepted());
     render(<EventPlanScreen />);
-    expect(await screen.findByTestId('event-date')).toHaveProp('value', '2027-06-20');
+    expect(await screen.findByTestId('event-date')).toHaveProp('value', '20 June 2027');
     expect(screen.getByTestId('event-distance-half')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
     expect(screen.getByTestId('event-ability-intermediate')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));
     expect(screen.getByTestId('event-days-4')).toHaveProp('accessibilityState', expect.objectContaining({ checked: true }));

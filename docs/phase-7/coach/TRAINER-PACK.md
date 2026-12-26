@@ -2425,8 +2425,10 @@ The phone picks one line each time and avoids repeating the last one. {exercise}
 | rangeDisclaimer | This range is an estimate from activity alone. Food, sleep, water, hormones, medicines and health change weight too, so the scale may differ. It is not a prediction or a promise. | __________ |
 | viewTitle | Your last 30 days | __________ |
 | eventShortBuild | Your race is close, so this is a short build: fewer weeks to grow, a full taper, and the aim is to finish feeling good. | __________ |
-| eventRedated | Your race moved to {date}. Your plan has been re-dated around the new date. | __________ |
-| eventPaused | Your race was cancelled, so your plan is paused. You can choose another race or keep training with Coach. | __________ |
+| eventRedated | Your race moved to {date}. Your plan is rebuilt around the new date, and the weeks you have done are kept. | __________ |
+| eventMovedPast | Your race moved to {date}, so your training plan has ended. | __________ |
+| eventEnded | Your race was cancelled, so your race plan has ended. The sessions you did stay in your history. If the race comes back, you can make a new plan from its race page. | __________ |
+| eventEndedCoach | Your Coach plan goes on. | __________ |
 | seasonJoin | Join {name} | __________ |
 | seasonJoined | You joined {name}. Enjoy it: {days} days to go. | __________ |
 | seasonLeave | Leave this season | __________ |
@@ -2489,7 +2491,10 @@ The phone picks one line each time and avoids repeating the last one. {exercise}
 | strengthSession | Strength circuit | __________ |
 | powerCue | Fast walk now. | __________ |
 | hardRest | The day after a hard run is always easy or rest. | __________ |
-| racePriority | Your race plan takes priority. Coach does not add a second plan. | __________ |
+| eventAfterRace | After your race | __________ |
+| eventAfterLeads | The easy days after your race come first for now. After them you choose what’s next. | __________ |
+| oldRacePlan | This race plan was made on a screen that RunLime no longer has. Move it to Train for an event, where it follows the race date, or remove it. Your saved runs are never touched. | __________ |
+| oldRacePlanNotice | Your race plan needs a new home. Open Coach to move it to Train for an event, or to remove it. | __________ |
 | rest | Rest day | __________ |
 | walkDay | Easy brisk walk (the day after a run is an easy day) | __________ |
 | brisk | Brisk walk. A pace where you can talk but not sing. | __________ |

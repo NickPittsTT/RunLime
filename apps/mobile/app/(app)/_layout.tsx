@@ -7,6 +7,7 @@ import { retryUnshare } from '@/lib/challengeFriends';
 import { tidyForecast } from '@/lib/coachWeather';
 import { tidyRaceEmergency } from '@/lib/emergency';
 import { dropExports } from '@/lib/exportFile';
+import { checkRaceDate, tellOldRacePlans } from '@/lib/raceCheck';
 import { refreshNudge } from '@/lib/useCoach';
 import { coachOff } from '@/lib/coachStore';
 import { notificationTarget, notificationUrl, type AppNotification } from '@/lib/notifications';
@@ -60,8 +61,9 @@ function useOpenTappedNotifications() {
   }, [router]);
 }
 
-/** 21-16 §2 / MR7-09: opening RunLime (or coming back to it) schedules today's and tomorrow's rain notice for Coach days. */
-function useRainNotices() {
+/** 21-16 §2 / MR7-09: opening RunLime (or coming back to it) schedules today's and tomorrow's rain notice for Coach days.
+ *  B12-2: and it checks the date of the race behind the race plan. */
+function useCoachOnOpen() {
   const { profile } = useSession();
   const settings = usePublicSettings();
   const uid = profile?.id;
@@ -69,14 +71,22 @@ function useRainNotices() {
   const off = coachOff(settings);
   useEffect(() => {
     if (!uid || off) return;
-    void refreshRainOnOpen(uid, home);
-    void refreshNudge(uid);
-    const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') return;
+    let on = true;
+    const open = () => {
       void refreshRainOnOpen(uid, home);
       void refreshNudge(uid);
+      void tellOldRacePlans(uid);
+      // Other training days now: the rain notices follow.
+      void checkRaceDate(uid, () => on).then((changed) => { if (changed && on) void refreshRainOnOpen(uid, home); });
+    };
+    open();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') open();
     });
-    return () => sub.remove();
+    return () => {
+      on = false;
+      sub.remove();
+    };
   }, [uid, home, off]);
 }
 
@@ -112,7 +122,7 @@ export default function AppLayout() {
   useOpenTappedNotifications();
   useKeepPhoneRegistered();
   useCountScreens();
-  useRainNotices();
+  useCoachOnOpen();
   useKeepRecording();
   useCloseLinks(useSession().profile?.id);
   return (
@@ -151,7 +161,7 @@ export default function AppLayout() {
       <Stack.Screen name="steps" options={{ title: 'Daily steps' }} />
       <Stack.Screen name="health" options={{ title: 'Watch workouts' }} />
       <Stack.Screen name="smart-alerts" options={{ title: 'New-race alerts' }} />
-      <Stack.Screen name="race-training" options={{ title: 'Race preparation' }} />
+      <Stack.Screen name="race-training" options={{ title: 'Race pace and splits' }} />
       <Stack.Screen name="premium" options={{ title: 'Premium' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="pilot-notice-view" options={{ title: 'Pilot notice' }} />

@@ -1,3 +1,4 @@
+import { planRace, takeRace } from '@/lib/planPreset';
 import { raceDetailSchema } from '@/lib/raceDetail';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
@@ -86,6 +87,25 @@ describe('race details (M16)', () => {
     cleanup();
   }, 60_000);
   beforeEach(() => jest.clearAllMocks());
+
+  it('B12-2: Training plan opens Train for an event with this race, also when postponed; race pace has its own link; none when cancelled', async () => {
+    for (const over of [{}, { status: 'postponed', original_starts_at: '2026-01-04T10:00:00Z' }, { status: 'postponed' }]) {
+      const row = detail(over);
+      backend(row);
+      const view = render(<RaceScreen />);
+      fireEvent.press(await screen.findByRole('button', { name: 'Training plan' }));
+      expect(mockPush).toHaveBeenLastCalledWith('/event-plan');
+      expect(takeRace()).toEqual(planRace(row as never));
+      fireEvent.press(screen.getByRole('button', { name: 'Race pace and splits' }));
+      expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/race-training', params: { id: 'a' } });
+      view.unmount();
+    }
+    backend(detail({ status: 'cancelled' }));
+    render(<RaceScreen />);
+    await screen.findByText('Savannah 5K');
+    expect(screen.queryByRole('button', { name: 'Training plan' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Race pace and splits' })).toBeNull();
+  });
 
   it('RunLime listing: facts, not-affiliated notice, minors notice, official link', async () => {
     backend(detail());

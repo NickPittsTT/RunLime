@@ -1,7 +1,6 @@
 import { coachRules, indoorEventSessions, dateOf, day, type Hourly } from '@runlime/shared/training';
 import { advance, currentEvent, eventStage, loadCoach, painPaused, thisWeek, todayTT, type CoachData } from './coachStore';
 import { forgetRain, loadForecast, scheduleWeatherNotices, setBackgroundRain } from './coachWeather';
-import { raceTakesPriority } from './planStore';
 import { loadSteps } from './stepPrefs';
 import { readingsStopped, samplingStatus } from './stepSensor';
 
@@ -13,12 +12,12 @@ import { readingsStopped, samplingStatus } from './stepSensor';
 const DAYS_AHEAD = 7;
 
 /** TT dates with a session that can move indoors, from today: race-plan days while one runs, otherwise goal-plan days. */
-export function trainingDates(data: CoachData, today = todayTT(), days = DAYS_AHEAD, goalHidden = false): string[] {
+export function trainingDates(data: CoachData, today = todayTT(), days = DAYS_AHEAD): string[] {
   const want = new Set(Array.from({ length: days }, (_, i) => dateOf(today + i)));
   const stage = eventStage(data, today);
   if (stage === 'paused' || painPaused(data)) return [];
   if (stage === 'active') return indoorEventSessions(currentEvent(data)!).map((x) => x.date).filter((d) => want.has(d));
-  if (goalHidden || data.state?.status !== 'active') return [];
+  if (data.state?.status !== 'active') return [];
   return [...want].filter((iso) => {
     const d = day.parse(iso);
     const p = thisWeek(data, d);
@@ -47,8 +46,7 @@ export async function refreshRain(user: string, homeRegionId: string | null, giv
     return given ? loadForecast(homeRegionId) : null; // the screen still shows the indoor option
   }
   const today = todayTT();
-  const goalHidden = await raceTakesPriority(user, dateOf(today)).catch(() => false);
-  const dates = trainingDates(data, today, DAYS_AHEAD, goalHidden);
+  const dates = trainingDates(data, today);
   const trainHour = trainHourOf(data);
   const hourly = await loadForecast(homeRegionId);
   const scheduled = await scheduleWeatherNotices({

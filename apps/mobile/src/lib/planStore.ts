@@ -74,10 +74,13 @@ export function clearPlans(user:string) {
   return queue(()=>store.removeItem(key(user)));
 }
 
-// Review-only Coach must yield to any current or unrecognised saved race plan.
-export function raceTakesPriority(user:string,today:string) {
-  return queue(async () => Object.keys(await read(user)).some(k => {
-    const date = z.iso.date().safeParse(k.slice(-10));
-    return !date.success || date.data>=today;
+/** A race plan made on the screen that RunLime no longer has (B12-2): the person moves it to Train for an event or removes
+ *  it. It holds nothing back. `plan` is missing when it can't be read: then it can only be removed. */
+export type OldPlan = { key:string; raceId:string; date:string; plan?:SavedPlan };
+export function oldPlans(user:string):Promise<OldPlan[]> {
+  return queue(async () => Object.entries(await read(user)).map(([k,raw]) => {
+    let plan:SavedPlan|undefined;
+    try { plan = savedPlan.parse(JSON.parse(raw)); } catch { plan = undefined; }
+    return { key:k, raceId:k.slice(('plan.'+user+'.').length,-11), date:k.slice(-10), plan };
   }));
 }

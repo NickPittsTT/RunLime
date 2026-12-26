@@ -10,7 +10,7 @@ import { Button, LinkRow, Screen, T } from '@/components/ui';
 import { useCalendar } from '@/lib/calendar';
 import { roughPlace } from '@/lib/coachWeather';
 import { endEvent, eventOver, painPaused, todayTT } from '@/lib/coachStore';
-import { chooseNext, chooseRace } from '@/lib/planPreset';
+import { chooseNext, chooseRace, planRace } from '@/lib/planPreset';
 import { useCoach } from '@/lib/useCoach';
 import { useSession } from '@/state/session';
 
@@ -49,7 +49,7 @@ function Races({ distance }: { distance: EventDistance }) {
   if (!list.length) return <T variant="muted">No {coachRules.event.distances[distance].label} races are on the calendar right now.</T>;
   return (
     <>
-      {list.map((x) => <Button key={x.id} testID={`next-race-${x.id}`} variant="secondary" label={`${x.name} · ${nice(x.date)}`} onPress={() => { chooseRace({ id: x.id, distance }); router.push('/event-plan'); }} />)}
+      {list.map((x) => <Button key={x.id} testID={`next-race-${x.id}`} variant="secondary" label={`${x.name} · ${nice(x.date)}`} onPress={() => { chooseRace({ ...planRace(events!.find((r) => r.id === x.id)!), distance }); router.push('/event-plan'); }} />)}
     </>
   );
 }

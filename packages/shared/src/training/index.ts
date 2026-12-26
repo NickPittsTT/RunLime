@@ -5,7 +5,7 @@ export * from './review/workouts';
 export * from './review/stats';
 export * from './review/racePacePlan';
 export { intervals, tempo, type Workout, type Cue, type CueWording } from './workouts';
-export { day, dateOf } from './calendar';
+export { day, dateOf, longDate, typedDate } from './calendar';
 export type { Effort, RaceEffort } from './review/estimates';
 export * from './steps';
 export * from './stepSensor';

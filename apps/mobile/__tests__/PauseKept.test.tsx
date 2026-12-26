@@ -158,7 +158,7 @@ describe.each([['b) the race is cancelled', cancelled], ['c) the race has a new 
     await comeBack();
     await raceAnswers(change);
     const d = await reopened();
-    expect(d.event!.paused ?? d.event!.message).toBeTruthy();
+    expect(d.raceNote).toBeTruthy();
     expect(startState({ data: d })).toBe('paused');
     expect(mockAlert).toHaveBeenCalledTimes(1);
   });
@@ -169,7 +169,7 @@ describe.each([['b) the race is cancelled', cancelled], ['c) the race has a new 
     await reportPain('alice');
     await raceAnswers(change);
     const d = await reopened();
-    expect(d.event!.paused ?? d.event!.message).toBeTruthy();
+    expect(d.raceNote).toBeTruthy();
     expect(startState({ data: d })).toBe('paused');
     expect(mockAlert).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('pain-pause')).toBeTruthy();

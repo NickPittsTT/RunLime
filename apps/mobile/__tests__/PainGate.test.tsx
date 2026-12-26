@@ -5,11 +5,9 @@ import Coach from '../app/(app)/coach';
 import EventPlan from '../app/(app)/event-plan';
 import Library from '../app/(app)/library';
 import Plans from '../app/(app)/plans';
-import RaceTraining from '../app/(app)/race-training';
 import SessionTimer from '../app/(app)/session-timer';
 import Training from '../app/(app)/training';
 import { acceptCaveat, emptyCoach, finishTimerSession, linkCoachOuting, loadCoach, painPaused, reportPain, saveCoach } from '@/lib/coachStore';
-import { savedPlan, writePlan } from '@/lib/planStore';
 
 const mockStore = new Map<string, string>();
 /** What the phone's secure store does for Coach data. */
@@ -66,14 +64,12 @@ const damage = (how: string) => {
 let alert: jest.SpyInstance;
 const press = (text: string) => act(async () => { (alert.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[]).find((b) => b.text === text)!.onPress?.(); });
 
-const today = new Date(Date.now() - 4 * 3_600_000).toISOString().slice(0, 10);
 beforeEach(async () => {
   cleanup();
   jest.clearAllMocks();
   alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
   mockMode = 'ok'; mockGo = []; mockWriteFails = false;
   mockStore.clear();
-  await writePlan('alice', `plan.alice.event.${mockDate}`, savedPlan.parse({ today, level: 'beginner', runsPerWeek: 5, distanceKm: 5, recent: { weeklyMinutes: 60 } }));
 });
 
 /** Every guided start the three screens offer now. */
@@ -122,17 +118,6 @@ describe.each(Object.entries(offers))('%s', (_, { Show, open, start }) => {
     await flush();
     expect(start()).toBeTruthy();
   });
-});
-
-it('the race plan offers its sessions only when the pause is known', async () => {
-  mockMode = 'waits';
-  render(<RaceTraining />);
-  await flush();
-  expect(screen.getByText(/Week \d of/)).toBeTruthy();
-  expect(screen.getByTestId('start-checking')).toBeTruthy();
-  expect(screen.queryByText(/^Start /)).toBeNull();
-  await answer();
-  expect(screen.queryByTestId('start-checking')).toBeNull();
 });
 
 it('the timer asks once more when Start is pressed: pain reported meanwhile holds it', async () => {

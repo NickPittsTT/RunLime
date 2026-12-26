@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import {
   ageBands, coachRules, dateOf, day, needsDoctorTick, sessionWorkout, setupNotes, strengthFor, swapOptions, thirtyDays, weightTarget,
@@ -9,6 +9,7 @@ import { CoachFirstOpen, Tick } from '@/components/CoachFirstOpen';
 import { Feature } from '@/components/Feature';
 import { PainPause } from '@/components/PainPause';
 import { FocusWeek, JourneyLinks, MilestoneOffer } from '@/components/Journey';
+import { OldRacePlans, RaceNote } from '@/components/RacePlanNotes';
 import { SeasonCard } from '@/components/SeasonCard';
 import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { Stepper } from '@/components/Stepper';
@@ -16,17 +17,16 @@ import { StartGate } from '@/components/StartGate';
 import { coachFailure, type CoachFailure } from '@/lib/workoutStart';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  acceptCaveat, actualDays, advance, allOutings, answerOffer, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, ranOn, recordFeel,
-  recordWeek, painPaused, saveCoach, saveFrom, sessionFor, swapToday, thisWeek, todayTT, weekOf, weightText, type CoachData, type CoachUpdate,
+  acceptCaveat, actualDays, advance, allOutings, answerOffer, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, raceDone, ranOn, recordFeel,
+  recordWeek, painPaused, saveCoach, saveFrom, sessionFor, swapToday, thisWeek, todayTT, watchCoach, weekOf, weightText, type CoachData, type CoachUpdate,
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
 import { forgetRain } from '@/lib/coachWeather';
 import { exportFile, shareAndDrop } from '@/lib/exportFile';
 import { chooseWorkout } from '@/lib/guided';
 import { checkJourney, nudgeDue } from '@/lib/coachJourney';
-import { takeNext, takePlan, type NextStart } from '@/lib/planPreset';
+import { chooseRace, takeNext, takePlan, type NextStart } from '@/lib/planPreset';
 import { phoneRuns } from '@/lib/useCoach';
-import { raceTakesPriority } from '@/lib/planStore';
 import { usePublicSettings } from '@/lib/settings';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -292,8 +292,8 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: Coa
           {notes.map(n => <Notice key={n} tone="info">{w[n]}</Notice>)}
           {raceLeads ? (
             <View testID="coach-event-leads" style={{ gap: 8 }}>
-              <Notice tone="info">{w.eventLeads}</Notice>
-              <Button label="Open my race plan" testID="coach-open-event" onPress={() => router.push('/event-plan')} />
+              <Notice tone="info">{raceDone(data) ? w.eventAfterLeads : w.eventLeads}</Notice>
+              <Button label={raceDone(data) ? w.eventAfterRace : 'Open my race plan'} testID="coach-open-event" onPress={() => router.push('/event-plan')} />
             </View>
           ) : null}
           {raceLeads ? null : Array.from({ length: 7 }, (_, i) => {
@@ -386,7 +386,6 @@ export default function CoachScreen() {
   const [tries, setTries] = useState(0);
   const check = () => { setFailed(undefined); setData(null); setTries((n) => n + 1); };
   const [notDeleted, setNotDeleted] = useState(false);
-  const [race, setRace] = useState(false);
   const [editing, setEditing] = useState(false);
   const overrides = settings?.['coach.season_overrides'];
   // A goal picked on the Plans screen (21-11 §6) opens the set-up with the goal and length filled in.
@@ -401,17 +400,18 @@ export default function CoachScreen() {
     if (picked) setPreset(picked);
     const start = takeNext();
     if (start) setNext(start);
-    void Promise.all([loadCoach(user), raceTakesPriority(user, dateOf(todayTT())).catch(() => false)]).then(([stored, r]) => {
+    void loadCoach(user).then((stored) => {
       if (!active) return;
       const next = checkJourney(advance(stored), phoneRuns(), undefined, parseSeasonOverrides(overrides));
       setFailed(undefined);
       setData(next);
-      setRace(r);
       if (next !== stored) void saveCoach(user, next).catch(() => undefined);
     }).catch((e: unknown) => { if (active) setFailed(coachFailure(e)); });
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `tries`: Try again
   }, [user, overrides, tries]));
+  // The race check moved or ended the race plan while this screen is open.
+  useEffect(() => watchCoach((u) => { if (u === user) setTries((n) => n + 1); }), [user]);
   // A pause that this screen did not know of shows at once.
   const update: CoachUpdate = (next, act) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now))); };
 
@@ -425,7 +425,6 @@ export default function CoachScreen() {
     stage = 'first';
     body = <CoachFirstOpen onAccept={() => update(acceptCaveat(data))} />;
   }
-  else if (race) body = <><Caveat />{painPaused(data) ? <PainPause data={data} update={update} /> : null}<Notice tone="info">{w.racePriority}</Notice></>;
   else if (data.themed && !editing && !preset && !next) {
     stage = 'focus';
     body = <><Caveat /><MilestoneOffer data={data} update={update} /><FocusWeek data={data} update={update} /><JourneyLinks data={data} /><LinkRow label="Workout library" onPress={() => router.push('/library')} /></>;
@@ -460,5 +459,6 @@ export default function CoachScreen() {
       }, () => setNotDeleted(true));
     }} />{notDeleted ? <Notice tone="danger">Your Coach data could not be deleted. It is still on this phone. Please try again.</Notice> : null}</>;
   }
+  if (data && !failed && stage !== 'first' && !coachOff(settings)) body = <><RaceNote data={data} update={update} /><OldRacePlans user={user} data={data} onMove={(x) => { chooseRace(x); router.push('/event-plan'); }} />{body}</>;
   return <Screen key={stage} testID="coach"><Feature id="coach" title="Coach">{body}</Feature></Screen>;
 }

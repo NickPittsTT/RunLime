@@ -1,8 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import Preparation from '../app/(app)/race-training';
-import { savedPlan, writePlan, loadPlan, linkRun, raceTakesPriority, clearPlans } from '@/lib/planStore';
-import { takeWorkout } from '@/lib/guided';
-import { reportPain } from '@/lib/coachStore';
+import { savedPlan, writePlan, loadPlan, linkRun, clearPlans } from '@/lib/planStore';
 
 const mockStore = new Map<string,string>();
 const mockPush=jest.fn();
@@ -38,30 +36,6 @@ beforeEach(async ()=>{
   await writePlan('alice',key,plan);
 });
 afterEach(()=>{jest.useRealTimers();});
-it('FA-01: a pain answer anywhere holds the race plan too, until Resume',async ()=>{
-  await reportPain('alice');
-  render(<Preparation/>);
-  expect(await screen.findByTestId('pain-pause')).toBeTruthy();
-  await waitFor(()=>expect(screen.getByText(/Week 1 of/)).toBeTruthy());
-  expect(screen.queryByText(/^Start /)).toBeNull();
-});
-it('carries the right saved plan and slot into the guided run',async ()=>{
-  render(<Preparation/>);
-  fireEvent.press(await screen.findByText(/^Start 2024-03-04/));
-  expect(mockPush).toHaveBeenCalledWith('/run');
-  expect(takeWorkout()?.plan).toEqual(slot);
-});
-it('allows a manual link and removal while counting actual time once',async ()=>{
-  mockHistory.recordings=[{id:'one',type:'run',distanceM:100,date:'2024-03-04T11:00:00Z',endedAt:'2024-03-04T11:03:00Z',movingS:90,elapsedS:180}];
-  render(<Preparation/>);
-  fireEvent.press(await screen.findByText('Link saved run to '+date));
-  fireEvent.press(screen.getByText(/TT · 1:30/));
-  expect(await screen.findByText('Recorded 1:30 on '+date)).toBeTruthy();
-  expect(screen.getByText(/Recorded moving time · 1:30 · unlinked 0:00/)).toBeTruthy();
-  expect(screen.queryByText(/^Start 2024-03-04/)).toBeNull();
-  fireEvent.press(screen.getByText('Unlink run for '+date));
-  await waitFor(()=>expect(screen.getByText(/unlinked 1:30/)).toBeTruthy());
-});
 it('prevents duplicate links, account crossover and stale saves after replace and sign-out',async ()=>{
   await Promise.all([linkRun(slot,'one'),linkRun({...slot,date:'2024-03-07'},'one')]);
   expect((await loadPlan('alice',key))?.links).toEqual({[date]:'one'});
@@ -74,7 +48,7 @@ it('prevents duplicate links, account crossover and stale saves after replace an
 });
 it('CX-05 displays target, heat and the missing-height fallback',async ()=>{
   render(<Preparation/>);
-  await screen.findByText(/^Start 2024-03-04/);
+  expect(screen.queryByText(/Create|Level/)).toBeNull(); // B12-2: the plan is made in Train for an event
   fireEvent.changeText(screen.getByLabelText('Target (mm:ss or h:mm:ss)'),'30:00');
   fireEvent.changeText(screen.getByLabelText('Extra time from the heat guide (%)'),'10');
   fireEvent.press(screen.getByText('Calculate splits'));
@@ -82,18 +56,4 @@ it('CX-05 displays target, heat and the missing-height fallback',async ()=>{
   expect(screen.getByText('Before heat · 30:00 · Heat +10%')).toBeTruthy();
   expect(screen.getByText(/Planned finish · 33:00/)).toBeTruthy();
   expect(screen.getByText(/No complete elevation/)).toBeTruthy();
-});
-it('gives a current race precedence only for its owner',async()=>{
-  await writePlan('alice',key,plan);
-  expect(await raceTakesPriority('alice','2024-03-31')).toBe(true);
-  expect(await raceTakesPriority('bob','2024-03-31')).toBe(false);
-  expect(await raceTakesPriority('alice','2024-04-01')).toBe(false);
-});
-it('CX-02 shows unknown for an unlinked past session with conflicting evidence',async()=>{
-  jest.setSystemTime(new Date('2024-03-08T12:00:00Z'));
-  const r={id:'one',type:'run',distanceM:100,date:'2024-03-04T11:00:00Z',endedAt:'2024-03-04T11:03:00Z',movingS:90,elapsedS:180};
-  mockHistory.recordings=[r,{...r,movingS:120}];
-  render(<Preparation/>);
-  expect(await screen.findByText(/^2024-03-04 .*unknown$/)).toBeTruthy();
-  expect(screen.queryByText(/ · missed$/)).toBeNull();
 });

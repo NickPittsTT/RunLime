@@ -17,8 +17,6 @@ jest.mock('@/lib/stepSensor', () => ({
   samplingStatus: async () => mockStatus,
   readingsStopped: (s: { at: number } | null, now: number) => !!s && now - s.at > 45 * 60_000,
 }));
-let mockRace = false;
-jest.mock('@/lib/planStore', () => ({ raceTakesPriority: async () => mockRace }));
 const schedule = jest.mocked(scheduleWeatherNotices);
 const background = jest.mocked(setBackgroundRain);
 
@@ -28,7 +26,7 @@ const goal = (): CoachData => beginPlan(emptyCoach(), setup, MONDAY);
 const race = (d: CoachData = emptyCoach()) => beginEvent(d, { today: '2027-07-05', raceDate: '2027-07-11', distance: '5k', ability: 'intermediate', days: 4 });
 beforeAll(() => { jest.useFakeTimers({ now: new Date('2027-07-05T15:00:00Z'), doNotFake: ['nextTick', 'setImmediate', 'setTimeout', 'clearTimeout', 'queueMicrotask'] }); });
 afterAll(() => { jest.useRealTimers(); });
-beforeEach(() => { mockStore.clear(); jest.clearAllMocks(); mockSteps = { connected: false }; mockStatus = null; mockRace = false; });
+beforeEach(() => { mockStore.clear(); jest.clearAllMocks(); mockSteps = { connected: false }; mockStatus = null; });
 
 describe('training days for the rain notice', () => {
   it('goal plan: only its session days, never rest days, and none while paused', () => {
@@ -37,7 +35,6 @@ describe('training days for the rain notice', () => {
     expect(dates.length).toBeGreaterThan(2);
     expect(dates).not.toContain('2027-07-07'); // Wednesday: rest day in this plan
     expect(trainingDates({ ...d, state: { ...d.state!, status: 'paused' } }, MONDAY)).toEqual([]);
-    expect(trainingDates(d, MONDAY, 7, true)).toEqual([]); // an older saved race plan hides the goal plan
     expect(trainingDates(emptyCoach(), MONDAY)).toEqual([]);
   });
   it('race plan: its own days lead over the goal plan; race day itself has no indoor option', () => {

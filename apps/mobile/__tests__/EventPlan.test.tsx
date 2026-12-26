@@ -64,19 +64,23 @@ const input = { today: '2027-03-03', raceDate: '2027-06-13', distance: '10k' as 
 const withEvent = () => beginEvent(accepted(), input, { id: RACE, name: 'Savannah 10K' });
 
 describe('event plan store', () => {
-  it('a new date re-dates the plan; cancelled or undated pauses; back on resumes; each change gives a message once', () => {
+  it('a new date re-dates the plan; undated waits; back on goes on; cancelled ends it; each change gives a message once', () => {
     const d = withEvent();
     expect(applyRaceChange(d, { date: '2027-06-13', status: 'scheduled' }, TODAY)).toEqual({ data: d });
     const moved = applyRaceChange(d, { date: '2027-07-04', status: 'postponed' }, TODAY);
-    expect(moved.message).toContain('2027-07-04');
+    expect(moved.message).toContain('4 July 2027');
+    // B12-2: the postponed race still has its new date at the next check: nothing changes (it used to wait for a date here).
+    expect(applyRaceChange(moved.data, { date: '2027-07-04', status: 'postponed' }, TODAY)).toEqual({ data: moved.data });
     expect(moved.data.event!.input.raceDate).toBe('2027-07-04');
     const off = applyRaceChange(moved.data, { date: '2027-07-04', status: 'cancelled' }, TODAY);
-    expect(off.message).toBe(w.eventPaused);
-    expect(eventStage(off.data, TODAY)).toBe('paused');
+    expect(off.message).toBe(w.eventEnded);
+    expect(eventStage(off.data, TODAY)).toBe('none');
     expect(applyRaceChange(off.data, { date: '2027-07-04', status: 'cancelled' }, TODAY).message).toBeUndefined();
     const undated = applyRaceChange(d, { date: null, status: 'postponed' }, TODAY);
     expect(undated.message).toBe(w.eventPostponed);
-    const back = applyRaceChange(off.data, { date: '2027-07-04', status: 'scheduled' }, TODAY);
+    expect(eventStage(undated.data, TODAY)).toBe('paused');
+    expect(applyRaceChange(undated.data, { date: null, status: 'postponed' }, TODAY).message).toBeUndefined();
+    const back = applyRaceChange(undated.data, { date: '2027-06-13', status: 'scheduled' }, TODAY);
     expect(back.message).toBe(w.eventResumed);
     expect(eventStage(back.data, TODAY)).toBe('active');
   });
@@ -139,17 +143,17 @@ describe('event plan screen', () => {
     await saveCoach('alice', withEvent());
     mockRace = { starts_at: '2027-07-04T06:00:00-04:00', original_starts_at: '2027-06-13T06:00:00-04:00', status: 'postponed' };
     render(<EventPlanScreen />);
-    expect(await screen.findByText(w.eventRedated.replace('{date}', '2027-07-04'))).toBeTruthy();
-    expect(mockAlert).toHaveBeenCalledWith(w.eventNotifyTitle, w.eventRedated.replace('{date}', '2027-07-04'));
+    expect(await screen.findByText(w.eventRedated.replace('{date}', '4 July 2027'))).toBeTruthy();
+    expect(mockAlert).toHaveBeenCalledWith(w.eventNotifyTitle, w.eventRedated.replace('{date}', '4 July 2027'));
     await waitFor(async () => expect((await loadCoach('alice')).event?.input.raceDate).toBe('2027-07-04'));
   });
-  it('a cancelled race pauses the plan: no sessions to start, the message shown and notified', async () => {
+  it('a cancelled race ends the plan: no sessions to start, the message shown and notified', async () => {
     await saveCoach('alice', withEvent());
     mockRace = { starts_at: '2027-06-13T06:00:00-04:00', original_starts_at: null, status: 'cancelled' };
     render(<EventPlanScreen />);
-    expect(await screen.findByText(w.eventPaused)).toBeTruthy();
+    expect(await screen.findByText(w.eventEnded)).toBeTruthy();
     expect(screen.queryByTestId(/event-session-/)).toBeNull();
-    expect(mockAlert).toHaveBeenCalledWith(w.eventNotifyTitle, w.eventPaused);
+    expect(mockAlert).toHaveBeenCalledWith(w.eventNotifyTitle, w.eventEnded);
   });
   it('Q17: shows the Coach safety notice here first, then the race questions', async () => {
     render(<EventPlanScreen />);

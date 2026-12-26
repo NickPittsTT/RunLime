@@ -7,13 +7,13 @@
  *    days in a row and never the day before the long run;
  *  - optional goal time → race pace for race-pace sessions; tune-up races (rest the day before and after, no harder run
  *    that week); the race plan leads over weight targets;
- *  - postponement or cancellation: re-date around the new date, or pause, with a message for the notification.
+ *  - a new race date: the plan is re-dated around it; postponed with no date: it waits; cancelled: it ends (B12-2).
  * RunLime's own rules (coach_rules.event), not a copy of a branded plan. Week maths uses TT civil days (calendar.ts),
  * the same 8 % growth as the race plans (plans.ts), and racePacePlan for race-day splits on a known course.
  * Pure TypeScript: the same on Android, iOS and the web.
  */
 import { z } from 'zod';
-import { dateOf, day } from './calendar';
+import { dateOf, day, longDate } from './calendar';
 import { coachRules, type CoachRules } from './coachRules';
 import { hardRunCues, strengthFor, type SwapSession } from './content/sessions';
 import type { Step, Workout } from './workouts';
@@ -139,7 +139,7 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
   const tuneUps = input.tuneUps.filter((x) => {
     const d = day.parse(x.date);
     const ok = d >= t && d < taperStart - 3 && (e.tuneUpDistances as readonly string[]).includes(x.distance);
-    if (!ok) notes.push(`Tune-up race on ${x.date} is too close to the race (or not before it), so it is left out.`);
+    if (!ok) notes.push(`Tune-up race on ${longDate(x.date)} is too close to the race (or not before it), so it is left out.`);
     return ok;
   }).map((x) => ({ day: day.parse(x.date), distance: x.distance }));
 
@@ -255,24 +255,33 @@ export function eventPlan(raw: EventInput, r: CoachRules = coachRules): EventPla
   return { input, weeks, short, ...(goalPaceSPerKm ? { goalPaceSPerKm } : {}), recoveryUntil: dateOf(recoveryUntil), notes };
 }
 
+// ---------------------------------------------------------------- the training plan ends on race day (B12-2)
+/** The weeks up to and including race day. The easy days after it are not part of the training plan: see `afterRace`. */
+export const trainingWeeks = (plan: EventPlan, r: CoachRules = coachRules): EventWeek[] => plan.weeks.filter((w) => w.phase !== 'recovery').map((w) => {
+  const sessions = w.sessions.filter((x) => x.kind !== 'recovery');
+  return sessions.length === w.sessions.length ? w : { ...w, sessions, minutes: moving(sessions), notes: w.notes.filter((n) => n !== r.wording.eventRecovery) };
+});
+/** The easy days after race day. */
+export const afterRace = (plan: EventPlan): EventSession[] => plan.weeks.flatMap((w) => w.sessions).filter((x) => x.kind === 'recovery');
+
 // ---------------------------------------------------------------- postponement and cancellation
 export type RaceStatus = 'scheduled' | 'postponed' | 'cancelled';
 /**
- * What to do when the race in the calendar changes: a new date → re-date the plan around it (with the message for the
- * notification); postponed without a date or cancelled → pause with a message; otherwise nothing.
+ * What to do when the race in the calendar changes (B12-2): cancelled → the plan ends; postponed without a date → it waits;
+ * a new date, also of a postponed race → re-date the plan around it; otherwise nothing.
  */
 export function eventChange(planned: { raceDate: string }, live: { date: string | null; status: RaceStatus }, r: CoachRules = coachRules):
-  { action: 'none' } | { action: 'redate'; raceDate: string; message: string } | { action: 'pause'; message: string } {
-  if (live.status === 'cancelled') return { action: 'pause', message: r.wording.eventPaused };
-  if (live.status === 'postponed' && !live.date) return { action: 'pause', message: r.wording.eventPostponed };
-  if (live.date && live.date !== planned.raceDate) return { action: 'redate', raceDate: live.date, message: fill(r.wording.eventRedated, { date: live.date }) };
-  if (live.status === 'postponed') return { action: 'pause', message: r.wording.eventPostponed };
-  return { action: 'none' };
+  { action: 'none' } | { action: 'redate'; raceDate: string } | { action: 'pause'; message: string } | { action: 'end' } {
+  if (live.status === 'cancelled') return { action: 'end' };
+  if (!live.date) return live.status === 'postponed' ? { action: 'pause', message: r.wording.eventPostponed } : { action: 'none' };
+  return live.date === planned.raceDate ? { action: 'none' } : { action: 'redate', raceDate: live.date };
 }
-/** Re-date: a new plan from today around the new date, keeping the weeks already trained (for the week-9 rule). */
-export function redate(plan: EventPlan, raceDate: string, today: string, r: CoachRules = coachRules): EventPlan {
-  const done = plan.weeks.filter((w) => w.from <= today && w.phase !== 'recovery').length - 1;
-  return eventPlan({ ...plan.input, today, raceDate, weeksDone: plan.input.weeksDone + Math.max(0, done) }, r);
+/** Re-date: a new plan from today around the new date, keeping the count of the weeks already trained (for the week-9 rule).
+ *  `until`: the first day that the old plan was no longer followed, when it waited for a date. */
+export function redate(plan: EventPlan, raceDate: string, today: string, r: CoachRules = coachRules, until = today): EventPlan {
+  const t = day.parse(today);
+  const done = plan.weeks.filter((w) => w.phase !== 'recovery' && w.from < until && day.parse(w.from) < t - weekday(t)).length;
+  return eventPlan({ ...plan.input, today, raceDate, weeksDone: plan.input.weeksDone + done }, r);
 }
 
 // ---------------------------------------------------------------- guided workout for a session

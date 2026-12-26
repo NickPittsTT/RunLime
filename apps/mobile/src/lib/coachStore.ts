@@ -2,7 +2,7 @@ import * as SecureStore from 'expo-secure-store';
 import { Alert } from 'react-native';
 import { z } from 'zod';
 import {
-  answerRunOffer, blockOf, blocksIn, carryState, coachRules, kindOfModule, moduleById, sessionKcal, eventChange, eventInput, eventPlan, redate, type EventPlan, type RaceStatus, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
+  answerRunOffer, blockOf, blocksIn, carryState, coachRules, kindOfModule, moduleById, sessionKcal, eventChange, eventInput, eventPlan, redate, longDate, type EventPlan, type EventWeek, type RaceStatus, coachSetup, upgradeSetup, day, dateOf, kcalPerMinute, nextState, planWeek, resume, startState, swapSession,
   type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Outing, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { DamagedCopy, createChunkedStorage } from './chunkedSecureStore';
@@ -97,11 +97,17 @@ export const coachData = z.object({
     input: eventInput,
     raceId: z.uuid().optional(),
     raceName: z.string().max(160).optional(),
-    /** Set while the race is cancelled or postponed without a date: the message shown and notified. */
+    /** Set while the race is postponed without a date: the message shown and notified. `pausedOn`: since when. */
     paused: z.string().max(300).optional(),
-    /** The latest re-date message, shown once on the plan. */
-    message: z.string().max(300).optional(),
+    pausedOn: z.iso.date().optional(),
+    /** The plan as it was before the race moved, and the first day that it was no longer followed: the weeks already done. */
+    earlier: z.array(z.object({ input: eventInput, until: z.iso.date() })).optional(),
   }).optional(),
+  /** What changed about the race, until the person says OK (B12-2). `raceRev`: how often the calendar changed the race plan. */
+  raceNote: z.string().max(400).optional(),
+  raceRev: z.int().min(0).default(0),
+  /** The person was told once about a race plan made on the old screen (planStore). */
+  oldRaceTold: z.boolean().optional(),
 });
 export type CoachData = z.infer<typeof coachData>;
 export const emptyCoach = (): CoachData => coachData.parse({ rules: coachRules.version });
@@ -204,8 +210,26 @@ export function updateCoach(user: string, change: (latest: CoachData) => CoachDa
     }
   });
 }
-/** Saves a screen's copy, all but the pause, and gives back what was saved. What cannot be read is not overwritten. */
-export const saveCoach = (user: string, data: CoachData, answer?: Feel): Promise<CoachData> => updateCoach(user, () => data, answer);
+/** B12-2: a copy that a screen read before the calendar moved or ended the race plan cannot undo that change. */
+function keepRace(stored: CoachData, data: CoachData): CoachData {
+  if (data.raceRev >= stored.raceRev) return data;
+  const { event: _, raceNote: __, ...rest } = data;
+  const known = new Set(data.extras.map((x) => x.id));
+  return {
+    ...rest, raceRev: stored.raceRev, extras: [...data.extras, ...stored.extras.filter((x) => !known.has(x.id))],
+    ...(stored.event ? { event: stored.event } : {}), ...(stored.raceNote ? { raceNote: stored.raceNote } : {}),
+  };
+}
+/** Saves a screen's copy, all but the pause and a newer race change, and gives back what was saved. What cannot be read is not
+ *  overwritten. */
+export const saveCoach = (user: string, data: CoachData, answer?: Feel): Promise<CoachData> => updateCoach(user, (stored) => keepRace(stored, data), answer);
+/** Open screens read again when the race check changed the plan behind them (lib/raceCheck). */
+const watchers = new Set<(user: string) => void>();
+export function watchCoach(fn: (user: string) => void) {
+  watchers.add(fn);
+  return () => { watchers.delete(fn); };
+}
+export const coachChanged = (user: string) => { for (const fn of watchers) fn(user); };
 /** Resume, for the pause that the person saw (its number). When there is a newer one, that one stays, and is given back. */
 export function resumePain(user: string, seen: number): Promise<CoachData> {
   return queue(async () => {
@@ -235,7 +259,7 @@ export function coachOnPhone(user: string): Promise<boolean> {
     const d = coachData.safeParse(JSON.parse(raw));
     if (!d.success) return true;
     const empty = emptyCoach();
-    return JSON.stringify({ ...d.data, rules: empty.rules, caveat: undefined, units: empty.units }) !== JSON.stringify({ ...empty, caveat: undefined });
+    return JSON.stringify({ ...d.data, rules: empty.rules, caveat: undefined, units: empty.units, raceRev: 0, raceNote: undefined, oldRaceTold: undefined }) !== JSON.stringify({ ...empty, caveat: undefined });
   });
 }
 /** "Delete my Coach data", "Remove plan" at sign-out, and account deletion. */
@@ -523,18 +547,38 @@ export const coachOff = (s: Record<string, unknown> | null) => s?.['coach.enable
 
 // ---------------------------------------------------------------- train for an event (21-11 §5)
 export type EventSetup = Parameters<typeof eventPlan>[0];
-export function beginEvent(data: CoachData, input: EventSetup, race?: { id: string; name: string }): CoachData {
+/** A new race plan. The sessions done in a race plan that it replaces stay in the history. */
+export function beginEvent(old: CoachData, input: EventSetup, race?: { id: string; name: string }): CoachData {
+  const { raceNote: _, ...data } = old.event ? endEvent(old) : old;
   const order = coachRules.event.abilities;
   const ability = order[Math.max(order.indexOf(input.ability), data.ability ? order.indexOf(data.ability) : 0)]!;
   return { ...data, ability, firstDay: data.firstDay ?? input.today, event: { input: eventInput.parse(input), ...(race ? { raceId: race.id, raceName: race.name.slice(0, 160) } : {}) } };
 }
 export function endEvent(data: CoachData): CoachData {
   // The race plan's ticks stay in the history of what was done.
-  const { event: _, ...rest } = { ...data, extras: [...data.extras, ...ticks(data).filter((x) => currentEvent(data)!.weeks.some((k) => k.sessions.some((y) => y.date === x.date)) && !data.extras.some((y) => y.id === x.id))] };
+  const { event: _, raceNote: __, ...rest } = { ...data, extras: [...data.extras, ...ticks(data).filter((x) => currentEvent(data)!.weeks.some((k) => k.sessions.some((y) => y.date === x.date)) && !data.extras.some((y) => y.id === x.id))] };
   return rest;
 }
+/** The race plan, with the weeks followed before the race moved to another date (`earlier`) in front. */
 export function currentEvent(data: CoachData): EventPlan | undefined {
-  return data.event ? eventPlan(data.event.input) : undefined;
+  const ev = data.event;
+  if (!ev) return undefined;
+  const plan = eventPlan(ev.input);
+  if (!ev.earlier?.length) return plan;
+  const weeks = new Map<string, EventWeek>();
+  const add = (week: EventWeek, sessions: EventWeek['sessions']) => {
+    const all = [...(weeks.get(week.from)?.sessions ?? []), ...sessions];
+    weeks.set(week.from, { ...week, sessions: all, minutes: all.reduce((n, x) => n + (x.kind === 'strength' ? 0 : x.minutes), 0) });
+  };
+  let from = '';
+  for (const x of ev.earlier) {
+    const start = from;
+    for (const k of eventPlan(x.input).weeks) if (k.phase !== 'recovery' && k.from < x.until) add(k, k.sessions.filter((s) => s.kind !== 'race' && s.kind !== 'recovery' && s.date >= start && s.date < x.until));
+    from = x.until;
+  }
+  for (const k of plan.weeks) add(k, k.sessions.filter((s) => s.kind === 'race' || s.date >= from));
+  const first = ev.earlier[0]!.input.weeksDone;
+  return { ...plan, weeks: [...weeks.values()].sort((x, y) => x.from.localeCompare(y.from)).map((k, i) => ({ ...k, index: first + i + 1 })) };
 }
 /** pain (see painPaused) comes before everything else. none · active · paused (race cancelled or postponed without a date) · next (recovery over: "What's next?"). */
 export function eventStage(data: CoachData, today = todayTT()): 'none' | 'pain' | 'active' | 'paused' | 'next' {
@@ -544,28 +588,38 @@ export function eventStage(data: CoachData, today = todayTT()): 'none' | 'pain' 
   return eventOver(data, today) ? 'next' : 'active';
 }
 export const eventOver = (data: CoachData, today = todayTT()) => !!data.event && !data.event.paused && dateOf(today) > eventPlan(data.event.input).recoveryUntil;
+/** Race day has passed: the training plan has ended and only the easy days after the race are left (B12-2). */
+export const raceDone = (data: CoachData, today = todayTT()) => !!data.event && !data.event.paused && dateOf(today) > data.event.input.raceDate;
+const sayDate = (text: string, iso: string) => text.replace('{date}', longDate(iso));
 /**
- * A change to the calendar race: re-date the plan around a new date (weeks already done carried over) or pause it.
- * Returns the message for the notification when something changed. A race back on after a pause resumes the plan.
+ * A change to the calendar race (B12-2): a new date re-dates the plan (the weeks already done are kept), postponed without a
+ * date makes it wait, cancelled ends it. Returns the message for the notification when there is something to tell; the same
+ * message stays on Coach and Train for an event (`raceNote`) until the person says OK. The pain pause is not touched here.
  */
 export function applyRaceChange(data: CoachData, live: { date: string | null; status: RaceStatus }, today = todayTT()): { data: CoachData; message?: string } {
   const ev = data.event;
   if (!ev) return { data };
-  const plan = eventPlan(ev.input);
   const change = eventChange(ev.input, live);
   const iso = dateOf(today);
-  if (change.action === 'pause') return ev.paused === change.message ? { data } : { data: { ...data, event: { ...ev, paused: change.message } }, message: change.message };
+  const w = coachRules.wording;
+  const tell = (next: CoachData, message: string) => ({ data: { ...next, raceRev: data.raceRev + 1, raceNote: message }, message });
+  if (change.action === 'end') return tell(endEvent(data), data.setup && data.start ? `${w.eventEnded} ${w.eventEndedCoach}` : w.eventEnded);
+  if (change.action === 'pause') return ev.paused === change.message ? { data } : tell({ ...data, event: { ...ev, paused: change.message, pausedOn: ev.pausedOn ?? iso } }, change.message);
+  const { paused, pausedOn, ...rest } = ev;
   if (change.action === 'redate') {
-    if (change.raceDate < iso) return { data };
-    const next = redate(plan, change.raceDate, iso);
-    const { paused: _, ...rest } = ev;
-    return { data: { ...data, event: { ...rest, input: next.input, message: change.message } }, message: change.message };
+    // The race may have moved to a day that has already passed: then the training plan ended on that day.
+    const from = change.raceDate < iso ? change.raceDate : iso;
+    const after = (d: string) => dateOf(day.parse(d) + 1);
+    // Up to when the old plan was followed: until it began to wait, or today, with today when its session is already done.
+    const waited = paused && pausedOn && pausedOn < from ? after(pausedOn) : undefined;
+    const until = waited ?? (iso === from && (iso in data.sessions || iso in data.linked) ? after(iso) : from);
+    const input = redate(eventPlan(ev.input), change.raceDate, from, coachRules, until).input;
+    const earlier = until > ev.input.today ? [...(ev.earlier ?? []), { input: ev.input, until }] : ev.earlier;
+    return tell({ ...data, event: { ...rest, input, ...(earlier ? { earlier } : {}) } }, sayDate(change.raceDate < iso ? w.eventMovedPast : w.eventRedated, change.raceDate));
   }
-  if (ev.paused) {
-    const { paused: _, ...rest } = ev;
-    return { data: { ...data, event: rest }, message: coachRules.wording.eventResumed };
-  }
-  return { data };
+  if (!paused) return { data };
+  const back = { ...data, event: rest };
+  return ev.input.raceDate < iso ? { data: { ...back, raceRev: data.raceRev + 1 } } : tell(back, w.eventResumed);
 }
 
 // ---------------------------------------------------------------- seasons (21-11 §8)

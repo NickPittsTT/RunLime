@@ -172,13 +172,13 @@ describe('train for an event (message 2026-12-21-11 §5)', () => {
 
 describe('postponed or cancelled races (21-11 §5)', () => {
   const p = eventPlan({ today: TODAY, raceDate: plus(TODAY, 120), distance: 'half', ability: 'intermediate', days: 4 });
-  it('a new date re-dates the plan, with a message for the notification; cancelled or postponed without a date pauses', () => {
+  it('a new date re-dates the plan; postponed without a date waits; cancelled ends it', () => {
     expect(eventChange(p.input, { date: p.input.raceDate, status: 'scheduled' })).toEqual({ action: 'none' });
     const moved = eventChange(p.input, { date: plus(p.input.raceDate, 28), status: 'postponed' });
-    expect(moved).toMatchObject({ action: 'redate', raceDate: plus(p.input.raceDate, 28) });
-    expect(moved.action === 'redate' && moved.message).toContain(plus(p.input.raceDate, 28));
+    expect(moved).toEqual({ action: 'redate', raceDate: plus(p.input.raceDate, 28) });
+    expect(eventChange(p.input, { date: p.input.raceDate, status: 'postponed' })).toEqual({ action: 'none' }); // re-dated already
     expect(eventChange(p.input, { date: null, status: 'postponed' })).toEqual({ action: 'pause', message: coachRules.wording.eventPostponed });
-    expect(eventChange(p.input, { date: p.input.raceDate, status: 'cancelled' })).toEqual({ action: 'pause', message: coachRules.wording.eventPaused });
+    expect(eventChange(p.input, { date: p.input.raceDate, status: 'cancelled' })).toEqual({ action: 'end' });
   });
   it('re-dating keeps the weeks already trained (so the week-9 rule and lighter weeks carry on) and plans to the new date', () => {
     const later = redate(p, plus(p.input.raceDate, 28), plus(TODAY, 35));

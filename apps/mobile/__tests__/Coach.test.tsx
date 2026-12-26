@@ -160,12 +160,12 @@ describe('Coach screen', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Resume Coach' }));
     await waitFor(async () => expect((await loadCoach('alice')).state?.status).toBe('active'));
   });
-  it('a current race plan takes priority: no second plan', async () => {
+  it('B12-2: a race plan of the old screen does not hold the Coach plan back', async () => {
     await saveCoach('alice', beginPlan(accepted(), setup()));
     await writePlan('alice', 'plan.alice.race.2099-01-01', savedPlan.parse({ today: '2098-12-01', level: 'beginner', runsPerWeek: 2, distanceKm: 5 }));
     render(<CoachScreen />);
-    expect(await screen.findByText(coachRules.wording.racePriority)).toBeTruthy();
-    expect(screen.queryByTestId('coach-plan')).toBeNull();
+    expect(await screen.findByText('Your 5 km race plan for 1 January 2099')).toBeTruthy();
+    expect(screen.getByTestId('coach-plan')).toBeTruthy();
   });
   it('First 5K links to the existing plans', async () => {
     await saveCoach('alice', beginPlan(accepted(), setup({ goal: 'train_for_event' })));

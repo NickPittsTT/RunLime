@@ -1,10 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseSeasonOverrides } from '@runlime/shared/training';
 import { useSession } from '@/state/session';
 import { nudgeDate, checkJourney } from './coachJourney';
 import { scheduleNudge } from './coachAlerts';
-import { CoachUnreadable, advance, allOutings, loadCoach, saveCoach, saveFrom, type CoachData, type CoachUpdate, type PhoneOuting } from './coachStore';
+import { CoachUnreadable, advance, allOutings, loadCoach, saveCoach, saveFrom, watchCoach, type CoachData, type CoachUpdate, type PhoneOuting } from './coachStore';
 import { localRuns } from './runDb';
 import { usePublicSettings } from './settings';
 import { coachFailure, startState, type CoachFailure, type StartState } from './workoutStart';
@@ -55,6 +55,8 @@ export function useCoach(on = true) {
     void check();
     return () => { ++latest.current; };
   }, [user, on, check]));
+  // The race check moved or ended the race plan while this screen is open.
+  useEffect(() => (on ? watchCoach((u) => { if (u === user) void check(); }) : undefined), [user, on, check]);
   // An answer still on its way does not know about this change.
   const update: CoachUpdate = (next, act) => {
     const mine = ++latest.current;

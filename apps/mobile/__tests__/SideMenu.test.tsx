@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Modal } from 'react-native';
 
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }) }));
 jest.mock('@/components/Avatar', () => ({ Avatar: () => null, initials: () => 'AL' }));
@@ -28,6 +29,23 @@ describe('side menu (OBS-01, owner 11 Dec)', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Run history' }));
     expect(onRuns).toHaveBeenCalledTimes(1);
     expect(onClose).toHaveBeenCalled();
+    now.mockRestore();
+  });
+
+  it('B12-1: on a slow phone the guard counts from when the menu is really shown', () => {
+    let t = 1_000_000;
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => t);
+    const onEvent = jest.fn();
+    render(<SideMenu open startGroup="coach" onClose={() => undefined} name="Ana" nickname={null} stat="" onProfile={() => undefined} items={[]}
+      groups={[{ key: 'coach', title: 'Coach', icon: 'fitness-outline', items: [{ key: 'event', label: 'Train for an event', icon: 'flag-outline', onPress: onEvent }] }]} />);
+    t += 2_000; // the phone needed two seconds to draw it
+    fireEvent(screen.UNSAFE_getByType(Modal), 'show');
+    t += 100;
+    fireEvent.press(screen.getByRole('button', { name: 'Train for an event' })); // the second tap of a double tap
+    expect(onEvent).not.toHaveBeenCalled();
+    t += MENU_TAP_GUARD_MS;
+    fireEvent.press(screen.getByRole('button', { name: 'Train for an event' }));
+    expect(onEvent).toHaveBeenCalledTimes(1);
     now.mockRestore();
   });
 

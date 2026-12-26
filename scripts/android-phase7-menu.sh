@@ -28,7 +28,10 @@ tap_id() { find_id "$1" && flow "- tapOn:" "    id: $1"; }
 home() { adb shell am force-stop $APP; adb shell am start -n $APP/.MainActivity >/dev/null; see "Open menu" 60000 && sleep 3; }
 MILE="Milestones, reviews and this month.s challenge"
 ITEMS=("Build my exercise plan" "Workout library" "Plans" "Train for an event" "$MILE")
-coach_group() { find "Share a race photo" && flow "- tapOn: \"Coach\"" && see "Build my exercise plan"; }
+# In the middle of the screen, clear of the Start run bar. One tap only: a second one, sent when a slow emulator has not drawn the
+# menu yet, would land on an item of the group (it did in run 51978370489).
+centre() { flow "- scrollUntilVisible:" "    element: \"$1\"" "    direction: ${2:-DOWN}" "    speed: 30" "    timeout: 60000" "    centerElement: true"; }
+coach_group() { { centre "Coach" || centre "Coach" UP; } && flow "- tapOn:" "    text: \"Coach\"" "    retryTapIfNoChange: false" && see "Build my exercise plan"; }
 all_items() { local i; for i in "${ITEMS[@]}" ".*$SEASON.*"; do find "$i" || return 1; done; }
 accept() { tap_id coach-caveat-tick && tap Continue; }
 
@@ -68,11 +71,12 @@ for x in "My time with Coach so far|coach-review" "What.s next.*|whats-next"; do
 done
 
 # "Pain or unwell" from a logged session: the pause has to hold the season, with no plan.
-flow "- openLink: runlime://library"; see_id library; tap_id library-open-cross-training
+check "the library opens" flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: library" "    timeout: 30000"
+check "its cross-training group" tap_id library-open-cross-training
 screen; log=$(grep -a -oE 'resource-id="library-log-[^"]+"' u.xml | head -1 | cut -d'"' -f2)
 [ -n "$log" ] || { find "Log it .time and feel."; screen; log=$(grep -a -oE 'resource-id="library-log-[^"]+"' u.xml | head -1 | cut -d'"' -f2); }
-tap_id "${log:-library-log-none}"; tap_id log-feel-pain; tap_id log-save; sleep 2
-home; find "Share a race photo"; tap "$SEASON"
+tap_id "${log:-library-log-none}"; tap_id log-feel-pain; check "pain reported from a logged session" tap_id log-save; sleep 2
+home; centre "$SEASON"; flow "- tapOn: \"$SEASON\""
 check "paused for pain: the pause is on the season screen" see_id pain-pause; shot 09-season-paused-light
 night yes; shot 09-season-paused-dark; night no
 find_id coach-season-start-0-0; flow "- tapOn:" "    id: coach-season-start-0-0"; sleep 3

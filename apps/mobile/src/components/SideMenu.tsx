@@ -78,6 +78,8 @@ export function SideMenu({
     setPicked(undefined);
     onClose();
   };
+  // A slow phone shows the menu later: the guard counts from when it is really there.
+  const shown = () => { openedAt.current = Date.now(); };
   const settled = useCallback(() => Date.now() - openedAt.current >= MENU_TAP_GUARD_MS, []);
   const row = (it: MenuItem, indent = false) => (
     <Pressable
@@ -111,7 +113,7 @@ export function SideMenu({
     </Pressable>
   );
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={close} statusBarTranslucent>
+    <Modal visible={open} transparent animationType="fade" onShow={shown} onRequestClose={close} statusBarTranslucent>
       <View style={{ flex: 1, flexDirection: 'row' }}>
         <View
           accessibilityViewIsModal

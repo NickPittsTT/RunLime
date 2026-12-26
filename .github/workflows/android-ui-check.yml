@@ -35,7 +35,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon, phase7-menu]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon, phase7-menu, phase7-raceplan]
         default: report-keyboard
       android:
         description: "phase7-* only: one Android version per run, so each has its own log and they run side by side"
@@ -141,10 +141,18 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Throwaway staging account (one-time code, no email sent)
-        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }}
+        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }} ${{ inputs.flow == 'phase7-raceplan' && '--race-plan' || '' }}
         env:
           # Only the account steps see the service key; it never reaches the emulator, the APK or an app build.
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      # B12-2: this run's own test race is moved, postponed and cancelled while the app is in use. The script on the emulator only
+      # writes a word to a file; this process alone has the key.
+      - name: Follow the race changes that the emulator script asks for
+        if: inputs.flow == 'phase7-raceplan'
+        run: nohup node scripts/ui-check-account.mjs follow > /tmp/race-follow.log 2>&1 &
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RACE_WANT: /tmp/race-want
       - name: Install Maestro (pinned)
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION=1.40.0 bash
@@ -547,6 +555,31 @@ jobs:
           disable-animations: true
           ram-size: 2048M
           script: bash scripts/android-phase7-menu.sh a16
+      # flow=phase7-raceplan (B12-2, 26 Dec 2026): the plan is made from the race page and follows the race.
+      - name: Emulator (Android 14) — the race plan follows the race
+        if: always() && inputs.flow == 'phase7-raceplan' && contains(fromJSON('["all", "14"]'), inputs.android)
+        timeout-minutes: 50
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          script: bash scripts/android-phase7-raceplan.sh a14
+      - name: Emulator (Android 16) — the race plan follows the race
+        if: always() && inputs.flow == 'phase7-raceplan' && contains(fromJSON('["all", "16"]'), inputs.android)
+        timeout-minutes: 50
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          script: bash scripts/android-phase7-raceplan.sh a16
       - name: Result
         if: always()
         run: |

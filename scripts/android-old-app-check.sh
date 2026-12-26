@@ -17,6 +17,8 @@ see() { flow "- extendedWaitUntil:" "    visible: \"$1\"" "    timeout: ${2:-300
 # The page as a browser without RunLime gets it (its script reads the server).
 web() { google-chrome --headless=new --no-sandbox --disable-gpu --virtual-time-budget=12000 --dump-dom "$1" > page.html 2>/dev/null || true; }
 page_text() { echo "--- web page"; sed 's/<script[^>]*>[^<]*//g; s/<[^>]*>/\n/g' page.html | grep -v '^ *$' | grep -A8 -iE 'where|link has ended|near' | head -14; }
+# Stop is at the top of the Emergency screen, which stays where it was scrolled to.
+up_to_stop() { flow "- openLink: runlime://emergency" "- scrollUntilVisible:" "    element:" "      id: stop-link" "    direction: UP" "    timeout: 30000"; }
 check() { if "${@:2}"; then pass "$1"; else fail "$1"; fi; }
 
 adb install -r /tmp/app.apk
@@ -55,7 +57,9 @@ adb shell cmd statusbar expand-notifications; sleep 3; shot 21-notice-list; adb 
 if [ $came = yes ]; then pass "notices: a new notice comes in on the phone by itself"
 elif [ "$(cat /tmp/notice-made 2>/dev/null)" = 0 ]; then say "INFO  this emulator could not register for phone notices, so that part was not tested"
 else fail "notices: a new notice did not come in within 150 s"; fi
-flow "- openLink: runlime://inbox" > /dev/null; sleep 3
+# An inbox that is already open keeps its list; opened again from Home it reads the server.
+adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 3
+flow "- openLink: runlime://inbox" > /dev/null; sleep 3; shot 22-inbox-again
 check "notices: the new one is in the inbox too" see ".*Second check notice.*"
 
 # Emergency link: start, open it as anyone would, stop.
@@ -71,9 +75,9 @@ if flow "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency
   else fail "emergency link: no message with a link"; fi
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell am start -n "$APP/.MainActivity" >/dev/null 2>&1; sleep 2
-  check "emergency link: RunLime says that it is on" flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: stop-link" "    timeout: 30000"
+  check "emergency link: RunLime says that it is on" up_to_stop
   shot 31-link-on
-  flow "- openLink: runlime://emergency" "- extendedWaitUntil:" "    visible:" "      id: stop-link" "    timeout: 30000" "- tapOn:" "    id: stop-link" > /dev/null
+  flow "- tapOn:" "    id: stop-link" > /dev/null
   check "emergency link: Stop closes it" see "Your emergency link is closed.*" 20000
   if [ -n "$link" ]; then
     sleep 3; web "$link"; if grep -q 'data-testid="link-ended"' page.html; then pass "emergency link: after Stop the web page shows nothing any more"; else fail "emergency link: after Stop the web page still shows something"; fi

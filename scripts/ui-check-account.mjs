@@ -6,18 +6,15 @@
 //   create --with-race: also makes a published test race starting in 20 minutes with its pin at
 //           10.6500, -61.5000 (an open area, staging only) and writes CHECKIN_EVENT_ID to $GITHUB_ENV.
 //   create --with-race --postponed: also checks the account in to the race and then postpones it (see postpone).
-//   create --with-race --race-plan: the race is 100 days away with a 5 km and a 10 km (B12-2). Then `follow` waits for the words
-//           moved | undated | cancelled | published in $RACE_WANT and makes that change to this run's own test race.
 //   postpone: postpones the test race to 2 days later (owner test B4.4) and prints the check-ins left (expect 0) and the
 //           "Check in again" notices sent (expect 1).
 //   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/ui-check-account.mjs create|delete|postpone
-import { appendFileSync, existsSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
 
 const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key, GITHUB_ENV, GITHUB_RUN_ID } = process.env;
 if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
 if (!/^https:\/\/fmnmylqxrmxuzmdcvmhs\.supabase\.co$/.test(url)) throw new Error('UI check accounts are only made on staging');
 const PREFIX = 'ui-check-';
-const DAY = 86_400_000;
 const headers = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
 
 async function call(path, init = {}) {
@@ -50,14 +47,13 @@ async function create() {
       method: 'POST',
       headers: { prefer: 'return=representation' },
       body: JSON.stringify({
-        listing_source: 'runlime', slug, name: 'UI check race (automated test)', starts_at: new Date(Date.now() + (process.argv.includes('--race-plan') ? 100 * DAY : 20 * 60_000)).toISOString(),
+        listing_source: 'runlime', slug, name: 'UI check race (automated test)', starts_at: new Date(Date.now() + 20 * 60_000).toISOString(),
         region_id: area.id, venue_name: 'UI check venue', start_lat: 10.65, start_lng: -61.5, registration_url: 'https://example.org/ui-check',
         status: 'published', published_at: new Date().toISOString(),
       }),
     });
     if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `CHECKIN_EVENT_ID=${ev.id}\n`);
     console.log(`created staging test race ${ev.id}`);
-    if (process.argv.includes('--race-plan')) await call('/rest/v1/event_distances', { method: 'POST', headers: prefer, body: JSON.stringify([5, 10].map((km) => ({ event_id: ev.id, distance_km: km, label: `${km}K` }))) });
     if (process.argv.includes('--postponed')) {
       // Owner test B4.4: the account checks in (as the app would), then the race is postponed.
       await call('/rest/v1/check_ins', { method: 'POST', headers: prefer, body: JSON.stringify({ user_id: user.id, event_id: ev.id, status: 'gps', lat: 10.65, lng: -61.5, accuracy_m: 5, distance_m: 10 }) });
@@ -146,31 +142,9 @@ async function postpone() {
   if (!ok) process.exitCode = 1;
 }
 
-// follow: changes this run's own test race when the emulator script asks for it. The service key stays in this process.
-async function follow() {
-  const { CHECKIN_EVENT_ID: id, RACE_WANT: want } = process.env;
-  if (!id || !want) throw new Error('CHECKIN_EVENT_ID and RACE_WANT are required');
-  const day = (n) => new Date(Date.now() + n * DAY).toISOString();
-  const change = {
-    moved: { status: 'postponed', status_reason: 'UI check: new date', original_starts_at: day(100), starts_at: day(128) },
-    undated: { status: 'postponed', status_reason: 'UI check: no date yet', original_starts_at: null },
-    published: { status: 'published', status_reason: null, original_starts_at: null },
-    cancelled: { status: 'cancelled', status_reason: 'UI check: cancelled' },
-  };
-  for (const end = Date.now() + 90 * 60_000; Date.now() < end; await new Promise((r) => setTimeout(r, 1000))) {
-    if (!existsSync(want)) continue;
-    const word = readFileSync(want, 'utf8').trim();
-    if (!change[word]) continue;
-    await call(`/rest/v1/events?id=eq.${id}&slug=like.${PREFIX}race-*`, { method: 'PATCH', headers: { prefer: 'return=minimal' }, body: JSON.stringify(change[word]) });
-    rmSync(want);
-    console.log(`test race: ${word}`);
-  }
-}
-
 const cmd = process.argv[2];
 if (cmd === 'create') await create();
 else if (cmd === 'delete') await remove();
 else if (cmd === 'report') await report();
 else if (cmd === 'postpone') await postpone();
-else if (cmd === 'follow') await follow();
-else throw new Error('usage: create | delete | report | postpone | follow');
+else throw new Error('usage: create | delete | report | postpone');

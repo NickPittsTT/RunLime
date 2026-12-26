@@ -141,18 +141,10 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Throwaway staging account (one-time code, no email sent)
-        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }} ${{ inputs.flow == 'phase7-raceplan' && '--race-plan' || '' }}
+        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }}
         env:
           # Only the account steps see the service key; it never reaches the emulator, the APK or an app build.
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      # B12-2: this run's own test race is moved, postponed and cancelled while the app is in use. The script on the emulator only
-      # writes a word to a file; this process alone has the key.
-      - name: Follow the race changes that the emulator script asks for
-        if: inputs.flow == 'phase7-raceplan'
-        run: nohup node scripts/ui-check-account.mjs follow > /tmp/race-follow.log 2>&1 &
-        env:
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          RACE_WANT: /tmp/race-want
       - name: Install Maestro (pinned)
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | MAESTRO_VERSION=1.40.0 bash

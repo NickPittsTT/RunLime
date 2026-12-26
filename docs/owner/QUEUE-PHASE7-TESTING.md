@@ -264,3 +264,7 @@ Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 - 26 Dec, 11:05 TT: **NI-1** goes in before the build 12 APK: RL notification icon, choice A, on top of f9bea2f as a commit of its own. Every RunLime notice must use it, on any Android phone. Lock screen: a race notice showed on the owner's locked phone after about 2 minutes locked; the 30-minute test is still to come. Item 10 stays OPEN.
 
 - 26 Dec, 11:21 TT: item 10 moves to build 12: on the owner's phone and on a second Android phone, a race notice and a chat notice after at least 30 minutes locked. The owner installs build 12 first and does the key steps before the second phone gets it.
+
+## Build 12 findings (owner's phone, from 26 Dec 2026)
+
+- **B12-1, Coach extras without a plan (owner, 26 Dec 12:36 TT, with a picture of the bottom of the Coach screen).** He expects these links without answering the set-up questions, in the main menu or else under Training. Read in the code at 96ad6eb: side menu, Coach, does open Workout library, Plans and Train for an event without a plan (Q17). Gaps: the Coach shortcut on Home and "Build my exercise plan" still go straight to the set-up form, which has none of these links; "Milestones, reviews and this month's challenge" is not in the side menu; Training has no link to any of them. Asked him to look in the side menu first. Suggested fix if he agrees: the Coach shortcut opens the same four choices, and Milestones joins the Coach menu group. Needs a new APK. Not decided; nothing sent to Claude Code.

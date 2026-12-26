@@ -9,7 +9,7 @@ The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 Code so far:
 
 ```
-92a552b1cd0dcb809732b219462a1d09be279f6f
+fa926cba67b57480640a0150cfa88cd8e377be96
 ```
 
 | Part | Commits |
@@ -17,10 +17,10 @@ Code so far:
 | 1. Home and the side menu (B12-1) | `ce33054`, `8e8053b` (test), `c41b84e` (double-tap guard) |
 | 2. Folding lists | `dd14dc6` (items 1 to 6), `2f49568` (items 7 to 10) |
 | 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers), `92a552b` (the level question after 14 days off) |
-| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24` |
+| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests) |
 
 ```
-git diff 96ad6eb..92a552b -- apps packages scripts .github
+git diff 96ad6eb..fa926cb -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -83,12 +83,13 @@ Also in build 12 and on `main`. When RunLime is opened from closed with no conne
 
 | Check | Result |
 |---|---|
-| App tests on `92a552b` | 1,030 passed |
+| App tests on `fa926cb` | 1,032 passed |
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Running on `92a552b` ([51990534774](https://github.com/NickPittsTT/RunLime/actions/runs/51990534774)). On `7c6dc97` it failed: one test took longer than 5 seconds on GitHub's slower machine. That test is now two |
+| CI | Running on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
 | Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third is the fault with no connection, above |
-| Emulator on `92a552b` | Android 14 and 16: menu, race plan and folded lists. Running |
+| Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; running again on `fa926cb` |
+| Emulator on `92a552b` (same app code) | Android 14 and 16: menu, race plan and folded lists. Running |
 
 iOS: not tested.

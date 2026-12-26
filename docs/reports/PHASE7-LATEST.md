@@ -18,7 +18,7 @@ partly checked; **Low** = not checked.
 | **1. Home and the side menu** | Built |
 | **2. Folding lists** | Items 1 to 10 built |
 | **3. The race plan follows the race** | Built, with the owner's answers of 26 Dec: the minutes go on; the Coach plan goes on while there is no date; after 14 days off the level question comes first |
-| **Checks** | App (1,030) and shared (494) tests pass on `92a552b`. CI and six emulator checks are running |
+| **Checks** | App (1,032) and shared (494) tests pass on `fa926cb`. CI and six emulator checks are running |
 | **Found, waits for the owner** | Opening RunLime from closed with no connection shows "Finish setting up" and not the app. Also in build 12. Details in the note |
 | **Merge and APK** | None. Both reviewers check the code first, then the owner's yes. 3 of 15 Expo builds left in December (our own count) |
 

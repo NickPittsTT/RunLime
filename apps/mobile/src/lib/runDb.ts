@@ -168,6 +168,53 @@ export function markPhoneOnly(id: string, on: boolean) {
 export function deleteLocalRun(id: string) {
   runDb().runSync('DELETE FROM runs WHERE id = ?', id);
 }
+// ---------------------------------------------------------------- deleted runs (IR13-02)
+/** Runs that the person deleted and that the server may still have, or get from an upload already sent: run id → account. */
+const DELETED = 'deletedRuns';
+/** When a run was last sent whose upload got no answer: run id → time. The server may save it a little later. */
+const SENT = 'sentRuns';
+const unwritten = new Map<string, number>();
+/** After this long nothing of an upload can still arrive: the phone gives up after 30 s and the server ends its own work sooner. */
+export const SETTLED_MS = 120_000;
+type Ids<T> = Record<string, T>;
+const ids = <T>(k: string) => getKept<Ids<T>>(k) ?? {};
+const setId = <T>(k: string, id: string, v: T | undefined) => {
+  const { [id]: _, ...rest } = ids<T>(k);
+  const next = v === undefined ? rest : { ...rest, [id]: v };
+  setKept(k, Object.keys(next).length ? next : null);
+};
+/** The wish is written down first: a phone that can't keep it has not deleted anything. */
+export function wishDeleted(id: string) {
+  setId(DELETED, id, runOwner() ?? undefined);
+  deleteLocalRun(id);
+}
+export const deletionsOf = (user: string) => Object.entries(ids<string>(DELETED)).filter(([, u]) => u === user).map(([id]) => id);
+export const deletionDone = (id: string) => setId(DELETED, id, undefined);
+/** Written before a run is sent. The function it returns is for the server's answer: this upload is over. */
+export function uploadSent(id: string): () => void {
+  const before = ids<number>(SENT)[id];
+  const mine = Date.now();
+  try {
+    setId(SENT, id, mine);
+  } catch {
+    // A full phone still uploads (that is what makes room). Until RunLime closes, this is remembered here.
+    unwritten.set(id, mine);
+    return () => { if (unwritten.get(id) === mine) unwritten.delete(id); };
+  }
+  return () => { if (ids<number>(SENT)[id] === mine) setId(SENT, id, before); };
+}
+/** Can no upload of this run arrive any more? */
+export function uploadsSettled(id: string, now = Date.now()): boolean {
+  if (now - (unwritten.get(id) ?? 0) < SETTLED_MS) return false;
+  const at = ids<number>(SENT)[id];
+  if (at === undefined) return true;
+  if (now - at >= SETTLED_MS) {
+    setId(SENT, id, undefined);
+    return true;
+  }
+  if (at > now) setId(SENT, id, now); // the phone's clock was set back
+  return false;
+}
 /** IR-01 sign-out: keep this account's runs that have not uploaded; remove its uploaded copies and the run in
  *  progress state (recording was ended and saved first). Other accounts' waiting runs are untouched. */
 export function signOutRuns() {
@@ -181,5 +228,6 @@ export function signOutRuns() {
 export function wipeAccountRuns(user: string) {
   const d = runDb();
   d.runSync('DELETE FROM runs WHERE owner = ? OR owner IS NULL', user);
+  for (const id of deletionsOf(user)) deletionDone(id); // they went with the account
   d.execSync('DELETE FROM active_points; DELETE FROM run_state;');
 }

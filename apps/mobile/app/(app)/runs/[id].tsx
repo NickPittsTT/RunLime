@@ -122,7 +122,10 @@ export default function RunDetail() {
             {
               text: 'Delete',
               style: 'destructive',
-              onPress: () => void deleteRun(run.id).then((ok) => (ok ? router.back() : setMessage('The run could not be deleted. Check your connection and try again.'))),
+              onPress: () => void deleteRun(run.id).then((how) => {
+                router.back();
+                if (how === 'waiting') Alert.alert('Deleted on this phone', 'RunLime still has to delete it on the server. It does that by itself when you are signed in and online.');
+              }, () => setMessage('The run could not be deleted. Please try again.')),
             },
           ])
         }

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { personalBests, type PersonalBest, type SpeedStatus } from '@runlime/shared/runs';
 import { Platform } from 'react-native';
-import { NOT_LINKED, deleteLocalRun, localRuns, markAttention, markPhoneOnly, markSynced, runOwner, unsyncedRuns, type LocalRun } from './runDb';
+import { NOT_LINKED, deletionDone, deletionsOf, localRuns, markAttention, markPhoneOnly, markSynced, runOwner, unsyncedRuns, uploadSent, uploadsSettled, wishDeleted, type LocalRun } from './runDb';
 import { config } from './config';
 import { supabase } from './supabase';
 
@@ -73,9 +73,32 @@ export function classifyUploadError(error: UploadError, status?: number): 'stop'
 /** MR-IR-08: the phone's own platform and app version, not a fixed "runlime-android" (iOS-ready). */
 export const deviceMeta = () => ({ app: `runlime-${Platform.OS}`, platform: Platform.OS, version: config.appVersion ?? 'unknown' });
 
+const deleting = new Map<string, Promise<unknown>>();
+/**
+ * IR13-02: asks the server to delete what this account deleted on this phone. A run leaves the list only when the server did it and
+ * no upload of that run, sent before, can still arrive; until then it is asked again (here, and at every pass of the queue).
+ */
+function sendDeletions(owner: string): Promise<unknown> {
+  const run = (deleting.get(owner) ?? Promise.resolve()).then(async () => {
+    for (const id of deletionsOf(owner)) {
+      const token = await tokenOf(owner);
+      if (!token) return;
+      const settled = uploadsSettled(id); // before asking: an upload on its way may land after this delete
+      const call: Promise<{ error: UploadError; status?: number }> = Promise.resolve(supabase.rpc('delete_run', { p_id: id }).setHeader('Authorization', `Bearer ${token}`));
+      const { error, status } = await withTimeout<{ error: UploadError; status?: number }>(call, LOAD_TIMEOUT_MS, { error: { message: 'timeout' } });
+      if (!error && settled) deletionDone(id);
+      if (error && classifyUploadError(error, status) === 'stop') return;
+    }
+  }).catch(() => undefined);
+  deleting.set(owner, run);
+  return run;
+}
+const isDeleted = (owner: string, id: string) => deletionsOf(owner).includes(id);
+
 async function uploadPending(owner: string): Promise<SyncResult> {
   let uploaded = 0;
   const pending = unsyncedRuns();
+  const deletions = sendDeletions(owner);
   for (const r of pending) {
     if (r.attention || r.phone_only) continue; // refused before: waits for Retry on its page, never blocks the others
     const token = await tokenOf(owner);
@@ -83,6 +106,8 @@ async function uploadPending(owner: string): Promise<SyncResult> {
     const { synced: _s, attention: _a, phone_only: _p, event_id: choice, ...payload } = r;
     // The runner's "Link this run to [race]" choice; nothing sent = the server links by time (older runs).
     const link = choice === null ? {} : { link_event_id: choice === NOT_LINKED ? null : choice };
+    if (!unsyncedRuns().some((x) => x.id === r.id)) continue; // deleted while it waited here (IR13-02)
+    const answered = uploadSent(r.id);
     // Promise.resolve: the request is sent once (a Supabase query runs again on every .then).
     const call: Promise<{ error: UploadError; status?: number }> = Promise.resolve(
       supabase.rpc('upsert_run', { p_run: { ...payload, ...link, device_meta: deviceMeta() } }).setHeader('Authorization', `Bearer ${token}`),
@@ -92,6 +117,9 @@ async function uploadPending(owner: string): Promise<SyncResult> {
     call.then(
       (res) => {
         if (!res.error) markSynced(r.id);
+        if (res.error && !((res.status ?? 0) >= 400 && (res.status ?? 0) < 500)) return; // it may have arrived all the same
+        answered();
+        if (isDeleted(owner, r.id)) void sendDeletions(owner); // deleted meanwhile: the server has it now
       },
       () => undefined,
     );
@@ -103,6 +131,7 @@ async function uploadPending(owner: string): Promise<SyncResult> {
     }
     uploaded++; // marked saved by the reply handler above, which runs first
   }
+  await deletions;
   if (runOwner() !== owner) return { uploaded, waiting: 0, attention: 0 }; // never count another account's runs
   const left = unsyncedRuns().filter((x) => !x.phone_only);
   return { uploaded, waiting: left.length, attention: left.filter((x) => x.attention).length };
@@ -160,6 +189,8 @@ export type RunItem = LocalRun & { check_in_id?: string | null; raceName: string
 /** History: runs on the server plus any on this phone that are still waiting to upload. Newest first. */
 export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }> {
   const local = localRuns();
+  const owner = runOwner() ?? '';
+  const deleted = deletionsOf(owner);
   const { data, error } = await withTimeout<{ data: unknown; error: unknown }>(
     supabase
       .from('runs')
@@ -172,7 +203,8 @@ export async function loadRuns(): Promise<{ runs: RunItem[]; offline: boolean }>
   if (error || !Array.isArray(data)) return { runs: local.map((r) => ({ ...r, raceName: null })), offline: true };
   const server = z.array(serverRun).safeParse(data);
   if (!server.success) return { runs:local.map(r=>({...r,raceName:null})), offline:true };
-  const fromServer: RunItem[] = server.data.map((r) => ({ ...r, route_polyline: r.route_polyline ?? '', synced: true, raceName: r.events?.name ?? null, raceTimezone: r.events?.timezone, speedStatus: r.speed_status, shoeId: r.shoe_id ?? null }));
+  const gone = new Set([...deleted, ...deletionsOf(owner)]); // IR13-02: the server may not know yet
+  const fromServer: RunItem[] = server.data.filter((r) => !gone.has(r.id)).map((r) => ({ ...r, route_polyline: r.route_polyline ?? '', synced: true, raceName: r.events?.name ?? null, raceTimezone: r.events?.timezone, speedStatus: r.speed_status, shoeId: r.shoe_id ?? null }));
   const ids = new Set(fromServer.map((r) => r.id));
   const waiting = local.filter((r) => !r.synced && !ids.has(r.id)).map((r) => ({ ...r, raceName: null }));
   return { runs: [...waiting, ...fromServer].sort((a, b) => b.started_at.localeCompare(a.started_at)), offline: false };
@@ -251,11 +283,14 @@ export function mergeStats(server: z.infer<typeof statsSchema>, pending: Pick<Lo
   };
 }
 
-export async function deleteRun(id: string): Promise<boolean> {
-  const { error } = await supabase.rpc('delete_run', { p_id: id });
-  if (error) return false;
-  deleteLocalRun(id);
-  return true;
+/** IR13-02: off this phone at once. `waiting`: the server still has to do it (no connection, or the run was just being uploaded);
+ *  RunLime goes on asking, also after a restart. Rejects when the phone could not write the wish down: then nothing is deleted. */
+export async function deleteRun(id: string): Promise<'deleted' | 'waiting'> {
+  const owner = runOwner();
+  if (!owner) throw new Error('No account');
+  wishDeleted(id);
+  await sendDeletions(owner);
+  return isDeleted(owner, id) ? 'waiting' : 'deleted';
 }
 
 const linkSchema = z.object({ event_id: z.string(), name: z.string() }).nullable();

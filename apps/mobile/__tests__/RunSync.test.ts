@@ -28,7 +28,8 @@ jest.mock('@/lib/runDb', () => ({
   markSynced: (id: string) => { mockMark(id); mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, synced: true, attention: null } : r)); },
   markPhoneOnly: (id: string, on: boolean) => { mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, phone_only: on } : r)); },
   markAttention: (id: string, reason: string | null) => { mockLocal = mockLocal.map((r) => (r.id === id ? { ...r, attention: reason } : r)); },
-  deleteLocalRun: jest.fn(),
+  deletionsOf: () => [], // deleted runs: RunDeleted.test.ts
+  uploadSent: () => () => undefined,
   NOT_LINKED: 'none',
 }));
 jest.mock('react-native', () => ({ Platform: { OS: 'ios' } }));

@@ -49,9 +49,17 @@ type RaceLoad =
 const cacheKey = (id: string) => `runlime.race.v1.${id}`;
 const cachedSchema = z.object({ savedAt: z.string(), race: z.unknown() });
 
+/** IR13-01: the answer to the newest question about each race. An older answer that comes later is never shown or kept. */
+const newest = new Map<string, { asked: number; answer: RaceLoad }>();
+let asked = 0;
+
 /** Fresh from the server; if offline, the last copy saved on this phone (with when it was saved). */
 export async function fetchRace(id: string): Promise<RaceLoad> {
+  const mine = ++asked;
+  const later = () => { const n = newest.get(id); return n && n.asked > mine ? n.answer : undefined; };
   const { data, error } = await supabase.from('events').select(DETAIL_COLUMNS).eq('id', id).in('status', ['published', 'postponed', 'cancelled']).maybeSingle();
+  const known = later();
+  if (known) return known;
   if (error) {
     try {
       const raw = await AsyncStorage.getItem(cacheKey(id));
@@ -65,10 +73,12 @@ export async function fetchRace(id: string): Promise<RaceLoad> {
   }
   const parsed = raceDetailSchema.safeParse(data);
   if (!data || !parsed.success) {
+    newest.set(id, { asked: mine, answer: { state: 'notFound', race: null, updatedAt: null, offline: false } });
     await AsyncStorage.removeItem(cacheKey(id)).catch(() => undefined);
     return { state: 'notFound', race: null, updatedAt: null, offline: false };
   }
   const savedAt = new Date().toISOString();
+  newest.set(id, { asked: mine, answer: { state: 'ready', race: parsed.data, updatedAt: savedAt, offline: false } });
   await AsyncStorage.setItem(cacheKey(id), JSON.stringify({ savedAt, race: data })).catch(() => undefined);
   return { state: 'ready', race: parsed.data, updatedAt: savedAt, offline: false };
 }

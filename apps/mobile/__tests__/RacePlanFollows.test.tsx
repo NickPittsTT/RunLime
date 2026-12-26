@@ -484,14 +484,18 @@ describe('6. the check when RunLime opens or comes back', () => {
     expect(await checkRaceDate('alice')).toBe(false);
     expect(mockAlert).toHaveBeenCalledTimes(2);
   });
-  it.each([[0, 1], [1, 0]])('the check at opening and the one of the screen at the same moment, answers %i and %i: the screen shows the new date', async (a, b) => {
-    const answers: (() => void)[] = [];
-    mockLoad = () => new Promise((r) => { answers.push(() => r({ state: 'ready', race: postponedTo('2027-07-04'), offline: false })); });
+  // IR13-01: they are one check. The first answer is older than the second question, so it is not used, whatever it says.
+  it.each([['the old date', row()], ['cancelled', row({ status: 'cancelled' })], ['the new date', postponedTo('2027-07-04')]])('the check at opening and the one of the screen at the same moment, the first answer says %s: the screen shows the new date', async (_, first) => {
+    const answers: ((race: unknown) => void)[] = [];
+    mockLoad = () => new Promise((r) => { answers.push((race) => r({ state: 'ready', race, offline: false })); });
     render(<EventPlanScreen />);
     void checkRaceDate('alice');
+    const say = (i: number, race: unknown) => act(async () => { answers[i]!(race); await new Promise((r) => { setTimeout(r, 50); }); });
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await act(async () => { await new Promise((r) => { setTimeout(r, 50); }); });
+    await say(0, first);
     await waitFor(() => expect(answers).toHaveLength(2));
-    await act(async () => { answers[a]!(); await new Promise((r) => { setTimeout(r, 50); }); });
-    await act(async () => { answers[b]!(); await new Promise((r) => { setTimeout(r, 50); }); });
+    await say(1, postponedTo('2027-07-04'));
     expect(screen.getByText('Savannah 10K · 10 km · 4 July 2027')).toBeTruthy();
     expect(mockAlert).toHaveBeenCalledTimes(1);
   });

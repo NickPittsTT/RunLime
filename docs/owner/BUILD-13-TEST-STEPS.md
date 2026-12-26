@@ -12,7 +12,7 @@ Not in the list: "Show it again" while a left-over walk still waits for an answe
 
 Phone
 
-1. Don't uninstall build 12. Open the build 13 link and install it.
+1. Don't uninstall build 12. Open the build 13 link and install it, with Wi-Fi or data on.
 2. Open RunLime. Look at Run history and at Coach.
 
 **Good if:** It installs over the old one. You are still signed in, and your runs and Coach plan are still there.
@@ -129,13 +129,26 @@ If there is no season button, choose Can't test.
 
 A TEST race, and the laptop
 
-1. Make a TEST race about 5 weeks away. On its page in the app, tap the training plan and make a plan.
+1. Make a TEST race about 5 weeks away. On its page in the app, tap Training plan and make a plan.
 2. On the laptop, postpone the race by 2 weeks. Close RunLime, open it again and look at the plan.
 3. Cancel the race. Close RunLime, open it again and look.
 
 **Good if:** After the first change the plan has the new date and you are told. After the second the plan has ended, you are told, and your normal Coach plan carries on.
 
-You found this one on build 12. Your own Coach plan is not deleted.
+You found this one on build 12. Your own Coach plan is not deleted, but the race plan leads while the race is on.
+
+### B11 Opens with no signal (key)
+
+Phone, airplane mode
+
+1. Open RunLime once with a connection, then close it from the recent apps list.
+2. Turn on airplane mode, with Wi-Fi off too. Open RunLime.
+3. Start a walk, close RunLime from the recent apps list, and open it again. Look at the Emergency screen, then stop and save the walk.
+4. Turn airplane mode off and wait a minute. Look at Run history.
+
+**Good if:** RunLime opens as normal and never asks for your date of birth. The walk is still there after you reopen, and it uploads when the connection is back.
+
+The first opening after the update needs a connection once.
 
 ## 3. New folding lists
 

@@ -15,7 +15,7 @@ import { Button, Chip, LinkRow, Notice, Screen, T, TextField } from '@/component
 import { RainyDays, WeatherSwap } from '@/components/WeatherSwap';
 import { useCalendar } from '@/lib/calendar';
 import {
-  acceptCaveat, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventOver, eventStage, loadCoach, painPaused, raceDone, recordFeel, saveFrom, todayTT, watchCoach, type CoachData, type CoachUpdate,
+  acceptCaveat, answerEventLevel, asksLevel, beginEvent, caveatAccepted, coachDays, currentEvent, endEvent, eventOver, eventStage, loadCoach, painPaused, raceDone, recordFeel, saveFrom, todayTT, watchCoach, type CoachData, type CoachUpdate,
 } from '@/lib/coachStore';
 import { chooseWorkout } from '@/lib/guided';
 import { canPlan, planRace, takePlan, takeRace, type PickedRace, type PlanRace } from '@/lib/planPreset';
@@ -117,6 +117,21 @@ function SessionRow({ x, done, today, onStart, onTick, weather }: { x: EventSess
   );
 }
 
+/** After 14 days or more off (owner, 26 Dec 2026): the level question again, unanswered, as the ordinary Coach plan asks it. */
+function AskLevel({ onAnswer }: { onAnswer: (ability: EventAbility) => void }) {
+  const [ability, setAbility] = useState<EventAbility>();
+  const [error, setError] = useState(false);
+  return (
+    <View testID="event-ask-level" style={{ gap: 8 }}>
+      <Notice tone="info">{w.restart}</Notice>
+      <T variant="title">Which fits you best?</T>
+      {ABILITIES.map(([k, v]) => <Chip key={k} testID={`event-ability-${k}`} label={v} selected={ability === k} onPress={() => setAbility(k)} />)}
+      {error && !ability ? <Notice tone="danger">Choose the sentence that fits you best.</Notice> : null}
+      <Button label="Make my plan" testID="event-level-done" onPress={() => (ability ? onAnswer(ability) : setError(true))} />
+    </View>
+  );
+}
+
 function PlanView({ data, update }: { data: CoachData; update: CoachUpdate }) {
   const router = useRouter();
   const user = useSession().session?.user.id ?? '';
@@ -129,6 +144,7 @@ function PlanView({ data, update }: { data: CoachData; update: CoachUpdate }) {
   const [index, setIndex] = useState(current);
   const week = weeks[Math.min(index, weeks.length - 1)]!;
   const over = raceDone(data);
+  const asks = asksLevel(data);
   const easy = afterRace(plan);
   const strength = week.sessions.find((x) => x.kind === 'strength');
   const start = (x: EventSession) => {
@@ -163,8 +179,9 @@ function PlanView({ data, update }: { data: CoachData; update: CoachUpdate }) {
       <T variant="caption">{w.everyScreen}</T>
       <T variant="headline">{raceLabel}</T>
       {stage === 'pain' ? <PainPause data={data} update={update} /> : null}
+      {asks ? <AskLevel onAnswer={(a) => update(answerEventLevel(data, a))} /> : null}
       {ev.paused && !data.raceNote ? <Notice tone="info">{ev.paused}</Notice> : null}
-      {over ? <T testID="event-over">{`Your training plan ended on race day, ${longDate(plan.input.raceDate)}.`}</T> : <>
+      {over ? <T testID="event-over">{`Your training plan ended on race day, ${longDate(plan.input.raceDate)}.`}</T> : asks ? null : <>
       {plan.notes.map((n) => <Notice key={n} tone="info">{n}</Notice>)}
       <T testID="event-week" variant="title">Week {week.index} of {weeks.at(-1)!.index} · {PHASE[week.phase]}{week.lighter ? ' · lighter' : ''}</T>
       <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -251,14 +268,16 @@ export default function EventPlanScreen() {
     choose(undefined);
   };
   let body;
+  // Each stage opens at its top (as Coach does): after "Make my plan" the screen stayed at the bottom of the form, below the plan.
+  let stage = 'setup';
   if (!data || failed) body = <StartGate coach={{ data, failed, update, check }} />;
   else if (!caveatAccepted(data)) body = <CoachFirstOpen onAccept={() => update(acceptCaveat(data))} />;
   else {
     const other = !!data.event && !!pick && data.event.raceId !== pick.id;
     const notes = <><RaceNote data={data} update={update} />{pick?.oldKey ? null : <OldRacePlans key={moved} user={user} data={data} onMove={choose} />}</>;
     if (!data.event || (other && (replace || eventOver(data)))) body = <>{notes}{painPaused(data) ? <PainPause data={data} update={update} /> : null}{other ? <LinkRow label="Keep my plan" onPress={() => choose(undefined)} /> : null}<Setup key={pick?.id ?? preset?.id ?? 'own'} preset={preset} pick={pick} onDone={make} /><LinkRow label="Browse ready-made plans" onPress={() => router.push('/plans')} /></>;
-    else if (other) body = <Replace data={data} pick={pick!} onKeep={() => choose(undefined)} onReplace={() => setReplace(true)} />;
-    else body = <>{notes}<PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} /></>;
+    else if (other) { stage = 'replace'; body = <Replace data={data} pick={pick!} onKeep={() => choose(undefined)} onReplace={() => setReplace(true)} />; }
+    else { stage = asksLevel(data) ? 'level' : 'plan'; body = <>{notes}<PlanView key={data.event.input.raceDate + data.event.input.today} data={data} update={update} /></>; }
   }
-  return <Screen testID="event-plan-screen"><Feature id="coach" title="Train for an event">{body}</Feature></Screen>;
+  return <Screen key={stage} testID="event-plan-screen"><Feature id="coach" title="Train for an event">{body}</Feature></Screen>;
 }

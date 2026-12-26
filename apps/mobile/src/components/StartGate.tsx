@@ -1,10 +1,24 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { coachRules } from '@runlime/shared/training';
 import { PainPause } from '@/components/PainPause';
 import { Button, Notice, T } from '@/components/ui';
 import { clearCoach, type CoachData, type CoachUpdate } from '@/lib/coachStore';
 import { startState, type CoachFailure } from '@/lib/workoutStart';
 import { useSession } from '@/state/session';
+
+/** Owner, 26 Dec 2026: 14 days or more off when the race plan starts again. The question itself is on Train for an event. */
+function LevelFirst() {
+  const router = useRouter();
+  return (
+    <View testID="start-level" style={{ gap: 8 }}>
+      <Notice tone="info">{coachRules.wording.restart}</Notice>
+      <T>Ordinary runs and walks are open.</T>
+      <Button label="Open my race plan" onPress={() => router.push('/event-plan')} />
+    </View>
+  );
+}
 
 export type CoachRead = { data: CoachData | null; failed?: CoachFailure; update: CoachUpdate; check: () => unknown };
 
@@ -15,6 +29,7 @@ export function StartGate({ coach }: { coach: CoachRead }) {
   const state = startState(coach);
   if (state === 'ready') return null;
   if (state === 'paused') return <PainPause data={coach.data!} update={coach.update} />;
+  if (state === 'level') return <LevelFirst />;
   if (state === 'checking') return <T variant="muted" testID="start-checking">Checking your Coach plan on this phone…</T>;
   const unreadable = state === 'unreadable';
   const startOver = () => {

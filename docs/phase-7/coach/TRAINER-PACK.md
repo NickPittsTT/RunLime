@@ -2470,6 +2470,8 @@ The phone picks one line each time and avoids repeating the last one. {exercise}
 | challengeFriendsDetail | Friends are people you follow who follow you back. They see only that you joined this month’s challenge, never your progress. RunLime’s server stores only your account and the month. | __________ |
 | challengeDone | Done. Well done. | __________ |
 | crossTraining | Counts towards your weekly minutes and calories, never boards or badges. | __________ |
+| eventRedatedAsk | Your race moved to {date}. After two weeks off, tell Coach what you can do now, and your plan is built up to the new date. | __________ |
+| eventResumedAsk | Your race is back on. After two weeks off, tell Coach what you can do now, and your plan is built up to race day. | __________ |
 | eventResumed | Your race is back on. Your plan carries on from this week. | __________ |
 | eventNotifyTitle | Your race plan changed | __________ |
 | eventPostponed | Your race was postponed with no new date yet. Your race plan waits until it has one. | __________ |

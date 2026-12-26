@@ -17,7 +17,7 @@ import { StartGate } from '@/components/StartGate';
 import { coachFailure, type CoachFailure } from '@/lib/workoutStart';
 import { Button, Chip, LinkRow, Notice, Screen, Segmented, T, TextField } from '@/components/ui';
 import {
-  acceptCaveat, actualDays, advance, allOutings, answerOffer, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, raceDone, ranOn, recordFeel,
+  acceptCaveat, actualDays, advance, allOutings, answerOffer, asksLevel, beginPlan, caveatAccepted, coachDays, eventStage, clearCoach, coachOff, cmFrom, emptyCoach, exportText, kgFrom, latestKg, loadCoach, plannedDays, raceDone, ranOn, recordFeel,
   recordWeek, painPaused, saveCoach, saveFrom, sessionFor, swapToday, thisWeek, todayTT, watchCoach, weekOf, weightText, type CoachData, type CoachUpdate,
 } from '@/lib/coachStore';
 import { useRainForecast } from '@/lib/useRainForecast';
@@ -237,7 +237,9 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: Coa
   // 21-11 §5: while a race plan runs, its sessions lead; the goal plan's week and weight target stay as information. While it
   // waits for a new race date, the goal plan goes on (owner, 26 Dec 2026).
   const ev = eventStage(data, today);
-  const raceLeads = ev === 'active';
+  // After 14 days off the race plan asks its level question first: until then nothing guided starts here either.
+  const asks = asksLevel(data, today);
+  const raceLeads = ev === 'active' || asks;
   const trend = Object.entries(data.weights).sort((a, b) => Number(a[0]) - Number(b[0])).slice(-8);
 
   const exportData = async () => {
@@ -293,7 +295,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: Coa
           {notes.map(n => <Notice key={n} tone="info">{w[n]}</Notice>)}
           {raceLeads ? (
             <View testID="coach-event-leads" style={{ gap: 8 }}>
-              <Notice tone="info">{raceDone(data) ? w.eventAfterLeads : w.eventLeads}</Notice>
+              <Notice tone="info">{asks ? w.restart : raceDone(data) ? w.eventAfterLeads : w.eventLeads}</Notice>
               <Button label={raceDone(data) ? w.eventAfterRace : 'Open my race plan'} testID="coach-open-event" onPress={() => router.push('/event-plan')} />
             </View>
           ) : null}

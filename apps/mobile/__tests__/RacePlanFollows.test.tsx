@@ -1,11 +1,13 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { afterRace, coachRules, day, eventPlan, trainingWeeks, typedDate } from '@runlime/shared/training';
+import { afterRace, coachRules, dateOf, day, eventPlan, trainingWeeks, typedDate } from '@runlime/shared/training';
 import EventPlanScreen from '../app/(app)/event-plan';
 import CoachScreen from '../app/(app)/coach';
-import { applyRaceChange, beginEvent, beginPlan, currentEvent, emptyCoach, eventStage, loadCoach, painPaused, raceDone, recordFeel, recordOuting, reportPain, saveCoach, ticks, type CoachData } from '@/lib/coachStore';
+import { advance, answerEventLevel, applyRaceChange, beginEvent, beginPlan, currentEvent, emptyCoach, eventStage, loadCoach, painPaused, raceDone, recordFeel, recordOuting, reportPain, saveCoach, ticks, type CoachData } from '@/lib/coachStore';
 import { canPlan, chooseRace, planRace, takeRace } from '@/lib/planPreset';
 import { oldPlans, savedPlan, writePlan } from '@/lib/planStore';
+import { startState } from '@/lib/workoutStart';
+import { StartGate } from '@/components/StartGate';
 import { checkRaceDate, tellOldRacePlans } from '@/lib/raceCheck';
 
 // B12-2 (owner, 26 Dec 2026): a race plan follows the date in the race calendar, and ends on race day or when the race is cancelled.
@@ -29,7 +31,8 @@ jest.mock('@/lib/raceDetail', () => ({ fetchRace: () => mockLoad() }));
 jest.mock('@/lib/calendar', () => ({ useCalendar: () => ({ events: [] }) }));
 const mockAlert = jest.fn();
 jest.mock('@/lib/coachAlerts', () => ({ coachAlert: (...a: unknown[]) => mockAlert(...a) }));
-jest.mock('@/lib/runDb', () => ({ localRuns: () => [] }));
+let mockRuns: { started_at: string }[] = [];
+jest.mock('@/lib/runDb', () => ({ localRuns: () => mockRuns }));
 jest.mock('expo-sharing', () => ({ shareAsync: jest.fn() }));
 jest.mock('expo-file-system', () => ({ Paths: { cache: 'cache' }, File: class {} }));
 
@@ -50,8 +53,10 @@ const accepted = (): CoachData => ({ ...emptyCoach(), caveat: { version: w.cavea
 const withEvent = (d = accepted()) => beginEvent(d, input, { id: RACE, name: 'Savannah 10K' });
 const goal = () => beginPlan(accepted(), { goal: 'maintenance', days: 3, sessionMinutes: 30, level: 'walk_30', readiness: {}, acceptedRisk: false } as never, day.parse('2027-03-01'));
 const at = (iso: string) => day.parse(iso);
+/** Sessions done on these days. */
+const did = (d: CoachData, ...on: string[]) => on.reduce((x, iso) => recordFeel(x, iso, 'manageable'), d);
 const dates = (d: CoachData) => currentEvent(d)!.weeks.flatMap((x) => x.sessions).map((x) => x.date);
-beforeEach(() => { mockStore.clear(); mockWriteFails = false; takeRace(); jest.clearAllMocks(); setNow(START); online(row()); });
+beforeEach(() => { mockStore.clear(); mockWriteFails = false; mockRuns = []; takeRace(); jest.clearAllMocks(); setNow(START); online(row()); });
 
 describe('2. the race moves', () => {
   // Five weeks in: every session up to 9 April was done.
@@ -93,13 +98,22 @@ describe('2. the race moves', () => {
   });
   it('moved twice: all weeks are kept, once each', () => {
     const a = applyRaceChange(five(), { date: '2027-07-04', status: 'postponed' }, at(TODAY)).data;
-    const b = applyRaceChange(a, { date: '2027-08-01', status: 'postponed' }, at('2027-04-23')).data;
+    const b = applyRaceChange(did(a, '2027-04-13', '2027-04-19'), { date: '2027-08-01', status: 'postponed' }, at('2027-04-23')).data;
     const plan = currentEvent(b)!;
     expect(plan.weeks.map((x) => x.index)).toEqual(plan.weeks.map((_x, i) => i + 1));
     expect(new Set(dates(b)).size).toBe(dates(b).length);
     expect(plan.weeks.flatMap((x) => x.sessions).filter((x) => x.kind === 'race').map((x) => x.date)).toEqual(['2027-08-01']);
     expect(plan.weeks[7]!.from).toBe('2027-04-19');
     expect(plan.input.weeksDone).toBe(7);
+  });
+  it('moved to less than three weeks away: a short plan up to the race, at the minutes reached', () => {
+    const { data } = applyRaceChange(five(), { date: '2027-04-25', status: 'scheduled' }, at(TODAY));
+    const plan = currentEvent(data)!;
+    expect(eventStage(data, at(TODAY))).toBe('active');
+    expect(plan.short).toBe(true);
+    expect(trainingWeeks(plan).at(-1)!.sessions.at(-1)).toMatchObject({ kind: 'race', date: '2027-04-25' });
+    const before = eventPlan(input).weeks.find((x) => x.from === '2027-04-05')!;
+    for (const x of plan.weeks.filter((k) => k.from >= '2027-04-05' && k.phase !== 'recovery')) expect(x.budget).toBeLessThanOrEqual(before.reached);
   });
   it('moved to a day that has passed while the phone was off: the training plan ended on that day', () => {
     const { data, message } = applyRaceChange(five(), { date: '2027-04-04', status: 'scheduled' }, at(TODAY));
@@ -112,27 +126,30 @@ describe('2. the race moves', () => {
 
 describe('3. postponed with no new date', () => {
   it('waits, and goes on when there is a date; the waiting weeks do not count as weeks done', () => {
-    const waiting = applyRaceChange(withEvent(), { date: null, status: 'postponed' }, at('2027-03-24'));
+    const waiting = applyRaceChange(did(withEvent(), '2027-03-15'), { date: null, status: 'postponed' }, at('2027-03-24'));
     expect(waiting.message).toBe(w.eventPostponed);
     expect(eventStage(waiting.data, at('2027-08-01'))).toBe('paused'); // also long after the old date
-    const on = applyRaceChange(waiting.data, { date: '2027-10-10', status: 'postponed' }, at('2027-06-23')).data;
+    const kept = did(waiting.data, ...Array.from({ length: 13 }, (_, i) => dateOf(at('2027-03-29') + i * 7)));
+    const on = applyRaceChange(kept, { date: '2027-10-10', status: 'postponed' }, at('2027-06-23')).data;
     expect(eventStage(on, at('2027-06-23'))).toBe('active');
     expect(on.event!.input.weeksDone).toBe(4); // three full weeks and the one it stopped in
     expect(dates(on).filter((x) => x > '2027-03-24' && x < '2027-06-23')).toEqual([]);
     expect(currentEvent(on)!.weeks.find((x) => x.from === '2027-06-21')!.index).toBe(5);
   });
   const off = (d: CoachData, iso: string) => applyRaceChange(d, { date: null, status: 'postponed' }, at(iso));
-  it('the ordinary Coach plan goes on meanwhile, and the race plan leads again when there is a date', async () => {
+  it('the ordinary Coach plan goes on meanwhile', async () => {
     const waiting = off(withEvent(goal()), START);
     expect(waiting.message).toBe(`${w.eventPostponed} ${w.eventPostponedCoach}`);
     await saveCoach('alice', waiting.data);
     online(row({ status: 'postponed' }));
-    const view = render(<CoachScreen />);
+    render(<CoachScreen />);
     expect(await screen.findByText(waiting.message!)).toBeTruthy();
     expect(screen.queryByTestId('coach-event-leads')).toBeNull();
     expect(screen.getByTestId('coach-day-0')).toBeTruthy();
     expect(screen.getAllByText(w.startSession).length).toBeGreaterThan(0);
-    view.unmount();
+  });
+  it('the race plan leads again when there is a date', async () => {
+    await saveCoach('alice', off(withEvent(goal()), START).data);
     online(postponedTo('2027-10-10'));
     expect(await checkRaceDate('alice')).toBe(true);
     render(<CoachScreen />);
@@ -179,7 +196,7 @@ describe('3. postponed with no new date', () => {
     expect(dates(on)[0]! > day1).toBe(true);
   });
   it('the same date again after three weeks: it goes on from the week it stopped in', () => {
-    const waiting = off(withEvent(), '2027-03-24').data;
+    const waiting = did(off(did(withEvent(), '2027-03-22'), '2027-03-24').data, '2027-03-31', '2027-04-07');
     const back = applyRaceChange(waiting, { date: '2027-06-13', status: 'scheduled' }, at('2027-04-14'));
     expect(back.message).toBe(w.eventResumed);
     const plan = currentEvent(back.data)!;
@@ -193,6 +210,140 @@ describe('3. postponed with no new date', () => {
     const d = { ...withEvent(), event: { ...withEvent().event!, paused: w.eventPostponed } };
     const next = applyRaceChange(d, { date: '2027-06-13', status: 'postponed' }, at(START));
     expect(eventStage(next.data, at(START))).toBe('active');
+  });
+});
+
+describe('14 days or more without training: the level question first (owner, 26 Dec 2026, choice A)', () => {
+  const STOP = '2027-03-24'; // the race loses its date; the last session was on 23 March
+  const waiting = (plan = accepted()) => applyRaceChange(did(withEvent(plan), '2027-03-08', '2027-03-15', '2027-03-23'), { date: null, status: 'postponed' }, at(STOP)).data;
+  const dated = { date: '2027-10-10', status: 'postponed' as const };
+  const reached = eventPlan(input).weeks.find((x) => x.from === '2027-03-22')!.reached;
+  const next = (d: CoachData, iso: string, runs?: string[]) => applyRaceChange(d, dated, at(iso), runs);
+  it.each([['13 days', '2027-04-06', false], ['14 days', '2027-04-07', true]])('%s off', (_, today, asked) => {
+    const on = next(waiting(), today);
+    expect(eventStage(on.data, at(today))).toBe(asked ? 'restart' : 'active');
+    expect(on.message).toContain('10 October 2027');
+    expect(on.message === (asked ? w.eventRedatedAsk : w.eventRedated).replace('{date}', '10 October 2027')).toBe(true);
+    if (!asked) expect(currentEvent(on.data)!.weeks.find((x) => x.from === '2027-04-05')!.reached).toBe(reached);
+  });
+  it.each([
+    ['Coach sessions', (d: CoachData, iso: string) => did(d, iso), []],
+    ['a coached outing', (d: CoachData, iso: string) => recordOuting(d, iso, `run-${iso}`), []],
+    ['outings saved on this phone', (d: CoachData) => d, ['2027-04-02T09:00:00Z', '2027-04-14T09:00:00Z', '2027-04-27T09:00:00Z']],
+  ] as [string, (d: CoachData, iso: string) => CoachData, string[]][])('kept training (%s): not asked, and goes on from where they are', (_, train, runs) => {
+    const d = ['2027-04-02', '2027-04-14', '2027-04-27'].reduce((x, iso) => train(x, iso), waiting());
+    const on = next(d, '2027-05-05', runs).data;
+    expect(eventStage(on, at('2027-05-05'))).toBe('active');
+    expect(currentEvent(on)!.weeks.find((x) => x.from === '2027-05-03')!.reached).toBe(reached);
+  });
+  it('a new Coach plan made while waiting does not lose the training before it', () => {
+    const d = beginPlan(advance(did(waiting(goal()), '2027-04-05'), at('2027-04-12')), goal().setup!, at('2027-04-12'));
+    expect(eventStage(next(d, '2027-04-14').data, at('2027-04-14'))).toBe('active');
+  });
+  it('one short session after a long break does not take the question away', () => {
+    expect(eventStage(next(did(waiting(), '2027-05-04'), '2027-05-05').data, at('2027-05-05'))).toBe('restart');
+  });
+  it('the days count in Trinidad and Tobago time', async () => {
+    await saveCoach('alice', waiting());
+    online(row({ starts_at: '2027-10-10T06:00:00-04:00', original_starts_at: '2027-06-13T06:00:00-04:00', status: 'postponed' }));
+    jest.setSystemTime(new Date('2027-04-07T03:59:00Z')); // 6 April, 11:59 pm
+    await checkRaceDate('alice');
+    expect((await loadCoach('alice')).event!.ask).toBeUndefined();
+    await saveCoach('alice', { ...waiting(), raceRev: 9 });
+    jest.setSystemTime(new Date('2027-04-07T04:01:00Z')); // 7 April, 12:01 am
+    await checkRaceDate('alice');
+    expect((await loadCoach('alice')).event!.ask).toBe(true);
+  });
+  it('an outing saved on this phone counts in the check itself', async () => {
+    mockRuns = [{ started_at: '2027-03-31T10:00:00Z' }];
+    await saveCoach('alice', waiting());
+    online(postponedTo('2027-10-10'));
+    setNow('2027-04-08');
+    await checkRaceDate('alice');
+    expect((await loadCoach('alice')).event!.ask).toBeUndefined();
+  });
+  it('the same date again, and a race that moved while RunLime was closed the whole time, ask too', () => {
+    const back = applyRaceChange(waiting(), { date: '2027-06-13', status: 'scheduled' }, at('2027-05-05'));
+    expect(back.message).toBe(w.eventResumedAsk);
+    expect(eventStage(back.data, at('2027-05-05'))).toBe('restart');
+    const closed = applyRaceChange(did(withEvent(), '2027-03-23'), dated, at('2027-05-05')).data;
+    expect(eventStage(closed, at('2027-05-05'))).toBe('restart');
+  });
+  it('the answer: from its own start up to the race date, with the weeks done before kept', () => {
+    const asked = next(waiting(), '2027-05-05').data;
+    const d = answerEventLevel(asked, 'beginner', at('2027-05-06'));
+    expect(eventStage(d, at('2027-05-06'))).toBe('active');
+    const fresh = eventPlan({ ...input, today: '2027-05-06', raceDate: '2027-10-10', ability: 'beginner' });
+    expect(currentEvent(d)!.weeks.flatMap((x) => x.sessions).filter((x) => x.date >= '2027-05-06')).toEqual(fresh.weeks.flatMap((x) => x.sessions));
+    expect(dates(d).filter((x) => x < STOP)).toEqual(dates(withEvent()).filter((x) => x < STOP));
+    expect(dates(d).filter((x) => x >= STOP && x < '2027-05-06')).toEqual([]);
+    expect(ticks(d, at('2027-05-06')).map((x) => x.date)).toEqual(ticks(waiting(), at('2027-05-06')).map((x) => x.date));
+    expect(applyRaceChange(d, dated, at('2027-05-06')).data).toBe(d);
+  });
+  it('moved again, or without a date again, before the answer: still asked, and nothing counts as done', () => {
+    const asked = next(waiting(), '2027-05-05').data;
+    const again = applyRaceChange(asked, { date: '2027-11-07', status: 'postponed' }, at('2027-05-12')).data;
+    expect(eventStage(again, at('2027-05-12'))).toBe('restart');
+    expect(again.event!.earlier).toEqual(asked.event!.earlier);
+    const off = applyRaceChange(asked, { date: null, status: 'postponed' }, at('2027-05-12')).data;
+    expect(eventStage(off, at('2027-05-12'))).toBe('paused');
+    expect(eventStage(applyRaceChange(off, dated, at('2027-05-13')).data, at('2027-05-13'))).toBe('restart');
+  });
+  it('on the screen: nothing to start until it is answered, then the plan', async () => {
+    setNow('2027-05-05');
+    await saveCoach('alice', next(waiting(), '2027-05-05').data);
+    online(postponedTo('2027-10-10'));
+    render(<EventPlanScreen />);
+    expect(await screen.findByTestId('event-ask-level')).toBeTruthy();
+    expect(screen.getByText(w.restart)).toBeTruthy();
+    expect(screen.queryByTestId('event-week')).toBeNull();
+    expect(screen.queryByTestId(/event-start-/)).toBeNull();
+    fireEvent.press(screen.getByTestId('event-level-done')); // nothing is chosen for the person
+    expect(screen.getByText('Choose the sentence that fits you best.')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('event-ability-beginner'));
+    fireEvent.press(screen.getByTestId('event-level-done'));
+    expect(await screen.findByTestId('event-week')).toBeTruthy();
+    expect(screen.queryByTestId('event-ask-level')).toBeNull();
+    await waitFor(async () => expect((await loadCoach('alice')).event).toMatchObject({ input: { ability: 'beginner' } }));
+    expect((await loadCoach('alice')).event!.ask).toBeUndefined();
+  });
+  it('Coach starts nothing guided until it is answered', async () => {
+    const d = waiting(beginPlan(accepted(), goal().setup!, at('2027-03-01')));
+    await saveCoach('alice', { ...next(d, '2027-04-07').data, start: '2027-04-05', state: { ...goal().state! } });
+    setNow('2027-04-07');
+    render(<CoachScreen />);
+    expect(await screen.findByTestId('coach-event-leads')).toHaveTextContent(w.restart, { exact: false });
+    expect(screen.queryByText(w.startSession)).toBeNull();
+    expect(screen.queryByTestId('coach-day-0')).toBeNull();
+  });
+  it('no guided workout of any kind starts until it is answered; a pain pause comes first', async () => {
+    const asked = next(waiting(), '2027-05-05').data;
+    setNow('2027-05-05');
+    expect(startState({ data: asked })).toBe('level');
+    expect(startState({ data: answerEventLevel(asked, 'novice', at('2027-05-05')) })).toBe('ready');
+    expect(startState({ data: { ...asked, pain: { n: 1, on: true } } })).toBe('paused');
+    render(<StartGate coach={{ data: asked, update: jest.fn(), check: jest.fn() }} />);
+    fireEvent.press(screen.getByText('Open my race plan'));
+    expect(mockPush).toHaveBeenCalledWith('/event-plan');
+    setNow('2027-10-11'); // the race is over: there is nothing left to ask for
+    expect(startState({ data: asked })).toBe('ready');
+  });
+  it('paused for pain: the pause first and until Resume, then the question', async () => {
+    setNow('2027-05-05');
+    await saveCoach('alice', waiting());
+    await reportPain('alice');
+    online(postponedTo('2027-10-10'));
+    await checkRaceDate('alice');
+    expect(eventStage(await loadCoach('alice'))).toBe('pain');
+    render(<EventPlanScreen />);
+    expect(await screen.findByText(w.pain)).toBeTruthy();
+    expect(screen.queryByTestId('event-ask-level')).toBeNull();
+    expect(screen.queryByTestId(/event-start-/)).toBeNull();
+    const alert = jest.spyOn(Alert, 'alert');
+    fireEvent.press(screen.getByText('Resume Coach'));
+    act(() => { (alert.mock.calls[0]![2] as { text: string; onPress?: () => void }[]).find((x) => x.text === 'Resume')!.onPress!(); });
+    expect(await screen.findByTestId('event-ask-level')).toBeTruthy();
+    expect(screen.queryByTestId(/event-start-/)).toBeNull();
   });
 });
 
@@ -300,6 +451,14 @@ describe('6. the check when RunLime opens or comes back', () => {
     on = false;
     expect(await job).toBe(false);
     expect(mockAlert).not.toHaveBeenCalled();
+  });
+  it('another account on this phone is not touched', async () => {
+    await saveCoach('bob', withEvent());
+    online(postponedTo('2027-07-04'));
+    expect(await checkRaceDate('alice')).toBe(true);
+    expect((await loadCoach('bob')).event!.input.raceDate).toBe('2027-06-13');
+    expect((await loadCoach('bob')).raceNote).toBeUndefined();
+    expect(await checkRaceDate('bob')).toBe(true);
   });
   it('a screen that is open shows the change, and an older copy cannot undo it', async () => {
     render(<EventPlanScreen />);

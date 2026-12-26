@@ -100,6 +100,8 @@ export const coachData = z.object({
     /** Set while the race is postponed without a date: the message shown. `waitsFrom`: the first day that it was no longer followed. */
     paused: z.string().max(300).optional(),
     waitsFrom: z.iso.date().optional(),
+    /** 14 days or more without training: the level question comes before the plan goes on (owner, 26 Dec 2026, choice A). */
+    ask: z.boolean().optional(),
     /** The plan as it was before the race moved, and the first day that it was no longer followed: the weeks already done. `next`: the
      *  first day of the plan after it, when that is later than its first week says (that day's Coach session was done already). */
     earlier: z.array(z.object({ input: eventInput, until: z.iso.date(), next: z.iso.date().optional() })).optional(),
@@ -556,9 +558,15 @@ export function beginEvent(old: CoachData, input: EventSetup, race?: { id: strin
   const ability = order[Math.max(order.indexOf(input.ability), data.ability ? order.indexOf(data.ability) : 0)]!;
   return { ...data, ability, firstDay: data.firstDay ?? input.today, event: { input: eventInput.parse(input), ...(race ? { raceId: race.id, raceName: race.name.slice(0, 160) } : {}) } };
 }
+/** The race plan's ticks that are not in the history yet. */
+function raceTicks(data: CoachData) {
+  const race = new Set(raceSessions(data).map((x) => x.date));
+  const known = new Set(data.extras.map((x) => x.id));
+  return ticks(data).filter((x) => race.has(x.date) && !known.has(x.id));
+}
 export function endEvent(data: CoachData): CoachData {
   // The race plan's ticks stay in the history of what was done.
-  const { event: _, raceNote: __, ...rest } = { ...data, extras: [...data.extras, ...ticks(data).filter((x) => raceSessions(data).some((y) => y.date === x.date) && !data.extras.some((y) => y.id === x.id))] };
+  const { event: _, raceNote: __, ...rest } = { ...data, extras: [...data.extras, ...raceTicks(data)] };
   return rest;
 }
 /** The race plan, with the weeks followed before the race moved to another date (`earlier`) in front. */
@@ -584,23 +592,47 @@ export function currentEvent(data: CoachData): EventPlan | undefined {
 }
 /** The race plan's sessions, without the days on which it waits for a new date: those belong to the goal plan. */
 const raceSessions = (data: CoachData) => (currentEvent(data)?.weeks ?? []).flatMap((x) => x.sessions).filter((x) => !data.event?.waitsFrom || x.date < data.event.waitsFrom);
-/** pain (see painPaused) comes before everything else. none · active · paused (race postponed without a date) · next (recovery over: "What's next?"). */
-export function eventStage(data: CoachData, today = todayTT()): 'none' | 'pain' | 'active' | 'paused' | 'next' {
+/** pain (see painPaused) comes before everything else. none · active · paused (race postponed without a date) · restart (the level
+ *  question first; nothing guided until it is answered) · next (recovery over: "What's next?"). */
+export function eventStage(data: CoachData, today = todayTT()): 'none' | 'pain' | 'active' | 'paused' | 'restart' | 'next' {
   if (!data.event) return 'none';
   if (painPaused(data)) return 'pain';
   if (data.event.paused) return 'paused';
-  return eventOver(data, today) ? 'next' : 'active';
+  return eventOver(data, today) ? 'next' : data.event.ask ? 'restart' : 'active';
 }
 export const eventOver = (data: CoachData, today = todayTT()) => !!data.event && !data.event.paused && dateOf(today) > eventPlan(data.event.input).recoveryUntil;
 /** Race day has passed: the training plan has ended and only the easy days after the race are left (B12-2). */
 export const raceDone = (data: CoachData, today = todayTT()) => !!data.event && !data.event.paused && dateOf(today) > data.event.input.raceDate;
+/**
+ * Has the person had 14 days or more without training when the race plan starts again? The limit of the ordinary Coach plan
+ * (breaks.restartAfterDays), counted as there: full days without a session done. Coach and race sessions, circuits,
+ * cross-training and outings saved on this phone (`outings`: their dates) count. While the plan waited, the longest break counts,
+ * also when a last short session came after it; otherwise the days up to today.
+ */
+export function longBreak(data: CoachData, today = todayTT(), outings: string[] = []): boolean {
+  const ev = data.event!;
+  const start = day.parse(ev.earlier?.[0]?.input.today ?? ev.input.today) - 1;
+  const done = [...Object.keys(data.sessions), ...Object.keys(data.linked), ...data.extras.map((x) => x.date), ...outings].map((d) => day.parse(d));
+  const from = ev.waitsFrom ? Math.min(day.parse(ev.waitsFrom), today) : today;
+  const before = Math.max(start, ...done.filter((d) => d < from));
+  const days = [before, ...done.filter((d) => d >= from && d < today).sort((a, b) => a - b), today];
+  return days.slice(1).some((d, i) => d - days[i]! - 1 >= coachRules.breaks.restartAfterDays);
+}
+/** The answer to the level question: the race plan is built from it, from today up to the race, as for someone who starts now. */
+export function answerEventLevel(data: CoachData, ability: EventSetup['ability'], today = todayTT()): CoachData {
+  const { ask: _, ...ev } = data.event!;
+  const { recentWeeklyMinutes: __, walkRunFrom: ___, ...input } = ev.input;
+  return { ...data, event: { ...ev, input: eventInput.parse({ ...input, today: dateOf(today), ability, weeksDone: 0 }) } };
+}
+/** The race plan waits for the answer to its level question, and there is still a race to train for. */
+export const asksLevel = (data: CoachData, today = todayTT()) => eventStage(data, today) === 'restart' && !raceDone(data, today);
 const sayDate = (text: string, iso: string) => text.replace('{date}', longDate(iso));
 /**
  * A change to the calendar race (B12-2): a new date re-dates the plan (the weeks already done are kept), postponed without a
  * date makes it wait, cancelled ends it. Returns the message for the notification when there is something to tell; the same
  * message stays on Coach and Train for an event (`raceNote`) until the person says OK. The pain pause is not touched here.
  */
-export function applyRaceChange(data: CoachData, live: { date: string | null; status: RaceStatus }, today = todayTT()): { data: CoachData; message?: string } {
+export function applyRaceChange(data: CoachData, live: { date: string | null; status: RaceStatus }, today = todayTT(), outings: string[] = []): { data: CoachData; message?: string } {
   const ev = data.event;
   if (!ev) return { data };
   const change = eventChange(ev.input, live);
@@ -619,7 +651,8 @@ export function applyRaceChange(data: CoachData, live: { date: string | null; st
   const back = change.action === 'none';
   if (back && !paused) return { data };
   const raceDate = change.action === 'redate' ? change.raceDate : ev.input.raceDate;
-  if (back && (raceDate < iso || !waitsFrom || waitsFrom >= iso)) {
+  const ask = raceDate > iso && (!!ev.ask || longBreak(data, today, outings));
+  if (back && !ask && (raceDate < iso || !waitsFrom || waitsFrom >= iso)) {
     const on = { ...data, event: rest };
     return raceDate < iso ? { data: { ...on, raceRev: data.raceRev + 1 } } : tell(on, w.eventResumed);
   }
@@ -629,8 +662,11 @@ export function applyRaceChange(data: CoachData, live: { date: string | null; st
   const until = waited ?? (from === iso ? stop : from);
   const input = redate(eventPlan(ev.input), raceDate, from, coachRules, until).input;
   const next = waited && from === iso && stop > until ? stop : undefined;
-  const earlier = until > ev.input.today || next ? [...(ev.earlier ?? []), { input: ev.input, until, ...(next ? { next } : {}) }] : ev.earlier;
-  return tell({ ...data, event: { ...rest, input, ...(earlier ? { earlier } : {}) } }, back ? w.eventResumed : sayDate(raceDate < iso ? w.eventMovedPast : w.eventRedated, raceDate));
+  // A plan whose level question was not answered yet was never followed: no weeks of it were done.
+  const earlier = !ev.ask && (until > ev.input.today || next) ? [...(ev.earlier ?? []), { input: ev.input, until, ...(next ? { next } : {}) }] : ev.earlier;
+  const { ask: _, ...kept } = rest;
+  const say = ask ? (back ? w.eventResumedAsk : w.eventRedatedAsk) : back ? w.eventResumed : raceDate < iso ? w.eventMovedPast : w.eventRedated;
+  return tell({ ...data, event: { ...kept, input, ...(earlier ? { earlier } : {}), ...(ask ? { ask } : {}) } }, sayDate(say, raceDate));
 }
 
 // ---------------------------------------------------------------- seasons (21-11 §8)

@@ -452,6 +452,9 @@ export const coachRules = {
     challengeFriendsDetail: 'Friends are people you follow who follow you back. They see only that you joined this month’s challenge, never your progress. RunLime’s server stores only your account and the month.',
     challengeDone: 'Done. Well done.',
     crossTraining: 'Counts towards your weekly minutes and calories, never boards or badges.',
+    /** After 14 days without training (breaks.restartAfterDays) the level question comes first; `restart` is shown with it. */
+    eventRedatedAsk: 'Your race moved to {date}. After two weeks off, tell Coach what you can do now, and your plan is built up to the new date.',
+    eventResumedAsk: 'Your race is back on. After two weeks off, tell Coach what you can do now, and your plan is built up to race day.',
     eventResumed: 'Your race is back on. Your plan carries on from this week.',
     eventNotifyTitle: 'Your race plan changed',
     eventPostponed: 'Your race was postponed with no new date yet. Your race plan waits until it has one.',

@@ -1,5 +1,5 @@
 import { coachRules, indoorEventSessions, dateOf, day, type Hourly } from '@runlime/shared/training';
-import { advance, currentEvent, eventStage, loadCoach, painPaused, thisWeek, todayTT, type CoachData } from './coachStore';
+import { advance, asksLevel, currentEvent, eventStage, loadCoach, painPaused, thisWeek, todayTT, type CoachData } from './coachStore';
 import { forgetRain, loadForecast, scheduleWeatherNotices, setBackgroundRain } from './coachWeather';
 import { loadSteps } from './stepPrefs';
 import { readingsStopped, samplingStatus } from './stepSensor';
@@ -16,6 +16,7 @@ export function trainingDates(data: CoachData, today = todayTT(), days = DAYS_AH
   const want = new Set(Array.from({ length: days }, (_, i) => dateOf(today + i)));
   const stage = eventStage(data, today);
   if (painPaused(data)) return [];
+  if (asksLevel(data, today)) return []; // nothing to train until the level question is answered
   if (stage === 'active') return indoorEventSessions(currentEvent(data)!).map((x) => x.date).filter((d) => want.has(d));
   if (data.state?.status !== 'active') return [];
   return [...want].filter((iso) => {

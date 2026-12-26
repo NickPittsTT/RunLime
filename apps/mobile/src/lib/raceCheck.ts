@@ -4,6 +4,7 @@ import { applyRaceChange, coachChanged, loadCoach, updateCoach } from './coachSt
 import { forgetRain } from './coachWeather';
 import { oldPlans } from './planStore';
 import { fetchRace } from './raceDetail';
+import { phoneRuns } from './useCoach';
 
 /**
  * The race plan follows the date in the race calendar (B12-2). Checked when RunLime opens or comes back to the front, and when
@@ -23,7 +24,7 @@ export async function checkRaceDate(user: string, active: () => boolean = () => 
     // On what is stored now: the plan may have changed while the answer was on its way.
     const saved = await updateCoach(user, (latest) => {
       if (!active() || latest.event?.raceId !== raceId) return latest;
-      const next = applyRaceChange(latest, liveRace(race));
+      const next = applyRaceChange(latest, liveRace(race), undefined, phoneRuns().map((x) => x.started_at));
       message = next.message;
       changed = next.data !== latest;
       return next.data;

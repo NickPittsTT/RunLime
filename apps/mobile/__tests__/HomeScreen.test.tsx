@@ -333,6 +333,7 @@ describe('home: status changes, list/map switch, filters summary', () => {
     render(<HomeScreen />);
     await screen.findByText('Savannah 5K');
     fireEvent.press(screen.getByRole('checkbox', { name: 'Filters' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Areas, 0 chosen' }));
     const [areasAll, distancesAll] = screen.getAllByRole('button', { name: 'Select all' });
     fireEvent.press(areasAll!);
     fireEvent.press(distancesAll!);

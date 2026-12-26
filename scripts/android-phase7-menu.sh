@@ -70,12 +70,13 @@ for x in "My time with Coach so far|coach-review" "What.s next.*|whats-next"; do
   flow "- openLink: runlime://journey"; see_id journey; check "from Milestones: ${x%%|*}" tap "${x%%|*}"; check "${x##*|} opens without a plan" see_id "${x##*|}"; shot "08-${x##*|}"
 done
 
-# "Pain or unwell" from a logged session: the pause has to hold the season, with no plan.
+# "Pain or unwell" after a workout with no plan: the pause has to hold the season. (Cross-training, which is logged, opens after 6 months.)
 check "the library opens" flow "- openLink: runlime://library" "- extendedWaitUntil:" "    visible:" "      id: library" "    timeout: 30000"
-check "its cross-training group" tap_id library-open-cross-training
-screen; log=$(grep -a -oE 'resource-id="library-log-[^"]+"' u.xml | head -1 | cut -d'"' -f2)
-[ -n "$log" ] || { find "Log it .time and feel."; screen; log=$(grep -a -oE 'resource-id="library-log-[^"]+"' u.xml | head -1 | cut -d'"' -f2); }
-tap_id "${log:-library-log-none}"; tap_id log-feel-pain; check "pain reported from a logged session" tap_id log-save; sleep 2
+check "its mobility group" tap_id library-open-mobility
+sleep 1; screen; log=$(grep -a -oE 'resource-id="library-start-[^"]+"' u.xml | head -1 | cut -d'"' -f2)
+check "a mobility timer opens" tap_id "${log:-library-start-none}"; check "and starts" tap "Start"
+check "skipped to its end" flow "- repeat:" "    times: 60" "    while:" "      notVisible:" "        id: timer-finished" "    commands:" "      - tapOn:" "          text: \"Skip.*\"" "          optional: true"
+check "pain reported after it" tap "Pain or.*"; sleep 2
 home; centre "$SEASON"; flow "- tapOn: \"$SEASON\""
 check "paused for pain: the pause is on the season screen" see_id pain-pause; shot 09-season-paused-light
 night yes; shot 09-season-paused-dark; night no

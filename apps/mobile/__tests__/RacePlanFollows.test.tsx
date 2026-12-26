@@ -58,6 +58,14 @@ const did = (d: CoachData, ...on: string[]) => on.reduce((x, iso) => recordFeel(
 const dates = (d: CoachData) => currentEvent(d)!.weeks.flatMap((x) => x.sessions).map((x) => x.date);
 beforeEach(() => { mockStore.clear(); mockWriteFails = false; mockRuns = []; takeRace(); jest.clearAllMocks(); setNow(START); online(row()); });
 
+// Drawing a screen for the first time loads all its code: several seconds on a machine with an empty cache. These two have the time
+// for it, so the ones after them keep the ordinary limit.
+it.each([['Coach', CoachScreen, 'coach-event-leads'], ['Train for an event', EventPlanScreen, 'event-week']])('%s shows a race plan', async (_, Page, id) => {
+  await saveCoach('alice', withEvent(goal()));
+  render(<Page />);
+  expect(await screen.findByTestId(id, {}, { timeout: 30_000 })).toBeTruthy();
+}, 60_000);
+
 describe('2. the race moves', () => {
   // Five weeks in: every session up to 9 April was done.
   const TODAY = '2027-04-09';

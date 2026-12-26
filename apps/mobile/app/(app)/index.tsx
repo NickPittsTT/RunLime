@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { goingLabel } from '@runlime/shared/community';
 import { formatEventDate, todayKey } from '@runlime/shared/events';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@runlime/ui-tokens';
@@ -80,6 +80,9 @@ export default function HomeScreen() {
   }, [profileId]));
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<RaceFilters>(NO_FILTERS);
+  // A choice the person made always wins: saved areas and distances that arrive later (a slow connection) change nothing.
+  const chose = useRef(false);
+  const chooseFilters = (f: RaceFilters) => { chose.current = true; setFilters(f); };
   const [text, setText] = useState('');
   const [day, setDay] = useState<string | null>(null);
   const [mode, setMode] = useState<'list' | 'map'>('list');
@@ -132,7 +135,7 @@ export default function HomeScreen() {
             return;
           }
           if (!prefsLoaded) {
-            setFilters({ ...NO_FILTERS, regionIds: p.regionIds, distanceKm: p.distanceKm });
+            if (!chose.current) setFilters({ ...NO_FILTERS, regionIds: p.regionIds, distanceKm: p.distanceKm });
             setPrefsLoaded(true);
           }
         });
@@ -331,7 +334,7 @@ export default function HomeScreen() {
               <T variant="muted" style={{ flexShrink: 1 }} numberOfLines={2}>
                 Showing: {filterSummary(filters, areas)}
               </T>
-              <TextButton label="Clear filters" onPress={() => setFilters(NO_FILTERS)} />
+              <TextButton label="Clear filters" onPress={() => chooseFilters(NO_FILTERS)} />
             </View>
           ) : null}
           <Segmented
@@ -417,7 +420,7 @@ export default function HomeScreen() {
         groups={menuGroups}
         startGroup={menuGroup}
       />
-      <FilterSheet open={filtersOpen} value={filters} areas={areas} onChange={setFilters} onClose={() => setFiltersOpen(false)} />
+      <FilterSheet open={filtersOpen} value={filters} areas={areas} onChange={chooseFilters} onClose={() => setFiltersOpen(false)} />
     </View>
   );
 }

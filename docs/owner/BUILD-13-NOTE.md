@@ -76,3 +76,15 @@ TESTS: later, earlier, no date, no date and then a date, cancelled, cancelled an
 
 No database change. If you find you need one, stop and ask me. As before: do NOT merge and do NOT build an APK. Give me ONE final commit with all three parts for both reviewers, and list anything from this note that you did differently.
 ```
+
+## Added 14:21 TT: a race plan after a long wait
+
+```
+Your question on build 13, a race plan after a long wait: my answer is A.
+
+If someone has had 14 days or more with little or no training when the race plan starts again, ask the level question again first, the same way and with the same limits as the ordinary Coach plan does after 14 days off. The race plan is then built from that answer up to the race date. Sessions they did with the ordinary Coach plan while waiting count as training, so someone who kept training is not asked and goes on from where they are.
+
+The pain pause stays on until Resume. Nothing guided starts until the question is answered. Add tests for 13 days, 14 days, someone who kept training, and someone paused for pain.
+
+This goes into Part 3, in the same final commit. Still no merge and no APK.
+```

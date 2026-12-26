@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { challengeText, coachLibrary, coachRules, reviewYear, dateOf } from '@runlime/shared/training';
+import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { Feature } from '@/components/Feature';
 import { MilestoneOffer } from '@/components/Journey';
 import { PersonRow } from '@/components/PersonRow';
@@ -9,7 +10,7 @@ import { StartGate } from '@/components/StartGate';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
 import { challengeFriends, onUnshareChange, retryUnshare, shareChallenge, unshareWaiting, type ChallengeFriends } from '@/lib/challengeFriends';
 import { currentChallenge, joinChallenge, leaveChallenge, setMilestones } from '@/lib/coachJourney';
-import { todayTT, type CoachData } from '@/lib/coachStore';
+import { acceptCaveat, caveatAccepted, todayTT, type CoachData } from '@/lib/coachStore';
 import { useCoach } from '@/lib/useCoach';
 
 /**
@@ -110,8 +111,8 @@ export default function Journey() {
   const coach = useCoach();
   const { data, update, outings } = coach;
   if (!data || coach.failed) return <Screen testID="journey"><StartGate coach={coach} /></Screen>;
-  if (data.caveat?.version !== w.caveatVersion) {
-    return <Screen testID="journey"><Notice tone="info">Open Coach first and read how it works.</Notice><Button label="Open Coach" onPress={() => router.replace('/coach')} /></Screen>;
+  if (!caveatAccepted(data)) {
+    return <Screen key="first" testID="journey-first"><CoachFirstOpen onAccept={() => update(acceptCaveat(data))} /></Screen>;
   }
   const c = currentChallenge(data, outings);
   const year = reviewYear(dateOf(todayTT()));
@@ -120,7 +121,7 @@ export default function Journey() {
     { text: 'Leave', style: 'destructive', onPress: () => { update(leaveChallenge(data)); void shareChallenge(false).catch(() => undefined); } },
   ]);
   return (
-    <Screen testID="journey">
+    <Screen key="list" testID="journey">
       <Feature id="coach" title="Coach">
         <View testID="challenge" style={{ gap: 8 }}>
           <T variant="title">{w.challengeTitle}</T>

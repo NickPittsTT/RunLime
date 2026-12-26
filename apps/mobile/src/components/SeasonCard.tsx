@@ -11,7 +11,7 @@ const w = coachRules.wording;
 const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? '');
 
 /** The current season on Coach (21-11 §8): join, then its focus, hydration line and two example weeks. Opt-in, personal. */
-export function SeasonCard({ data, update, overrides }: { data: CoachData; update: (d: CoachData) => void; overrides: unknown }) {
+export function SeasonCard({ data, update, overrides, resumeWhere = 'further down this screen' }: { data: CoachData; update: (d: CoachData) => void; overrides: unknown; resumeWhere?: string }) {
   const router = useRouter();
   const { c, radius } = useTheme();
   const today = todayTT();
@@ -40,7 +40,7 @@ export function SeasonCard({ data, update, overrides }: { data: CoachData; updat
                   <View key={j} style={{ gap: 4 }}>
                     <T>{m.name}{s.note ? ` · ${s.note}` : ''}</T>
                     <Button variant="secondary" testID={`coach-season-start-${i}-${j}`} label={`Start ${m.name.toLowerCase()}`} disabled={painPaused(data)} onPress={() => openModule(router, m, s.level, today)} />
-                    {painPaused(data) ? <PausedHere where="further down this screen" /> : null}
+                    {painPaused(data) ? <PausedHere where={resumeWhere} /> : null}
                   </View>
                 );
               })}

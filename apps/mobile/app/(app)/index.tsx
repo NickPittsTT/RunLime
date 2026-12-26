@@ -57,6 +57,8 @@ export default function HomeScreen() {
   const cal = useCalendar();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuGroup, setMenuGroup] = useState<string>();
+  const openMenu = (group?: string) => { setMenuGroup(group); setMenuOpen(true); };
   // Side menu quick stat from the account's real totals (external review T7: no placeholder "0 races · 0 km").
   const [menuStat, setMenuStat] = useState('');
   useEffect(() => {
@@ -180,7 +182,8 @@ export default function HomeScreen() {
   const premiumOn = usePremiumEnabled(); // 6.24: off for the pilot, so no Premium entry
   const chatOn = settings?.['chat.enabled'] !== false;
   const coachOn = !coachOff(settings);
-  // 21-11 §8: join the current season from Home as well as from Coach (personal, on this phone).
+  // 21-11 §8: join the current season from Home as well as from Coach (personal, on this phone). B12-1: it opens the season
+  // itself, with or without a plan, and the Coach group has the same item.
   const season = coachOn ? seasonOn(dateOf(todayTT()), parseSeasonOverrides(settings?.['coach.season_overrides'])) : undefined;
   const seasonName = season ? seasonContent(season.id).name : '';
   const seasonJoined = !!(season && coach?.seasons[seasonKey(season)]);
@@ -189,16 +192,18 @@ export default function HomeScreen() {
       // IR12-02: joins on what is stored now, never on the copy that Home read earlier. Home reads again when it is shown.
       void updateCoach(profile.id, (latest) => (latest.caveat && !latest.seasons[seasonKey(season)] ? joinSeason(latest, season) : latest)).catch(() => undefined);
     }
-    router.push('/coach');
+    router.push('/season');
   };
+  const seasonLabel = seasonJoined ? seasonName : `Join ${seasonName}`;
+  // B12-1 (owner, 26 Dec): every button on Home works the same as the same item in this menu.
   // Slice 6.14: the most-used items stay one tap away; the rest in five groups (owner, 12 Dec: keep the hamburger menu).
   const menu: MenuItem[] = [
     { key: 'my-races', label: 'My races', icon: 'flag-outline', onPress: () => router.push('/my-races') },
     { key: 'history', label: 'Run history', icon: 'time-outline', onPress: () => router.push('/runs') },
   ];
   const menuGroups: MenuGroup[] = [
-    // Q17 (owner, 24 Dec): Coach is a drop-down like Social, while coach.enabled is on. The library, Plans and Train for an
-    // event open without a plan, but each shows the Coach safety notice first to someone who has not accepted it.
+    // Q17 (owner, 24 Dec): Coach is a drop-down like Social, while coach.enabled is on. All but the plan itself
+    // open without a plan, but each shows the Coach safety notice first to someone who has not accepted it.
     ...(coachOn ? [{
       key: 'coach',
       title: 'Coach',
@@ -208,6 +213,8 @@ export default function HomeScreen() {
         { key: 'coach-library', label: 'Workout library', icon: 'library-outline', onPress: () => router.push('/library') },
         { key: 'coach-plans', label: 'Plans', icon: 'list-outline', onPress: () => router.push('/plans') },
         { key: 'coach-event', label: 'Train for an event', icon: 'stopwatch-outline', onPress: () => router.push('/event-plan') },
+        { key: 'coach-milestones', label: 'Milestones, reviews and this month’s challenge', icon: 'checkmark-done-outline', onPress: () => router.push('/journey') },
+        ...(season ? [{ key: 'coach-season', label: seasonLabel, icon: 'leaf-outline', onPress: openSeason } satisfies MenuItem] : []),
       ],
     } satisfies MenuGroup] : []),
     // Q15 (owner, 23 Dec): right under Coach, with Race photos; an unread chat shows on the closed heading.
@@ -232,6 +239,7 @@ export default function HomeScreen() {
       items: [
         { key: 'calendar', label: 'Race calendar', icon: 'calendar-outline', onPress: () => undefined },
         { key: 'suggest', label: 'Suggest a race', icon: 'add-circle-outline', onPress: () => router.push('/suggest-race') },
+        { key: 'race-alerts', label: 'New-race alerts', icon: 'notifications-outline', onPress: () => router.push('/smart-alerts') },
       ],
     },
     {
@@ -281,7 +289,7 @@ export default function HomeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
-      <TopBar title="Races" {...bell} onMenu={() => setMenuOpen(true)} onBell={() => router.push('/inbox')} />
+      <TopBar title="Races" {...bell} onMenu={() => openMenu()} onBell={() => router.push('/inbox')} />
       {cal.offlineSince ? (
         <View style={{ backgroundColor: c.surface, borderBottomWidth: 1, borderColor: c.border, padding: spacing.sm }} accessibilityLiveRegion="polite">
           <T variant="caption" style={{ textAlign: 'center' }}>
@@ -307,8 +315,8 @@ export default function HomeScreen() {
             <ShortcutChip label="New-race alerts" onPress={() => router.push('/smart-alerts')} />
             {/* Phase 7 (map C-06, owner 2026-12-21-01): training plans one tap from Home, not only inside the Run group. */}
             <ShortcutChip label="Training" onPress={() => router.push('/training')} />
-            {coachOn ? <ShortcutChip label="Coach" onPress={() => router.push('/coach')} /> : null}
-            {season ? <ShortcutChip label={seasonJoined ? seasonName : `Join ${seasonName}`} onPress={openSeason} /> : null}
+            {coachOn ? <ShortcutChip label="Coach" onPress={() => openMenu('coach')} /> : null}
+            {season ? <ShortcutChip label={seasonLabel} onPress={openSeason} /> : null}
             <ShortcutChip label="Shoes" onPress={() => router.push('/shoes')} />
             <ShortcutChip label="Leaderboards" onPress={() => router.push('/leaderboards')} />
             <ShortcutChip label="Profile" onPress={() => router.push('/profile')} />
@@ -407,6 +415,7 @@ export default function HomeScreen() {
         }}
         items={menu}
         groups={menuGroups}
+        startGroup={menuGroup}
       />
       <FilterSheet open={filtersOpen} value={filters} areas={areas} onChange={setFilters} onClose={() => setFiltersOpen(false)} />
     </View>

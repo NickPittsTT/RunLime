@@ -66,7 +66,7 @@ export default function WhatsNext() {
   const go = (next: CoachGoal | undefined, carry: boolean) => {
     if (eventOver(data)) update(endEvent(data));
     if (next === 'train_for_event') return router.push('/event-plan');
-    chooseNext({ goal: next, carry: carry && !fresh, ...(level && carry && !fresh ? { level } : {}) });
+    chooseNext({ goal: next, carry: carry && !fresh && !!st, ...(level && carry && !fresh ? { level } : {}) });
     router.navigate('/coach');
   };
   const up = goal ? levelUpGoal(goal, st?.stage ?? 0) : undefined;

@@ -49,6 +49,7 @@ export function SideMenu({
   onProfile,
   items,
   groups = [],
+  startGroup,
 }: {
   open: boolean;
   onClose: () => void;
@@ -59,18 +60,22 @@ export function SideMenu({
   onProfile: () => void;
   items: MenuItem[];
   groups?: MenuGroup[];
+  /** B12-1: the group that is already open when the menu opens (the Coach button on Home). Without it all are closed. */
+  startGroup?: string;
 }) {
   const { c, minTouchTarget, spacing } = useTheme();
   const insets = useSafeAreaInsets();
   const { reveal, contentRef, scrollProps } = useReveal();
   const openedAt = useRef(0);
-  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  // Undefined: nothing folded yet since the menu opened.
+  const [picked, setPicked] = useState<string | null>();
+  const openGroup = picked === undefined ? startGroup : picked;
   useEffect(() => {
     if (open) openedAt.current = Date.now();
   }, [open]);
-  // Groups are closed again next time: every way out of the menu goes through here.
+  // The groups start afresh next time: every way out of the menu goes through here.
   const close = () => {
-    setOpenGroup(null);
+    setPicked(undefined);
     onClose();
   };
   const settled = useCallback(() => Date.now() - openedAt.current >= MENU_TAP_GUARD_MS, []);
@@ -91,6 +96,7 @@ export function SideMenu({
         alignItems: 'center',
         gap: spacing.md,
         minHeight: minTouchTarget + 4,
+        paddingVertical: spacing.xs, // a long label on two or more lines (large text) stays clear of the next row
         paddingLeft: indent ? spacing.lg + spacing.xl : spacing.lg,
         paddingRight: spacing.lg,
         opacity: pressed ? 0.7 : 1,
@@ -137,7 +143,7 @@ export function SideMenu({
             accessibilityLabel="View profile"
             onPress={() => {
               if (!settled()) return;
-              setOpenGroup(null);
+              setPicked(undefined);
               onProfile();
             }}
             hitSlop={8}
@@ -157,7 +163,7 @@ export function SideMenu({
                         title={g.title}
                         icon={g.icon}
                         expanded={expanded}
-                        onPress={() => settled() && setOpenGroup(expanded ? null : g.key)}
+                        onPress={() => settled() && setPicked(expanded ? null : g.key)}
                         badge={g.badge}
                         badgeTestID={`menu-badge-${g.key}`}
                         inset={spacing.lg}

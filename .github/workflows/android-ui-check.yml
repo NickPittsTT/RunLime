@@ -35,7 +35,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon, phase7-menu]
         default: report-keyboard
       android:
         description: "phase7-* only: one Android version per run, so each has its own log and they run side by side"
@@ -522,6 +522,31 @@ jobs:
           disable-animations: true
           ram-size: 2048M
           script: FLOW=${{ inputs.flow }} bash scripts/android-phase7-lockscreen.sh a16
+      # flow=phase7-menu (B12-1, 26 Dec 2026): Home buttons and the side menu do the same, without a plan.
+      - name: Emulator (Android 14) — Home buttons and the side menu
+        if: always() && inputs.flow == 'phase7-menu' && contains(fromJSON('["all", "14"]'), inputs.android)
+        timeout-minutes: 50
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          script: bash scripts/android-phase7-menu.sh a14
+      - name: Emulator (Android 16) — Home buttons and the side menu
+        if: always() && inputs.flow == 'phase7-menu' && contains(fromJSON('["all", "16"]'), inputs.android)
+        timeout-minutes: 50
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          script: bash scripts/android-phase7-menu.sh a16
       - name: Result
         if: always()
         run: |

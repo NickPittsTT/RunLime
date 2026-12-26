@@ -127,6 +127,7 @@ export default function AppLayout() {
       <Stack.Screen name="pilot-notice" options={{ title: 'Before you start', headerBackVisible: false, gestureEnabled: false }} />
       <Stack.Screen name="coach" options={{ title: 'Coach' }} />
       <Stack.Screen name="library" options={{ title: 'Workout library' }} />
+      <Stack.Screen name="season" options={{ title: 'Season' }} />
       <Stack.Screen name="journey" options={{ title: 'Milestones and reviews' }} />
       <Stack.Screen name="coach-review" options={{ title: 'Look back' }} />
       <Stack.Screen name="whats-next" options={{ title: 'What’s next?' }} />

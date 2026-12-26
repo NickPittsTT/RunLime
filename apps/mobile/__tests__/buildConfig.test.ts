@@ -3,6 +3,7 @@
  * expose transitive packages there. A preset that is only a dependency of `expo` bundles locally but fails
  * on EAS ("Cannot find module 'babel-preset-expo'", build 2827c6eb, 2026-10-15).
  */
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -32,6 +33,15 @@ describe('mobile build configuration', () => {
       expect(typeof img).toBe('string');
       expect(fs.existsSync(path.resolve(appDir, img as string))).toBe(true);
     }
+  });
+
+  it('NI-1: notices have their own icon, exactly the file that the owner chose, on the green #3F7D0F', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = (require('../app.config') as { default: import('expo/config').ExpoConfig }).default;
+    const notices = (config.plugins ?? []).find((p) => Array.isArray(p) && p[0] === 'expo-notifications') as [string, { icon?: string; color?: string }] | undefined;
+    expect(notices?.[1]).toEqual({ icon: './assets/notification-icon.png', color: '#3F7D0F' });
+    const file = fs.readFileSync(path.resolve(appDir, notices![1].icon!));
+    expect(crypto.createHash('sha256').update(file).digest('hex')).toBe('bbaff706865b0b013a9419a5790a7e20c2582bb8774365928e5bd531367ccaab');
   });
 
   it('App Links (21-12): race links and live-position links on the website\'s own https domain open the app, and nothing else on it does', () => {

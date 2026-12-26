@@ -83,7 +83,8 @@ const config: ExpoConfig = {
     ],
     ['expo-sensors', { motionPermission: 'RunLime counts your steps during a run you start. You can say no; the run still records.' }],
     'expo-sqlite',
-    ['expo-notifications', { color: '#3F7D0F' }],
+    // White letters on clear: Android draws only the shape of a notice's icon. Without one it fills in the app icon: a blank square (NI-1).
+    ['expo-notifications', { icon: './assets/notification-icon.png', color: '#3F7D0F' }],
     ['expo-image-picker', { photosPermission: 'RunLime uses the photo you choose as your profile picture.', cameraPermission: false, microphonePermission: false }],
     '@maplibre/maplibre-react-native',
     ...(googleIosUrlScheme ? [['@react-native-google-signin/google-signin', { iosUrlScheme: googleIosUrlScheme }] as [string, unknown]] : []),

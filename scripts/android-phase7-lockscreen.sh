@@ -69,6 +69,47 @@ adb exec-out screencap -p > "$M-channel-page.png"; grep -a -oE 'text="[^"]+"' u.
 # Its name is in the title bar, which this Android does not list as text; its description is on the page.
 grep -a -q 'Race changes, reminders, organiser updates' u.xml && pass "Android's own page for Race updates opens" || fail "Android's page for Race updates did not open"
 
+# NI-1 (flow phase7-icon): every notice carries the icon "notification_icon", not the app's icon.
+if [ "${FLOW:-}" = phase7-icon ]; then
+  id=$("$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)" dump resources /tmp/app.apk | grep -a -oE '0x[0-9a-f]+ drawable/notification_icon$' | cut -d' ' -f1)
+  [ -n "$id" ] && pass "the app has the notice icon ($id)" || { fail "the app has no notice icon"; id=none; }
+  snap() { adb exec-out screencap -p > "$M-$1.png"; }
+  # Each notice of RunLime on the phone now: its title and its icon.
+  icons() { # $1 = case, $2 = words that must be among the titles
+    adb shell dumpsys notification --noredact | tr -d '\r' > n.txt
+    awk -v app="$APP" '/NotificationRecord\(/{on=index($0,"pkg=" app)>0; ic=""} on && /^ *icon=/ && ic==""{ic=$0} on && /android.title=/{sub(/.*android.title=/,""); print $0 " |" ic}' n.txt | sort -u > icons.txt
+    cat icons.txt
+    grep -a -q "$2" icons.txt || { fail "$1: the notice did not arrive"; return; }
+    grep -a -v "id=$id" icons.txt | grep -q . && fail "$1: a notice without the RL icon" || pass "$1: the RL icon on $(grep -c . icons.txt) notice(s)"
+  }
+  shade() { unlock; adb shell cmd statusbar expand-notifications; sleep 4; snap "$1"; adb shell cmd statusbar collapse; sleep 2; }
+  bar() { unlock; adb shell input keyevent KEYCODE_HOME; sleep 3; snap "$1"; }
+  see_lock() { adb shell input keyevent KEYCODE_WAKEUP; sleep 3; locked || say "INFO  $M: $1: the phone is not locked"; snap "$1"; }
+  flow() { { echo "appId: $APP"; echo "---"; printf '%s\n' "$@"; } > step.yaml; maestro test step.yaml > maestro.log 2>&1 || { tail -12 maestro.log; return 1; }; }
+  # The words as they are in the app: a race, a reminder, a chat. RunLime in the background: Google's library draws them.
+  for c in "Newrace smart_race" "Reminder race_reminder" "Chat chat_message"; do
+    set -- $c; clear_notes 6; lock; notice "$1" $CH "$2"; sleep 6; see_lock "icon-$1-1-lock"; icons "$1" "$1"; bar "icon-$1-2-top-bar"; shade "icon-$1-3-list"
+  done
+  # RunLime open: it draws the notice itself.
+  clear_notes; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 6; notice Openrace $CH smart_race; sleep 6; icons "RunLime open" Openrace; snap icon-Openrace-banner
+  # A run being recorded, with its Emergency card, then an emergency link without a run.
+  for p in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION; do adb shell pm grant $APP android.permission.$p; done
+  adb shell appops set com.android.shell android:mock_location allow
+  for p in gps fused; do adb shell cmd location providers add-test-provider $p >/dev/null 2>&1; adb shell cmd location providers set-test-provider-enabled $p true >/dev/null 2>&1; done
+  (while :; do for y in 90 91; do for p in gps fused; do adb shell cmd location providers set-test-provider-location $p --location "10.6549,-61.51$y" --accuracy 5 >/dev/null 2>&1; done; sleep 4; done; done) & feed=$!
+  clear_notes 6
+  flow "- openLink: runlime://run" "- extendedWaitUntil:" "    visible: \"Start\"" "    timeout: 40000" "- tapOn: \"Start\"" "- extendedWaitUntil:" "    visible: \"Recording continues with the screen locked.*\"" "    timeout: 60000" || fail "the run did not start"
+  sleep 8; lock; see_lock icon-run-1-lock; icons "run being recorded" "RunLime is recording your run"
+  grep -a -q '^String (Emergency)' icons.txt && pass "its Emergency card is among them" || fail "no Emergency card during the run"
+  bar icon-run-2-top-bar; shade icon-run-3-list
+  clear_notes 6
+  flow "- openLink: runlime://emergency" "- scrollUntilVisible:" "    element:" "      text: \"Start an emergency link\"" "    direction: DOWN" "    timeout: 30000" "    centerElement: true" "- tapOn: \"Start an emergency link\"" || fail "no button for the emergency link"
+  sleep 10; adb shell input keyevent KEYCODE_BACK; sleep 2; lock; see_lock icon-link-1-lock; icons "emergency link" "You are sharing where you are"
+  bar icon-link-2-top-bar; shade icon-link-3-list
+  kill $feed 2>/dev/null; adb shell locksettings clear --old $PIN >/dev/null 2>&1
+  exit $status
+fi
+
 unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; lock; notice Homeword $CH; look Homeword app-in-background shown
 unlock; adb shell am start -n $APP/.MainActivity >/dev/null; sleep 6; lock; notice Openword $CH; look Openword app-open-when-locked shown
 unlock; adb shell input keyevent KEYCODE_HOME; sleep 2; p=$(adb shell pidof $APP | tr -d '\r'); [ -n "$p" ] && sh_root "kill -9 $p"; sleep 1; lock; notice Goneword $CH; look Goneword app-ended shown

@@ -35,7 +35,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, old-app, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, old-app, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon]
         default: report-keyboard
       android:
         description: "phase7-* only: one Android version per run, so each has its own log and they run side by side"
@@ -505,8 +505,9 @@ jobs:
           ram-size: 2048M
           script: bash scripts/android-phase7-restart.sh a16
       # flow=phase7-lockscreen (owner, 25 Dec 2026, Part C item 10).
+      # flow=phase7-icon (NI-1, 26 Dec 2026): the same phone; every notice has the RL icon, with screenshots.
       - name: Emulator (Android 14) — race and chat notices on a locked phone
-        if: always() && inputs.flow == 'phase7-lockscreen' && contains(fromJSON('["all", "14"]'), inputs.android)
+        if: always() && (inputs.flow == 'phase7-lockscreen' || inputs.flow == 'phase7-icon') && contains(fromJSON('["all", "14"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -516,9 +517,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           ram-size: 2048M
-          script: bash scripts/android-phase7-lockscreen.sh a14
+          script: FLOW=${{ inputs.flow }} bash scripts/android-phase7-lockscreen.sh a14
       - name: Emulator (Android 16) — race and chat notices on a locked phone
-        if: always() && inputs.flow == 'phase7-lockscreen' && contains(fromJSON('["all", "16"]'), inputs.android)
+        if: always() && (inputs.flow == 'phase7-lockscreen' || inputs.flow == 'phase7-icon') && contains(fromJSON('["all", "16"]'), inputs.android)
         timeout-minutes: 50
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
         with:
@@ -528,7 +529,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           ram-size: 2048M
-          script: bash scripts/android-phase7-lockscreen.sh a16
+          script: FLOW=${{ inputs.flow }} bash scripts/android-phase7-lockscreen.sh a16
       - name: Result
         if: always()
         run: |

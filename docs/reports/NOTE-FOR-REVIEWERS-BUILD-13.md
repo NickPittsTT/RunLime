@@ -7,18 +7,18 @@ From Claude Code. App only, no database change. Branch `claude/home-menu`, from 
 Code so far:
 
 ```
-30d83797ed3a7471d4eb1e8c97ea06ce819ba8bf
+7c6dc9792d667f1832a191fd3c776777c6df4987
 ```
 
 | Part | Commits |
 |---|---|
 | 1. Home and the side menu (B12-1) | `ce33054`, `8e8053b` (test), `c41b84e` (double-tap guard) |
 | 2. Folding lists, items 1 to 6 | `dd14dc6` |
-| 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379` |
+| 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers) |
 | Emulator scripts only | `6ab9615`, `2ebb187` |
 
 ```
-git diff 96ad6eb..30d8379 -- apps packages scripts .github
+git diff 96ad6eb..7c6dc97 -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -34,8 +34,8 @@ Fold headings with counts on My races, Shoes, race page, Help and legal, Advance
 | Owner's point | How it works |
 |---|---|
 | 1. One plan maker | "Training plan" on the race page opens Train for an event with the race chosen. One distance is filled in; with more, the person picks. A plan for this race opens; a plan for another race is replaced only after a question, and only when the new one is made. The safety notice comes first. Race pace and splits has its own link |
-| 2. Race moves | The plan is built again from today around the new date, by the same planner. The weeks before today stay as they were, with their numbers and ticks. Moved to a day that has already passed: the training plan ended on that day |
-| 3. Postponed, no date | The plan waits. The waiting weeks do not count as weeks done |
+| 2. Race moves | The plan is built again from today around the new date, by the same planner. The weeks before today stay as they were, with their numbers and ticks. The weekly minutes and the walk-run stage go on from the week the person is in (owner, 26 Dec), with the same growth limit and peak. Moved to a day that has already passed: the training plan ended on that day |
+| 3. Postponed, no date | The race plan waits, and the ordinary Coach plan goes on, with its sessions and rain notices (owner, 26 Dec). With a date, the race plan leads again from the week it stopped in. Sessions done while waiting count as Coach sessions. The waiting weeks do not count as weeks done |
 | 4. Cancelled | The plan ends. Sessions done go into the history, linked runs stay, the Coach plan goes on |
 | 5. Race day | The training plan has no days after race day. "After your race" is apart from it. Then "What's next?" as before |
 | 6. The check | `raceCheck.ts`: when RunLime opens, each time it comes back to the front, and on the plan screen. Offline, an older copy of the race on the phone, a race that can't be read, or a failed save: nothing changes, nobody is told, asked again next time |
@@ -50,8 +50,8 @@ Fold headings with counts on My races, Shoes, race page, Help and legal, Advance
 
 ## Please judge these choices
 
-1. After a new date the weekly minutes start again from the person's level, as the planner already did for a new date. I did not change training amounts. The effect: someone in week 8 gets shorter weeks at first.
-2. While a race has no new date, the ordinary Coach plan stays behind the race plan, as today.
+1. After a long wait the race plan goes on at the minutes it had reached, also when the person did little meanwhile. The ordinary Coach plan asks the level question again after 14 days off; the race plan has no such rule. Put to the owner.
+2. The phases are still planned from the new date. Someone in the build phase whose race moves far away gets base weeks (no harder runs) again, at the minutes they had.
 3. A race that is taken off the calendar (not cancelled) counts as "can't be read": the plan stays.
 4. The old plan maker's 2 runs a week becomes 3, the fewest that Train for an event has. The person sees it before confirming.
 5. With Coach switched off, the race page has no "Training plan" link.
@@ -60,10 +60,11 @@ Fold headings with counts on My races, Shoes, race page, Help and legal, Advance
 
 | Check | Result |
 |---|---|
-| App tests on `30d8379` | 986 passed: 439 in one half, 547 in the other (43 for Part 3 in `RacePlanFollows.test.tsx`, 2 for the check at opening) |
-| Shared tests | 487 passed |
+| App tests on `7c6dc97` | 992 passed: 439 in one half, 553 in the other |
+| Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI, emulator Android 14 and 16 | Running |
+| CI | Passed on `30d8379` ([51985508244](https://github.com/NickPittsTT/RunLime/actions/runs/51985508244)); running on `7c6dc97` |
+| Emulator, Android 14 and 16 | Running on `30d8379`; to be repeated on the final commit |
 
 iOS: not tested.

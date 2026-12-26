@@ -105,7 +105,7 @@ The owner's rule: someone who is signed in and has finished setting up can alway
 3. `renewNow` clears one private field of the sign-in library (version 2.117.3), which otherwise repeats a failed answer for a minute. `removeSignIn` already used a private field the same way.
 4. The three emergency buttons moved from the Emergency screen into `EmergencyCall.tsx`, so both screens use the same ones.
 
-**Privacy text.** It needs a line. Not published; the owner decides. Section on cookies, now: "It keeps your sign-in securely on your device." Proposed:
+**Privacy text.** It needs a line. The owner approved the words on 26 Dec 2026; they are in `docs/legal/drafts/phase-7/PRIVACY.md`. Not published yet. Section on cookies, now: "It keeps your sign-in securely on your device." Approved:
 
 ```
 It keeps your sign-in and a copy of your own profile on your phone, encrypted, so that RunLime also opens without a connection. The copy is removed when you sign out or delete your account.
@@ -122,7 +122,7 @@ It keeps your sign-in and a copy of your own profile on your phone, encrypted, s
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
 | CI | Passed on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). Running on `895485a` ([51993898444](https://github.com/NickPittsTT/RunLime/actions/runs/51993898444)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
-| Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third is Part 4's fault: RunLime was closed by the screen change while in airplane mode |
+| Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third was the date of birth question of Part 4 |
 | Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; running again on `fa926cb` |
 | Emulator on `92a552b` (same app code) | Android 14 and 16: menu, race plan and folded lists. Running |
 

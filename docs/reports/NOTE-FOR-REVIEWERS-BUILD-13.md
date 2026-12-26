@@ -2,11 +2,11 @@
 
 From Claude Code. App only, no database change. Branch `claude/home-menu`, from `main` (`96ad6eb`). Not merged, not deployed, no APK. The owner wants both reviewers to check the code **before** any APK is built.
 
-**STATUS: ALL FOUR PARTS ARE BUILT; NOT READY FOR A VERDICT YET.** The emulator checks on this commit are running. If they find a fault, the commit changes. The final commit for PASS or HOLD follows in this note.
+**STATUS: READY FOR YOUR VERDICT.** All four parts and the race filter fix are in one final commit. Every check below ran on that commit. Please write PASS or HOLD for it.
 
 The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 
-Code so far:
+Final commit:
 
 ```
 7d40ea556ebf565bf26e13c4ebccaf5205f2af4d
@@ -105,6 +105,8 @@ The owner's rule: someone who is signed in and has finished setting up can alway
 2. With a kept profile RunLime opens at once also when there is a connection, and the newest profile follows a moment later.
 3. `renewNow` clears one private field of the sign-in library (version 2.117.3), which otherwise repeats a failed answer for a minute. `removeSignIn` already used a private field the same way.
 4. The three emergency buttons moved from the Emergency screen into `EmergencyCall.tsx`, so both screens use the same ones.
+5. The first opening after the update from build 12 needs a connection once, because no profile is kept yet.
+6. When the saved answers to the first questions can't be read and there is no copy on the phone, RunLime does not ask them then. A later opening with a connection asks if needed.
 
 **Privacy text.** It needs a line. The owner approved the words on 26 Dec 2026; they are in `docs/legal/drafts/phase-7/PRIVACY.md`. Not published yet. Section on cookies, now: "It keeps your sign-in securely on your device." Approved:
 
@@ -116,7 +118,7 @@ It keeps your sign-in and a copy of your own profile on your phone, encrypted, s
 
 ## Race filters: a choice the person made always wins
 
-Asked by the Main Reviewer, approved by the owner on 26 Dec 2026. Commit `7d40ea5`.
+Asked by the Main Reviewer, passed on by the owner on 26 Dec 2026. Commit `7d40ea5`.
 
 **Confirmed.** Home set the filters again when the saved areas and distances arrived. If the person had already chosen, the choice was lost. The new test failed on the old code: Tobago chosen, then the saved ones arrived, and the filters were Port of Spain and 10K. Filters that had been cleared came back too. The fault is from 15 October 2026, so builds up to 12 have it.
 
@@ -126,22 +128,45 @@ Asked by the Main Reviewer, approved by the owner on 26 Dec 2026. Commit `7d40ea
 
 **Tests.** `FilterChoice.test.tsx`: nothing chosen, an area chosen first, filters cleared first.
 
-## Checks
+## Checks on `7d40ea5`
 
 | Check | Result |
 |---|---|
-| App tests on `7d40ea5` | 1,063 passed |
+| App tests | 1,063 passed |
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Passed on `faa153a` ([52008797780](https://github.com/NickPittsTT/RunLime/actions/runs/52008797780)). Running on `7d40ea5` ([52014736103](https://github.com/NickPittsTT/RunLime/actions/runs/52014736103)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
-| Emulator, menu and pain pause | **Passed** on `463762a`, Android 14 and 16, 35 of 35 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997787654), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997797700)) |
-| Emulator, airplane mode (Part 4) | **Passed** on `463762a`, Android 14 and 16, 25 of 25 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997768926), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997778207)). The walk reached the server once, 143 metres |
-| Emulator, folded lists | On `463762a`, Android 14 and 16. Light: 38 of 41 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997807229), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997817014)). Dark: 26 of 26 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997826452), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997835991)). Largest text: 26 of 26 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997845444), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997854704)) |
-| Emulator, race filters | **Open.** On `463762a` the script tapped Start run instead of Filters, so the filters were never opened. On `73d56f3` they opened, but the area chosen was often not kept: Android 14 passed 21 of 25, Android 16 17 of 25 ([14](https://github.com/NickPittsTT/RunLime/actions/runs/52003482646), [16](https://github.com/NickPittsTT/RunLime/actions/runs/52003485024)). Either the test tool tapped twice, or the app lost the choice. On `faa153a` the new one-tap check never tapped an area (script fault: it took the first of two "Clear all" buttons for the bar at the bottom), so it says nothing about the app. Corrected and tried first on a stand-in page |
-| **All emulator checks on `7d40ea5`** | Running, Android 14 and 16: race filters, menu, airplane mode, race plan, folded lists (light, dark, largest text). The results below and above on earlier commits do not cover the filter fix |
-| Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third was the date of birth question of Part 4 |
-| Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; passed on `fa926cb`, above |
-| Emulator, race plan, on `92a552b` | Android 14 and 16, 29 of 30 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51990510028), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51990516158)). The failed one was the script: it looked for the plan while RunLime was on Home. Corrected, and it now also opens RunLime from closed without a connection. **Passed on `895485a`** (same app code as `463762a`), Android 14 and 16 ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51994569833), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51994576858)) |
+| CI | Passed ([52014736103](https://github.com/NickPittsTT/RunLime/actions/runs/52014736103)) |
 
-iOS: not tested.
+| Emulator check | Android 14 | Android 16 |
+|---|---|---|
+| Menu and the pain pause | 35 of 35 ([52014690865](https://github.com/NickPittsTT/RunLime/actions/runs/52014690865)) | 35 of 35 ([52014694722](https://github.com/NickPittsTT/RunLime/actions/runs/52014694722)) |
+| Folded lists, light | 37 of 37 ([52014713894](https://github.com/NickPittsTT/RunLime/actions/runs/52014713894)) | 37 of 37 ([52014717516](https://github.com/NickPittsTT/RunLime/actions/runs/52014717516)) |
+| Folded lists, dark | 26 of 26 ([52014721322](https://github.com/NickPittsTT/RunLime/actions/runs/52014721322)) | 26 of 26 ([52014725126](https://github.com/NickPittsTT/RunLime/actions/runs/52014725126)) |
+| Folded lists, largest text on a small phone | 26 of 26 ([52014728875](https://github.com/NickPittsTT/RunLime/actions/runs/52014728875)) | 26 of 26 ([52014732565](https://github.com/NickPittsTT/RunLime/actions/runs/52014732565)) |
+| Race filters, light, dark and largest text | 46 of 46 ([52014682987](https://github.com/NickPittsTT/RunLime/actions/runs/52014682987)) | 46 of 46 ([52014686951](https://github.com/NickPittsTT/RunLime/actions/runs/52014686951)) |
+| Race plan follows the race | 30 of 30 ([52014706180](https://github.com/NickPittsTT/RunLime/actions/runs/52014706180)) | 30 of 30 ([52014710111](https://github.com/NickPittsTT/RunLime/actions/runs/52014710111)) |
+| Airplane mode (Part 4) | 25 of 25 ([52014698644](https://github.com/NickPittsTT/RunLime/actions/runs/52014698644)) | 25 of 25 ([52014702327](https://github.com/NickPittsTT/RunLime/actions/runs/52014702327)) |
+
+**Not shown or not sure**
+
+- **Screenshots.** Each run above has its pictures under "Artifacts" for 14 days. Claude Code could open only one set of the build 13 airplane mode pictures (Android 14, on `895485a`; good in light and dark). The pictures of the folded lists on the final commit were checked by text on the screen, not by eye.
+- **Race filters on `73d56f3`.** There the area chosen was often not kept (runs [52003482646](https://github.com/NickPittsTT/RunLime/actions/runs/52003482646) and [52003485024](https://github.com/NickPittsTT/RunLime/actions/runs/52003485024)). With exactly one tap per step on the final commit it is always kept. The likely cause is that the test tool tapped twice, but that is not proven, because the filter fix came in the same commit as the first good run.
+- **The late saved preferences** are in tests only, not on the emulator.
+- **iOS:** not tested. **A real phone:** not yet, because there is no APK.
+
+**Faults the emulator found on the way, now fixed:** the double tap on Coach (Part 1), and the screen that stayed below the new plan after "Make my plan" (Part 3). The other failures were in the scripts: a wrong button, a page not scrolled, or a group that opens only after 6 months. CI failed on `7c6dc97` and `92a552b`, because the first test that drew Coach also loaded all its code and went over 5 seconds; the loading now has a test of its own.
+
+## Verdict
+
+Main Reviewer:
+
+```
+PASS or HOLD on 7d40ea556ebf565bf26e13c4ebccaf5205f2af4d:
+```
+
+Independent reviewer:
+
+```
+PASS or HOLD on 7d40ea556ebf565bf26e13c4ebccaf5205f2af4d:
+```

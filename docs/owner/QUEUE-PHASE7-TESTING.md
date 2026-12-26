@@ -315,3 +315,54 @@ Read in the code at 96ad6eb; app tests run again there: 907 of 907.
 | Bell and inbox refresh, "Show it again" fix, RL icon | Yes |
 
 Agreed to wait until after the pilot, so not in build 12 and not in the B12-1 fix: past races, retired shoes, race page photos and sponsors, Help and legal, Advanced stats, Milestones folds, filters, Settings, Profile, club members, admin pages. The owner was asked whether that still stands.
+
+## Build 13 (owner, 26 Dec 12:53 TT): all ten held app folds go in now
+
+He chose all ten, against the Main Reviewer's advice (after the pilot), because build 13 is the build he wants to give to testers. This replaces "after the pilot" for the app screens only; the website stays as it is. Build 13 = B12-1 + the ten folds + any faults from the build 12 tests. The message below replaces the B12-1 message of 12:41 TT.
+
+Main Reviewer's conditions: build 12 key steps go on now; no APK before both reviews and his yes; the PC-4 wording is corrected before testers join.
+
+```
+This note REPLACES my earlier B12-1 note. If you have already started on that one, carry on and add Part 2.
+
+I am testing build 12. I agreed the following with my Main Reviewer. It becomes build 13, the build I want to give to testers.
+
+Work on a new branch from main (96ad6eb). Make Part 1 and Part 2 separate commits, so that each can be reviewed by itself.
+
+PART 1: HOME AND THE SIDE MENU (B12-1)
+
+My rule: every button on Home must work the same as the same item in the side menu.
+
+1. COACH ON HOME. The Coach button opens the side menu with the Coach group already folded open. It must not go straight to the set-up questions. "Build my exercise plan" still opens the questions.
+2. MILESTONES. Add "Milestones, reviews and this month's challenge" to the Coach group. It must work without a plan. Someone who has not accepted the Coach safety notice sees that notice first and then goes on to Milestones, the same way as the Workout library. Not "Open Coach first". The screens it links to must also work without a plan: no crash and no dead end.
+3. NEW-RACE ALERTS. Add it to the Races group in the side menu. Same screen as the Home button.
+4. SEASON BUTTON ON HOME. It opens the season itself, without asking for a plan first. The safety notice comes first if it is not accepted. If I am paused for pain, the pause and Resume Coach show there, and no guided session can start. Use the season card that exists already. When there is a season, it also gets a place in the Coach group.
+5. "Share a race photo" stays as it is.
+
+PART 2: FOLDING LISTS IN THE APP
+
+I have decided to do these now and not after the pilot. Use the same fold heading as Plans and the Workout library. Layout only: no words, data or rules change unless I say so here.
+
+1. MY RACES. Coming up stays open. Past races folds, with a count. If there is nothing coming up, Past races starts open.
+2. SHOES. Current shoes stay open. Retired shoes folds, with a count. If there are only retired shoes, it starts open.
+3. RACE PAGE. The first flyer or photo stays visible. Any others fold under "More photos", with a count. Sponsors folds, with a count. Never fold the race status, date, place, check-in, registration, organiser contact, safety or emergency information.
+4. HELP AND LEGAL. Contact support and Report a safety concern stay visible. The policies fold together. Follow RunLime folds separately.
+5. ADVANCED STATS. The summary at the top and the active weeks stay open. Recent weeks and months, Year in review, Your recorded run paces, and Finish estimates each fold.
+6. MILESTONES. This month's challenge, any review that is due and the newest milestone stay open. Older milestones fold, with a count. The switch that turns milestones on or off stays easy to find.
+7. RACE FILTERS. Areas folds and shows how many are chosen. All, None, Clear and choosing several still work, and choices are never lost when it closes. Distances and More stay open.
+8. SETTINGS. Group into Account, Your data, and Help. These stay visible and are never folded: Notification settings, Emergency contacts, Manage or cancel subscription, Report a safety concern, Delete account, and the pilot survey when it is open.
+9. PROFILE. Remove the links that are also in Settings and put one Settings link in their place. Keep Followers and following, Edit profile and privacy, and Sign out. Before you remove a link, check that it really is in Settings.
+10. CLUB PAGE. Members folds, with a count. Requests to join and the leader's actions stay visible.
+
+FOR ALL FOLDS: a heading never shows when it has nothing in it. The count is right while it is closed. The heading you open stays in view. What someone has typed or chosen is kept when a fold closes. An error inside a closed fold opens it. Links and notices that lead to something inside a fold still land on it. It works with TalkBack, large text, small phones, and light and dark. This is for every phone, not only mine.
+
+NEVER FOLD: Emergency, the pain pause, check-in, notices that a race is postponed, cancelled or back on, and the run screen.
+
+KEEP: the pain pause rules, side menu groups closed when the menu is opened normally with one open at a time, the guard against a double tap when the menu opens, and everything hidden as today when a feature is switched off.
+
+NOT IN THIS BUILD: the website and admin pages stay as they are. No other new features or clean-up. No database change. If you find you need one, stop and ask me.
+
+TESTS: every Home button against its side menu item, with and without a plan, before and after the safety notice, and while paused for pain. Every fold with nothing, one item and many items. Android 14 and 16 emulator checks, with screenshots of each changed screen closed and open, one set in large text.
+
+THEN: give me the exact commit for both reviewers, the checks and the number of Expo builds left this month. Do NOT merge and do NOT build an APK yet. I am still testing build 12 and may add faults to this same fix. There will be ONE APK, build 13, after both reviewers pass it and I say yes.
+```

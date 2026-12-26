@@ -2,14 +2,14 @@
 
 From Claude Code. App only, no database change. Branch `claude/home-menu`, from `main` (`96ad6eb`). Not merged, not deployed, no APK. The owner wants both reviewers to check the code **before** any APK is built.
 
-**STATUS: ALL THREE PARTS ARE BUILT; NOT READY FOR A VERDICT YET.** The emulator checks on this commit are running. If they find a fault, the commit changes. The final commit for PASS or HOLD follows in this note.
+**STATUS: ALL FOUR PARTS ARE BUILT; NOT READY FOR A VERDICT YET.** The emulator checks on this commit are running. If they find a fault, the commit changes. The final commit for PASS or HOLD follows in this note.
 
 The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 
 Code so far:
 
 ```
-fa926cba67b57480640a0150cfa88cd8e377be96
+895485a0304a4c3b4cc0f6e27dbdfe31296acf35
 ```
 
 | Part | Commits |
@@ -17,10 +17,11 @@ fa926cba67b57480640a0150cfa88cd8e377be96
 | 1. Home and the side menu (B12-1) | `ce33054`, `8e8053b` (test), `c41b84e` (double-tap guard) |
 | 2. Folding lists | `dd14dc6` (items 1 to 6), `2f49568` (items 7 to 10) |
 | 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers), `92a552b` (the level question after 14 days off) |
+| 4. Opening without a connection (B12-3) | `895485a` |
 | Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests) |
 
 ```
-git diff 96ad6eb..fa926cb -- apps packages scripts .github
+git diff 96ad6eb..895485a -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -75,20 +76,53 @@ Fold headings with counts on My races, Shoes, race page, Help and legal, Advance
 10. With Coach switched off, the race page has no "Training plan" link.
 11. Not on the emulator, only in tests: the 14 days, midnight, and a list of older milestones.
 
-## Found, not changed: opening RunLime with no connection
+## Part 4 (B12-3): opening RunLime without a connection
 
-Also in build 12 and on `main`. When RunLime is opened from closed with no connection, a signed-in person gets "Finish setting up: What is your date of birth?" and not the app. Seen on the Android 14 and 16 emulators. Cause: `session.tsx`, `loadProfile`: a failed read of the profile while loading counts as "no profile yet". It is outside build 13, so it waits for the owner's decision.
+The owner's rule: someone who is signed in and has finished setting up can always open RunLime, with or without a connection. Commit `895485a`.
+
+**Three faults, not one.** The Main Reviewer confirmed the first; the other two came up in the sign-in library's code.
+
+| Fault in build 12 | Fix |
+|---|---|
+| A failed read of the profile counted as "no profile yet", so the date of birth question came | Only an answer of the server for this very account counts (`session.tsx`, `readProfile`) |
+| With an **expired** sign-in and no connection, the library waits up to 30 seconds and then says "nobody is signed in", so the welcome screen came; Home could also send the person to the first questions | RunLime reads the saved sign-in itself (`savedSignIn`). Only the library's "signed out" event ends it. Preferences that can't be read no longer mean "not answered" |
+| Signing out with an expired sign-in and no connection left the saved sign-in on the phone | It is always removed, as in PC-5 |
+
+| Owner's point | How it works |
+|---|---|
+| 1. Kept profile | `keptProfile.ts`: in the encrypted store, under the account's own key, written only from the server's answer. RunLime opens with it at once. After a failed read it asks again every 15 seconds and when it comes to the front; the waiting runs upload then too |
+| 2. Finish setting up | Only after the server answered "no profile". The question is never sent as a visitor, because a visitor always gets an empty answer |
+| 3. Nothing kept, no answer | `no-connection.tsx`: "RunLime can't be reached", Try again, 811, 999 and 990. After a failed read, or after 10 seconds. It opens by itself when the answer comes |
+| 4. Run, recording, saving, Emergency, Coach | They already worked without a connection once RunLime was open. Pain pause rules not touched |
+| 5. Expired sign-in | Not signed out. While the sign-in is renewed, only a real refusal of the sign-in server ends it; a Wi-Fi login page or "too many requests" does not (`signInFetch`) |
+| 6. Removal | At sign-out (also when Coach is kept), at deletion, when another account signs in, and when the server ends the sign-in. A failed removal is finished at the next opening |
+| 7. 18+ and blocked accounts | The checks are not touched. No kept profile without a server answer that there is one. "Gone" or "blocked" ends the sign-in and removes the kept profile |
+
+**Please judge**
+
+1. A blocked or deleted account is refused when its sign-in is renewed, so up to 1 hour after the block, as today. Without a connection it opens with the kept profile until then.
+2. With a kept profile RunLime opens at once also when there is a connection, and the newest profile follows a moment later.
+3. `renewNow` clears one private field of the sign-in library (version 2.117.3), which otherwise repeats a failed answer for a minute. `removeSignIn` already used a private field the same way.
+4. The three emergency buttons moved from the Emergency screen into `EmergencyCall.tsx`, so both screens use the same ones.
+
+**Privacy text.** It needs a line. Not published; the owner decides. Section on cookies, now: "It keeps your sign-in securely on your device." Proposed:
+
+```
+It keeps your sign-in and a copy of your own profile on your phone, encrypted, so that RunLime also opens without a connection. The copy is removed when you sign out or delete your account.
+```
+
+**Tests.** `OpensWithoutConnection.test.tsx`: 27 tests with the real sign-in library: no connection, very slow, server error, back while open, expired, two accounts, sign-out, no profile yet, a walk still recording. Deletion is in `AccountData.test.ts`. The new emulator check `phase7-offline` does the owner's steps in airplane mode.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| App tests on `fa926cb` | 1,032 passed |
+| App tests on `895485a` | 1,060 passed |
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Running on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
-| Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third is the fault with no connection, above |
+| CI | Passed on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). Running on `895485a` ([51993898444](https://github.com/NickPittsTT/RunLime/actions/runs/51993898444)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
+| Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third is Part 4's fault: RunLime was closed by the screen change while in airplane mode |
 | Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; running again on `fa926cb` |
 | Emulator on `92a552b` (same app code) | Android 14 and 16: menu, race plan and folded lists. Running |
 

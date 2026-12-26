@@ -9,7 +9,7 @@ The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 Code so far:
 
 ```
-463762a841a51e32c702716033a2166ae6f8cb89
+73d56f325fbd80006c1742478cbd40ef8e6de004
 ```
 
 | Part | Commits |
@@ -18,10 +18,10 @@ Code so far:
 | 2. Folding lists | `dd14dc6` (items 1 to 6), `2f49568` (items 7 to 10) |
 | 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers), `92a552b` (the level question after 14 days off) |
 | 4. Opening without a connection (B12-3) | `895485a` |
-| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests), `463762a` |
+| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests), `463762a`, `73d56f3` |
 
 ```
-git diff 96ad6eb..463762a -- apps packages scripts .github
+git diff 96ad6eb..73d56f3 -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -121,10 +121,12 @@ It keeps your sign-in and a copy of your own profile on your phone, encrypted, s
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Passed on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). Passed on `895485a` ([51993898444](https://github.com/NickPittsTT/RunLime/actions/runs/51993898444)). Running on `463762a` ([51997863637](https://github.com/NickPittsTT/RunLime/actions/runs/51997863637)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
-| Emulator, menu and pain pause, on `fa926cb` | Android 14 and 16, 35 of 35 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51991624485), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51991630815)). Repeated on `463762a`: running |
-| Emulator, airplane mode (Part 4), on `895485a` | Android 14 and 16, 24 of 25 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51993885552), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51993891965)). All the owner's steps passed. The failed one was the script: "Save walk" was below the map. Repeated on `463762a`: running |
-| Emulator, folded lists, on `463762a` | Running, in three parts side by side (light, dark, largest text). The earlier runs were stopped by Claude Code before they ended, so there is no result yet |
+| CI | Passed on `463762a` ([51997863637](https://github.com/NickPittsTT/RunLime/actions/runs/51997863637)). Running on `73d56f3` ([52003487224](https://github.com/NickPittsTT/RunLime/actions/runs/52003487224)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
+| Emulator, menu and pain pause | **Passed** on `463762a`, Android 14 and 16, 35 of 35 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997787654), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997797700)) |
+| Emulator, airplane mode (Part 4) | **Passed** on `463762a`, Android 14 and 16, 25 of 25 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997768926), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997778207)). The walk reached the server once, 143 metres |
+| Emulator, folded lists | On `463762a`, Android 14 and 16. Light: 38 of 41 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997807229), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997817014)). Dark: 26 of 26 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997826452), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997835991)). Largest text: 26 of 26 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997845444), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997854704)) |
+| Emulator, race filters | The 3 failures above, and an unchecked step in the largest-text runs, were the script: Filters was half under the Start run button, so it tapped Start run. New check in light, dark and largest text, running on `73d56f3` ([14](https://github.com/NickPittsTT/RunLime/actions/runs/52003482646), [16](https://github.com/NickPittsTT/RunLime/actions/runs/52003485024)) |
+| App code | `463762a` and `73d56f3` change only check scripts and the workflow. No app file changed after `895485a` |
 | Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third was the date of birth question of Part 4 |
 | Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; passed on `fa926cb`, above |
 | Emulator, race plan, on `92a552b` | Android 14 and 16, 29 of 30 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51990510028), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51990516158)). The failed one was the script: it looked for the plan while RunLime was on Home. Corrected, and it now also opens RunLime from closed without a connection. **Passed on `895485a`** (same app code as `463762a`), Android 14 and 16 ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51994569833), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51994576858)) |

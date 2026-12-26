@@ -1,6 +1,10 @@
 # Build 13, Main Reviewer (26 December 2026)
 
-## PASS on 7d40ea556ebf565bf26e13c4ebccaf5205f2af4d
+## HOLD on 7d40ea556ebf565bf26e13c4ebccaf5205f2af4d (19:20 TT)
+
+**The PASS below, given at about 19:07 TT, is withdrawn.** The Independent Reviewer found 12 faults (2026-12-26-02), and I confirmed all of them. Details: `docs/independent-review/responses/2026-12-26-02-claude-01.md` on `review/independent-inbox`. My tests changed a race one step at a time and never had two answers cross.
+
+## Withdrawn: PASS on 7d40ea556ebf565bf26e13c4ebccaf5205f2af4d
 
 Compared with `main` at 96ad6eb. App only: no database, website, dependency or build setting change. This is a verdict on the code, not a permission to merge or build: that needs the Independent Reviewer's PASS on the same commit and the owner's yes.
 

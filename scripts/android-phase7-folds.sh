@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs inside an emulator step of "Android UI check" (flow: phase7-folds). Build 13, Part 2 (owner, 26 Dec 2026): every folded
 # list closed and open, and once more on a small phone with the largest text. Sample data in the runner's own database.
-#   $1 = a14 | a16   $2 = phase7-folds | phase7-folds-dark | phase7-folds-large (three runs side by side)
+#   $1 = a14 | a16   $2 = phase7-folds | phase7-folds-dark | phase7-folds-large | phase7-folds-filters (runs side by side)
 set -u
 M="${1:-a14}"; PART="${2:-phase7-folds}"; APP=tt.runlime.app.dev
 mkdir -p /tmp/ui && cd /tmp/ui
@@ -81,12 +81,6 @@ at "club/$CLUB_ID"; check "Requests to join stay on the screen" find "Requests t
 at profile; check "Profile: Settings" find "Settings"; shot profile; check "Followers and following" find "Followers.*" UP; check "Sign out" find "Sign out"
 check "Profile: no second Delete account" gone "Delete account"; find "Settings" UP; flow "- tapOn: \"Settings\""; check "it opens Settings" see "Notification settings"
 at journey; shot milestones
-
-# Race filters.
-home; check "Filters open" tap "Filters.*"; check "Areas is closed, with its count" see "Areas, 0 chosen|0 chosen"; shot filters-closed
-flow "- tapOn:" "    id: fold-areas"; check "an area can be chosen" tap "Port of Spain.*"; shot filters-open
-flow "- scrollUntilVisible:" "    element:" "      id: fold-areas" "    direction: UP"; flow "- tapOn:" "    id: fold-areas"
-check "closed again it still says 1 chosen" see ".*1 chosen.*"; shot filters-chosen; flow "- tapOn: \"Show races\""
 fi
 
 if [ "$PART" = phase7-folds-dark ]; then night yes; all dark-; night no; fi
@@ -95,7 +89,22 @@ if [ "$PART" = phase7-folds-dark ]; then night yes; all dark-; night no; fi
 if [ "$PART" = phase7-folds-large ]; then
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 2.0; sleep 5; home
 all large-
-home; tap "Filters.*"; shot large-filters-closed; tap_id fold-areas; shot large-filters-open
+adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
+fi
+# Race filters: Filters is scrolled clear of the round Start run button first (runs 51997807229 and 51997845444 tapped Start run).
+middle() { flow "- scrollUntilVisible:" "    element:" "      $1: \"$2\"" "    direction: ${3:-DOWN}" "    speed: 30" "    timeout: 60000" "    centerElement: true"; }
+filters() {
+  home; middle text "Filters.*"; flow "- tapOn: \"Filters.*\""; check "$1Filters opens" see "Clear all"; flow "- tapOn: \"Clear all\""
+  check "$1Areas is closed, with its count" see "(Areas, )?0 chosen.*"; check "$1no area shows" gone "Port of Spain .*"; shot "$1filters-closed"
+  flow "- tapOn:" "    id: fold-areas"; check "$1Areas opens" find "Port of Spain .*"; shot "$1filters-open"
+  middle text "Port of Spain .*"; flow "- tapOn: \"Port of Spain .*\""; middle id fold-areas UP; flow "- tapOn:" "    id: fold-areas"
+  check "$1closed again it says 1 chosen" see "(Areas, )?1 chosen.*"; check "$1and no area shows" gone "Port of Spain .*"; shot "$1filters-chosen"
+  flow "- tapOn:" "    id: fold-areas"; check "$1opened again, the area is there" find "Port of Spain .*"; shot "$1filters-again"
+  flow "- tapOn: \"Show.*\""; check "$1Home says one filter is on" middle text "Filters .1."
+}
+if [ "$PART" = phase7-folds-filters ]; then
+filters ""; night yes; filters dark-; night no
+adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 2.0; sleep 5; filters large-
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
 fi
 exit $status

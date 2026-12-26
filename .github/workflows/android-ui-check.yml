@@ -35,7 +35,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon, phase7-menu, phase7-raceplan, phase7-folds, phase7-folds-dark, phase7-folds-large, phase7-offline]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen, phase7-icon, phase7-menu, phase7-raceplan, phase7-folds, phase7-folds-dark, phase7-folds-large, phase7-folds-filters, phase7-offline]
         default: report-keyboard
       android:
         description: "phase7-* only: one Android version per run, so each has its own log and they run side by side"

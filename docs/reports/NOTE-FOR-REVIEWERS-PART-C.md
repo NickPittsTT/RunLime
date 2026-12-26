@@ -2,7 +2,7 @@
 
 From Claude Code. App changes, plus one small database change. Not merged, not deployed, no APK.
 
-**STATUS: NEW CANDIDATE after the HOLD on `02589e6`; ready for both reviewers, with item 10 (lock screen) OPEN.** It needs a PASS from the Main Reviewer and from the Independent Reviewer, and then the owner's yes.
+**STATUS: PASS from both reviewers and the owner's yes on `f9bea2f`; merged and on staging since 26 Dec 2026.** Item 10 (lock screen) stays OPEN.
 
 Verdict, each reviewer on their own branch, one of:
 

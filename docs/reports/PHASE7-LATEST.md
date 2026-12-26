@@ -11,13 +11,36 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Owner's message of 26 Dec 2026: build 12 on staging, RL icon, one APK
+
+| Part | Status |
+|---|---|
+| **1. Build 12 on staging** | **Done, 26 Dec.** PASS of both reviewers and the owner's yes on `f9bea2f`. Backup with restore test [51967643574](https://github.com/NickPittsTT/RunLime/actions/runs/51967643574): 108 tables, 2,870 rows match. `main` moved to exactly `f9bea2f59c7612cbde1b67ada8ef15bd67e114a1`. Database deploy [51967988238](https://github.com/NickPittsTT/RunLime/actions/runs/51967988238) (one change: race alerts stay free) and website deploy [51967988216](https://github.com/NickPittsTT/RunLime/actions/runs/51967988216) passed |
+| **Build 11 with it** | **Works.** The real build 11 APK on an Android 14 emulator against staging, [51969925344](https://github.com/NickPittsTT/RunLime/actions/runs/51969925344), 11 of 11: sign-in with a code, calendar and a race page, notices (a new one came in on the phone by itself, and in the inbox), emergency link (made, readable in a browser, empty after Stop). The first try [51968645550](https://github.com/NickPittsTT/RunLime/actions/runs/51968645550) failed on two mistakes in the new check script, not in the app |
+| **2. RL icon (NI-1)** | **Ready for both reviewers.** CI [51968868268](https://github.com/NickPittsTT/RunLime/actions/runs/51968868268), Android 14 [51968870495](https://github.com/NickPittsTT/RunLime/actions/runs/51968870495) and 16 [51968872398](https://github.com/NickPittsTT/RunLime/actions/runs/51968872398) passed. [Note with screenshots](NOTE-FOR-REVIEWERS-NOTIFICATION-ICON.md) |
+| **3. APK, build 12** | Waits for a PASS from both reviewers on the commit below. The owner's yes is given, for ONE build |
+
+Part 2 commit, directly on `f9bea2f`:
+
+```
+96ad6eb269ae792828a7567fcaead90c9c469724
+```
+
+**Check of build 11:** it used one throwaway account, deleted afterwards, and made no race: a race on staging now sends "New race on the calendar" to every phone. The older staging checks that make a test race would do that too; not run since.
+
+**Seen, not changed:** an inbox that is already open does not show a new notice until it is pulled down or opened again.
+
+**Item 10 (lock screen) stays OPEN.** The owner, build 11, 26 Dec: a new race showed after about 2 minutes locked; postponed and cancelled arrived. Not tested: 30 minutes locked, and chat. Both on build 12.
+
+---
+
 ## Owner's message of 25 Dec 2026: Parts A, B and C
 
 | Part | Status |
 |---|---|
 | **A. Midnight fix** | **Done, 25 Dec.** PASS on `dc0c0c8`. Backup with restore test [51782051088](https://github.com/NickPittsTT/RunLime/actions/runs/51782051088): 107 tables, 2,811 rows match. `main` moved to exactly `dc0c0c89bfb7a35140591ea1cdf40e14330f4a0f`. Database deploy [51782393375](https://github.com/NickPittsTT/RunLime/actions/runs/51782393375) passed, one change. No APK |
 | **B. Server fixes** | **Done, 25 Dec.** PASS and the owner's yes on `ac3c9c4`. Backup with restore test [51786214882](https://github.com/NickPittsTT/RunLime/actions/runs/51786214882): 107 tables, 2,819 rows match. `main` moved to exactly `ac3c9c42e801aa07b8882e08fa33b5d66558449c`. Database deploy [51786522743](https://github.com/NickPittsTT/RunLime/actions/runs/51786522743) passed. No APK. [Note](NOTE-FOR-REVIEWERS-PART-B.md) |
-| **C. Build 12** | HOLD on `02589e6` answered: the pain pause is now apart from ordinary saves, with its own number (IR12-02), and tested. **New candidate below, ready for both reviewers.** Item 10 (lock screen) stays **OPEN** until the phone test. [Note for the reviewers](NOTE-FOR-REVIEWERS-PART-C.md). Not merged, not deployed, no APK |
+| **C. Build 12** | **On staging, 26 Dec** (above). [Note for the reviewers](NOTE-FOR-REVIEWERS-PART-C.md). Item 10 (lock screen) stays **OPEN** |
 
 Part C candidate:
 

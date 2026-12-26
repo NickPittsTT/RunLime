@@ -262,3 +262,5 @@ Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 - 17:20 TT, 25 Dec: build 12 has a PASS from both reviewers at f9bea2f. Next: owner's yes (backup, merge, database deploy), lock-screen phone test on build 11, then the APK. PC-4 (old wording on live sharing in five drafts) before the pilot. Trainer's list: a pain answer counts as "hard" when its week closes after a Resume.
 
 - 26 Dec, 11:05 TT: **NI-1** goes in before the build 12 APK: RL notification icon, choice A, on top of f9bea2f as a commit of its own. Every RunLime notice must use it, on any Android phone. Lock screen: a race notice showed on the owner's locked phone after about 2 minutes locked; the 30-minute test is still to come. Item 10 stays OPEN.
+
+- 26 Dec, 11:21 TT: item 10 moves to build 12: on the owner's phone and on a second Android phone, a race notice and a chat notice after at least 30 minutes locked. The owner installs build 12 first and does the key steps before the second phone gets it.

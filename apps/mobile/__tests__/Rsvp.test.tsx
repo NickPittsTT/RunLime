@@ -125,6 +125,8 @@ describe('My races (M20)', () => {
     });
     render(<MyRacesScreen />);
     expect(await screen.findByText('Coming up')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Old Fun Run/ })).toBeNull(); // past races are folded
+    fireEvent.press(screen.getByRole('button', { name: 'Past races, 1 race' }));
     const names = screen.getAllByRole('button').map((b) => b.props.accessibilityLabel as string).filter((l) => /5K|10K|Fun Run/.test(l ?? ''));
     expect(names.map((n) => n.split(',')[0])).toEqual(['Soon 5K', 'Later 10K', 'Old Fun Run']);
     expect(screen.getByText('Going · 2 adults, 1 child')).toBeTruthy();
@@ -132,6 +134,13 @@ describe('My races (M20)', () => {
     expect(screen.getByText('Past races')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: /^Soon 5K/ }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/race/[id]', params: { id: 'soon' } });
+  });
+  it('nothing coming up: past races start open', async () => {
+    backend({ myRaces: [{ status: 'going', adults: 1, children: 0, events: race('old', -30, { name: 'Old Fun Run' }) }] });
+    render(<MyRacesScreen />);
+    expect(await screen.findByRole('button', { name: /^Old Fun Run/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Past races, 1 race' }).props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.queryByText('Coming up')).toBeNull();
   });
   it('empty state points back to the calendar', async () => {
     backend();

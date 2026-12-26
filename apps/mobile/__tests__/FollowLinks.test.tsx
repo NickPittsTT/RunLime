@@ -21,7 +21,8 @@ describe('Follow RunLime (6.5)', () => {
     ];
     const spy = jest.spyOn(Linking, 'openURL').mockResolvedValue(true);
     render(<LegalScreen />);
-    fireEvent.press(await screen.findByRole('button', { name: 'RunLime on Instagram' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Follow RunLime' })); // folded at first
+    fireEvent.press(screen.getByRole('button', { name: 'RunLime on Instagram' }));
     expect(spy).toHaveBeenCalledWith('https://instagram.com/runlime');
     expect(screen.queryByRole('button', { name: 'RunLime on X' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'RunLime on TikTok' })).toBeNull();

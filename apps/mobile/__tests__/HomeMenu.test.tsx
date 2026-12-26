@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { type ComponentType } from 'react';
-import { coachRules, seasonContent } from '@runlime/shared/training';
+import { coachLibrary, coachRules, seasonContent } from '@runlime/shared/training';
 import CoachScreen from '../app/(app)/coach';
 import EventPlanScreen from '../app/(app)/event-plan';
 import HomeScreen from '../app/(app)/index';
@@ -260,6 +260,18 @@ describe('the screens behind the Coach group, without a plan', () => {
     expect(mockPush).toHaveBeenLastCalledWith({ pathname: '/coach-review', params: { kind: 'year-2026' } });
     fireEvent.press(screen.getByText(w.whatsNext));
     expect(mockPush).toHaveBeenLastCalledWith('/whats-next');
+  });
+  it('Milestones: the newest stays in view, the older ones fold, and the switch stays beside them', async () => {
+    const d = accepted();
+    const [a, b, c] = coachLibrary().milestones.map(({ id }) => ({ id })) as unknown as [{ id: string }, { id: string }, { id: string }];
+    await saveCoach('alice', { ...d, milestones: { ...d.milestones, on: true, reached: { [a.id]: '2027-01-10', [b.id]: '', [c.id]: '2027-01-05' } } });
+    render(<JourneyScreen />);
+    expect(await screen.findByTestId(`milestone-${a.id}`)).toBeTruthy();
+    expect(screen.getByTestId('challenge-join')).toBeTruthy();
+    expect(screen.getByTestId('milestones-off')).toBeTruthy();
+    for (const m of [b, c]) expect(screen.queryByTestId(`milestone-${m.id}`)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Older milestones, 2 milestones' }));
+    for (const m of [a, b, c]) expect(screen.getAllByTestId(`milestone-${m.id}`)).toHaveLength(1);
   });
   it.each([['six-month', 'review-six'], ['year-2026', 'review-year']])('look back %s opens', async (kind, id) => {
     await saveCoach('alice', accepted());

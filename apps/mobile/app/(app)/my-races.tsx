@@ -2,6 +2,7 @@ import { RSVP_OPTIONS } from '@runlime/shared/community';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl } from 'react-native';
+import { Fold, countOf } from '@/components/FoldHeader';
 import { RaceCard } from '@/components/RaceCard';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
 import { useMyRaces, type MyRace } from '@/lib/rsvp';
@@ -45,10 +46,13 @@ export default function MyRacesScreen() {
       {upcoming.map((r) => (
         <RaceCard key={r.event.id} event={r.event} badge={groupText(r.rsvp)} onPress={() => open(r.event.id)} />
       ))}
-      {past.length > 0 ? <T variant="title">Past races</T> : null}
-      {past.map((r) => (
-        <RaceCard key={r.event.id} event={r.event} badge={groupText(r.rsvp)} onPress={() => open(r.event.id)} />
-      ))}
+      {past.length > 0 ? (
+        <Fold testID="past-races" title="Past races" detail={countOf(past.length, 'race')} startOpen={upcoming.length === 0}>
+          {past.map((r) => (
+            <RaceCard key={r.event.id} event={r.event} badge={groupText(r.rsvp)} onPress={() => open(r.event.id)} />
+          ))}
+        </Fold>
+      ) : null}
     </Screen>
   );
 }

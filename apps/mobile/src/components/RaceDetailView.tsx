@@ -3,6 +3,7 @@ import { calendarEntry, courseInfo, feeLabel, formatEventDate, formatEventTime, 
 import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { Image, Linking, RefreshControl, Share, View } from 'react-native';
+import { Fold, countOf } from '@/components/FoldHeader';
 import { OfficialResults } from '@/components/OfficialResults';
 import { RaceMap } from '@/components/RaceMap';
 import { CheckInPanel } from '@/components/CheckInPanel';
@@ -56,6 +57,17 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
   const unaffiliated = settingText(settings, 'events.unaffiliated_notice');
   const isListing = e.listing_source === 'runlime';
   const media = [...e.event_media].sort((a, b) => a.sort - b.sort);
+  // The first flyer or photo stays in view, and so does a picture of the route: it says where to be.
+  const more = media.filter((m) => m.kind !== 'route_map').slice(1);
+  const picture = (m: (typeof media)[number]) => (
+    <Image
+      key={m.id}
+      source={{ uri: eventMediaUrl(m.storage_path) }}
+      accessibilityLabel={m.alt_text ?? `${e.name} ${m.kind}`}
+      resizeMode="contain"
+      style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: c.surface }}
+    />
+  );
   const sponsors = [...e.event_sponsors].sort((a, b) => a.sort - b.sort);
   const web = raceWebUrl(e.slug);
   const postponed = postponementInfo(e);
@@ -162,22 +174,14 @@ export function RaceDetailView({ id, guest = false, onSignUp }: { id: string | u
       {media.length > 0 ? (
         <View style={{ gap: spacing.sm }}>
           <T variant="title">Flyer and photos</T>
-          {media.map((m) => (
-            <Image
-              key={m.id}
-              source={{ uri: eventMediaUrl(m.storage_path) }}
-              accessibilityLabel={m.alt_text ?? `${e.name} ${m.kind}`}
-              resizeMode="contain"
-              style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.md, backgroundColor: c.surface }}
-            />
-          ))}
+          {media.filter((m) => !more.includes(m)).map(picture)}
+          {more.length ? <Fold testID="race-more-photos" title="More photos" detail={countOf(more.length, 'photo')}>{more.map(picture)}</Fold> : null}
         </View>
       ) : null}
       {sponsors.length > 0 ? (
-        <View style={{ gap: 4 }}>
-          <T variant="title">Sponsors</T>
+        <Fold testID="race-sponsors" title="Sponsors" detail={countOf(sponsors.length, 'sponsor')}>
           {sponsors.map((s) => (s.url ? <LinkRow key={s.id} label={s.name} onPress={() => void WebBrowser.openBrowserAsync(s.url!)} /> : <T key={s.id}>{s.name}</T>))}
-        </View>
+        </Fold>
       ) : null}
       <T variant="caption">RunLime does not take registrations, entry fees or official times. Results and timing come from the organiser.</T>
       {updatedAt && !offline ? <T variant="caption">Updated {formatUpdated(updatedAt)}. Pull down to refresh.</T> : null}

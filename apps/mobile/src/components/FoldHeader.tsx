@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useContext, useEffect, useRef, type ComponentProps } from 'react';
+import { useContext, useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '@/lib/theme';
 import { RevealContext, T } from './ui';
@@ -53,5 +53,21 @@ export function FoldHeader({ title, icon, expanded, onPress, badge = 0, badgeTes
       {count ? <CountBadge count={count} testID={badgeTestID} /> : null}
       <Ionicons name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={c.inkMuted} />
     </Pressable>
+  );
+}
+
+/** "3 races": the count beside a folded heading. */
+export const countOf = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** One part of a screen that folds by itself (owner, 26 Dec 2026). Until it is tapped it follows `startOpen`. */
+export function Fold({ title, detail, startOpen = false, testID, children }: { title: string; detail?: string; startOpen?: boolean; testID: string; children: ReactNode }) {
+  const { c } = useTheme();
+  const [picked, setPicked] = useState<boolean>();
+  const open = picked ?? startOpen;
+  return (
+    <View style={{ gap: 10, borderTopWidth: 1, borderColor: c.border }}>
+      <FoldHeader testID={testID} title={title} detail={detail} expanded={open} onPress={() => setPicked(!open)} />
+      {open ? children : null}
+    </View>
   );
 }

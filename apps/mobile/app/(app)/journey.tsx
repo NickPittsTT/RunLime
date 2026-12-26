@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 import { challengeText, coachLibrary, coachRules, reviewYear, dateOf } from '@runlime/shared/training';
 import { CoachFirstOpen } from '@/components/CoachFirstOpen';
 import { Feature } from '@/components/Feature';
+import { Fold, countOf } from '@/components/FoldHeader';
 import { MilestoneOffer } from '@/components/Journey';
 import { PersonRow } from '@/components/PersonRow';
 import { StartGate } from '@/components/StartGate';
@@ -89,6 +90,12 @@ function StillShown() {
 function Milestones({ data, update }: { data: CoachData; update: (d: CoachData) => void }) {
   const list = coachLibrary().milestones;
   const reached = list.filter((m) => m.id in data.milestones.reached);
+  // The newest stays in view: the latest date, and of two on one day the later one in the list. '' = reached before the first look.
+  const newest = reached.reduce<(typeof list)[number] | undefined>((a, b) => (a && data.milestones.reached[a.id]! > data.milestones.reached[b.id]! ? a : b), undefined);
+  const older = reached.filter((m) => m !== newest);
+  const line = (m: (typeof list)[number]) => (
+    <T key={m.id} testID={`milestone-${m.id}`}>{m.name}{data.milestones.reached[m.id] ? ` · ${nice(data.milestones.reached[m.id]!)}` : ''}</T>
+  );
   return (
     <View testID="milestones" style={{ gap: 8 }}>
       <T variant="title">{w.milestonesTitle}</T>
@@ -96,10 +103,9 @@ function Milestones({ data, update }: { data: CoachData; update: (d: CoachData) 
       {data.milestones.on ? (
         <>
           <MilestoneOffer data={data} update={update} />
-          {reached.length ? reached.map((m) => (
-            <T key={m.id} testID={`milestone-${m.id}`}>{m.name}{data.milestones.reached[m.id] ? ` · ${nice(data.milestones.reached[m.id]!)}` : ''}</T>
-          )) : <T variant="muted">None yet.</T>}
+          {newest ? line(newest) : <T variant="muted">None yet.</T>}
           <Button testID="milestones-off" variant="secondary" label={w.milestonesOff} onPress={() => update(setMilestones(data, false))} />
+          {older.length ? <Fold testID="older-milestones" title="Older milestones" detail={countOf(older.length, 'milestone')}>{older.map(line)}</Fold> : null}
         </>
       ) : <Button testID="milestones-on" label={w.milestonesOn} onPress={() => update(setMilestones(data, true))} />}
     </View>

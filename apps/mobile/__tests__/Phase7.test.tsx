@@ -89,6 +89,10 @@ it('opens week two during the pilot and carries its outing to the tracker', () =
 it('explains gaps in private statistics without inventing estimates', () => {
   render(<Advanced />);
   expect(screen.getByText(/only outings available/)).toBeTruthy();
+  expect(screen.getByText(/consecutive active weeks/)).toBeTruthy();
+  expect(screen.queryByText(/Record at least three runs/)).toBeNull(); // folded at first
+  for (const id of ['recent', 'years', 'paces', 'estimates']) fireEvent.press(screen.getByTestId(`stats-${id}`));
+  expect(screen.getByText(/^Recent months/)).toBeTruthy();
   expect(screen.getByText(/Record at least three runs/)).toBeTruthy();
   expect(screen.getAllByText('Unavailable').length).toBeGreaterThan(0);
 });

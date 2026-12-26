@@ -125,6 +125,26 @@ describe('race details (M16)', () => {
     expect(screen.queryByText(NOTICE)).toBeNull();
   });
 
+  it('more photos and sponsors fold; the first flyer, a route picture and everything a runner needs stay in view', async () => {
+    const media = (id: string, kind: string, sort: number) => ({ id, kind, storage_path: `r/${id}.jpg`, alt_text: `Picture ${id}`, sort });
+    backend(detail({
+      status: 'postponed', status_reason: 'Heavy rain', contact_phone: '868 555 0100', parking: 'East car park',
+      event_media: [media('c', 'gallery', 3), media('a', 'flyer', 1), media('r', 'route_map', 4), media('b', 'gallery', 2)],
+      event_sponsors: [{ id: 's1', name: 'Synthetic Water', url: 'https://example.org', sort: 1 }, { id: 's2', name: 'Synthetic Shoes', url: null, sort: 2 }],
+    }));
+    render(<RaceScreen />);
+    expect(await screen.findByLabelText('Picture a')).toBeTruthy();
+    expect(screen.getByLabelText('Picture r')).toBeTruthy();
+    for (const l of ['Picture b', 'Picture c']) expect(screen.queryByLabelText(l)).toBeNull();
+    for (const t of ['Heavy rain', 'Savannah 5K', /Port of Spain/, 'Register with the organiser', 'Contact the organiser', '868 555 0100', 'East car park', /Under-18s must be with an adult/]) expect(screen.getAllByText(t).length).toBeGreaterThan(0);
+    fireEvent.press(screen.getByRole('button', { name: 'More photos, 2 photos' }));
+    for (const l of ['Picture b', 'Picture c']) expect(screen.getByLabelText(l)).toBeTruthy();
+    expect(screen.queryByText('Synthetic Shoes')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Sponsors, 2 sponsors' }));
+    expect(screen.getByText('Synthetic Shoes')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Synthetic Water' })).toBeTruthy();
+  });
+
   it('pull to refresh on the race page picks up a cancellation made on the website', async () => {
     backend(detail());
     render(<RaceScreen />);

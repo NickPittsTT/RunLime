@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Switch, View } from 'react-native';
+import { Fold, countOf } from '@/components/FoldHeader';
 import { Button, Notice, Screen, T, TextButton, TextField } from '@/components/ui';
 import { useTheme } from '@/lib/theme';
 import { deleteShoe, dueForReplacement, loadShoes, saveShoe, type Shoe } from '@/lib/shoes';
@@ -95,8 +96,7 @@ export default function ShoesScreen() {
       )}
       {shoes && shoes.length === 0 && !draft ? <T variant="muted">No shoes yet.</T> : null}
       {active.map(card)}
-      {retired.length ? <T variant="title">Retired shoes</T> : null}
-      {retired.map(card)}
+      {retired.length ? <Fold testID="retired-shoes" title="Retired shoes" detail={countOf(retired.length, 'pair')} startOpen={active.length === 0}>{retired.map(card)}</Fold> : null}
     </Screen>
   );
 }

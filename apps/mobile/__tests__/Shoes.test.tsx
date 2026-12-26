@@ -32,8 +32,18 @@ describe('shoe mileage (6.17)', () => {
     expect(screen.getByText('612.4 km · 50 runs')).toBeTruthy();
     expect(screen.getByText(/passed 600 km/)).toBeTruthy();
     expect(screen.queryByText(/passed 300 km/)).toBeNull();
-    expect(screen.getByText('Retired shoes')).toBeTruthy();
+    expect(screen.queryByText('Old pair')).toBeNull(); // folded
+    fireEvent.press(screen.getByRole('button', { name: 'Retired shoes, 1 pair' }));
+    expect(screen.getByText('Old pair')).toBeTruthy();
     expect(screen.getAllByText(/passed/)).toHaveLength(1); // a retired pair never nags
+  });
+
+  it('only retired pairs: their list starts open, and can be folded', async () => {
+    rpcWith([old]);
+    render(<ShoesScreen />);
+    expect(await screen.findByText('Old pair')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Retired shoes, 1 pair' }));
+    expect(screen.queryByText('Old pair')).toBeNull();
   });
 
   it('adds a pair: empty reminder means the 600 km setting; bad numbers are caught before sending', async () => {

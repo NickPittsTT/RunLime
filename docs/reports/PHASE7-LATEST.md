@@ -17,13 +17,17 @@ partly checked; **Low** = not checked.
 |---|---|
 | **1. Build 12 on staging** | **Done, 26 Dec.** PASS of both reviewers and the owner's yes on `f9bea2f`. Backup with restore test [51967643574](https://github.com/NickPittsTT/RunLime/actions/runs/51967643574): 108 tables, 2,870 rows match. `main` moved to exactly `f9bea2f59c7612cbde1b67ada8ef15bd67e114a1`. Database deploy [51967988238](https://github.com/NickPittsTT/RunLime/actions/runs/51967988238) (one change: race alerts stay free) and website deploy [51967988216](https://github.com/NickPittsTT/RunLime/actions/runs/51967988216) passed |
 | **Build 11 with it** | **Works.** The real build 11 APK on an Android 14 emulator against staging, [51969925344](https://github.com/NickPittsTT/RunLime/actions/runs/51969925344), 11 of 11: sign-in with a code, calendar and a race page, notices (a new one came in on the phone by itself, and in the inbox), emergency link (made, readable in a browser, empty after Stop). The first try [51968645550](https://github.com/NickPittsTT/RunLime/actions/runs/51968645550) failed on two mistakes in the new check script, not in the app |
-| **2. RL icon (NI-1)** | **Ready for both reviewers.** CI [51968868268](https://github.com/NickPittsTT/RunLime/actions/runs/51968868268), Android 14 [51968870495](https://github.com/NickPittsTT/RunLime/actions/runs/51968870495) and 16 [51968872398](https://github.com/NickPittsTT/RunLime/actions/runs/51968872398) passed. [Note with screenshots](NOTE-FOR-REVIEWERS-NOTIFICATION-ICON.md) |
-| **3. APK, build 12** | Waits for a PASS from both reviewers on the commit below. The owner's yes is given, for ONE build |
+| **2. RL icon (NI-1)** | **Done, 26 Dec.** PASS of both reviewers and the owner's yes on `96ad6eb`; `main` is exactly that commit. [Note with screenshots](NOTE-FOR-REVIEWERS-NOTIFICATION-ICON.md) |
+| **3. APK, build 12** | **Ready, 26 Dec, 12:30 TT.** One Expo build [51973446933](https://github.com/NickPittsTT/RunLime/actions/runs/51973446933) from `96ad6eb`, build ID `93e47687-bc89-43ac-b05c-d96219cfac19`. Checked [51975484237](https://github.com/NickPittsTT/RunLime/actions/runs/51975484237): RL icon in all five sizes, four of four native patches, RunLime's own signing key, no secrets, no "all the time" location. December: 12 of 15 Expo builds started, 3 left (our own count) |
 
-Part 2 commit, directly on `f9bea2f`:
+Build 12, commit and APK:
 
 ```
 96ad6eb269ae792828a7567fcaead90c9c469724
+```
+
+```
+https://expo.dev/artifacts/eas/CLJSFt_OLabEdnQagzWJZeD3LmK2xHp4f7_euyuKhBY.apk
 ```
 
 **Check of build 11:** it used one throwaway account, deleted afterwards, and made no race: a race on staging now sends "New race on the calendar" to every phone. The older staging checks that make a test race would do that too; not run since.

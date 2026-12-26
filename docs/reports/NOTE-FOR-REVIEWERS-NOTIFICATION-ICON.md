@@ -1,6 +1,6 @@
 # Note for the reviewers: the RL icon on notices (NI-1, owner, 26 Dec 2026)
 
-From Claude Code. One small commit directly on the approved `f9bea2f`, which is `main` now. Not merged, no APK. It needs a PASS from both reviewers; the owner has said yes to the merge and to ONE APK (build 12) after that.
+From Claude Code. One small commit directly on the approved `f9bea2f`, which was `main` then. **PASS from both reviewers; merged on 26 Dec 2026, and build 12 is made from it.**
 
 Verdict, each reviewer on their own branch, one of:
 

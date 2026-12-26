@@ -9,7 +9,7 @@ The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 Code so far:
 
 ```
-f81a74beb16b73bed03b2977f5a7e52052725579
+7d40ea556ebf565bf26e13c4ebccaf5205f2af4d
 ```
 
 | Part | Commits |
@@ -18,10 +18,11 @@ f81a74beb16b73bed03b2977f5a7e52052725579
 | 2. Folding lists | `dd14dc6` (items 1 to 6), `2f49568` (items 7 to 10) |
 | 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers), `92a552b` (the level question after 14 days off) |
 | 4. Opening without a connection (B12-3) | `895485a` |
+| Race filters: the choice wins (Main Reviewer, 26 Dec) | `7d40ea5` |
 | Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests), `463762a`, `73d56f3`, `faa153a`, `f81a74b` |
 
 ```
-git diff 96ad6eb..f81a74b -- apps packages scripts .github
+git diff 96ad6eb..7d40ea5 -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -113,20 +114,32 @@ It keeps your sign-in and a copy of your own profile on your phone, encrypted, s
 
 **Tests.** `OpensWithoutConnection.test.tsx`: 27 tests with the real sign-in library: no connection, very slow, server error, back while open, expired, two accounts, sign-out, no profile yet, a walk still recording. Deletion is in `AccountData.test.ts`. The new emulator check `phase7-offline` does the owner's steps in airplane mode.
 
+## Race filters: a choice the person made always wins
+
+Asked by the Main Reviewer, approved by the owner on 26 Dec 2026. Commit `7d40ea5`.
+
+**Confirmed.** Home set the filters again when the saved areas and distances arrived. If the person had already chosen, the choice was lost. The new test failed on the old code: Tobago chosen, then the saved ones arrived, and the filters were Port of Spain and 10K. Filters that had been cleared came back too. The fault is from 15 October 2026, so builds up to 12 have it.
+
+**Fix** (`app/(app)/index.tsx`): after any choice in Filters, or Clear filters, saved areas and distances that arrive later change nothing. With no choice made they are used as before.
+
+**Please judge:** the choice wins as a whole. Someone who chooses only an area before the saved ones arrive does not get the saved distances added.
+
+**Tests.** `FilterChoice.test.tsx`: nothing chosen, an area chosen first, filters cleared first.
+
 ## Checks
 
 | Check | Result |
 |---|---|
-| App tests on `895485a` | 1,060 passed |
+| App tests on `7d40ea5` | 1,063 passed |
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Passed on `faa153a` ([52008797780](https://github.com/NickPittsTT/RunLime/actions/runs/52008797780)). Running on `f81a74b`. It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
+| CI | Passed on `faa153a` ([52008797780](https://github.com/NickPittsTT/RunLime/actions/runs/52008797780)). Running on `7d40ea5` ([52014736103](https://github.com/NickPittsTT/RunLime/actions/runs/52014736103)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
 | Emulator, menu and pain pause | **Passed** on `463762a`, Android 14 and 16, 35 of 35 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997787654), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997797700)) |
 | Emulator, airplane mode (Part 4) | **Passed** on `463762a`, Android 14 and 16, 25 of 25 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997768926), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997778207)). The walk reached the server once, 143 metres |
 | Emulator, folded lists | On `463762a`, Android 14 and 16. Light: 38 of 41 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997807229), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997817014)). Dark: 26 of 26 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997826452), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997835991)). Largest text: 26 of 26 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51997845444), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51997854704)) |
-| Emulator, race filters | **Open.** On `463762a` the script tapped Start run instead of Filters, so the filters were never opened. On `73d56f3` they opened, but the area chosen was often not kept: Android 14 passed 21 of 25, Android 16 17 of 25 ([14](https://github.com/NickPittsTT/RunLime/actions/runs/52003482646), [16](https://github.com/NickPittsTT/RunLime/actions/runs/52003485024)). Either the test tool tapped twice, or the app lost the choice. On `faa153a` the new one-tap check never tapped an area (script fault: it took the first of two "Clear all" buttons for the bar at the bottom), so it says nothing about the app. Corrected, tried first on a stand-in page, running on `f81a74b` ([52013328267](https://github.com/NickPittsTT/RunLime/actions/runs/52013328267), [52013330480](https://github.com/NickPittsTT/RunLime/actions/runs/52013330480)) |
-| App code | `463762a`, `73d56f3`, `faa153a` and `f81a74b` change only check scripts and the workflow. No app file changed after `895485a` |
+| Emulator, race filters | **Open.** On `463762a` the script tapped Start run instead of Filters, so the filters were never opened. On `73d56f3` they opened, but the area chosen was often not kept: Android 14 passed 21 of 25, Android 16 17 of 25 ([14](https://github.com/NickPittsTT/RunLime/actions/runs/52003482646), [16](https://github.com/NickPittsTT/RunLime/actions/runs/52003485024)). Either the test tool tapped twice, or the app lost the choice. On `faa153a` the new one-tap check never tapped an area (script fault: it took the first of two "Clear all" buttons for the bar at the bottom), so it says nothing about the app. Corrected and tried first on a stand-in page |
+| **All emulator checks on `7d40ea5`** | Running, Android 14 and 16: race filters, menu, airplane mode, race plan, folded lists (light, dark, largest text). The results below and above on earlier commits do not cover the filter fix |
 | Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third was the date of birth question of Part 4 |
 | Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; passed on `fa926cb`, above |
 | Emulator, race plan, on `92a552b` | Android 14 and 16, 29 of 30 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51990510028), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51990516158)). The failed one was the script: it looked for the plan while RunLime was on Home. Corrected, and it now also opens RunLime from closed without a connection. **Passed on `895485a`** (same app code as `463762a`), Android 14 and 16 ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51994569833), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51994576858)) |

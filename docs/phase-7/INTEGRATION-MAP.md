@@ -382,6 +382,7 @@ Status: **planned** = agreed, not done yet. Nothing below has been made yet. Eac
 | C-187 | FilterSheet.tsx, settings.tsx, profile.tsx, club/[id].tsx | Part 2, items 7 to 10: Areas folds with the number chosen; Settings in three groups with six items never folded; one Settings link on Profile; club members fold | Owner, 26 Dec 2026, build 13 | |
 | C-188 | coachStore.ts, workoutStart.ts, StartGate.tsx, event-plan.tsx, coachRules.ts | After 14 days or more without training, the race plan asks its level question before it goes on; nothing guided starts until it is answered. Each stage of Train for an event opens at its top | Owner, 26 Dec 2026, choice A | |
 | C-189 | session.tsx, keptProfile.ts, supabase.ts, no-connection.tsx, preferences.ts, accountData.ts, EmergencyCall.tsx | Part 4: RunLime opens without a connection with the person's own kept, encrypted profile; only the server's own answer says "no profile" or "signed out" | Owner, 26 Dec 2026, B12-3 | |
+| C-190 | app/(app)/index.tsx | Race filters: a choice the person made is kept when the saved areas and distances arrive later | Main Reviewer, 26 Dec 2026, passed on by the owner | |
 
 **Updates (20 Dec, after 2026-12-20-04):** WorkManager background reading is approved (every ~15 minutes, only while
 steps are on, no location, battery note, off switch stops it at once). `main` (with the Phase 6 timer fix `32ea88d`,

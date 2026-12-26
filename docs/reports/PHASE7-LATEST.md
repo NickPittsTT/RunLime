@@ -18,7 +18,8 @@ partly checked; **Low** = not checked.
 | **1. Home and the side menu** | Built |
 | **2. Folding lists** | Items 1 to 10 built |
 | **3. The race plan follows the race** | Built, with the owner's answers of 26 Dec: the minutes go on; the Coach plan goes on while there is no date; after 14 days off the level question comes first |
-| **Checks** | App (1,060) and shared (494) tests pass on `895485a`. CI passes. Emulator, Android 14 and 16: menu with the pain pause, airplane mode, race plan and the folded lists passed. The race filters are being checked again (the script tapped the wrong button) |
+| **Race filters** | Main Reviewer, confirmed and fixed in `7d40ea5`: saved areas and distances that arrive late no longer replace a choice |
+| **Checks** | App (1,063) and shared (494) tests pass on `7d40ea5`. All emulator checks are being repeated on it, Android 14 and 16 |
 | **4. Opening without a connection (B12-3)** | Built, `895485a`. It also covers an expired sign-in and signing out without a connection. The owner approved the privacy line; it is in the draft, not published |
 | **Merge and APK** | None. Both reviewers check the code first, then the owner's yes. 3 of 15 Expo builds left in December (our own count) |
 

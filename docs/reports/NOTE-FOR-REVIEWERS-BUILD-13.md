@@ -2,23 +2,25 @@
 
 From Claude Code. App only, no database change. Branch `claude/home-menu`, from `main` (`96ad6eb`). Not merged, not deployed, no APK. The owner wants both reviewers to check the code **before** any APK is built.
 
-**STATUS: NOT READY FOR A VERDICT YET.** The code below can be read now. Still open: the emulator checks on this commit, and two pieces of the owner's text that arrived cut off (Part 2 from item 7 on, Part 3 from "KEEP" on). The final commit for PASS or HOLD follows in this note.
+**STATUS: ALL THREE PARTS ARE BUILT; NOT READY FOR A VERDICT YET.** The emulator checks on this commit are running. If they find a fault, the commit changes. The final commit for PASS or HOLD follows in this note.
+
+The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 
 Code so far:
 
 ```
-7c6dc9792d667f1832a191fd3c776777c6df4987
+92a552b1cd0dcb809732b219462a1d09be279f6f
 ```
 
 | Part | Commits |
 |---|---|
 | 1. Home and the side menu (B12-1) | `ce33054`, `8e8053b` (test), `c41b84e` (double-tap guard) |
-| 2. Folding lists, items 1 to 6 | `dd14dc6` |
-| 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers) |
-| Emulator scripts only | `6ab9615`, `2ebb187` |
+| 2. Folding lists | `dd14dc6` (items 1 to 6), `2f49568` (items 7 to 10) |
+| 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers), `92a552b` (the level question after 14 days off) |
+| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24` |
 
 ```
-git diff 96ad6eb..7c6dc97 -- apps packages scripts .github
+git diff 96ad6eb..92a552b -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -28,6 +30,13 @@ Every Home button does the same as its side menu item, with and without a plan, 
 ## Part 2
 
 Fold headings with counts on My races, Shoes, race page, Help and legal, Advanced stats and Milestones. A picture of the route stays visible on the race page, because it says where to be. "Help & support" stays visible with Contact support, because it is not a policy.
+
+| Item | How it works |
+|---|---|
+| 7. Race filters | Areas folds with "3 chosen". The choices belong to the calendar, so closing Areas or the filters loses nothing. "Clear all" at the bottom also clears a closed Areas |
+| 8. Settings | Always on the screen: Notification settings, Emergency contacts, Manage or cancel subscription (with Premium), Pilot survey (when open), Report a safety concern, Delete account. Account, Your data and Help fold |
+| 9. Profile | One Settings link. Each of the seven removed links was checked in Settings first; "Your data" is called "Download your data" there |
+| 10. Club page | Members folds with its count. Requests, the leader's actions and error messages stay visible |
 
 ## Part 3
 
@@ -48,23 +57,38 @@ Fold headings with counts on My races, Shoes, race page, Help and legal, Advance
 
 **An older copy on a screen** cannot undo a race change (`raceRev` in `coachStore.ts`), in the same way as the pain pause.
 
-## Please judge these choices
+**After 14 days or more without training (owner's choice A, 26 Dec).** When the race plan starts again, its level question comes first, with nothing filled in and the same words as the ordinary Coach plan ("Welcome back. After two weeks off…"). The limit is the one of the Coach plan (`breaks.restartAfterDays`), counted the same way: full days without a session. The plan is then built from the answer, as for someone who starts now. Weeks done before stay. A pain pause comes first, until Resume. No guided workout starts until the question is answered (one check, `workoutStart.ts`); ordinary runs and walks are open.
 
-1. After a long wait the race plan goes on at the minutes it had reached, also when the person did little meanwhile. The ordinary Coach plan asks the level question again after 14 days off; the race plan has no such rule. Put to the owner.
-2. The phases are still planned from the new date. Someone in the build phase whose race moves far away gets base weeks (no harder runs) again, at the minutes they had.
-3. A race that is taken off the calendar (not cancelled) counts as "can't be read": the plan stays.
-4. The old plan maker's 2 runs a week becomes 3, the fewest that Train for an event has. The person sees it before confirming.
-5. With Coach switched off, the race page has no "Training plan" link.
+**Free or Premium:** nothing changes. The old plan maker (`plans`) and Train for an event (`coach`) are both "Premium, free during the pilot".
+
+## What is different from the owner's note, and choices to judge
+
+1. **The postponed race in the emulator check is in the check's own database, not on staging.** A race on staging now sends "New race on the calendar" to every phone.
+2. **What counts as training** for the 14 days: Coach and race sessions, circuits, cross-training, and any run or walk saved on this phone. Someone who trains without RunLime is asked.
+3. **The longest break while the plan waited counts**, also when one short session came after it.
+4. **The question also comes when a race moved while RunLime was not opened for 14 days**, because the app then never saw the wait.
+5. The question is the one of Train for an event ("Which fits you best?"), because the race plan is built from those five levels.
+6. In Settings the never-folded items stand together above the groups, and Delete account last.
+7. The phases are planned from the new date. Someone in the build phase whose race moves far away gets base weeks (no harder runs) again, at the minutes they had.
+8. A race that is taken off the calendar (not cancelled) counts as "can't be read": the plan stays.
+9. The old plan maker's 2 runs a week becomes 3, the fewest that Train for an event has. The person sees it before confirming.
+10. With Coach switched off, the race page has no "Training plan" link.
+11. Not on the emulator, only in tests: the 14 days, midnight, and a list of older milestones.
+
+## Found, not changed: opening RunLime with no connection
+
+Also in build 12 and on `main`. When RunLime is opened from closed with no connection, a signed-in person gets "Finish setting up: What is your date of birth?" and not the app. Seen on the Android 14 and 16 emulators. Cause: `session.tsx`, `loadProfile`: a failed read of the profile while loading counts as "no profile yet". It is outside build 13, so it waits for the owner's decision.
 
 ## Checks
 
 | Check | Result |
 |---|---|
-| App tests on `7c6dc97` | 992 passed: 439 in one half, 553 in the other |
+| App tests on `92a552b` | 1,030 passed |
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Passed on `30d8379` ([51985508244](https://github.com/NickPittsTT/RunLime/actions/runs/51985508244)); running on `7c6dc97` |
-| Emulator, Android 14 and 16 | Running on `30d8379`; to be repeated on the final commit |
+| CI | Running on `92a552b` ([51990534774](https://github.com/NickPittsTT/RunLime/actions/runs/51990534774)). On `7c6dc97` it failed: one test took longer than 5 seconds on GitHub's slower machine. That test is now two |
+| Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third is the fault with no connection, above |
+| Emulator on `92a552b` | Android 14 and 16: menu, race plan and folded lists. Running |
 
 iOS: not tested.

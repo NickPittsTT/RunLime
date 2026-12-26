@@ -15,11 +15,11 @@ partly checked; **Low** = not checked.
 
 | Part | Status |
 |---|---|
-| **1. Home and the side menu** | Built. The double-tap guard was made stronger after the first emulator run |
-| **2. Folding lists** | Items 1 to 6 built. **Item 7 waits: the text was cut off** at "Areas folds and shows how many are" |
-| **3. The race plan follows the race** | Items 1 to 8 built. **The end of the text was cut off** at "Do not change training amounts, tim" |
-| **Checks** | App (992) and shared (494) tests pass on `7c6dc97`. CI passed on `30d8379` and runs again on `7c6dc97`. Four emulator checks are running on `30d8379` |
-| **Owner's two answers, 26 Dec** | Built in `7c6dc97`. (1) When a race moves, the weekly minutes go on from where the person is; so does the walk-run stage. (2) While a race has no new date, the ordinary Coach plan goes on |
+| **1. Home and the side menu** | Built |
+| **2. Folding lists** | Items 1 to 10 built |
+| **3. The race plan follows the race** | Built, with the owner's answers of 26 Dec: the minutes go on; the Coach plan goes on while there is no date; after 14 days off the level question comes first |
+| **Checks** | App (1,030) and shared (494) tests pass on `92a552b`. CI and six emulator checks are running |
+| **Found, waits for the owner** | Opening RunLime from closed with no connection shows "Finish setting up" and not the app. Also in build 12. Details in the note |
 | **Merge and APK** | None. Both reviewers check the code first, then the owner's yes. 3 of 15 Expo builds left in December (our own count) |
 
 [Note for the reviewers](NOTE-FOR-REVIEWERS-BUILD-13.md). It is not ready for a verdict yet.

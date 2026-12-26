@@ -85,19 +85,18 @@ check "opened again: the plan waits" see "Your race was postponed with no new da
 check "no session can start" gone_id event-start-.*
 away; race published; back; check "the date is back: the plan goes on" see "Your race is back on.*|Your race moved to.*" 40000; shot 07-back-on
 
-adb shell cmd connectivity airplane-mode enable; sleep 3
-away; check "cancelled while the phone has no connection" race cancelled; back; sleep 8
-check "no connection: the plan is still there" see_id event-week; gone "Your race was cancelled.*" || fail "ended without a connection"; shot 08-no-connection
 # Small phone, largest text.
 adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put system font_scale 2.0; sleep 5
 plan_page; shot 09-small-plan; check "small phone, large text: the last button can be reached" find "Change the race or start again"; shot 10-small-plan-end
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset; sleep 3
+away; back
+adb shell cmd connectivity airplane-mode enable; sleep 3
+away; check "cancelled while the phone has no connection" race cancelled; back; sleep 8
+check "no connection: the plan is still there" see_id event-week; gone "Your race was cancelled.*" || fail "ended without a connection"; shot 08-no-connection
 away; adb shell cmd connectivity airplane-mode disable; sleep 10; back; plan_page
 check "connection back: the plan has ended" see "Your race was cancelled, so your race plan has ended.*" 60000; shot 11-cancelled-light
 night yes; shot 11-cancelled-dark; night no
 flow "- openLink: runlime://coach"; check "Coach is open, not held back" gone "Your race plan leads.*"; shot 12-coach-after
 race_page; check "a cancelled race has no Training plan link" gone "Training plan"
 
-# Part 2: the folded lists.
-for x in legal advanced my-races shoes journey; do flow "- openLink: runlime://$x"; sleep 4; shot "20-$x"; done
 exit $status

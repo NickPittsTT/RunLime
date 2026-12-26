@@ -211,7 +211,8 @@ export function updateCoach(user: string, change: (latest: CoachData) => CoachDa
   });
 }
 /** B12-2: a copy that a screen read before the calendar moved or ended the race plan cannot undo that change. */
-function keepRace(stored: CoachData, data: CoachData): CoachData {
+function keepRace(stored: CoachData, copy: CoachData): CoachData {
+  const data = stored.oldRaceTold && !copy.oldRaceTold ? { ...copy, oldRaceTold: true } : copy;
   if (data.raceRev >= stored.raceRev) return data;
   const { event: _, raceNote: __, ...rest } = data;
   const known = new Set(data.extras.map((x) => x.id));

@@ -233,7 +233,9 @@ export default function EventPlanScreen() {
     void loadCoach(user).then(async (stored) => {
       // The calendar race moved or was cancelled (21-11 §5, B12-2). IR12-02: an answer that comes after the screen was left, or for
       // another account, does nothing. The next check asks again.
-      const next = stored.event?.raceId && await checkRaceDate(user, () => active) ? await loadCoach(user) : stored;
+      if (stored.event?.raceId) await checkRaceDate(user, () => active);
+      // Read again: the check at opening RunLime may have made the change meanwhile.
+      const next = stored.event?.raceId ? await loadCoach(user) : stored;
       if (active) { setFailed(undefined); setData(next); }
     }).catch((e: unknown) => { if (active) setFailed(coachFailure(e)); });
     return () => { active = false; };

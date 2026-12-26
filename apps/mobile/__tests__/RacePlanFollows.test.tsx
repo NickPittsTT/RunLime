@@ -246,6 +246,25 @@ describe('6. the check when RunLime opens or comes back', () => {
     expect(await checkRaceDate('alice')).toBe(false);
     expect(mockAlert).toHaveBeenCalledTimes(2);
   });
+  it.each([[0, 1], [1, 0]])('the check at opening and the one of the screen at the same moment, answers %i and %i: the screen shows the new date', async (a, b) => {
+    const answers: (() => void)[] = [];
+    mockLoad = () => new Promise((r) => { answers.push(() => r({ state: 'ready', race: postponedTo('2027-07-04'), offline: false })); });
+    render(<EventPlanScreen />);
+    void checkRaceDate('alice');
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => { answers[a]!(); await new Promise((r) => { setTimeout(r, 50); }); });
+    await act(async () => { answers[b]!(); await new Promise((r) => { setTimeout(r, 50); }); });
+    expect(screen.getByText('Savannah 10K · 10 km · 4 July 2027')).toBeTruthy();
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+  });
+  it('an older copy does not make the note about old plans come twice', async () => {
+    const older = await loadCoach('alice');
+    await writePlan('alice', `plan.alice.${OTHER}.2027-05-02`, savedPlan.parse({ today: START, level: 'beginner', runsPerWeek: 3, distanceKm: 5 }));
+    await tellOldRacePlans('alice');
+    await saveCoach('alice', older);
+    await tellOldRacePlans('alice');
+    expect(mockAlert).toHaveBeenCalledTimes(1);
+  });
   it('no race plan, or a plan for a typed date: no request', async () => {
     const load = jest.fn();
     mockLoad = load;

@@ -297,3 +297,21 @@ NOTHING ELSE goes in: no new features and no other clean-up. App only, no databa
 
 THEN: give me the exact commit for both reviewers. Do NOT merge and do NOT build an APK yet. I am still testing build 12 and may add findings to the same fix. There will be ONE new APK, after both reviewers pass it and I say yes. Report the commit, the checks and how many Expo builds are left this month.
 ```
+
+## Check of all agreed redesigns against build 12 (owner asked 26 Dec 12:44 TT)
+
+Read in the code at 96ad6eb; app tests run again there: 907 of 907.
+
+| Agreed | In build 12 |
+|---|---|
+| Workout library folds (Q14), Social group with photos and followers (Q15) | Yes, since build 11 |
+| Coach group in the side menu, safety notice first (Q17) | Side menu yes. Home button, season button and Milestones no: B12-1 |
+| Beginner labels in the library (Q18) | Yes |
+| Plans (Q22), Training and insights, Daily steps history (Q24) fold | Yes |
+| Phone help for each make | Yes |
+| New-race alerts: three choices, on by default, always free (Q27, PB-1) | Yes; not in the side menu yet: B12-1 |
+| Question about the Coach plan at sign-out (Q25) | Yes |
+| No live location for followers in the app (Q26) | Yes. Website page `/live/[id]` and five legal drafts still name it: PC-4, no APK needed as far as known |
+| Bell and inbox refresh, "Show it again" fix, RL icon | Yes |
+
+Agreed to wait until after the pilot, so not in build 12 and not in the B12-1 fix: past races, retired shoes, race page photos and sponsors, Help and legal, Advanced stats, Milestones folds, filters, Settings, Profile, club members, admin pages. The owner was asked whether that still stands.

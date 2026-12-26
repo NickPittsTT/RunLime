@@ -269,3 +269,31 @@ Not in build 12: the menu ideas of 2026-12-25-02 (after the pilot).
 
 - **B12-1, Coach extras without a plan (owner, 26 Dec 12:36 TT, with a picture of the bottom of the Coach screen).** He expects these links without answering the set-up questions, in the main menu or else under Training. Read in the code at 96ad6eb: side menu, Coach, does open Workout library, Plans and Train for an event without a plan (Q17). Gaps: the Coach shortcut on Home and "Build my exercise plan" still go straight to the set-up form, which has none of these links; "Milestones, reviews and this month's challenge" is not in the side menu; Training has no link to any of them. Asked him to look in the side menu first. Suggested fix if he agrees: the Coach shortcut opens the same four choices, and Milestones joins the Coach menu group. Needs a new APK. Not decided; nothing sent to Claude Code.
 - **B12-1, owner 12:37 TT:** he used the Coach button on Home, not the side menu. Rule from him: **every Home button must work the same as the same item in the side menu.** Compared in the code at 96ad6eb: Coach is the only one that differs (the side menu gives four choices, the button opens the set-up form). Race photos, Training, Shoes, Leaderboards and Profile open the same screens. "New-race alerts" and "Share a race photo" are on Home but have no item of their own in the side menu. Proposed: the Coach button opens the side menu with Coach folded open; Milestones joins that group; New-race alerts joins the Races group. Waits for the end of his tests, one fix list, one APK. Nothing sent to Claude Code.
+
+- **B12-1, owner 12:41 TT: agreed, all five points, and one new build after the fix.** Message for Claude Code given to him (below). Main Reviewer's condition: no APK until his build 12 key steps are done, so that other findings go into the same build.
+
+```
+Build 12 is on my phone and I am testing it. First finding, B12-1, agreed with my Main Reviewer.
+
+MY RULE: every button on Home must work the same as the same item in the side menu.
+
+Please fix, on a new branch from main (96ad6eb):
+
+1. COACH ON HOME. The Coach button opens the side menu with the Coach group already folded open, so it is the same list. It must not go straight to the set-up questions. "Build my exercise plan" still opens the questions.
+
+2. MILESTONES. Add "Milestones, reviews and this month's challenge" to the Coach group in the side menu. It must work without a plan. Someone who has not accepted the Coach safety notice sees that notice first, and then goes on to Milestones, the same way as the Workout library. Not "Open Coach first". The same goes for the screens that Milestones links to: no crash and no dead end without a plan.
+
+3. NEW-RACE ALERTS. Add it to the Races group in the side menu. It opens the same screen as the Home button.
+
+4. SEASON BUTTON ON HOME. It opens the season itself, without asking for a plan first. The safety notice comes first if it is not accepted. If I am paused for pain, the pause and Resume Coach show there, and no guided session can start. Use the season card that exists already. If there is a season, it also gets a place in the Coach group, so that my rule holds.
+
+5. "Share a race photo" stays as it is.
+
+KEEP: the pain pause rules, one group open at a time, groups closed when the menu is opened normally, and the guard against a double tap when the menu opens. Everything hides as today when Coach or New-race alerts is switched off. It must fit and scroll on small phones and with large text. This is for every phone, not only mine.
+
+TESTS: every Home button compared with its side menu item, with and without a plan, before and after the safety notice, and while paused for pain. Android 14 and 16 emulator checks with screenshots of the open Coach group and the season screen.
+
+NOTHING ELSE goes in: no new features and no other clean-up. App only, no database change. If you find you need one, stop and ask me.
+
+THEN: give me the exact commit for both reviewers. Do NOT merge and do NOT build an APK yet. I am still testing build 12 and may add findings to the same fix. There will be ONE new APK, after both reviewers pass it and I say yes. Report the commit, the checks and how many Expo builds are left this month.
+```

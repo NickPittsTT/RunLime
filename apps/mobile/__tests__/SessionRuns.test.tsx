@@ -5,6 +5,7 @@ import { SessionProvider } from '@/state/session';
 const mockLog: string[] = [];
 let mockActive: { owner?: string | null } | null = null;
 let mockEmit: (event: string, s: unknown) => void = () => undefined;
+let mockSession: unknown = null;
 let mockProfile: unknown = { id: 'x', display_name: 'X' };
 jest.mock('@/lib/runDb', () => ({
   getState: () => mockActive,
@@ -15,10 +16,12 @@ jest.mock('@/lib/tracker', () => ({ endRecordingForSignOut: async () => void moc
 jest.mock('@/lib/runSync', () => ({ syncRuns: async () => void mockLog.push('upload waiting runs') }));
 jest.mock('@/lib/push', () => ({ disablePushForThisPhone: jest.fn(), retryPendingUnregister: async () => undefined }));
 jest.mock('@/lib/supabase', () => ({
+  savedSignIn: async () => null,
+  renewNow: jest.fn(),
   supabase: {
     auth: {
-      getSession: async () => ({ data: { session: null } }),
-      onAuthStateChange: (cb: typeof mockEmit) => ((mockEmit = cb), { data: { subscription: { unsubscribe: jest.fn() } } }),
+      getSession: async () => ({ data: { session: mockSession } }),
+      onAuthStateChange: (cb: typeof mockEmit) => ((mockEmit = (event, s) => { mockSession = s; cb(event, s); }), { data: { subscription: { unsubscribe: jest.fn() } } }),
     },
     from: () => ({ select: () => ({ maybeSingle: async () => ({ data: mockProfile, error: null }) }) }),
   },

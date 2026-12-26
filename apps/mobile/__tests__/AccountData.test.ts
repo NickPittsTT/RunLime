@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { accountLeaves, onlyAccount } from '@/lib/accountData';
+import { keepProfile, keptProfile } from '@/lib/keptProfile';
 import { getWeightKg, setWeightKg } from '@/lib/runPrefs';
 
 // FA-09: a shared phone never shows one account's private data to the next, however the first one's session ended.
@@ -127,4 +128,23 @@ it('L-3: the phone’s copy of the emergency contacts goes with the account', as
   mockKept.set('accounts', { alice: 'here' });
   await accountLeaves('alice');
   expect([...mockSecure.values()].join()).not.toContain('Ana');
+});
+
+it('B12-3: the kept profile goes at sign-out, also when Coach is kept, at account deletion, and when the removal failed first', async () => {
+  const profile = { id: 'alice', display_name: 'Alice', nickname: null, home_region_id: 'pos', account_privacy: 'private' as const, runner_level: null, avatar_path: null, show_attendance_to_clubs: false };
+  for (const keepPlan of [true, false]) {
+    await onlyAccount('alice');
+    await keepProfile(profile);
+    expect(await keptProfile('alice')).toEqual(profile);
+    expect(await keptProfile('bob')).toBeNull();
+    mockBroken = /profile/;
+    expect(await accountLeaves('alice', keepPlan)).toBe(false);
+    mockBroken = null;
+    await onlyAccount(null);
+    expect(await keptProfile('alice')).toBeNull();
+    await onlyAccount('alice');
+    await keepProfile(profile);
+    expect(await accountLeaves('alice', keepPlan)).toBe(true);
+    expect(await keptProfile('alice')).toBeNull();
+  }
 });

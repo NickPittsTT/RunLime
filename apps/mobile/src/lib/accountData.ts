@@ -4,13 +4,14 @@ import { forgetRain } from './coachWeather';
 import { clearContacts } from './emergencyContacts';
 import { dropExports } from './exportFile';
 import { chooseWorkout } from './guided';
+import { forgetProfile } from './keptProfile';
 import { clearPlans } from './planStore';
 import { getKept, setKept } from './runDb';
 import { clearRunPrefs, dropOldWeight, getWeightKg, setWeightKg } from './runPrefs';
 import { forgetSteps } from './stepPrefs';
 
 /**
- * FA-09: what belongs to one account on a shared phone (Coach, race plans, weight, steps, emergency contacts, exports) goes when that
+ * FA-09: what belongs to one account on a shared phone (profile, Coach, race plans, weight, steps, emergency contacts, exports) goes when that
  * account signs out, and also when another account signs in without it. The phone remembers which accounts may still
  * have data here, so a removal that fails, or an app closed half way, is finished later.
  *
@@ -36,7 +37,7 @@ const mark = (user: string, state: State | null) => {
 /** Removes what one account has here (`keepPlan`: all but Coach and the race plans); rejects when any part could not be
  *  removed (the others are still removed). */
 async function remove(user: string, keepPlan: boolean) {
-  const done = await Promise.allSettled([...(keepPlan ? [] : [clearCoach(user), clearPlans(user)]), setWeightKg(user, null), forgetSteps(user), clearContacts(user), dropExports()]);
+  const done = await Promise.allSettled([...(keepPlan ? [] : [clearCoach(user), clearPlans(user)]), forgetProfile(user), setWeightKg(user, null), forgetSteps(user), clearContacts(user), dropExports()]);
   if (done.some((d) => d.status === 'rejected')) throw new Error('Some data could not be removed from this phone');
 }
 
@@ -58,7 +59,12 @@ export function onlyAccount(user: string | null): Promise<void> {
       if (accounts()[user] !== 'here') mark(user, 'here');
     }
     for (const [other, state] of Object.entries(accounts())) {
-      if (other === user || state === 'kept' || (!user && state === 'here')) continue;
+      if (other === user || state === 'kept') continue;
+      if (!user && state === 'here') {
+        // The server ended this sign-in. Its profile opens nothing now, and comes again with the next sign-in (B12-3).
+        await forgetProfile(other).catch(() => undefined);
+        continue;
+      }
       if (state === 'here') {
         // The phone changed hands: also what is kept for whoever uses this phone.
         chooseWorkout(undefined);

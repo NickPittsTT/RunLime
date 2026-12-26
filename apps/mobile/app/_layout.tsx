@@ -25,6 +25,9 @@ function RootNavigator() {
       <Stack.Protected guard={status === 'needsProfile'}>
         <Stack.Screen name="complete-profile" options={{ title: 'Finish setting up', headerBackVisible: false }} />
       </Stack.Protected>
+      <Stack.Protected guard={status === 'unreachable'}>
+        <Stack.Screen name="no-connection" options={{ title: 'RunLime', headerBackVisible: false }} />
+      </Stack.Protected>
       <Stack.Protected guard={status === 'ready'}>
         <Stack.Screen name="(app)" options={{ headerShown: false }} />
       </Stack.Protected>

@@ -13,6 +13,9 @@ jest.mock('@/lib/push', () => ({
   retryPendingUnregister: () => mockRetry(),
 }));
 jest.mock('@/lib/supabase', () => ({
+  savedSignIn: async () => null,
+  renewNow: jest.fn(),
+  removeSignIn: async () => undefined,
   supabase: {
     auth: {
       getSession: async () => ({ data: { session: null } }),

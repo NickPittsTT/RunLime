@@ -20,11 +20,12 @@ export default function SharedRaceLink() {
   const router = useRouter();
   const { status } = useSession();
   const [failed, setFailed] = useState<'gone' | 'offline' | null>(null);
-  const problem = !slug && status !== 'loading' && status !== 'needsProfile' ? 'gone' : failed;
+  const problem = !slug && status !== 'loading' && status !== 'needsProfile' && status !== 'unreachable' ? 'gone' : failed;
   const [tries, setTries] = useState(0);
   useEffect(() => {
     if (status === 'loading') return;
     if (status === 'needsProfile') return router.replace('/complete-profile');
+    if (status === 'unreachable') return router.replace('/no-connection');
     if (!slug) return;
     let left = false;
     findRace(slug).then(

@@ -1,9 +1,9 @@
 import { contactMessage, describeWhere, locationMessage, mapLink, OSM_CREDIT, smsLink, whatsappLink, withEmergencyLink, type FoundAddress, type WherePlace } from '@runlime/shared/location';
-import { coachRules } from '@runlime/shared/training';
 import type { EmergencyContact } from '@runlime/shared/schemas';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, Share, Text, View } from 'react-native';
+import { Linking, Platform, Share, View } from 'react-native';
+import { EmergencyCall, EmergencyNumbers } from '@/components/EmergencyCall';
 import { useLinkNotice } from '@/components/EmergencyLinkNotice';
 import { SharingNotice } from '@/components/SharingNotice';
 import { Button, LinkRow, Notice, Screen, T } from '@/components/ui';
@@ -11,9 +11,6 @@ import { loadRaceEmergency, useWhereAmI, type ShownRace } from '@/lib/emergency'
 import { contactsOnPhone, fetchContacts } from '@/lib/emergencyContacts';
 import { startLink } from '@/lib/emergencyLink';
 import { useTheme } from '@/lib/theme';
-
-const NUMBERS = coachRules.emergency;
-const dial = (n: string) => void Linking.openURL(`tel:${n.replace(/[^\d+]/g, '')}`).catch(() => undefined);
 
 const whereNow = (h: { place: WherePlace | null; found: FoundAddress | null }) => contactMessage(h.place, h.found, Date.now());
 
@@ -82,19 +79,6 @@ export default function EmergencyScreen() {
     }
   };
 
-  const call = (label: string, n: string) => (
-    <Pressable
-      key={n}
-      accessibilityRole="button"
-      accessibilityLabel={`${label}, ${n}`}
-      accessibilityHint="Opens your phone's dialler with this number. You press call."
-      onPress={() => dial(n)}
-      style={({ pressed }) => ({ minHeight: 64, borderRadius: radius.md, backgroundColor: c.danger, opacity: pressed ? 0.85 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, gap: 12 })}
-    >
-      <Text style={{ color: c.onDanger, fontSize: 18, fontWeight: '700', flexShrink: 1 }}>{label}</Text>
-      <Text style={{ color: c.onDanger, fontSize: 26, fontWeight: '800' }}>{n}</Text>
-    </Pressable>
-  );
   const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 
   return (
@@ -103,7 +87,7 @@ export default function EmergencyScreen() {
         <View testID="race-emergency" style={{ borderWidth: 2, borderColor: c.danger, borderRadius: radius.lg, padding: spacing.md, gap: 8 }}>
           <T variant="title">{race.name}</T>
           {race.medical_tent ? <T style={{ fontSize: 20 }}>{`Medical tent: ${race.medical_tent}`}</T> : null}
-          {race.contact_phone ? call(race.contact_name ? `Race contact: ${race.contact_name}` : 'Race emergency contact', race.contact_phone) : null}
+          {race.contact_phone ? <EmergencyCall label={race.contact_name ? `Race contact: ${race.contact_name}` : 'Race emergency contact'} number={race.contact_phone} /> : null}
           {race.savedAt ? <T variant="caption">{`Saved on this phone at ${clock(race.savedAt)}. No connection now, so it may have changed.`}</T> : null}
         </View>
       ) : null}
@@ -111,9 +95,7 @@ export default function EmergencyScreen() {
       <SharingNotice />
       <T>Tap a number to open your phone&apos;s dialler, then press call. RunLime never calls for you.</T>
       <View style={{ gap: spacing.sm }}>
-        {call('Ambulance', NUMBERS.ambulance)}
-        {call('Police', NUMBERS.police)}
-        {call('Fire, or backup ambulance', NUMBERS.fire)}
+        <EmergencyNumbers />
       </View>
 
       <View testID="where-am-i" style={{ gap: 6 }}>

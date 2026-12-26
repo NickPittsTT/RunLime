@@ -21,7 +21,7 @@ jest.mock('expo-router', () => {
 jest.mock('@/state/session', () => ({
   useSession: () => ({ profile: { display_name: 'Ana Lopez', nickname: 'Speedy' }, signOut: mockSignOut }),
 }));
-jest.mock('@/lib/supabase', () => ({ supabase: { from: (t: string) => mockFrom(t) } }));
+jest.mock('@/lib/supabase', () => ({ supabase: { auth: { getSession: async () => ({ data: { session: { user: { id: 'me' } } } }) }, from: (t: string) => mockFrom(t) } }));
 jest.mock('@/lib/tracker', () => ({ checkRunOnLaunch: async () => 'none', appSession: () => 1 }));
 jest.mock('@/lib/runSync', () => ({ loadTotals: async () => ({ runs: 3, distance_m: 12_345, moving_seconds: 4000, races_attended: 1, per_race: [] }) }));
 jest.mock('react-native-safe-area-context', () => {
@@ -48,7 +48,7 @@ function backend(events: unknown, fail = false) {
 }
 
 async function onboarded() {
-  await AsyncStorage.setItem('runlime.preferences.v1', JSON.stringify({ onboarded: true, regionIds: [], distanceKm: [] }));
+  await AsyncStorage.setItem('runlime.preferences.v1.me', JSON.stringify({ onboarded: true, regionIds: [], distanceKm: [] }));
 }
 
 describe('home: race calendar', () => {
@@ -320,7 +320,7 @@ describe('home: status changes, list/map switch, filters summary', () => {
   });
 
   it('active filters show as a summary line with one-tap clear', async () => {
-    await AsyncStorage.setItem('runlime.preferences.v1', JSON.stringify({ onboarded: true, regionIds: ['pos'], distanceKm: [5, 0] }));
+    await AsyncStorage.setItem('runlime.preferences.v1.me', JSON.stringify({ onboarded: true, regionIds: ['pos'], distanceKm: [5, 0] }));
     backend(EVENTS);
     render(<HomeScreen />);
     expect(await screen.findByText(/Showing: Port of Spain, Fun walk \/ under 5K, 5K/)).toBeTruthy();

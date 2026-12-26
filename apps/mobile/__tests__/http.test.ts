@@ -54,14 +54,19 @@ describe('timedFetch', () => {
 });
 
 describe('the Supabase client', () => {
-  it('uses timedFetch for every call', () => {
+  it('uses timedFetch for every call', async () => {
+    const sent = jest.fn(async (..._a: unknown[]) => new Response('{}'));
+    let used: typeof fetch;
     jest.isolateModules(() => {
+      jest.doMock('@/lib/http', () => ({ timedFetch: sent }));
       const createClient = jest.fn(() => ({ auth: { startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn() } }));
       jest.doMock('@supabase/supabase-js', () => ({ createClient }));
       jest.doMock('expo-secure-store', () => ({}));
       require('@/lib/supabase');
-      const opts = (createClient.mock.calls[0] as unknown[])[2] as { global: { fetch: unknown } };
-      expect(opts.global.fetch).toBe(require('@/lib/http').timedFetch);
+      const opts = (createClient.mock.calls[0] as unknown[])[2] as { global: { fetch: typeof fetch } };
+      used = opts.global.fetch;
     });
+    for (const url of ['https://x.supabase.co/rest/v1/runs', 'https://x.supabase.co/auth/v1/otp']) await used!(url, { method: 'POST' });
+    expect(sent.mock.calls.map((c) => c[0])).toEqual(['https://x.supabase.co/rest/v1/runs', 'https://x.supabase.co/auth/v1/otp']);
   });
 });

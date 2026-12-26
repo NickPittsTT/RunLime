@@ -92,7 +92,7 @@ adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell
 away; back
 adb shell cmd connectivity airplane-mode enable; sleep 3
 away; check "cancelled while the phone has no connection" race cancelled; back; sleep 8
-check "no connection: the plan is still there" see_id event-week; gone "Your race was cancelled.*" || fail "ended without a connection"; shot 08-no-connection
+adb shell am force-stop $APP; back; plan_page; check "no connection, opened from closed: the plan is still there" see_id event-week; gone "Your race was cancelled.*" || fail "ended without a connection"; shot 08-no-connection
 away; adb shell cmd connectivity airplane-mode disable; sleep 10; back; plan_page
 check "connection back: the plan has ended" see "Your race was cancelled, so your race plan has ended.*" 60000; shot 11-cancelled-light
 night yes; shot 11-cancelled-dark; night no

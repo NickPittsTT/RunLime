@@ -2,7 +2,7 @@
 // mode "urgent" (every minute): each child-safety report not yet emailed. mode "daily": one summary of other open
 // reports not yet summarised. Called by pg_cron (public.dispatch_admin_alerts) with a shared secret; never by apps.
 // SMTP over implicit TLS (port 465; Supabase blocks outbound 25 and 587), with our own small client. Logs counts only.
-import { URGENT_CATEGORIES, dailySummaryEmail, sendEachThenMark, storageWarningEmail, urgentEmail, type AlertReport, type Email, type StorageUsage } from '../_shared/alerts.ts';
+import { URGENT_CATEGORIES, confirmWrite, dailySummaryEmail, rowsOf, sendEachThenMark, storageWarningEmail, urgentEmail, type AlertReport, type Email, type StorageUsage } from '../_shared/alerts.ts';
 import { sendMail } from './smtp.ts';
 
 const env = (k: string) => Deno.env.get(k) ?? '';
@@ -20,9 +20,18 @@ function sameSecret(a: string, b: string): boolean {
 }
 
 async function setting(key: string): Promise<string | null> {
-  const rows = (await (await rest(`app_settings?key=eq.${encodeURIComponent(key)}&select=value`)).json()) as { value: unknown }[];
-  const v = Array.isArray(rows) ? rows[0]?.value : null;
+  const rows = await rowsOf<{ value: unknown }>('reading a setting', await rest(`app_settings?key=eq.${encodeURIComponent(key)}&select=value`));
+  const v = rows[0]?.value;
   return typeof v === 'string' && v.trim() ? v.trim() : null;
+}
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** 500 ids do not fit in one address. */
+async function markEmailed(ids: string[], column: 'summary_emailed_at' | 'alert_emailed_at'): Promise<void> {
+  const body = JSON.stringify({ [column]: new Date().toISOString() });
+  for (let i = 0; i < ids.length; i += 100) {
+    await confirmWrite('marking reports emailed', () => rest(`reports?id=in.(${ids.slice(i, i + 100).join(',')})`, { method: 'PATCH', body, headers: { prefer: 'return=minimal' } }), wait);
+  }
 }
 
 async function send(to: string, emails: Email[]): Promise<void> {
@@ -57,23 +66,20 @@ Deno.serve(async (req) => {
       const usage = await rest('rpc/storage_usage', { method: 'POST', body: '{}' });
       const warning = storageWarningEmail(usage.ok ? ((await usage.json()) as StorageUsage) : null, site ? `${site.replace(/\/$/, '')}/admin` : '(admin console → Overview)');
       if (warning) await send(to, [warning]);
-      const rows = (await (await rest(`reports?category=not.in.(${URGENT_CATEGORIES.join(',')})&status=eq.open&summary_emailed_at=is.null&${cols}&limit=500`)).json()) as AlertReport[];
+      const rows = await rowsOf<AlertReport>('reading the reports', await rest(`reports?category=not.in.(${URGENT_CATEGORIES.join(',')})&status=eq.open&summary_emailed_at=is.null&${cols}&limit=500`));
       const email = dailySummaryEmail(rows, queue);
       if (!email) return Response.json({ sent: 0 });
       await send(to, [email]);
-      await rest(`reports?id=in.(${rows.map((r) => r.id).join(',')})`, { method: 'PATCH', body: JSON.stringify({ summary_emailed_at: new Date().toISOString() }), headers: { prefer: 'return=minimal' } });
+      await markEmailed(rows.map((r) => r.id), 'summary_emailed_at');
       return Response.json({ sent: 1, reports: rows.length });
     }
     const since = new Date(Date.now() - 2 * 86400_000).toISOString();
-    const rows = (await (await rest(`reports?category=in.(${URGENT_CATEGORIES.join(',')})&alert_emailed_at=is.null&created_at=gt.${since}&${cols}&limit=20`)).json()) as AlertReport[];
-    if (!Array.isArray(rows) || rows.length === 0) return Response.json({ sent: 0 });
+    const rows = await rowsOf<AlertReport>('reading the reports', await rest(`reports?category=in.(${URGENT_CATEGORIES.join(',')})&alert_emailed_at=is.null&created_at=gt.${since}&${cols}&limit=20`));
+    if (rows.length === 0) return Response.json({ sent: 0 });
     const { sent, error } = await sendEachThenMark(
       rows,
       (r) => send(to, [urgentEmail(r, queue)]),
-      async (r) => {
-        const res = await rest(`reports?id=eq.${r.id}`, { method: 'PATCH', body: JSON.stringify({ alert_emailed_at: new Date().toISOString() }), headers: { prefer: 'return=minimal' } });
-        if (!res.ok) throw new Error(`marking a report emailed failed (${res.status})`);
-      },
+      (r) => markEmailed([r.id], 'alert_emailed_at'),
     );
     if (error) throw error;
     return Response.json({ sent });

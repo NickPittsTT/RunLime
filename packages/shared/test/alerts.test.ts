@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailySummaryEmail, sendEachThenMark, storageWarningEmail, URGENT_CATEGORIES, urgentEmail } from '../../../supabase/functions/_shared/alerts';
+import { confirmWrite, rowsOf, dailySummaryEmail, sendEachThenMark, storageWarningEmail, URGENT_CATEGORIES, urgentEmail } from '../../../supabase/functions/_shared/alerts';
 
 const q = 'https://site.example/admin/reports';
 
@@ -88,5 +88,21 @@ describe('urgent alerts are sent and marked one at a time (B12, message 2026-12-
     expect(e.text).not.toContain('Database:');
     expect(e.text).toContain('Supabase Pro');
     expect(e.text).toContain('https://site.example/admin');
+  });
+});
+
+describe('IR13-07: an answer of the database that failed is never taken as good', () => {
+  const r = (status: number, body: unknown) => ({ ok: status < 300, status, json: async () => body });
+  it('a failed read is an error, not "no reports"; a real empty answer is empty', async () => {
+    await expect(rowsOf('reading the reports', r(500, { message: 'x' }))).rejects.toThrow('reading the reports failed (500)');
+    await expect(rowsOf('reading the reports', r(200, []))).resolves.toEqual([]);
+  });
+  it('marking an email as sent is tried again by itself, and reported when it stays failed', async () => {
+    let n = 0;
+    await confirmWrite('marking', async () => (++n < 3 ? r(500, null) : r(204, null)), async () => undefined);
+    expect(n).toBe(3);
+    n = 0;
+    await expect(confirmWrite('marking', async () => { n++; throw new Error('net'); }, async () => undefined)).rejects.toThrow('marking failed (no answer)');
+    expect(n).toBe(4);
   });
 });

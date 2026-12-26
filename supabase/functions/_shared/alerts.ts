@@ -127,6 +127,25 @@ export async function sendEachThenMark<T>(
   return { sent, error: null };
 }
 
+type DbReply = { ok: boolean; status: number; json: () => Promise<unknown> };
+/** IR13-07: a read that failed is an error, never "no reports". */
+export async function rowsOf<T>(what: string, res: DbReply): Promise<T[]> {
+  const rows = res.ok ? await res.json() : null;
+  if (!Array.isArray(rows)) throw new Error(`${what} failed (${res.status})`);
+  return rows as T[];
+}
+/** IR13-07: writing down that an email went out is tried again by itself, so the email is not sent twice for it. Rejects when it stays unconfirmed. */
+export async function confirmWrite(what: string, write: () => Promise<{ ok: boolean; status: number }>, wait: (ms: number) => Promise<unknown>): Promise<void> {
+  let answer = 'no answer';
+  for (const ms of [0, 500, 2_000, 5_000]) {
+    if (ms) await wait(ms);
+    const res = await write().catch(() => null);
+    if (res?.ok) return;
+    answer = res ? String(res.status) : 'no answer';
+  }
+  throw new Error(`${what} failed (${answer})`);
+}
+
 export interface StorageUsage {
   file_bytes: number;
   file_limit: number;

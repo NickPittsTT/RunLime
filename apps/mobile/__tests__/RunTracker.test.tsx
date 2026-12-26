@@ -45,7 +45,8 @@ let mockCardMissing = false;
 const mockRestore = jest.fn(async () => true);
 jest.mock('@/state/session', () => ({ useSession: () => ({ session: { user: { id: 'alice' } } }) }));
 const mockLinkCoach = jest.fn(async () => undefined);
-jest.mock('@/lib/coachStore', () => ({ linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])), reportPain: (u: string) => mockPain(u), painPaused: () => mockPaused, asksLevel: () => false, clearCoach: jest.fn(), resumeCoach: jest.fn(), CoachUnreadable: class extends Error {} }));
+const mockTold = jest.fn();
+jest.mock('@/lib/coachStore', () => ({ saveTold: (_u: string, save: () => Promise<unknown>, pain?: boolean) => { mockTold(pain); void save(); }, linkCoachOuting: (...a: unknown[]) => mockLinkCoach(...(a as [])), reportPain: (u: string) => mockPain(u), painPaused: () => mockPaused, asksLevel: () => false, clearCoach: jest.fn(), resumeCoach: jest.fn(), CoachUnreadable: class extends Error {} }));
 // IR12-02: what the phone knows about a pain pause, at first and right before the start.
 let mockPaused = false;
 let mockCoachData: object | null = {};

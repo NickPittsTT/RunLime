@@ -16,7 +16,7 @@ import { Button, Chip, Notice, Screen, Segmented, T, TextField } from '@/compone
 import { coachRules, type Feel } from '@runlime/shared/training';
 import { loadRaceEmergency } from '@/lib/emergency';
 import { backgroundHelp } from '@/lib/phoneHelp';
-import { linkCoachOuting, reportPain } from '@/lib/coachStore';
+import { linkCoachOuting, reportPain, saveTold } from '@/lib/coachStore';
 import { useSession } from '@/state/session';
 import { useEntitlement } from '@/lib/entitlements';
 import { MOTIVATION_APPROVED_SETTING, effectiveVoiceMode, getActivity, getAutoPause, getVoicePrefs, getWeightKg, markStepsPermissionAsked, setActivity, setAutoPausePref, setVoicePrefs, setWeightKg, stepsPermissionAsked, voiceModesOffered, type VoicePrefs } from '@/lib/runPrefs';
@@ -92,13 +92,13 @@ export default function RunScreen() {
   const [askFeel, setAskFeel] = useState(false);
   const linkCoach = (kept: { coachDate?: string } | undefined, runId: string) => {
     const user = session?.user.id;
-    if (kept?.coachDate && user) void linkCoachOuting(user, kept.coachDate, runId, feel).catch(() => undefined);
+    if (kept?.coachDate && user) saveTold(user, () => linkCoachOuting(user, kept.coachDate!, runId, feel), feel === 'pain');
     else painNow();
   };
   // FA-01: "Pain or unwell" pauses every plan, also after an outing with no Coach day and when the outing is discarded.
   const painNow = () => {
     const user = session?.user.id;
-    if (feel === 'pain' && user) void reportPain(user).catch(() => undefined);
+    if (feel === 'pain' && user) saveTold(user, () => reportPain(user), true);
   };
   const [busy, setBusy] = useState(false);
   // Was the run in progress still recording when the app started? (owner test B5.6: battery savers stop it.)

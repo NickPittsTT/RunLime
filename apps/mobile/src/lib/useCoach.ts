@@ -58,10 +58,10 @@ export function useCoach(on = true) {
   // The race check moved or ended the race plan while this screen is open.
   useEffect(() => (on ? watchCoach((u) => { if (u === user) void check(); }) : undefined), [user, on, check]);
   // An answer still on its way does not know about this change.
-  const update: CoachUpdate = (next, act) => {
+  const update: CoachUpdate = (next, act, done) => {
     const mine = ++latest.current;
     setData(next);
-    saveFrom(user, next, act, (saved) => { if (mine === latest.current) setData(saved); });
+    saveFrom(user, next, act, (saved) => { if (mine === latest.current) setData(saved); }, done);
   };
   return { user, data, failed, check, runs, update, outings: data ? allOutings(data, runs) : [] };
 }

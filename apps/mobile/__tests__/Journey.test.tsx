@@ -444,7 +444,7 @@ describe('"Pain or unwell" is saved as a pause from every screen, with its sessi
     mockFull = true;
     await ways['a focus programme']!.answer();
     expect(await screen.findByTestId('pain-pause')).toBeTruthy();
-    expect(told).toHaveBeenCalledWith('Your pause could not be saved', expect.any(String));
+    expect(told).toHaveBeenCalledWith('Your pause could not be saved', expect.any(String), expect.any(Array), { cancelable: false });
     mockFull = false;
     fireEvent.press(screen.getByText('Resume Coach'));
     await act(async () => { told.mock.calls.at(-1)![2]!.find((b) => b.text === 'Resume')!.onPress!(); });

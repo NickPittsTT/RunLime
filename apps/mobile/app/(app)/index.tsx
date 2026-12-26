@@ -20,7 +20,7 @@ import { useOpenSurvey } from '@/lib/feedback';
 import { getNearMe } from '@/lib/location';
 import { loadPilotStatus } from '@/lib/pilot';
 import { loadActivityStatus } from '@/lib/activityNotice';
-import { coachOff, joinSeason, loadCoach, seasonKey, todayTT, updateCoach, type CoachData } from '@/lib/coachStore';
+import { coachOff, joinSeason, loadCoach, seasonKey, todayTT, saveTold, updateCoach, type CoachData } from '@/lib/coachStore';
 import { coachRules, dateOf, parseSeasonOverrides, seasonContent, seasonOn } from '@runlime/shared/training';
 import { loadPreferences } from '@/lib/preferences';
 import { raceDayMarks, selectRaces } from '@/lib/raceQuery';
@@ -193,7 +193,7 @@ export default function HomeScreen() {
   const openSeason = () => {
     if (season && coach && profile && !seasonJoined && coach.caveat?.version === coachRules.wording.caveatVersion) {
       // IR12-02: joins on what is stored now, never on the copy that Home read earlier. Home reads again when it is shown.
-      void updateCoach(profile.id, (latest) => (latest.caveat && !latest.seasons[seasonKey(season)] ? joinSeason(latest, season) : latest)).catch(() => undefined);
+      saveTold(profile.id, () => updateCoach(profile.id, (latest) => (latest.caveat && !latest.seasons[seasonKey(season)] ? joinSeason(latest, season) : latest)));
     }
     router.push('/season');
   };

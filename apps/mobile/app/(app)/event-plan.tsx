@@ -239,7 +239,7 @@ export default function EventPlanScreen() {
   const [tries, setTries] = useState(0);
   const check = () => { setFailed(undefined); setData(null); setTries((n) => n + 1); };
   // A pause that this screen did not know of shows at once.
-  const update: CoachUpdate = (next, act) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now))); };
+  const update: CoachUpdate = (next, act, done) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now)), done); };
   useFocusEffect(useCallback(() => {
     let active = true;
     if (!user) return;
@@ -258,14 +258,15 @@ export default function EventPlanScreen() {
     return () => { active = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `tries`: Try again
   }, [user, tries]));
-  // The race check at opening RunLime changed the plan while this screen shows it.
-  useEffect(() => watchCoach((u) => { if (u === user) void loadCoach(user).then(setData, () => undefined); }), [user]);
+  // The race check at opening RunLime changed the plan while this screen shows it, or something on it could not be saved.
+  useEffect(() => watchCoach((u) => { if (u === user) void loadCoach(user).then(setData, (e: unknown) => setFailed(coachFailure(e))); }), [user]);
   const make = (input: Parameters<typeof beginEvent>[1], race?: { id: string; name: string }) => {
-    update(beginEvent(data!, input, race));
-    // The old plan goes only when the new one, for the same race, is on this phone.
-    const old = pick?.oldKey;
-    if (old && race?.id === pick.id) void loadCoach(user).then((d) => (d.event?.raceId === race.id ? writePlan(user, old).then(() => setMoved((n) => n + 1)) : undefined)).catch(() => undefined);
-    choose(undefined);
+    // Only when the new plan is saved is the race off the list, and does the old plan for the same race go.
+    const { oldKey: old, id } = pick ?? {};
+    update(beginEvent(data!, input, race), undefined, (saved) => {
+      if (old && race?.id === id && saved.event?.raceId === id) void writePlan(user, old).then(() => setMoved((n) => n + 1), () => undefined);
+      choose(undefined);
+    });
   };
   let body;
   // Each stage opens at its top (as Coach does): after "Make my plan" the screen stayed at the bottom of the form, below the plan.

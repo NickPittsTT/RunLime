@@ -7,7 +7,7 @@ import { coachRules, kindOfModule, moduleById, skipTo, timerAt, timerCuesBetween
 import { StartGate } from '@/components/StartGate';
 import { Button, Chip, Notice, Screen, T } from '@/components/ui';
 import { useCoach } from '@/lib/useCoach';
-import { finishTimerSession } from '@/lib/coachStore';
+import { finishTimerSession, saveTold } from '@/lib/coachStore';
 import { startState } from '@/lib/workoutStart';
 import { useTheme } from '@/lib/theme';
 import { useSession } from '@/state/session';
@@ -113,7 +113,8 @@ export default function SessionTimer() {
   const done = (f: Feel) => {
     setAnswer(f);
     const log = { module: m.id, kind: kindOfModule(m.type), minutes: Math.max(1, Math.round(plan.totalS / 60)) };
-    if (session?.user.id) void finishTimerSession(session.user.id, p.coach ? String(p.coach) : null, f, p.coach && p.indoor ? m.id : undefined, log).catch(() => undefined);
+    const user = session?.user.id;
+    if (user) saveTold(user, () => finishTimerSession(user, p.coach ? String(p.coach) : null, f, p.coach && p.indoor ? m.id : undefined, log), f === 'pain');
   };
 
   return (

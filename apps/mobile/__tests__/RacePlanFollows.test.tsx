@@ -664,3 +664,144 @@ describe('7. plans made on the old screen', () => {
     expect(screen.queryByTestId(`old-plan-move-${RACE}`)).toBeNull();
   });
 });
+
+// IR13-05 (independent review, 26 Dec 2026): what could not be saved never looks saved. One dialog for every plan and answer.
+describe('a phone that cannot save', () => {
+  const NOT_SAVED = 'Not saved on this phone';
+  let asked: jest.SpyInstance;
+  beforeEach(() => { asked = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined); });
+  afterEach(() => { mockWriteFails = false; asked.mockRestore(); });
+  const press = (text: string) => act(async () => { (asked.mock.calls.at(-1)![2] as { text: string; onPress?: () => void }[]).find((b) => b.text === text)!.onPress!(); await new Promise((r) => { setTimeout(r, 50); }); });
+  const told = async (title: string, n = 1) => { await waitFor(() => expect(asked).toHaveBeenCalledTimes(n)); expect(asked.mock.calls.at(-1)![0]).toBe(title); };
+  const race = (x: object = {}) => planRace(row({ id: OTHER, name: 'San Fernando Half', starts_at: '2027-09-05T05:00:00-04:00', distances: [{ distance_km: 10 }], ...x }));
+  const create = async () => {
+    await screen.findByTestId('event-setup');
+    fireEvent.press(screen.getByTestId('event-ability-novice'));
+    fireEvent.press(screen.getByTestId('event-days-4'));
+    fireEvent.press(screen.getByTestId('event-create'));
+  };
+  it('a new plan: said at once; Try again saves it; reopened it is there', async () => {
+    await saveCoach('alice', accepted());
+    chooseRace(race());
+    const page = render(<EventPlanScreen />);
+    await screen.findByTestId('event-setup');
+    mockWriteFails = true;
+    await create();
+    await told(NOT_SAVED);
+    expect((await loadCoach('alice')).event).toBeUndefined();
+    await press('Try again');
+    await told(NOT_SAVED, 2); // still full
+    mockWriteFails = false;
+    await press('Try again');
+    expect((await loadCoach('alice')).event!.raceId).toBe(OTHER);
+    expect(screen.getByTestId('event-plan')).toBeTruthy();
+    page.unmount();
+    render(<EventPlanScreen />);
+    expect(await screen.findByTestId('event-plan')).toBeTruthy();
+    expect(asked).toHaveBeenCalledTimes(2);
+  });
+  it('a new plan, not now: the screen shows what is saved (no plan), with the race still chosen', async () => {
+    await saveCoach('alice', accepted());
+    chooseRace(race());
+    render(<EventPlanScreen />);
+    await screen.findByTestId('event-setup');
+    mockWriteFails = true;
+    await create();
+    await told(NOT_SAVED);
+    await press('Not now');
+    expect(await screen.findByText('✓ San Fernando Half · 5 September 2027')).toBeTruthy();
+    expect(screen.queryByTestId('event-plan')).toBeNull();
+  });
+  it('replacing a plan: the plan they had stays until the new one is saved', async () => {
+    await saveCoach('alice', withEvent());
+    chooseRace(race());
+    render(<EventPlanScreen />);
+    fireEvent.press(await screen.findByTestId('event-replace-new'));
+    mockWriteFails = true;
+    await create();
+    await told(NOT_SAVED);
+    await press('Not now');
+    expect((await loadCoach('alice')).event!.raceId).toBe(RACE);
+    expect(screen.queryByText(/San Fernando Half · 10 km/)).toBeNull();
+  });
+  it('a plan of the old screen goes only when the new one is saved, also at Try again', async () => {
+    await saveCoach('alice', accepted());
+    const key = `plan.alice.${OTHER}.2027-09-05`;
+    await writePlan('alice', key, savedPlan.parse({ today: START, level: 'beginner', runsPerWeek: 4, distanceKm: 10 }));
+    chooseRace({ ...race(), oldKey: key });
+    render(<EventPlanScreen />);
+    await screen.findByTestId('event-setup');
+    mockWriteFails = true;
+    await create();
+    await told(NOT_SAVED);
+    expect(await oldPlans('alice')).toHaveLength(1);
+    mockWriteFails = false;
+    await press('Try again');
+    await waitFor(async () => expect(await oldPlans('alice')).toEqual([]));
+  });
+  it('a session done: not shown as done until it is saved', async () => {
+    const first = dates(withEvent())[0]!;
+    setNow(first);
+    await saveCoach('alice', withEvent());
+    render(<EventPlanScreen />);
+    fireEvent.press(await screen.findByTestId(`event-tick-${first}`));
+    mockWriteFails = true;
+    fireEvent.press(screen.getByTestId(`event-tick-${first}-manageable`));
+    await told(NOT_SAVED);
+    await press('Not now');
+    expect(await screen.findByTestId(`event-tick-${first}`)).toBeTruthy();
+    fireEvent.press(screen.getByTestId(`event-tick-${first}`));
+    fireEvent.press(screen.getByTestId(`event-tick-${first}-manageable`));
+    await told(NOT_SAVED, 2);
+    mockWriteFails = false;
+    await press('Try again');
+    expect((await loadCoach('alice')).sessions).toEqual({ [first]: 'manageable' });
+  });
+  it('pain: the pause is on in every case; Try again saves the pause and the answer', async () => {
+    const first = dates(withEvent())[0]!;
+    setNow(first);
+    await saveCoach('alice', withEvent());
+    render(<EventPlanScreen />);
+    fireEvent.press(await screen.findByTestId(`event-tick-${first}`));
+    mockWriteFails = true;
+    fireEvent.press(screen.getByTestId(`event-tick-${first}-pain`));
+    await told('Your pause could not be saved');
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    await press('Not now');
+    expect(await screen.findByTestId('pain-pause')).toBeTruthy();
+    expect(painPaused(await loadCoach('alice'))).toBe(true);
+    mockWriteFails = false;
+    fireEvent.press(screen.getByText('Resume Coach'));
+    await press('Resume');
+    await waitFor(async () => expect(painPaused(await loadCoach('alice'))).toBe(false));
+    fireEvent.press(await screen.findByTestId(`event-tick-${first}`));
+    mockWriteFails = true;
+    fireEvent.press(screen.getByTestId(`event-tick-${first}-pain`));
+    await waitFor(() => expect(asked.mock.calls.at(-1)![0]).toBe('Your pause could not be saved'));
+    mockWriteFails = false;
+    await press('Try again');
+    expect(await loadCoach('alice')).toMatchObject({ sessions: { [first]: 'pain' }, pain: { on: true } });
+  });
+  it('Resume that could not be saved: the pause stays on the screen too', async () => {
+    await saveCoach('alice', withEvent());
+    await reportPain('alice');
+    render(<EventPlanScreen />);
+    fireEvent.press(await screen.findByText('Resume Coach'));
+    mockWriteFails = true;
+    await press('Resume');
+    await waitFor(() => expect(asked.mock.calls.at(-1)![0]).toBe(NOT_SAVED));
+    await press('Not now');
+    expect(screen.getByTestId('pain-pause')).toBeTruthy();
+    expect(painPaused(await loadCoach('alice'))).toBe(true);
+  });
+  it('the safety notice', async () => {
+    render(<EventPlanScreen />);
+    fireEvent.press(await screen.findByTestId('coach-caveat-tick'));
+    mockWriteFails = true;
+    fireEvent.press(screen.getByText('Continue'));
+    await told(NOT_SAVED);
+    mockWriteFails = false;
+    await press('Try again');
+    expect((await loadCoach('alice')).caveat).toBeTruthy();
+  });
+});

@@ -138,14 +138,9 @@ const nextNumber = (user: string, stored = 0) => {
   numbers.set(user, n);
   return n;
 };
-/** IR12-02: pauses that could not be saved. They hold until a save works or RunLime closes; the person is told. */
+/** IR12-02: pauses that could not be saved. They hold until a save works or RunLime closes; the person is told (`saveTold`). */
 const held = new Map<string, Pause>();
-function holdPain(user: string) {
-  const told = held.has(user);
-  held.set(user, { n: nextNumber(user), on: true, at: new Date().toISOString() });
-  if (told) return;
-  Alert.alert('Your pause could not be saved', 'RunLime could not save on this phone that you felt pain or unwell. Guided workouts stay paused while RunLime is open. If RunLime closes, wait until you feel well before you start one.');
-}
+const holdPain = (user: string) => held.set(user, { n: nextNumber(user), on: true, at: new Date().toISOString() });
 
 /** Rejects when the phone could not read it (try again), or with CoachUnreadable; what is stored stays as it is. */
 export function loadCoach(user: string): Promise<CoachData> {
@@ -254,13 +249,34 @@ export function resumePain(user: string, seen: number): Promise<CoachData> {
 }
 /** What a screen does with its data: a "How did that feel?" answer goes with it, and Resume names the pause that was seen. */
 export type CoachAct = Feel | { resume: number };
-export type CoachUpdate = (next: CoachData, act?: CoachAct) => void;
+/** `done`: only once it is saved. */
+export type CoachUpdate = (next: CoachData, act?: CoachAct, done?: (saved: CoachData) => void) => void;
 /** For a screen's `update`: saves, then `show`s what was saved when that differs, such as a pause that the screen did not know of. */
-export function saveFrom(user: string, next: CoachData, act: CoachAct | undefined, show: (saved: CoachData) => void) {
-  const job = typeof act === 'object' ? resumePain(user, act.resume) : saveCoach(user, next, act);
-  void job.then((saved) => { if (saved !== next) show(saved); }, () => {
+export function saveFrom(user: string, next: CoachData, act: CoachAct | undefined, show: (saved: CoachData) => void, done?: (saved: CoachData) => void) {
+  const save = () => (typeof act === 'object' ? resumePain(user, act.resume) : saveCoach(user, next, act));
+  saveTold(user, save, act === 'pain', (saved) => {
+    if (saved !== next) show(saved);
+    done?.(saved);
+  }, () => {
     const pain = held.get(user);
     if (pain) show(withPause(next, pain));
+  });
+}
+/**
+ * IR13-05: every plan and answer that a person gives is saved through here. When the phone could not save it, that is said at once,
+ * with Try again. "Not now" makes the open screens read what is really saved, so nothing looks saved that is not. `pain`: the pause
+ * is on all the same (`held`).
+ */
+export function saveTold(user: string, save: () => Promise<CoachData>, pain = false, done?: (saved: CoachData) => void, failed?: () => void) {
+  void save().then((saved) => done?.(saved), () => {
+    failed?.();
+    const [title, text] = pain
+      ? ['Your pause could not be saved', 'RunLime could not save on this phone that you felt pain or unwell. Guided workouts stay paused while RunLime is open. If RunLime closes, wait until you feel well before you start one.']
+      : ['Not saved on this phone', 'RunLime could not save this. What was saved before is still there. You may need to make some room on the phone.'];
+    Alert.alert(title, text, [
+      { text: 'Not now', style: 'cancel', onPress: () => coachChanged(user) },
+      { text: 'Try again', onPress: () => saveTold(user, save, pain, done, failed) },
+    ], { cancelable: false });
   });
 }
 /** Is anything of this person's own in Coach here (more than the accepted safety notice and the units)? Something that can't

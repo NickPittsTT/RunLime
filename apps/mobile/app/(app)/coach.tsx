@@ -348,8 +348,7 @@ function Plan({ data, update, onEdit, onDelete }: { data: CoachData; update: Coa
             const n = num(weight);
             const kg = n === undefined ? undefined : kgFrom(n, data.units.weight);
             if (kg !== undefined && (kg < coachRules.setup.weightKg.min || kg > coachRules.setup.weightKg.max)) return;
-            update(recordWeek(data, week, weekFeel, kg), weekFeel);
-            setSaved(true);
+            update(recordWeek(data, week, weekFeel, kg), weekFeel, () => setSaved(true));
           }} />
           {saved ? <T variant="caption">Saved on this phone.</T> : null}
           </> : <T testID="coach-monthly" variant="caption">{w.maintenanceMonthly}</T>}
@@ -416,7 +415,7 @@ export default function CoachScreen() {
   // The race check moved or ended the race plan while this screen is open.
   useEffect(() => watchCoach((u) => { if (u === user) setTries((n) => n + 1); }), [user]);
   // A pause that this screen did not know of shows at once.
-  const update: CoachUpdate = (next, act) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now))); };
+  const update: CoachUpdate = (next, act, done) => { setData(next); saveFrom(user, next, act, (saved) => setData((now) => (now === next ? saved : now)), done); };
 
   let body;
   // Each stage opens at the top: the plan used to keep the set-up form's scroll position and open at its bottom

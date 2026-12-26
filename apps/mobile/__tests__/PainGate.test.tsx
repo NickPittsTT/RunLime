@@ -1,5 +1,5 @@
 /** IR12-02 (independent review 2026-12-25-02): no guided or Coach workout before it is known whether the person is paused for pain. */
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import Coach from '../app/(app)/coach';
 import EventPlan from '../app/(app)/event-plan';
@@ -7,7 +7,7 @@ import Library from '../app/(app)/library';
 import Plans from '../app/(app)/plans';
 import SessionTimer from '../app/(app)/session-timer';
 import Training from '../app/(app)/training';
-import { acceptCaveat, emptyCoach, finishTimerSession, linkCoachOuting, loadCoach, painPaused, reportPain, saveCoach } from '@/lib/coachStore';
+import { acceptCaveat, emptyCoach, finishTimerSession, linkCoachOuting, loadCoach, painPaused, reportPain, saveTold, saveCoach } from '@/lib/coachStore';
 
 const mockStore = new Map<string, string>();
 /** What the phone's secure store does for Coach data. */
@@ -164,7 +164,7 @@ describe('Coach data that is there but cannot be understood', () => {
 });
 
 describe('a pain answer that could not be saved', () => {
-  const ways: [string, () => Promise<unknown>][] = [
+  const ways: [string, () => ReturnType<typeof reportPain>][] = [
     ['after a run', () => reportPain('alice')],
     ['after a coached outing', () => linkCoachOuting('alice', '2026-12-20', 'r1', 'pain')],
     ['after the timer', () => finishTimerSession('alice', null, 'pain', undefined, { kind: 'strength', minutes: 10 })],
@@ -172,7 +172,8 @@ describe('a pain answer that could not be saved', () => {
   it.each(ways)('%s: the person is told, the pause holds, and it is saved with the next save', async (_, report) => {
     mockWriteFails = true;
     await expect(report()).rejects.toThrow();
-    expect(alert).toHaveBeenCalledWith('Your pause could not be saved', expect.any(String));
+    saveTold('alice', report, true); // as the screens do
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Your pause could not be saved', expect.any(String), [expect.objectContaining({ text: 'Not now' }), expect.objectContaining({ text: 'Try again' })], { cancelable: false }));
     mockWriteFails = false;
     const d = await loadCoach('alice');
     expect(painPaused(d)).toBe(true);

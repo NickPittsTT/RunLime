@@ -122,3 +122,37 @@ Please also look at one thing in the app: Home sets the filters from the saved p
 
 Then run the filter check again on Android 14 and 16 and give me the ONE final commit for both reviewers. Still no merge and no APK.
 ```
+
+## Added 19:14 TT: fix all 12 findings of the Independent Reviewer (HOLD on 7d40ea5)
+
+```
+Both reviewers say HOLD on 7d40ea5. Fix ALL 12 findings now, in build 13, on claude/home-menu.
+
+Read these two files on branch review/independent-inbox. My Main Reviewer reproduced or confirmed every finding:
+docs/independent-review/messages/2026-12-26-02.md
+docs/independent-review/responses/2026-12-26-02-claude-01.md
+
+First a failing test for each fault, then the fix. One commit per finding or small group.
+
+APP
+01: race checks never overlap or undo each other. An older answer changes nothing, also an older "cancelled".
+02: a deleted run never comes back: waiting, uploading, late reply, or after a restart. Keep the wish to delete until the server has it.
+03: sign-out never loses a walk that could not be saved. Keep it for that account only and save it once when they are back. Signing out still works.
+04: Remove plan keeps trying until it is done, for "gone" and "leaving". The old plan does not show meanwhile.
+05: never show a plan or answer as saved when it is not. Say so and offer Try again. The pain pause stays on after a failed save.
+06: adding and removing this phone for notices run one after another. An old removal can't undo a new registration.
+10: My Stats never shows 0 races when the number is not known.
+11: GPX name and file use the Trinidad and Tobago date. Times inside stay UTC.
+12: repair the ServiceBack test. No overflow. Look at the worker warning too.
+
+SERVER AND WEBSITE
+07: check every reply after sending. A failed write is reported and tried again, without sending the notice twice on purpose.
+08: a failed read never looks like an empty list, on every admin page, not only the five named. Reports and chat reports first.
+09: next pages for races and suggestions, so none is out of reach. Also the public calendar's limit of 500.
+
+Look for the same mistakes in other places, and list what you find.
+
+KEEP: pain pause, 18+, privacy between accounts, and everything already passed in build 13. No new features, no new look. No database change: if you need one, stop and ask me.
+
+THEN: run all tests, CI and all emulator checks again on ONE final commit. Update NOTE-FOR-REVIEWERS-BUILD-13.md with each ID, its test and its commit. Give me that commit for both reviewers. Do NOT merge, deploy or build an APK.
+```

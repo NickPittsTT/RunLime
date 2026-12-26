@@ -92,8 +92,8 @@ all large-
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
 fi
 # Race filters. Exactly one finger tap each (adb, not Maestro: it may tap again when a slow phone redraws late, and a second tap
-# takes the choice back), and only on a button that is wholly clear of what floats over the page ($2: Start run, or Clear all).
-box() { tr '>' '\n' < u.xml | grep -a -E "content-desc=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' '; }
+# takes the choice back), and only on a button that is wholly clear of what floats over the page ($2: Start run, or the bar with Show races). The page has several Clear all buttons; the last one clears everything.
+box() { tr '>' '\n' < u.xml | grep -a -E "content-desc=\"$1\"" | grep -oE 'bounds="[^"]+"' | tail -1 | grep -oE '[0-9]+' | tr '\n' ' '; }
 once() {
   local i b top x1 y1 x2 y2 h; h=$(adb shell wm size | tr -d '\r' | tail -1 | grep -oE '[0-9]+$')
   for i in $(seq 1 14); do
@@ -111,12 +111,12 @@ POS="Port of Spain [^\"]*"
 filters() {
   home; check "$1Filters opens" once "Filters[^\"]*" "Start run"; check "$1Clear all" once "Clear all" none
   check "$1Areas is closed, with its count" says "Areas, 0 chosen"; if says "$POS"; then fail "$1an area shows"; fi; shot "$1filters-closed"
-  check "$1Areas opens" once "Areas,[^\"]*" "Clear all"; shot "$1filters-open"
-  check "$1one tap on an area" once "$POS" "Clear all"; top; check "$1it says 1 chosen" says "Areas, 1 chosen"
-  once "$POS" "Clear all"; top; check "$1one more tap takes it back" says "Areas, 0 chosen"
-  once "$POS" "Clear all"; top; check "$1chosen again" says "Areas, 1 chosen"
-  check "$1Areas closes" once "Areas,[^\"]*" "Clear all" up; check "$1closed it still says 1 chosen" says "Areas, 1 chosen"; if says "$POS"; then fail "$1an area shows"; fi; shot "$1filters-chosen"
-  once "Areas,[^\"]*" "Clear all"; shot "$1filters-again"; check "$1opened again it says 1 chosen" says "Areas, 1 chosen"
+  check "$1Areas opens" once "Areas,[^\"]*" "Show races"; shot "$1filters-open"
+  check "$1one tap on an area" once "$POS" "Show races"; top; check "$1it says 1 chosen" says "Areas, 1 chosen"
+  check "$1a second tap" once "$POS" "Show races"; top; check "$1one more tap takes it back" says "Areas, 0 chosen"
+  check "$1a third tap" once "$POS" "Show races"; top; check "$1chosen again" says "Areas, 1 chosen"
+  check "$1Areas closes" once "Areas,[^\"]*" "Show races" up; check "$1closed it still says 1 chosen" says "Areas, 1 chosen"; if says "$POS"; then fail "$1an area shows"; fi; shot "$1filters-chosen"
+  once "Areas,[^\"]*" "Show races"; shot "$1filters-again"; check "$1opened again it says 1 chosen" says "Areas, 1 chosen"
   check "$1Show races" once "Show races" none; check "$1Home says one filter is on" says "Filters .1."
 }
 if [ "$PART" = phase7-folds-filters ]; then

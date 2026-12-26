@@ -86,6 +86,30 @@ describe('clubs (M45a)', () => {
     expect(mockRpc).toHaveBeenCalledWith('respond_club_request', { p_club: CLUB, p_user: 'u-ana', p_accept: true });
   });
 
+  it.each([1, 40])('Members folds with its count (%i); requests stay on the screen; an error shows above it', async (n) => {
+    const list = [{ ...lead, role: 'leader' }, ...Array.from({ length: n - 1 }, (_, i) => ({ ...ana, id: `u-${i}`, display_name: `Member ${i}`, role: 'member' }))];
+    rpcs({ club_page: () => ({ ...basePage, me: { status: 'approved', role: 'leader', is_primary: false }, is_leader: true, requests: [ana], member_list: list }) });
+    render(<ClubScreen />);
+    const head = await screen.findByRole('button', { name: `Members, ${n}` });
+    expect(head.props.accessibilityState).toEqual({ expanded: false });
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(screen.queryByText('Member 0')).toBeNull();
+    fireEvent.press(head);
+    if (n === 1) return;
+    expect(screen.getByText('Member 38')).toBeTruthy();
+    const before = mockRpc.getMockImplementation()!;
+    mockRpc.mockImplementation(async (fn: string, args: unknown) => (fn === 'club_page' ? before(fn, args) : { data: null, error: { message: 'TypeError: Network request failed' } }));
+    fireEvent.press(screen.getAllByRole('button', { name: 'Remove' })[0]!);
+    expect(await screen.findByText(/connection|went wrong|try again/i)).toBeTruthy();
+    expect(screen.getByText('Member 38')).toBeTruthy(); // still open
+  });
+  it('no list of members: no Members heading', async () => {
+    rpcs({ club_page: () => ({ ...basePage, me: { status: 'approved', role: 'leader', is_primary: false }, is_leader: true, requests: [], member_list: [] }) });
+    render(<ClubScreen />);
+    expect(await screen.findByText('No requests waiting.')).toBeTruthy();
+    expect(screen.queryByTestId('fold-members')).toBeNull();
+  });
+
   it('new-club request form', async () => {
     rpcs({});
     render(<RequestClubScreen />);

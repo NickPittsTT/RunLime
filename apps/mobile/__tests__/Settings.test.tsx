@@ -3,38 +3,65 @@ import SettingsScreen from '../app/(app)/settings';
 
 const mockPush = jest.fn();
 let mockSurveyOpen = false;
+let mockPremium = false;
+const mockUsageRead = jest.fn(async () => true);
 const mockSetUsage = jest.fn(async (_on: boolean) => undefined);
 jest.mock('expo-router', () => ({ useRouter: () => ({ push: mockPush }) }));
 jest.mock('@/lib/feedback', () => ({ useOpenSurvey: () => mockSurveyOpen }));
-jest.mock('@/lib/usage', () => ({ usageCountsOn: async () => true, setUsageCountsOn: (v: boolean) => mockSetUsage(v) }));
+jest.mock('@/lib/premium', () => ({ usePremiumEnabled: () => mockPremium, MANAGE_SUBSCRIPTION_URL: 'https://example.org' }));
+jest.mock('@/lib/usage', () => ({ usageCountsOn: () => mockUsageRead(), setUsageCountsOn: (v: boolean) => mockSetUsage(v) }));
 
 describe('settings screen (6.14)', () => {
   beforeEach(() => {
     mockPush.mockClear();
     mockSurveyOpen = false;
+    mockPremium = false;
+    mockUsageRead.mockClear();
   });
 
-  it('has every setting in sections and opens each screen', async () => {
-    render(<SettingsScreen />);
-    for (const s of ['Account', 'Notifications', 'Your data', 'Help']) expect(await screen.findByText(s)).toBeTruthy();
-    fireEvent.press(screen.getByText('Notification settings'));
-    expect(mockPush).toHaveBeenCalledWith('/notification-settings');
-    fireEvent.press(screen.getByText('Pilot notice'));
-    expect(mockPush).toHaveBeenCalledWith('/pilot-notice-view');
-    fireEvent.press(screen.getByText('Send feedback'));
-    expect(mockPush).toHaveBeenCalledWith('/feedback');
-    expect(screen.queryByText('Pilot survey')).toBeNull(); // only while a survey is open
-  });
-
-  it('6.29: offers the pilot survey while one is open, and usage counts can be turned off', async () => {
+  const row = (name: string) => screen.queryByRole('button', { name });
+  it('Account, Your data and Help fold; what must never fold is on the screen at once', async () => {
     mockSurveyOpen = true;
+    mockPremium = true;
     render(<SettingsScreen />);
-    fireEvent.press(await screen.findByText('Pilot survey'));
+    for (const name of ['Notification settings', 'Emergency contacts', 'Manage or cancel subscription', 'Pilot survey', 'Report a safety concern', 'Delete account']) expect(row(name)).toBeTruthy();
+    for (const name of ['Account', 'Your data', 'Help']) expect(row(name)!.props.accessibilityState).toEqual({ expanded: false });
+    for (const name of ['Edit profile & privacy', 'Download your data', 'Send feedback', 'Contact support', 'Help & legal']) expect(row(name)).toBeNull();
+    fireEvent.press(row('Pilot survey')!);
     expect(mockPush).toHaveBeenCalledWith('/survey');
-    const toggle = screen.getByLabelText('Share usage counts');
-    await waitFor(() => expect(toggle.props.value).toBe(true));
-    fireEvent(toggle, 'valueChange', false);
+    await waitFor(() => expect(mockUsageRead).toHaveBeenCalled());
+  });
+  it.each([
+    ['Notification settings', null, '/notification-settings'],
+    ['Emergency contacts', null, '/emergency-contact'],
+    ['Report a safety concern', null, { pathname: '/report', params: { kind: 'general' } }],
+    ['Delete account', null, '/delete-account'],
+    ['Edit profile & privacy', 'Account', '/edit-profile'],
+    ['Your areas and distances', 'Account', { pathname: '/onboarding', params: { edit: '1' } }],
+    ['Download your data', 'Your data', '/your-data'],
+    ['Send feedback', 'Help', '/feedback'],
+    ['Contact support', 'Help', '/support'],
+    ['Pilot notice', 'Help', '/pilot-notice-view'],
+    ['Help & legal', 'Help', '/legal'],
+  ])('%s (in %s) opens its screen', async (name, group, to) => {
+    render(<SettingsScreen />);
+    if (group) fireEvent.press(row(group)!);
+    fireEvent.press(row(name)!);
+    expect(mockPush).toHaveBeenCalledWith(to);
+    expect(row('Pilot survey')).toBeNull(); // only while a survey is open
+    expect(row('Manage or cancel subscription')).toBeNull(); // only with Premium
+    await waitFor(() => expect(mockUsageRead).toHaveBeenCalled());
+  });
+  it('6.29: usage counts can be turned off, and stay off when the group closes and opens', async () => {
+    render(<SettingsScreen />);
+    fireEvent.press(row('Your data')!);
+    await waitFor(() => expect(screen.getByLabelText('Share usage counts').props.value).toBe(true));
+    fireEvent(screen.getByLabelText('Share usage counts'), 'valueChange', false);
     expect(mockSetUsage).toHaveBeenCalledWith(false);
     expect(screen.getByText(/no name, account, phone id or location/)).toBeTruthy();
+    fireEvent.press(row('Your data')!);
+    expect(screen.queryByLabelText('Share usage counts')).toBeNull();
+    fireEvent.press(row('Your data')!);
+    expect(screen.getByLabelText('Share usage counts').props.value).toBe(false);
   });
 });

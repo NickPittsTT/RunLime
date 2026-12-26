@@ -153,16 +153,19 @@ describe('profile photo', () => {
 });
 
 describe('reporting (Play UGC + Child Safety Standards)', () => {
-  it('Help & legal and Profile open "Report a safety concern"', () => {
+  it('Help & legal opens "Report a safety concern"', () => {
     render(<LegalScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Report a safety concern' }));
     expect(mockPush).toHaveBeenCalledWith({ pathname: '/report', params: { kind: 'general' } });
   });
-  it('Profile also links to it, and to editing areas and distances', () => {
+  it('Profile keeps its own links and has one to Settings, where the others are', () => {
     render(<ProfileScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Your areas and distances' }));
-    expect(mockPush).toHaveBeenCalledWith({ pathname: '/onboarding', params: { edit: '1' } });
-    expect(screen.getByRole('button', { name: 'Report a safety concern' })).toBeTruthy();
+    for (const [name, to] of [['Followers & following', '/people'], ['Edit profile & privacy', '/edit-profile'], ['Settings', '/settings']] as const) {
+      fireEvent.press(screen.getByRole('button', { name }));
+      expect(mockPush).toHaveBeenCalledWith(to);
+    }
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    for (const name of ['Your areas and distances', 'Notification settings', 'Emergency contacts', 'Your data', 'Help & legal', 'Report a safety concern', 'Delete account']) expect(screen.queryByRole('button', { name })).toBeNull();
   });
   it('a safety concern needs a category and a description, then is sent in the app', async () => {
     mockRpc.mockResolvedValue({ data: 'r1', error: null });

@@ -3,7 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { Area } from '@/lib/regions';
 import { DISTANCE_CHOICES } from '@/lib/preferences';
 import { useTheme } from '@/lib/theme';
-import { Button, Chip, T, TextButton } from './ui';
+import { Fold } from './FoldHeader';
+import { Button, Chip, RevealContext, T, TextButton, useReveal } from './ui';
 
 export interface RaceFilters {
   regionIds: string[];
@@ -21,13 +22,13 @@ export function activeFilterCount(f: RaceFilters): number {
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
-/** Section title with "Select all" / "Clear all" (item 6). */
-export function SectionHeader({ title, onAll, onNone }: { title: string; onAll: () => void; onNone: () => void }) {
+/** Section title with "Select all" / "Clear all" (item 6). `folded`: a fold heading above it says the title already. */
+export function SectionHeader({ title, onAll, onNone, folded }: { title: string; onAll: () => void; onNone: () => void; folded?: boolean }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-      <T variant="title" style={{ flex: 1 }}>
+      {folded ? null : <T variant="title" style={{ flex: 1 }}>
         {title}
-      </T>
+      </T>}
       <TextButton label="Select all" accessibilityHint={`Selects every ${title.toLowerCase()}`} onPress={onAll} />
       <TextButton label="Clear all" accessibilityHint={`Clears ${title.toLowerCase()}`} onPress={onNone} />
     </View>
@@ -61,14 +62,20 @@ export function FilterSheet({
   onClose: () => void;
 }) {
   const { c, spacing } = useTheme();
+  const { reveal, contentRef, scrollProps } = useReveal();
   const row = { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm };
   return (
     <Modal visible={open} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1, backgroundColor: c.background }}>
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.lg }}>
+        <RevealContext.Provider value={reveal}>
+        <ScrollView {...scrollProps}>
+          <View ref={contentRef} collapsable={false} style={{ padding: spacing.lg, gap: spacing.lg }}>
           <T variant="headline">Filters</T>
+          {/* Owner, 26 Dec 2026: Areas folds. The choices are kept by the calendar, so closing it loses nothing. */}
+          {areas?.length ? <Fold title="Areas" detail={`${value.regionIds.length} chosen`} testID="fold-areas">
           <SectionHeader
             title="Areas"
+            folded
             onAll={() => onChange({ ...value, regionIds: (areas ?? []).map((a) => a.id) })}
             onNone={() => onChange({ ...value, regionIds: [] })}
           />
@@ -77,6 +84,7 @@ export function FilterSheet({
               <Chip key={a.id} label={a.name} selected={value.regionIds.includes(a.id)} onPress={() => onChange({ ...value, regionIds: toggle(value.regionIds, a.id) })} />
             ))}
           </View>
+          </Fold> : null}
           <SectionHeader
             title="Distances"
             onAll={() => onChange({ ...value, distanceKm: DISTANCE_CHOICES.map((d) => d.km) })}
@@ -93,7 +101,9 @@ export function FilterSheet({
             <Chip label="For a cause" selected={value.cause} onPress={() => onChange({ ...value, cause: !value.cause })} />
             <Chip label="Walkers welcome" selected={value.walkFriendly} onPress={() => onChange({ ...value, walkFriendly: !value.walkFriendly })} />
           </View>
+          </View>
         </ScrollView>
+        </RevealContext.Provider>
         <View style={{ flexDirection: 'row', gap: spacing.md, padding: spacing.lg, borderTopWidth: 1, borderColor: c.border }}>
           <View style={{ flex: 1 }}>
             <Button label="Clear all" variant="secondary" onPress={() => onChange(NO_FILTERS)} />

@@ -2,6 +2,7 @@ import { ClubTools } from '@/components/ClubTools';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
+import { Fold } from '@/components/FoldHeader';
 import { PersonRow } from '@/components/PersonRow';
 import { ReportButton } from '@/components/ReportButton';
 import { Button, Notice, Row, Screen, T, TextButton } from '@/components/ui';
@@ -118,8 +119,8 @@ export default function ClubScreen() {
               }
             />
           ))}
-          <T variant="title">Members</T>
-          {club.member_list?.map((p) => (
+          {club.member_list?.length ? <Fold title="Members" detail={String(club.member_list.length)} testID="fold-members">
+          {club.member_list.map((p) => (
             <PersonRow
               key={p.id}
               person={p}
@@ -127,6 +128,7 @@ export default function ClubScreen() {
               actions={p.role === 'leader' ? <T variant="caption">Leader</T> : <TextButton label="Remove" onPress={() => void act(() => removeMember(club.id, p.id), `${p.display_name} was removed.`)} />}
             />
           ))}
+          </Fold> : null}
         </View>
       ) : null}
       <View style={{ marginTop: 8 }}>

@@ -8,7 +8,7 @@ Compared with `main` at 96ad6eb. App only: no database, website, dependency or b
 |---|---|
 | App tests, run here | 1,063 of 1,063 |
 | Shared tests, run here | 494 of 494; types clean |
-| CI and 14 emulator runs, read in the logs | All on 7d40ea5, all green: 400 checks, none failed |
+| CI and 14 emulator runs, read in the logs | All on 7d40ea5, all green: 450 checks, none failed |
 | Part 1, Home and menu | Every Home button opens the same as its menu item. Coach opens the menu with its group open. Milestones and season show the safety notice first, not "Open Coach first" |
 | Part 2, folds | Nothing on the never-fold list is folded. All seven links taken off Profile are in Settings |
 | Part 3, race plans | 2,556 random race changes over 14,084 steps: no lost session, no lost or lifted pain pause, no double session, no wrong end, every state can be saved. Twelve moves in one week do not raise training faster than one week's normal step. Plans of build 12 are read, also cancelled and waiting ones |

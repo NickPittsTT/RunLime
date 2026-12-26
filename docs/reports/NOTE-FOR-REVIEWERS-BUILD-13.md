@@ -9,7 +9,7 @@ The owner's text in full: `docs/owner/BUILD-13-NOTE.md` on branch `owner-inbox`.
 Code so far:
 
 ```
-895485a0304a4c3b4cc0f6e27dbdfe31296acf35
+463762a841a51e32c702716033a2166ae6f8cb89
 ```
 
 | Part | Commits |
@@ -18,10 +18,10 @@ Code so far:
 | 2. Folding lists | `dd14dc6` (items 1 to 6), `2f49568` (items 7 to 10) |
 | 3. The race plan follows the race (B12-2) | `e2e0d9f`, `30d8379`, `7c6dc97` (the owner's two answers), `92a552b` (the level question after 14 days off) |
 | 4. Opening without a connection (B12-3) | `895485a` |
-| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests) |
+| Emulator scripts only | `6ab9615`, `2ebb187`, `365ea24`, `fa926cb` (also the tests), `463762a` |
 
 ```
-git diff 96ad6eb..895485a -- apps packages scripts .github
+git diff 96ad6eb..463762a -- apps packages scripts .github
 ```
 
 ## Part 1
@@ -121,9 +121,12 @@ It keeps your sign-in and a copy of your own profile on your phone, encrypted, s
 | Shared tests | 494 passed |
 | Types and lint | Clean, the same 3 old warnings |
 | Secrets scan | No leaks |
-| CI | Passed on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). Running on `895485a` ([51993898444](https://github.com/NickPittsTT/RunLime/actions/runs/51993898444)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
+| CI | Passed on `fa926cb` ([51991636915](https://github.com/NickPittsTT/RunLime/actions/runs/51991636915)). Passed on `895485a` ([51993898444](https://github.com/NickPittsTT/RunLime/actions/runs/51993898444)). Running on `463762a` ([51997863637](https://github.com/NickPittsTT/RunLime/actions/runs/51997863637)). It failed on `7c6dc97` and `92a552b`: one test went over 5 seconds. Cause: the first test that drew Coach also loaded all its code, which GitHub does with an empty cache. The loading now has a test of its own. No fault in the app |
+| Emulator, menu and pain pause, on `fa926cb` | Android 14 and 16, 35 of 35 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51991624485), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51991630815)). Repeated on `463762a`: running |
+| Emulator, airplane mode (Part 4), on `895485a` | Android 14 and 16, 24 of 25 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51993885552), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51993891965)). All the owner's steps passed. The failed one was the script: "Save walk" was below the map. Repeated on `463762a`: running |
+| Emulator, folded lists, on `463762a` | Running, in three parts side by side (light, dark, largest text). The earlier runs were stopped by Claude Code before they ended, so there is no result yet |
 | Emulator, race plan, on `30d8379` | Android 14 and 16, 27 of 30 each. Two failures were one fault, now fixed: after "Make my plan" the screen stayed below the new plan. The third was the date of birth question of Part 4 |
-| Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; running again on `fa926cb` |
-| Emulator on `92a552b` (same app code) | Android 14 and 16: menu, race plan and folded lists. Running |
+| Emulator, menu, on `30d8379` | Android 14: 27 passed, 5 not. The script looked for the cross-training group, which opens after 6 months, so pain was never reported and the pause was not shown. Script corrected; passed on `fa926cb`, above |
+| Emulator, race plan, on `92a552b` | Android 14 and 16, 29 of 30 each ([14](https://github.com/NickPittsTT/RunLime/actions/runs/51990510028), [16](https://github.com/NickPittsTT/RunLime/actions/runs/51990516158)). The failed one was the script: it looked for the plan while RunLime was on Home. Corrected, and it now also opens RunLime from closed without a connection. Running on `895485a` (same app code as `463762a`) |
 
 iOS: not tested.

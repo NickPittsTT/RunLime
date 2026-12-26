@@ -1,18 +1,18 @@
-# Build 12 test steps (26 December 2026)
+# Build 13 test steps (draft, 26 December 2026)
 
-For the owner's phone (sections 1 to 5), then a second Android phone (section 6). Build 12 = `main` at 96ad6eb. **Key** steps decide whether build 12 can go to testers. The owner marks the results on his private checklist page; the reading goes in QUEUE-PHASE7-TESTING.md.
+Replaces the build 12 steps: the owner tests everything on build 13 (26 Dec 12:54 TT). Build 13 is not built yet, so steps may change. **Key** steps decide whether it can go to testers. C1 can be done on build 12 already. Results are marked on the owner's private checklist page.
 
-Not in the list: "Show it again" while a left-over walk still waits for an answer (rare, hard to set off by hand; covered by automatic tests), and Coach data that cannot be read (cannot be set off by hand).
+Not in the list: "Show it again" while a left-over walk still waits for an answer, and Coach data that cannot be read (both hard to set off by hand; covered by automatic tests).
 
 ## 1. Install
 
 5 minutes.
 
-### A1 Install over build 11 (key)
+### A1 Install over build 12 (key)
 
 Phone
 
-1. Don't uninstall build 11. Open the build 12 link and install it.
+1. Don't uninstall build 12. Open the build 13 link and install it.
 2. Open RunLime. Look at Run history and at Coach.
 
 **Good if:** It installs over the old one. You are still signed in, and your runs and Coach plan are still there.
@@ -31,16 +31,19 @@ Phone
 
 ## 2. At home
 
-20 minutes. No walking.
+25 minutes. No walking.
 
-### B1 Coach menu
+### B1 Coach button on Home (key)
 
-Menu
+Home, then the menu
 
-1. Open Coach.
-2. Open each of the four items: Build my exercise plan, Workout library, Plans, Train for an event.
+1. Tap Coach on Home.
+2. Close it. Open the menu yourself and tap Coach.
+3. Compare the two lists, then open each item.
 
-**Good if:** Coach folds open like Social, and all four open.
+**Good if:** Both show the same list: Build my exercise plan, Workout library, Plans, Train for an event, and Milestones. Only Build my exercise plan opens the questions.
+
+You found this one on build 12.
 
 ### B2 The other folding lists
 
@@ -76,11 +79,12 @@ Menu → Coach → Workout library
 
 ### B5 New-race alerts
 
-Home → New-race alerts
+Home → New-race alerts, and Menu → Races
 
-1. Choose Only my preferences. Wait for Saved.
-2. Leave the screen and come back.
-3. Choose All again. Wait for Saved.
+1. Open it from Home, then from the menu. It is the same screen.
+2. Choose Only my preferences. Wait for Saved.
+3. Leave the screen and come back.
+4. Choose All again. Wait for Saved.
 
 **Good if:** Your choice is still there when you come back. It ends on All.
 
@@ -111,7 +115,87 @@ Settings → Notification settings
 
 **Good if:** Your phone opens its own settings for Race updates.
 
-## 3. Phone locked
+### B9 Season button
+
+Home
+
+1. If Home shows a season button, tap it.
+
+**Good if:** The season opens. It does not ask you to build a plan first.
+
+If there is no season button, choose Can't test.
+
+## 3. New folding lists
+
+15 minutes. For each: open it, close it, and check that the number on the heading is right.
+
+### H1 My races and Shoes
+
+Menu → My races, and Menu → Run → Shoes
+
+1. Open and close Past races.
+2. Open and close Retired shoes.
+
+**Good if:** What is coming up and your current shoes always show. The numbers are right.
+
+A heading that would be empty should not show at all.
+
+### H2 Race page
+
+A race with photos and sponsors
+
+1. Open the race. Open More photos, then Sponsors.
+
+**Good if:** The first flyer shows straight away. Date, place, status and check-in are never hidden.
+
+If no race has photos or sponsors, choose Can't test.
+
+### H3 Help and legal
+
+Menu → Settings and help → Help & legal
+
+1. Open the policies and tap one. Come back.
+2. Open Follow RunLime, if it is there.
+
+**Good if:** Contact support and Report a safety concern show without opening anything.
+
+### H4 Advanced stats and Milestones
+
+Training and insights, and Menu → Coach
+
+1. Open each heading on both screens.
+
+**Good if:** The summary, this month's challenge and the newest milestone show straight away. The rest opens and closes.
+
+### H5 Race filters
+
+Home → Filters
+
+1. Open Areas, choose two, and close it.
+2. Open it again, then use Clear.
+
+**Good if:** The heading says two are chosen. They are still chosen when you open it again. Clear removes them.
+
+### H6 Settings and Profile (key)
+
+Menu
+
+1. Open Settings and look at each group.
+2. Open Profile and tap Settings.
+
+**Good if:** Nothing is missing. Notification settings, Emergency contacts and Delete account show without opening anything. Sign out is still on Profile.
+
+### H7 Club page
+
+A club you are in
+
+1. Open and close Members.
+
+**Good if:** The number is right. Requests to join are not hidden.
+
+If you are in no club, choose Can't test.
+
+## 4. Phone locked
 
 About an hour, mostly waiting. You need the laptop. Unplug the phone and don't change any battery setting first.
 
@@ -126,7 +210,7 @@ Laptop and phone
 
 **Good if:** New race on the calendar is on the lock screen.
 
-The most important step. Write the time you published and the time on the notice. If nothing came, unlock and write whether it arrives then. After that, set Battery saver to No restrictions for RunLime and do it once more.
+The most important step, and the only one worth doing today on build 12: it does not change in build 13. Charge the phone first. Write the time you published and the time on the notice. If nothing came, unlock and write whether it arrives then. After that, set Battery saver to No restrictions for RunLime and do it once more.
 
 ### C2 Postponed and cancelled (key)
 
@@ -150,9 +234,9 @@ Home
 
 **Good if:** The new notices are in the list, and the number goes down by itself.
 
-## 4. Walk outdoors
+## 5. Walk outdoors
 
-15 minutes. A short check that build 12 broke nothing.
+15 minutes. A short check that build 13 broke nothing.
 
 ### D1 Locked walk, then clear all apps (key)
 
@@ -175,7 +259,7 @@ Outside, same walk
 
 **Good if:** It opens at once with 811, 999, 990 and your street, and calls nobody.
 
-## 5. Over a day
+## 6. Over a day
 
 Leave E1 running while you do other things. Do E2 last.
 
@@ -202,7 +286,7 @@ Menu → Settings and help → Sign out
 
 Don't tap Remove plan. It deletes your plan for good. Test that on the second phone.
 
-## 6. Second Android phone
+## 7. Second Android phone
 
 After your own key steps pass. A different make from yours, ideally a Samsung, and an owner who is 18 or over.
 
@@ -210,7 +294,7 @@ After your own key steps pass. A different make from yours, ideally a Samsung, a
 
 Second phone
 
-1. Install build 12 and make a new account.
+1. Install build 13 and make a new account.
 2. Accept the pilot notice and allow location and notifications.
 
 **Good if:** They reach Home without help from you.

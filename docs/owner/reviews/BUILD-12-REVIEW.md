@@ -11,4 +11,4 @@
 | Location | coarse, fine and foreground service only; no background location |
 | Expo builds | 12 of 15 used in December (Claude Code's own count) |
 
-Read from the build logs. The APK itself was not opened or run by the Main Reviewer. Next: the owner's steps in `BUILD-12-TEST-STEPS.md`; nobody else installs until his key steps pass.
+Read from the build logs. The APK itself was not opened or run by the Main Reviewer. Next: the owner's steps in `BUILD-13-TEST-STEPS.md`; nobody else installs until his key steps pass.

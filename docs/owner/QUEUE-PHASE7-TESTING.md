@@ -368,3 +368,12 @@ THEN: give me the exact commit for both reviewers, the checks and the number of 
 ```
 
 - **Race preparation screen (owner asked 26 Dec 13:20 TT whether it uses today's date; picture from build 12).** Yes, read in `race-training.tsx` and `plans.ts` at 96ad6eb: today's date in Trinidad and Tobago is taken from the phone when Create is pressed, the race date comes from the race, and the plan is counted back from race day. Under 21 days it is a short "race-ready" plan. The start date is saved with the plan and does not move; today's date is read again when the screen draws, for the current week and the Start link. Small display points seen, not faults in the plan: the 2, 3, 4, 5 buttons have no visible heading (they are runs per week; only screen readers get the label), and the date reads 2027-01-11. Offered to the owner for build 13; not decided, nothing sent to Claude Code.
+- **B12-2, a race plan made from the race page does not follow a postponed race (owner, 26 Dec 13:22 TT; fault, Medium).** Read in the code at 96ad6eb; not run on a phone. The app has two race plan makers:
+
+| | Race page, "Training plan and race pace" (`race-training.tsx`) | Coach, Train for an event (`event-plan.tsx`) |
+|---|---|---|
+| Race postponed to a new date | The link goes from the race page and the screen says "Race unavailable". The plan is stored under the old date, so it is not found under the new one either | Re-dated around the new date, weeks done carried over, with a message (`applyRaceChange`; covered by tests) |
+| Postponed without a date, or cancelled | Same; the saved plan can no longer be opened or removed | Paused, and it goes on when the race is back on |
+| Side effect | `raceTakesPriority` keeps the Coach goal plan aside until the OLD race date has passed | None |
+
+  Choices given to the owner: (A) one plan maker: the race page opens Train for an event with that race already chosen, and the pace splits stay; (B) teach the old one to follow the race; (C) leave it. Main Reviewer: A, in build 13. Costs of A: at least 3 days a week instead of 2; plans made with the old screen need a way out. Not decided, nothing sent to Claude Code.

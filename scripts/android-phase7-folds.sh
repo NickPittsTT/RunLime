@@ -91,16 +91,33 @@ adb shell wm size 720x1280; adb shell wm density 320; adb shell settings put sys
 all large-
 adb shell settings put system font_scale 1.0; adb shell wm size reset; adb shell wm density reset
 fi
-# Race filters: Filters is scrolled clear of the round Start run button first (runs 51997807229 and 51997845444 tapped Start run).
-middle() { flow "- scrollUntilVisible:" "    element:" "      $1: \"$2\"" "    direction: ${3:-DOWN}" "    speed: 30" "    timeout: 60000" "    centerElement: true"; }
+# Race filters. Exactly one finger tap each (adb, not Maestro: it may tap again when a slow phone redraws late, and a second tap
+# takes the choice back), and only on a button that is wholly clear of what floats over the page ($2: Start run, or Clear all).
+box() { tr '>' '\n' < u.xml | grep -a -E "content-desc=\"$1\"" | grep -oE 'bounds="[^"]+"' | head -1 | grep -oE '[0-9]+' | tr '\n' ' '; }
+once() {
+  local i b top x1 y1 x2 y2 h; h=$(adb shell wm size | tr -d '\r' | tail -1 | grep -oE '[0-9]+$')
+  for i in $(seq 1 14); do
+    screen; b=$(box "$1"); top=$(box "$2" | cut -d' ' -f2); read -r x1 y1 x2 y2 <<< "$b"
+    if [ -n "$b" ] && [ "$y2" -le "${top:-$h}" ] && [ $((y2 - y1)) -ge 60 ]; then
+      echo "    one tap on $1 at $b(floating from ${top:-none})"; adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2)); sleep 5; screen; return 0
+    fi
+    if [ "${3:-down}" = up ]; then adb shell input swipe 12 $((h * 35 / 100)) 12 $((h * 60 / 100)) 500; else adb shell input swipe 12 $((h * 60 / 100)) 12 $((h * 35 / 100)) 500; fi; sleep 2
+  done
+  return 1
+}
+says() { echo "    now: $(grep -a -oE 'content-desc="(Areas,[^"]*|Filters[^"]*)"' u.xml | tr '\n' ' ')"; grep -a -q -E "content-desc=\"$1\"" u.xml; }
+top() { adb shell input swipe 12 500 12 1100 200; adb shell input swipe 12 500 12 1100 200; sleep 2; screen; }
+POS="Port of Spain [^\"]*"
 filters() {
-  home; middle text "Filters.*"; flow "- tapOn: \"Filters.*\""; check "$1Filters opens" see "Clear all"; flow "- tapOn: \"Clear all\""
-  check "$1Areas is closed, with its count" see "(Areas, )?0 chosen.*"; check "$1no area shows" gone "Port of Spain .*"; shot "$1filters-closed"
-  flow "- tapOn:" "    id: fold-areas"; check "$1Areas opens" find "Port of Spain .*"; shot "$1filters-open"
-  middle text "Port of Spain .*"; flow "- tapOn: \"Port of Spain .*\""; middle id fold-areas UP; flow "- tapOn:" "    id: fold-areas"
-  check "$1closed again it says 1 chosen" see "(Areas, )?1 chosen.*"; check "$1and no area shows" gone "Port of Spain .*"; shot "$1filters-chosen"
-  flow "- tapOn:" "    id: fold-areas"; check "$1opened again, the area is there" find "Port of Spain .*"; shot "$1filters-again"
-  flow "- tapOn: \"Show.*\""; check "$1Home says one filter is on" middle text "Filters .1."
+  home; check "$1Filters opens" once "Filters[^\"]*" "Start run"; check "$1Clear all" once "Clear all" none
+  check "$1Areas is closed, with its count" says "Areas, 0 chosen"; if says "$POS"; then fail "$1an area shows"; fi; shot "$1filters-closed"
+  check "$1Areas opens" once "Areas,[^\"]*" "Clear all"; shot "$1filters-open"
+  check "$1one tap on an area" once "$POS" "Clear all"; top; check "$1it says 1 chosen" says "Areas, 1 chosen"
+  once "$POS" "Clear all"; top; check "$1one more tap takes it back" says "Areas, 0 chosen"
+  once "$POS" "Clear all"; top; check "$1chosen again" says "Areas, 1 chosen"
+  check "$1Areas closes" once "Areas,[^\"]*" "Clear all" up; check "$1closed it still says 1 chosen" says "Areas, 1 chosen"; if says "$POS"; then fail "$1an area shows"; fi; shot "$1filters-chosen"
+  once "Areas,[^\"]*" "Clear all"; shot "$1filters-again"; check "$1opened again it says 1 chosen" says "Areas, 1 chosen"
+  check "$1Show races" once "Show races" none; check "$1Home says one filter is on" says "Filters .1."
 }
 if [ "$PART" = phase7-folds-filters ]; then
 filters ""; night yes; filters dark-; night no

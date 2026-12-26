@@ -41,7 +41,7 @@ export default function RunHistory() {
       testID="runs-scroll"
     >
       <Button label="Start a run" onPress={() => router.push('/run')} />
-      {runs && runs.length && stats ? <MyStats stats={stats} racesAttended={totals?.races_attended ?? 0} /> : null}
+      {runs && runs.length && stats ? <MyStats stats={stats} racesAttended={stats.racesAttended ?? totals?.races_attended ?? null} listed={!offline} /> : null}
       {offline ? <Notice tone="info">Offline: showing the runs on this phone.</Notice> : null}
       {waiting ? <Notice tone="info">{`${waiting} run${waiting === 1 ? '' : 's'} waiting to upload. They upload when you're online.`}</Notice> : null}
       {attention ? <Notice tone="danger" testID="runs-attention">{`${attention} run${attention === 1 ? ' needs' : 's need'} attention. Open ${attention === 1 ? 'it' : 'them'} to see why.`}</Notice> : null}

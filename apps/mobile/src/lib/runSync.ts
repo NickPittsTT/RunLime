@@ -226,7 +226,7 @@ export async function loadTotals(): Promise<ServerTotals | null> {
 }
 
 /** IR-06: My Stats numbers. Totals include walks; personal bests are from counted runs only. */
-export type RunStats = { runs: number; walks: number; distance_m: number; moving_seconds: number; pbs: PersonalBest[]; fromServer: boolean };
+export type RunStats = { runs: number; walks: number; distance_m: number; moving_seconds: number; pbs: PersonalBest[]; fromServer: boolean; /** null: not known here (IR13-10). */ racesAttended: number | null };
 const statsSchema = z.object({
   runs: z.number(),
   walks: z.number(),
@@ -247,6 +247,7 @@ export function statsOf(runs: Pick<RunItem, 'id' | 'started_at' | 'distance_m' |
     moving_seconds: runs.reduce((t, r) => t + r.moving_seconds, 0),
     pbs: personalBests(runs.filter((r) => r.activity_type !== 'walk').map((r) => ({ id: r.id, started_at: r.started_at, splits: r.splits, speedStatus: r.speedStatus }))),
     fromServer,
+    racesAttended: null,
   };
 }
 
@@ -280,6 +281,7 @@ export function mergeStats(server: z.infer<typeof statsSchema>, pending: Pick<Lo
     moving_seconds: server.moving_seconds + extra.reduce((t, r) => t + r.moving_seconds, 0),
     pbs: server.pbs.map((p) => ({ km: p.km, seconds: p.seconds, runId: p.run_id, startedAt: p.started_at })),
     fromServer: true,
+    racesAttended: server.races_attended,
   };
 }
 

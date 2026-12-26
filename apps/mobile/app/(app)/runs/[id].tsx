@@ -1,4 +1,4 @@
-import { formatEventDate } from '@runlime/shared/events';
+import { formatEventDate, localDateKey } from '@runlime/shared/events';
 import { decodePolyline, replayPlan, speedStatusLabel, toGpx, withTimes } from '@runlime/shared/runs';
 import { RunStats } from '@/components/RunStats';
 import { exportFile, shareAndDrop } from '@/lib/exportFile';
@@ -58,13 +58,14 @@ export default function RunDetail() {
   if (run === undefined) return <Screen><T variant="muted">Loading…</T></Screen>;
   if (run === null) return <Screen><T>This run can&apos;t be found.</T></Screen>;
   const points = decodePolyline(run.route_polyline);
-  const name = `RunLime run ${run.started_at.slice(0, 10)}`;
+  const date = localDateKey(run.started_at, 'America/Port_of_Spain'); // IR13-11: the day the runner knows; the times in the file are UTC
+  const name = `RunLime run ${date}`;
 
   const retry = () => void retryRun(run.id).then(() => setAttempt((n) => n + 1));
 
   const exportGpx = async () => {
     try {
-      const file = exportFile(`runlime-run-${run.started_at.slice(0, 10)}-${run.id.slice(0, 8)}.gpx`);
+      const file = exportFile(`runlime-run-${date}-${run.id.slice(0, 8)}.gpx`);
       file.write(toGpx({ name, startedAt: run.started_at, points: withTimes(points, run.started_at, run.route_times_s), breaks: run.route_breaks }));
       await shareAndDrop(file, { mimeType: 'application/gpx+xml', dialogTitle: 'Export run as GPX', UTI: 'com.topografix.gpx' });
     } catch {

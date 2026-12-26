@@ -11,6 +11,20 @@ partly checked; **Low** = not checked.
 
 ---
 
+## Build 13 (owner's messages of 26 Dec 2026)
+
+| Part | Status |
+|---|---|
+| **1. Home and the side menu** | Built. The double-tap guard was made stronger after the first emulator run |
+| **2. Folding lists** | Items 1 to 6 built. **Item 7 waits: the text was cut off** at "Areas folds and shows how many are" |
+| **3. The race plan follows the race** | Items 1 to 8 built. **The end of the text was cut off** at "Do not change training amounts, tim" |
+| **Checks** | App and shared tests pass on `30d8379`. CI and four emulator checks are running |
+| **Merge and APK** | None. Both reviewers check the code first, then the owner's yes. 3 of 15 Expo builds left in December (our own count) |
+
+[Note for the reviewers](NOTE-FOR-REVIEWERS-BUILD-13.md). It is not ready for a verdict yet.
+
+---
+
 ## Owner's message of 26 Dec 2026: build 12 on staging, RL icon, one APK
 
 | Part | Status |

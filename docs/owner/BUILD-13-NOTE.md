@@ -110,3 +110,15 @@ TESTS: closed and opened with no connection, very slow connection, server error,
 
 If the privacy text needs a line for the kept profile, tell me the words. Do not change the published text. No database change. Still no merge and no APK. Then give me the ONE final commit with all four parts for both reviewers.
 ```
+
+## 17:41 TT: the race filter check (from the Main Reviewer)
+
+```
+From my Main Reviewer, about the race filter check on faa153a (runs 52008793474 and 52008795683). The check never tapped an area, so its failures say nothing about the app.
+
+Cause, read in the log: once() stops above the FIRST button called "Clear all". With Areas open, the first one is the small "Clear all" at the top of the Areas list (it starts at 493 on the screen), not the big one at the bottom. The areas are always below it, so the script never finds a free place and gives up. There is no "one tap on Port of Spain" line in either log. Use the LAST "Clear all" on the screen, or "Show races".
+
+Please also look at one thing in the app: Home sets the filters from the saved preferences when those arrive (index.tsx, prefsLoaded). On a slow connection that can come after the person has already chosen a filter, and take the choice away. If you can confirm it, fix it with a test: a choice the person made always wins.
+
+Then run the filter check again on Android 14 and 16 and give me the ONE final commit for both reviewers. Still no merge and no APK.
+```

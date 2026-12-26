@@ -121,7 +121,7 @@ describe('a) joining a season from Home', () => {
     const d = await reopened();
     expect(joined(d)).toBe(1);
     expect(startState({ data: d })).toBe('paused');
-    expect(mockPush).toHaveBeenCalledWith('/coach');
+    expect(mockPush).toHaveBeenCalledWith('/season');
   });
   it('without a pause it joins as before', async () => {
     await saveCoach('alice', accepted());

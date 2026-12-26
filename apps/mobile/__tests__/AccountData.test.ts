@@ -86,6 +86,19 @@ it('Q25: "Remove plan" that failed is finished before the same account sees its 
   expect(mockKept.get('accounts')).toEqual({ alice: 'here' });
 });
 
+it('IR13-04: "Remove plan" that also fails at the next sign-in stays on the list', async () => {
+  mockCoach.mockRejectedValueOnce(new Error('keystore')).mockRejectedValueOnce(new Error('keystore')).mockRejectedValueOnce(new Error('keystore'));
+  await onlyAccount('alice');
+  await accountLeaves('alice', false);
+  await onlyAccount(null);
+  await onlyAccount('alice');
+  expect(mockCoach).toHaveBeenCalledTimes(3);
+  await onlyAccount('alice');
+  expect(mockCoach).toHaveBeenCalledTimes(4);
+  await onlyAccount('alice');
+  expect(mockCoach).toHaveBeenCalledTimes(4); // done
+});
+
 it('account deletion after an earlier "Keep plan" removes everything', async () => {
   await accountLeaves('alice', true);
   await onlyAccount('alice');

@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import { createChunkedStorage } from './chunkedSecureStore';
+import { settled } from './removals';
 
 /**
  * B12-3 (owner, 26 Dec 2026): someone who is signed in and has finished setting up can always open RunLime. The phone keeps
@@ -23,7 +24,10 @@ const store = createChunkedStorage(SecureStore);
 const key = (user: string) => `runlime.profile.v1.${user}`;
 
 /** Rejects, and keeps nothing, when the profile is not as expected: that never stops RunLime from opening. */
-export const keepProfile = async (profile: Profile) => store.setItem(key(profile.id), JSON.stringify(schema.parse(profile)));
+export async function keepProfile(profile: Profile) {
+  await store.setItem(key(profile.id), JSON.stringify(schema.parse(profile)));
+  settled(profile.id, 'profile');
+}
 export const forgetProfile = (user: string) => store.removeItem(key(user));
 
 /** The kept profile of this account, or null when there is none or it can't be read. */

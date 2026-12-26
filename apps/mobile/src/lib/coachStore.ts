@@ -6,6 +6,7 @@ import {
   type CoachSetup, type CoachState, type CoachWeek, type DayActivity, type Feel, type Note, type Outing, type Session, type WeekLog,
 } from '@runlime/shared/training';
 import { DamagedCopy, createChunkedStorage } from './chunkedSecureStore';
+import { owed, settled } from './removals';
 
 /**
  * Personal Coach v1 data (owner message 2026-12-21-06 §4, map C-23). ON THIS PHONE ONLY: encrypted by the OS
@@ -150,8 +151,16 @@ function holdPain(user: string) {
 export function loadCoach(user: string): Promise<CoachData> {
   return queue(() => latestCoach(user));
 }
+/** IR13-04: "Remove plan" that has not worked yet comes first: the old plan is never read again. */
+async function removeOld(user: string) {
+  if (!owed(user).includes('coach')) return;
+  await store.removeItem(key(user));
+  held.delete(user);
+  settled(user, 'coach');
+}
 /** Inside the queue: what is stored now, with a pause that could not be saved yet. */
 async function latestCoach(user: string): Promise<CoachData> {
+  await removeOld(user);
   const d = await readCoach(user);
   let pain = held.get(user);
   if (!pain) {
@@ -258,6 +267,7 @@ export function saveFrom(user: string, next: CoachData, act: CoachAct | undefine
  *  be read counts as yes. */
 export function coachOnPhone(user: string): Promise<boolean> {
   return queue(async () => {
+    await removeOld(user);
     const raw = await store.getItemStrict(key(user));
     if (raw === null) return false;
     const d = coachData.safeParse(JSON.parse(raw));

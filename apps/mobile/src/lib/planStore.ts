@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import { createChunkedStorage } from './chunkedSecureStore';
+import { owed, settled } from './removals';
 
 const store = createChunkedStorage(SecureStore);
 const key = (user:string) => 'training.plans.' + user;
@@ -22,6 +23,11 @@ function queue<T>(operation:()=>Promise<T>) {
   return next;
 }
 async function read(user:string) {
+  // IR13-04: "Remove plan" that has not worked yet comes first: the old plans are never read again.
+  if (owed(user).includes('plans')) {
+    await store.removeItem(key(user));
+    settled(user,'plans');
+  }
   const raw = await store.getItem(key(user));
   return raw ? schema.parse(JSON.parse(raw)) : {};
 }

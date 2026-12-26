@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { ActivityType, TimeEveryMin, VoiceMode } from '@runlime/shared/runs';
+import { settled } from './removals';
 
 /**
  * Tracker preferences, stored on this phone only.
@@ -37,6 +38,7 @@ export const dropOldWeight = () => AsyncStorage.removeItem(OLD_WEIGHT);
 export async function setWeightKg(user: string, kg: number | null) {
   if (kg === null) await AsyncStorage.multiRemove([weightKey(user), OLD_WEIGHT]);
   else await AsyncStorage.setItem(weightKey(user), String(kg));
+  settled(user, 'weight');
 }
 export async function stepsPermissionAsked(): Promise<boolean> {
   return (await AsyncStorage.getItem(STEPS_ASKED)) === 'yes';

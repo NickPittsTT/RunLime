@@ -7,6 +7,7 @@ import '@/lib/healthReader';
 // Steps stay on the phone (owner message 2026-12-20-02 §4): loading any part of the steps path must never load the
 // server client.
 const mockServer = jest.fn();
+jest.mock('@/lib/runDb', () => ({ getKept: () => null, setKept: () => undefined }));
 jest.mock('@/lib/supabase',()=>{ mockServer(); return { supabase:{} }; });
 const mockNative = {
   hasStepSensor:jest.fn(), sampleSteps:jest.fn(), stepSamples:jest.fn(), startStepSampling:jest.fn(),

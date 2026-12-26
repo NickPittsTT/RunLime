@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 import { createChunkedStorage } from './chunkedSecureStore';
 import { callFunction } from './edgeFunctions';
+import { settled } from './removals';
 import { runOwner } from './runDb';
 
 /**
@@ -29,6 +30,7 @@ export async function contactsOnPhone(): Promise<EmergencyContact[]> {
 async function keep(user: string, list: EmergencyContact[]) {
   if (list.length) await store.setItem(key(user), JSON.stringify(list));
   else await store.removeItem(key(user));
+  settled(user, 'contacts');
 }
 export const clearContacts = (user: string) => store.removeItem(key(user));
 

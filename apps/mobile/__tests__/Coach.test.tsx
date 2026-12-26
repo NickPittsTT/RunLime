@@ -250,7 +250,7 @@ describe('Coach privacy (2026-12-21-06 §4)', () => {
   });
   it('Coach data is deleted on sign-out unless the person chose to keep it (Q25), and always on account deletion', () => {
     expect(read('src/state/session.tsx')).toMatch(/accountLeaves\(session\.user\.id, keepPlan === true\)/);
-    expect(read('src/lib/accountData.ts')).toMatch(/keepPlan \? \[\] : \[clearCoach\(user\), clearPlans\(user\)\]\), forgetProfile\(user\), setWeightKg\(user, null\), forgetSteps\(user\)/);
+    expect(read('src/lib/accountData.ts')).toMatch(/keepPlan \? PRIVATE : \['coach', 'plans', \.\.\.PRIVATE\]/); // what it does: AccountData and RemovalsKeepTrying
     expect(read('app/(app)/delete-account.tsx')).toMatch(/await signOut\(\)/);
   });
   it('Coach answers and weights never reach the server-side usage or export code', () => {

@@ -6,10 +6,12 @@
 //   create --with-race: also makes a published test race starting in 20 minutes with its pin at
 //           10.6500, -61.5000 (an open area, staging only) and writes CHECKIN_EVENT_ID to $GITHUB_ENV.
 //   create --with-race --postponed: also checks the account in to the race and then postpones it (see postpone).
+//   create --with-notice: also one notice for this account, and the next real race's id and name for the check to look for.
+//   notice-on-request: a second notice once /tmp/want-notice is there.
 //   postpone: postpones the test race to 2 days later (owner test B4.4) and prints the check-ins left (expect 0) and the
 //           "Check in again" notices sent (expect 1).
 //   SUPABASE_URL=… SUPABASE_SERVICE_ROLE_KEY=… node scripts/ui-check-account.mjs create|delete|postpone
-import { appendFileSync } from 'node:fs';
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 
 const { SUPABASE_URL: url, SUPABASE_SERVICE_ROLE_KEY: key, GITHUB_ENV, GITHUB_RUN_ID } = process.env;
 if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required');
@@ -41,6 +43,12 @@ async function create() {
   console.log(`::add-mask::${otp}`);
   if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_EMAIL=${email}\nUI_OTP=${otp}\n`);
   console.log(`created staging UI-check account ${email}`);
+  if (process.argv.includes('--with-notice')) {
+    await notice(user.id, 'Earlier check notice');
+    // The next race that is on the calendar anyway: the check looks for it. Only read.
+    const [next] = await call(`/rest/v1/events?status=eq.published&starts_at=gt.${new Date().toISOString()}&select=id,name&order=starts_at&limit=1`);
+    if (GITHUB_ENV) appendFileSync(GITHUB_ENV, `UI_USER_ID=${user.id}\nUI_RACE_ID=${next?.id ?? ''}\nUI_RACE_NAME=${(next?.name ?? '').replace(/[\r\n]/g, ' ')}\n`);
+  }
   if (process.argv.includes('--with-race')) {
     const slug = `${PREFIX}race-${GITHUB_RUN_ID ?? Date.now()}`;
     const [ev] = await call('/rest/v1/events?select=id', {
@@ -61,6 +69,21 @@ async function create() {
       await postpone();
     }
   }
+}
+
+/** A notice for the throwaway account only. */
+async function notice(userId, title) {
+  await call('/rest/v1/notifications', { method: 'POST', headers: { prefer: 'return=minimal' }, body: JSON.stringify({ user_id: userId, kind: 'checkin_update', title, body: 'Automated check', data: {} }) });
+}
+
+/** Waits for /tmp/want-notice (up to 40 minutes), then makes the second notice and says whether that phone is registered. */
+async function noticeOnRequest() {
+  const id = process.env.UI_USER_ID;
+  for (let i = 0; i < 800 && !existsSync('/tmp/want-notice'); i++) await new Promise((r) => setTimeout(r, 3000));
+  if (!existsSync('/tmp/want-notice')) return;
+  const tokens = await call(`/rest/v1/push_tokens?user_id=eq.${id}&select=user_id`).catch((e) => `unknown (${e.message.slice(0, 60)})`);
+  await notice(id, 'Second check notice');
+  writeFileSync('/tmp/notice-made', Array.isArray(tokens) ? String(tokens.length) : tokens);
 }
 
 // Parallel UI checks share staging: each run removes only its own account and race, plus leftovers older than
@@ -147,4 +170,5 @@ if (cmd === 'create') await create();
 else if (cmd === 'delete') await remove();
 else if (cmd === 'report') await report();
 else if (cmd === 'postpone') await postpone();
+else if (cmd === 'notice-on-request') await noticeOnRequest();
 else throw new Error('usage: create | delete | report | postpone');

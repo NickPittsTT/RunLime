@@ -35,7 +35,7 @@ on:
       flow:
         description: Which check to run
         type: choice
-        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen]
+        options: [report-keyboard, checkin-run, swipe-away, postpone-menu, lock-screen, long-run, long-swipe, extras, photo-screens, graphics-screens, phase6-run, old-app, phase7-steps, phase7-emergency, phase7-restart, phase7-lockscreen]
         default: report-keyboard
       android:
         description: "phase7-* only: one Android version per run, so each has its own log and they run side by side"
@@ -141,9 +141,17 @@ jobs:
           bash "$GITHUB_WORKSPACE/scripts/check-native-patches.sh" /tmp/app.apk
           echo "### Android UI check: staging APK built on GitHub (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
       - name: Throwaway staging account (one-time code, no email sent)
-        run: node scripts/ui-check-account.mjs create ${{ inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }}
+        run: node scripts/ui-check-account.mjs create ${{ inputs.flow == 'old-app' && '--with-notice' || inputs.flow != 'report-keyboard' && '--with-race' || '' }} ${{ inputs.flow == 'postpone-menu' && '--postponed' || '' }}
         env:
           # Only the account steps see the service key; it never reaches the emulator, the APK or an app build.
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      # flow=old-app: the app that people have now (an earlier Expo build) after a staging deploy: sign-in, calendar, notices,
+      # emergency link. Makes no race: that would send "New race on the calendar" to every real phone on staging. The second
+      # notice is made when the emulator asks for it, so that the key stays out of the emulator step.
+      - name: One more notice for the throwaway account, when the emulator check asks for it (old-app only)
+        if: inputs.flow == 'old-app'
+        run: nohup node scripts/ui-check-account.mjs notice-on-request > /tmp/notice.log 2>&1 &
+        env:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       - name: Install Maestro (pinned)
         run: |
@@ -165,7 +173,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} UI_LONG_RUN=${{ inputs.flow == 'long-run' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen' || inputs.flow == 'long-run') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'long-swipe' && 'android-long-swipe-check.sh' || inputs.flow == 'extras' && 'android-extras-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || 'android-ui-check.sh' }}
+          script: UI_LOCK_SCREEN=${{ inputs.flow == 'lock-screen' && '1' || '0' }} UI_LONG_RUN=${{ inputs.flow == 'long-run' && '1' || '0' }} bash scripts/${{ (inputs.flow == 'checkin-run' || inputs.flow == 'lock-screen' || inputs.flow == 'long-run') && 'android-checkin-run-check.sh' || inputs.flow == 'swipe-away' && 'android-swipe-away-check.sh' || inputs.flow == 'long-swipe' && 'android-long-swipe-check.sh' || inputs.flow == 'extras' && 'android-extras-check.sh' || inputs.flow == 'postpone-menu' && 'android-postpone-menu-check.sh' || inputs.flow == 'old-app' && 'android-old-app-check.sh' || 'android-ui-check.sh' }}
       - name: Result
         if: always()
         run: |

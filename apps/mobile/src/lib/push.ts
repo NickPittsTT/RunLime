@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { Linking, Platform } from 'react-native';
+import { atMost } from './deadline';
 import { supabase } from './supabase';
 
 /**
@@ -235,9 +236,7 @@ export async function disablePushForThisPhone(): Promise<void> {
     await store.del(TOKEN_KEY);
     await removePending();
   });
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  await Promise.race([job, new Promise((r) => { timer = setTimeout(r, 5_000); })]);
-  clearTimeout(timer);
+  await atMost(job, 5_000);
 }
 
 export const openSystemSettings = () => void Linking.openSettings();

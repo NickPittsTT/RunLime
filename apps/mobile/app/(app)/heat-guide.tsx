@@ -65,11 +65,10 @@ export default function HeatGuideScreen() {
         lat = p.lat;
         lon = p.lon;
       }
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
       try {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
         const res = await fetch(openMeteoUrl(lat, lon), { signal: ctrl.signal });
-        clearTimeout(timer);
         const parsed = openMeteoCurrentSchema.safeParse(await res.json());
         if (!live) return;
         if (!res.ok || !parsed.success) throw new Error('bad reply');
@@ -77,6 +76,8 @@ export default function HeatGuideScreen() {
         setState('ok');
       } catch {
         if (live) setState('error');
+      } finally {
+        clearTimeout(timer);
       }
     })();
     return () => {

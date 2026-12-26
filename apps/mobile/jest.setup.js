@@ -37,3 +37,12 @@ jest.mock('@/lib/coachWeather', () => ({
   NUDGE_ID: 'coach-nudge',
   weatherNoticeId: (d) => `coach-weather-${d}`,
 }));
+
+// IR13-12: a shared file is deleted a minute after the share window closes (lib/exportFile.ts). A finished test process does not wait
+// for that; Jest had to end it by force ("A worker process has failed to exit gracefully").
+const realTimeout = globalThis.setTimeout;
+globalThis.setTimeout = Object.assign((f, ms, ...a) => {
+  const t = realTimeout(f, ms, ...a);
+  if (ms >= 60_000) t.unref?.();
+  return t;
+}, realTimeout);

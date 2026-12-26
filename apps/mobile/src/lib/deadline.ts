@@ -25,3 +25,12 @@ export function deadline(ms: number, stop: () => void): () => void {
 export function stopOverdue(now = Date.now()): void {
   for (const item of [...waiting]) if (now >= item.at) item.end();
 }
+/** Waits for `job`, but no longer than `ms` (undefined then; the job itself goes on). The timer never outlives the job. */
+export async function atMost<T>(job: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([job, new Promise<undefined>((r) => { timer = setTimeout(() => r(undefined), ms); })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}

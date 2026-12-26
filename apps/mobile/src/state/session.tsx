@@ -1,6 +1,7 @@
 import { forgetRaceEmergency } from '@/lib/emergency';
 import { stopLink } from '@/lib/emergencyLink';
 import { closeOldSharing } from '@/lib/oldLiveSharing';
+import { atMost } from '@/lib/deadline';
 import { accountLeaves, onlyAccount } from '@/lib/accountData';
 import { forgetSteps } from '@/lib/stepPrefs';
 import { forgetRain } from '@/lib/coachWeather';
@@ -201,13 +202,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       passedDob,
       setPassedDob,
       refreshProfile: async () => { if (session) await readProfile(session.user.id); },
-      retryProfile: () => Promise.race([again(), new Promise<void>((r) => setTimeout(r, WAIT_MS))]),
+      retryProfile: () => atMost(again(), WAIT_MS),
       signOut: async (keepPlan = false) => {
         setPassedDob(null);
         leaving.current = true; // an answer still on its way must not put the profile back on this phone
         // FA-05: only this account can close its emergency link (and a live link left from build 11), so give that a moment before the sign-in goes. If it does not
         // work, the link stays on the list for this account and ends at its own time at the latest.
-        await Promise.race([Promise.all([closeOldSharing().catch(() => false), stopLink().catch(() => false)]), new Promise((r) => setTimeout(r, 5000))]);
+        await atMost(Promise.all([closeOldSharing().catch(() => false), stopLink().catch(() => false)]), 5000);
         // This phone stops getting the account's push notifications (retried later if offline), and the next
         // Google sign-in shows the account chooser. Neither may block signing out.
         await disablePushForThisPhone();

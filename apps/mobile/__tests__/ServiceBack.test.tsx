@@ -139,9 +139,14 @@ describe('BR-7: the question after an hour always comes, and never costs the eme
     expect(mockSent).toHaveBeenCalledTimes(4);
     expect(mockAppend).not.toHaveBeenCalled();
     // Stop pressed while Continue is still starting: Stop wins.
-    mockStart.mockImplementation(async () => { stopRun({ steps: null, weightKg: null }); });
+    // IR13-12: pressed once. Stop itself gives the service to the link, so a mock that pressed Stop at every start never ended.
+    mockStart.mockReset();
+    mockStart.mockImplementation(async () => void (mockService = true));
+    mockStart.mockImplementationOnce(async () => { stopRun({ steps: null, weightKg: null }); });
     const at = mockState!.stopRequestedAt;
     await continueRun();
+    await new Promise((r) => setImmediate(r));
+    expect(mockStart.mock.calls.map((c) => (c[1] as typeof LINK).foregroundService.notificationTitle)).toEqual(['RunLime is recording your run', LINK.foregroundService.notificationTitle]);
     expect(mockState!.stopRequestedAt).toBeDefined();
     expect(mockState!.stopRequestedAt).not.toBe(at);
     // A Continue that works ends the waiting.

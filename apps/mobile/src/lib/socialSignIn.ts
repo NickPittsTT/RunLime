@@ -2,6 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import { Platform } from 'react-native';
 import { config } from './config';
+import { atMost } from './deadline';
 import { loadGoogleSignin } from './googleSigninModule';
 import { supabase } from './supabase';
 
@@ -30,9 +31,6 @@ export async function appleAvailable(): Promise<boolean> {
   return Platform.OS === 'ios' && (await AppleAuthentication.isAvailableAsync());
 }
 
-/** Never blocks for long: a stuck Google call must not hold up sign-in or sign-out. */
-const withTimeout = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<undefined>((r) => setTimeout(() => r(undefined), ms))]);
-
 /**
  * Forget the Google account the library remembers, so the next "Continue with Google" shows the account chooser
  * (owner retest B6: with several Google accounts it silently reused the last one). Used on sign-in, sign-out and
@@ -42,7 +40,7 @@ export async function forgetGoogleAccount(): Promise<void> {
   try {
     const { GoogleSignin } = await loadGoogleSignin();
     GoogleSignin.configure({ webClientId: config.googleWebClientId, iosClientId: config.googleIosClientId });
-    await withTimeout(GoogleSignin.signOut(), 3000);
+    await atMost(GoogleSignin.signOut(), 3000); // a stuck Google call must not hold up sign-in or sign-out
   } catch {
     // Not signed in with Google, or no Google services: nothing to forget.
   }
